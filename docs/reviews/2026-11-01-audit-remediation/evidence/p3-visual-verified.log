@@ -1,0 +1,65 @@
+npm notice run ecoai-science@0.0.7 npx
+npm notice run 'playwright' test e2e/visual.spec.ts --output=/tmp/ecoai-fix-p3-visual-verified
+
+Running 14 tests using 1 worker
+
+(node:91759) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:62345/f702fc5f-ccbd-44a1-aa84-bd1d4a7f661b
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   1 e2e/visual.spec.ts:291:5 › 空态 · 亮色 (1.9s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:62359/9d0b848c-5933-4580-94fd-b26f5cd25337
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   2 e2e/visual.spec.ts:291:5 › 对话 · 亮色 (2.2s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:62378/6c698ecf-46f8-4647-8c8d-e49e532c3b45
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   3 e2e/visual.spec.ts:291:5 › 设置 · 亮色 (2.0s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:62396/cf6d09bd-2e46-4a0a-8860-39c66455bd96
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   4 e2e/visual.spec.ts:291:5 › 命令面板 · 亮色 (1.8s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:62404/ae832931-0c96-44c6-9e55-306de97c5566
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   5 e2e/visual.spec.ts:291:5 › 概览 · 亮色 (2.0s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:62418/4c87ffce-6257-4019-ace2-9a71963487c3
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   6 e2e/visual.spec.ts:291:5 › 设置栏 · 亮色 (1.8s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:62434/0533fe57-b0fb-40ea-89fb-c83929297192
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   7 e2e/visual.spec.ts:291:5 › 坞里的对话 · 亮色 (2.7s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:62458/f827c990-53c4-49c3-9c62-2e7de22da509
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   8 e2e/visual.spec.ts:291:5 › 空态 · 暗色 (1.8s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:62470/8949a7a4-1406-42be-973e-38a440c3b35b
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   9 e2e/visual.spec.ts:291:5 › 对话 · 暗色 (2.2s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:62485/70dfa0ff-9221-400a-9a3e-20696919c566
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  10 e2e/visual.spec.ts:291:5 › 设置 · 暗色 (1.9s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:62493/65b5f685-55a4-4b76-aa74-424eade2c0fc
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  11 e2e/visual.spec.ts:291:5 › 命令面板 · 暗色 (1.8s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:62507/883bf6ea-dd19-46c3-8b73-c99dff66e59a
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  12 e2e/visual.spec.ts:291:5 › 概览 · 暗色 (1.9s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:62522/3247b7cc-a4e5-4fba-9ba5-66665b338f02
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  13 e2e/visual.spec.ts:291:5 › 设置栏 · 暗色 (1.9s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:62535/42b500ac-7d1f-4e67-ac2c-ce021ff5bf61
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  14 e2e/visual.spec.ts:291:5 › 坞里的对话 · 暗色 (2.7s)
+
+  14 passed (29.3s)

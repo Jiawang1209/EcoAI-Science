@@ -1,0 +1,58 @@
+npm notice run ecoai-science@0.0.7 npx
+npm notice run 'vitest' run --project kernel --maxWorkers=1 --reporter=verbose
+
+ RUN  v4.1.12 /Users/liuyue/Desktop/Github_repos/EcoAI-Science
+
+ ✓ |kernel| tests/kernel/launch.integration.test.ts > 起不来时的诊断（真的起一次，不是手写 stderr） > **解释器在、ipykernel 没装 → 说的是「装包」** 8438ms
+ ✓ |kernel| tests/kernel/launch.integration.test.ts > 起不来时的诊断（真的起一次，不是手写 stderr） > **没有这条注册项 → 根本不起进程，直接说清楚并列出有哪些** 2ms
+ ✓ |kernel| tests/kernel/launch.integration.test.ts > 起不来时的诊断（真的起一次，不是手写 stderr） > **程序不存在 → 说的是「重装 kernelspec」** 5309ms
+ ✓ |kernel| tests/kernel/launch.integration.test.ts > 起得来的那条路 > 起内核 → 执行 → 关停，且 kernelInstanceId 每次都不同 1324ms
+ ✓ |kernel| tests/kernel/interrupt.integration.test.ts > Python（dawn-spike） > **打断长任务之后，内核还能算对一道题**（判据不看回复长什么样） 2276ms
+ ✓ |kernel| tests/kernel/interrupt.integration.test.ts > R（ir） > **打断长任务之后，内核还能算对一道题**（判据不看回复长什么样） 2390ms
+ ✓ |kernel| tests/kernel/channel.integration.test.ts > Python（dawn-spike） > execute_request → iopub 输出全程可测，且**退出码为 0** 1028ms
+ ✓ |kernel| tests/kernel/channel.integration.test.ts > R（ir） > execute_request → iopub 输出全程可测，且**退出码为 0** 1030ms
+ ✓ |kernel| tests/kernel/channel.integration.test.ts > attachKernelChannel（远程内核，2026-09-03） > 拿一份现成的 connection.json 接通道：与 launch 同一套握手与执行 957ms
+ ✓ |kernel| tests/kernel/runtime.integration.test.ts > 内核会话 > 执行一段代码 → 结构化条目 + turn_end + idle 43ms
+ ✓ |kernel| tests/kernel/runtime.integration.test.ts > 内核会话 > **判据：同一个活会话** —— 前一次定义的变量，后一次读得到 42ms
+ ✓ |kernel| tests/kernel/runtime.integration.test.ts > 内核会话 > **输出是结构化的，不是一段文本** —— 图和报错是不同的东西 64ms
+ ✓ |kernel| tests/kernel/runtime.integration.test.ts > 内核会话 > **每条输出都带溯源，且同一个内核实例** 21ms
+ ✓ |kernel| tests/kernel/runtime.integration.test.ts > 内核会话 > **中断之后内核还活着**（K3 的判据，在会话这一层再验一次） 1244ms
+ ✓ |kernel| tests/kernel/runtime.integration.test.ts > 内核会话 > 空白不发 —— 一个空的执行会让界面「闪一下」而什么都没发生 1ms
+ ✓ |kernel| tests/kernel/runtime.integration.test.ts > 内核会话 > 没这个会话时响亮失败 2ms
+ ✓ |kernel| tests/kernel/environment.integration.test.ts > Python 环境快照 > **问得出解释器到底是哪一个** —— 那正是「哪个 conda 环境」的答案 1ms
+ ✓ |kernel| tests/kernel/environment.integration.test.ts > Python 环境快照 > 包清单不是空的，而且带版本 1ms
+ ✓ |kernel| tests/kernel/environment.integration.test.ts > Python 环境快照 > **总数与实际给出的条数对得上** —— 对不上就是被截断了，而那必须看得出来 0ms
+ ✓ |kernel| tests/kernel/environment.integration.test.ts > Python 环境快照 > 库路径拿得到（`sys.path`） 0ms
+ ✓ |kernel| tests/kernel/environment.integration.test.ts > Python 环境快照 > **一个环境变量都没采**（Rho 的禁令二） —— 快照是要被分享出去的 0ms
+ ✓ |kernel| tests/kernel/environment.integration.test.ts > Python 环境快照 > **指纹稳定**：同一个环境问两次，是同一个 id 29ms
+ ✓ |kernel| tests/kernel/environment.integration.test.ts > Python 环境快照 > **探测不弄脏 Console** —— 它走 `silent: true`，人不该看见自己没写过的代码 28ms
+ ✓ |kernel| tests/kernel/environment.integration.test.ts > R 环境快照 > **同一条路径两种语言都走得通** —— R 走十六进制，Python 走 base64 0ms
+ ✓ |kernel| tests/kernel/environment.integration.test.ts > R 环境快照 > 装了哪些包问得出来（base R 的 `installed.packages`，不假定 jsonlite） 0ms
+ ✓ |kernel| tests/kernel/environment.integration.test.ts > R 环境快照 > `.libPaths()` 拿得到 0ms
+ ✓ |kernel| tests/kernel/environment.integration.test.ts > R 环境快照 > R 环境和变量探测仍可解析，公开输出流看不到内部消息 35ms
+ ✓ |kernel| tests/kernel/environment.integration.test.ts > R 环境快照 > **两种语言的指纹不会撞** —— 它们是两个环境 0ms
+ ✓ |kernel| tests/kernel/variables.integration.test.ts > 变量内省 > **认得出用户造的变量**，带类型与预览 16ms
+ ✓ |kernel| tests/kernel/variables.integration.test.ts > 变量内省 > **函数、模块、下划线开头的都不列** —— 它们会把真正的变量淹掉 6ms
+ ✓ |kernel| tests/kernel/variables.integration.test.ts > 变量内省 > **预览被砍过要显式标注** —— 砍过的和完整的看起来一模一样 5ms
+ ✓ |kernel| tests/kernel/variables.integration.test.ts > 变量内省 > 短变量不该被标成截断 4ms
+ ✓ |kernel| tests/kernel/variables.integration.test.ts > 变量内省 > **内省不弄脏 Console** —— 它走 silent，不该产生任何输出条目 2ms
+ ✓ |kernel| tests/kernel/variables.integration.test.ts > 变量内省 > **认不出的语言如实回 undefined** —— 空数组会被读成「没有变量」 0ms
+ ✓ |kernel| tests/kernel/variables.integration.test.ts > R 的变量内省 > **认得出变量、类型与长度** 89ms
+ ✓ |kernel| tests/kernel/variables.integration.test.ts > R 的变量内省 > **引号、反斜杠、换行都不破坏解析** —— 这正是选十六进制的理由 14ms
+ ✓ |kernel| tests/kernel/variables.integration.test.ts > R 的变量内省 > **函数不列** —— 它不是数据 16ms
+ ✓ |kernel| tests/kernel/variables.integration.test.ts > R 的变量内省 > 矩阵给的是维度，不是长度 17ms
+ ✓ |kernel| tests/kernel/bot-native.integration.test.ts > Bot 的真实 run_code 内核在所属 scope 执行并与主会话隔离 1355ms
+ ↓ |kernel| tests/kernel/artifact-capture.integration.test.ts > real Python/R artifact evidence and retained bytes > python: real files, declared input, code and retained version
+ ✓ |kernel| tests/kernel/artifact-capture.integration.test.ts > real Python/R artifact evidence and retained bytes > R: real files, declared input, code and retained version 1113ms
+ ✓ |kernel| tests/kernel/outputs.integration.test.ts > 真内核吐的富输出 > **HTML：挑 text/html，并把 text/plain 摆在 alsoAvailable 里** 8ms
+ ✓ |kernel| tests/kernel/outputs.integration.test.ts > 真内核吐的富输出 > **图片：挑 image/png，且不是把 base64 当文本截断** 3ms
+ ✓ |kernel| tests/kernel/outputs.integration.test.ts > 真内核吐的富输出 > **报错是 error 条目，不是一段 stderr 文本** 31ms
+ ✓ |kernel| tests/kernel/outputs.integration.test.ts > 真内核吐的富输出 > **表达式的值是 result，不是 display** —— 两者语义不同 3ms
+ ✓ |kernel| tests/kernel/outputs.integration.test.ts > 真内核吐的富输出 > **每条输出都带着溯源，且 kernelInstanceId 一致** —— S12 那句话的验收 3ms
+ ✓ |kernel| tests/kernel/heartbeat.integration.test.ts > 开心跳口（真 zmq） > 回声在 → true；回声没了 → 超时内 false；回声回来 → 又 true 762ms
+
+ Test Files  10 passed (10)
+      Tests  46 passed | 1 skipped (47)
+   Start at  22:04:33
+   Duration  35.02s (transform 618ms, setup 0ms, import 1.74s, tests 32.28s, environment 0ms)
+

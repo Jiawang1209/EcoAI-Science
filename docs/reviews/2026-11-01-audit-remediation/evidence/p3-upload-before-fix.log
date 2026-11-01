@@ -1,0 +1,119 @@
+npm notice run ecoai-science@0.0.7 npx
+npm notice run 'playwright' test e2e/terminal-context-return.spec.ts e2e/upload-experience.spec.ts --config playwright.normal.config.ts --output=/tmp/ecoai-fix-p3-acceptance
+
+Running 4 tests using 1 worker
+
+(node:16842) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [桌面通知·假] #0 「FIRST_TERMINAL_CONTE」做完了 — 假模型已应答：EcoAI 的整条链路是通的。
+[主进程] Debugger ending on ws://127.0.0.1:55326/513f8bfc-8d9f-4fa3-82d0-4b313b96a80a
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  1 e2e/terminal-context-return.spec.ts:41:1 › the selected terminal returns to its own Agent rather than another live terminal (11.9s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:55412/cef74f24-18e3-47d3-8879-a106ed871659
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  2 e2e/terminal-context-return.spec.ts:62:1 › a removed Agent target leaves the terminal open and reports the missing conversation (5.4s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:55450/96b95cf9-dcfc-43da-9514-f111868ca818
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  3 e2e/terminal-context-return.spec.ts:79:3 › running task across directories › return follows the CLI workspace and lets the current tool finish (8.2s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:55531/26f0433c-9a47-462e-90f7-8e9fd1bae6b0
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✘  4 e2e/upload-experience.spec.ts:55:1 › 多文件确认可取消，统一任务保留每个文件与源文件，窄窗亮暗可读 (40.1s)
+
+
+  1) e2e/upload-experience.spec.ts:55:1 › 多文件确认可取消，统一任务保留每个文件与源文件，窄窗亮暗可读 ───────────────────────────
+
+    TimeoutError: locator.click: Timeout 30000ms exceeded.
+    Call log:
+      - waiting for locator('.transfer-job').first().getByRole('button').first()
+        - locator resolved to <button type="button" aria-expanded="false" class="btn btn-ghost btn-sm" aria-label="查看传输：生态样本.txt 等 3 个文件">…</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <section aria-label="文件传输" class="transfer-batches xfer">…</section> intercepts pointer events
+        - retrying click action
+        - waiting 20ms
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+        - <section aria-label="文件传输" class="transfer-batches xfer">…</section> intercepts pointer events
+      2 × retrying click action
+          - waiting 100ms
+          - waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <div class="files-transfers">…</div> intercepts pointer events
+      14 × retrying click action
+           - waiting 500ms
+           - waiting for element to be visible, enabled and stable
+           - element is visible, enabled and stable
+           - scrolling into view if needed
+           - done scrolling
+           - <section aria-label="文件传输" class="transfer-batches xfer">…</section> intercepts pointer events
+         - retrying click action
+           - waiting 500ms
+           - waiting for element to be visible, enabled and stable
+           - element is visible, enabled and stable
+           - scrolling into view if needed
+           - done scrolling
+           - <section aria-label="文件传输" class="transfer-batches xfer">…</section> intercepts pointer events
+         - retrying click action
+           - waiting 500ms
+           - waiting for element to be visible, enabled and stable
+           - element is visible, enabled and stable
+           - scrolling into view if needed
+           - done scrolling
+           - <div class="files-transfers">…</div> intercepts pointer events
+         - retrying click action
+           - waiting 500ms
+           - waiting for element to be visible, enabled and stable
+           - element is visible, enabled and stable
+           - scrolling into view if needed
+           - done scrolling
+           - <div class="files-transfers">…</div> intercepts pointer events
+      - retrying click action
+        - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+        - <section aria-label="文件传输" class="transfer-batches xfer">…</section> intercepts pointer events
+      - retrying click action
+        - waiting 500ms
+
+
+      101 |  await page.screenshot({path:info.outputPath("upload-summary-narrow.png")})
+      102 |  await setTransferExpanded(page,true)
+    > 103 |  if(await job.getByRole("button").first().getAttribute("aria-expanded")!=="true")await job.getByRole("button").first().click()
+          |                                                                                                                        ^
+      104 |  await expect(job.locator(".transfer-entry-line")).toHaveCount(3)
+      105 |  await expectAlignedColumns(job)
+      106 |  expect(await job.locator(".transfer-entry-line").evaluateAll(rows=>rows.every(row=>row.scrollWidth<=row.clientWidth+1))).toBe(true)
+        at /Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/upload-experience.spec.ts:103:120
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-fix-p3-acceptance/upload-experience-多文件确认可取消，统一任务保留每个文件与源文件，窄窗亮暗可读/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../../../../tmp/ecoai-fix-p3-acceptance/upload-experience-多文件确认可取消，统一任务保留每个文件与源文件，窄窗亮暗可读/error-context.md
+
+    Error Context: ../../../../../tmp/ecoai-fix-p3-acceptance/upload-experience-多文件确认可取消，统一任务保留每个文件与源文件，窄窗亮暗可读/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-fix-p3-acceptance/upload-experience-多文件确认可取消，统一任务保留每个文件与源文件，窄窗亮暗可读/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../../../../tmp/ecoai-fix-p3-acceptance/upload-experience-多文件确认可取消，统一任务保留每个文件与源文件，窄窗亮暗可读/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    e2e/upload-experience.spec.ts:55:1 › 多文件确认可取消，统一任务保留每个文件与源文件，窄窗亮暗可读 ────────────────────────────
+  3 passed (1.1m)

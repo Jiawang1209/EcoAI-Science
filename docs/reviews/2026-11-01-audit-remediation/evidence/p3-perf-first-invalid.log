@@ -1,0 +1,80 @@
+npm notice run ecoai-science@0.0.7 perf:streaming
+npm notice run playwright test -c playwright.perf.config.ts --output=/tmp/ecoai-fix-p3-perf
+
+Running 3 tests using 1 worker
+
+(node:29249) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:49832/e89f421d-a800-4be6-bb84-69462e6d133c
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✘  1 e2e/streaming.perf.ts:253:1 › 回复时的重画次数 (4.7s)
+  -  2 e2e/streaming.perf.ts:268:1 › 回复时的卡顿（时间）
+  -  3 e2e/streaming.perf.ts:273:1 › 流式回复期间的输入延迟与单轮事件 IPC 字节数
+
+
+  1) e2e/streaming.perf.ts:253:1 › 回复时的重画次数 ────────────────────────────────────────────────────────
+
+    Error: 输入卡在单轮流式回复里重跑超过 7 次：[
+      {
+        "历史轮数": 0,
+        "cpu降速": "1x",
+        "墙钟毫秒": 1595,
+        "提交次数": 70,
+        "组件总数": 375,
+        "每次提交平均重跑": 53,
+        "重跑总数": 3710,
+        "输入卡表面重跑次数": 9,
+        "重跑最多的组件": {
+          "N": 698,
+          "A": 677,
+          "(匿名)": 177,
+          "fe": 102,
+          "Qe": 96,
+          "t3": 61,
+          "ue": 52,
+          "et": 43,
+          "tE": 43,
+          "Le": 42,
+          "uq": 42,
+          "w2": 39
+        },
+        "提交的花样": {
+          "(空提交)": 28,
+          "A+C7+H9+I4+Ie+Le+N+N4": 8,
+          "$C+(匿名)+A+A2+Block+CopyIcon+DownloadIcon+Le": 7,
+          "w2": 5,
+          "(匿名)+A+A2+Block+Le+MarkdownH1+N+Pe": 2,
+          "(匿名)+A+A2+Block+Le+MarkdownParagraph+N+Qe": 2,
+          "(匿名)+A+A2+Block+Le+MarkdownLi+MarkdownOl+N": 2,
+          "(匿名)+A+A2+C$+ComposerInputSurface+He+Le+N": 1
+        }
+      }
+    ]
+
+      262 |   // token count. Seven permits the first-turn setup edges while still rejecting per-chunk renders.
+      263 |   const 超预算 = 结果.filter((x) => Number(x["输入卡表面重跑次数"] ?? 0) > 7)
+    > 264 |   if (超预算.length) throw new Error(`输入卡在单轮流式回复里重跑超过 7 次：${JSON.stringify(超预算, null, 2)}`)
+          |                         ^
+      265 |   记下("重画", 结果)
+      266 | })
+      267 |
+        at /Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/streaming.perf.ts:264:25
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-fix-p3-perf/streaming.perf.ts-回复时的重画次数/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../../../../tmp/ecoai-fix-p3-perf/streaming.perf.ts-回复时的重画次数/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-fix-p3-perf/streaming.perf.ts-回复时的重画次数/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../../../../tmp/ecoai-fix-p3-perf/streaming.perf.ts-回复时的重画次数/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    e2e/streaming.perf.ts:253:1 › 回复时的重画次数 ─────────────────────────────────────────────────────────
+  2 did not run

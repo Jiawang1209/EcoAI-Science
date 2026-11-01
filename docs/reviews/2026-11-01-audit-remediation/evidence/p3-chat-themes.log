@@ -1,0 +1,38 @@
+npm notice run ecoai-science@0.0.7 npx
+npm notice run 'playwright' test e2e/chat-column.spec.ts --config playwright.normal.config.ts --output=/tmp/ecoai-fix-p3-chat-themes
+
+Running 7 tests using 1 worker
+
+(node:86258) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61646/0fd022e3-31a5-4f56-957f-8e73d0770c2a
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  1 e2e/chat-column.spec.ts:24:73 › 正文、气泡、输入卡在同一条左右缘上（900px light） (2.0s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61672/cecf042b-11e4-4bfc-b103-a74ff71e17c0
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  2 e2e/chat-column.spec.ts:24:73 › 正文、气泡、输入卡在同一条左右缘上（900px dark） (1.9s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61693/e0128f3f-e5f3-48ea-9149-abe9c7584c08
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  3 e2e/chat-column.spec.ts:24:73 › 正文、气泡、输入卡在同一条左右缘上（1080px light） (2.2s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61717/c1664c5c-9f55-4ad6-bb35-e5b964e1f345
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  4 e2e/chat-column.spec.ts:24:73 › 正文、气泡、输入卡在同一条左右缘上（1080px dark） (1.8s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [桌面通知·假] #0 「量一下宽窗口」做完了 — 假模型已应答：EcoAI 的整条链路是通的。
+[主进程] Debugger ending on ws://127.0.0.1:61734/a54f42c6-f37b-4d14-bb22-a2b554f474a3
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  5 e2e/chat-column.spec.ts:71:1 › **窗口放大时这一栏跟着放大，封顶，三条边仍对齐** (3.3s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61765/1b4b4af4-836e-4cc0-87fb-93d206ca6346
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  6 e2e/chat-column.spec.ts:111:1 › **用户气泡四角一样圆、底色不是侧栏灰** (1.8s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61783/22bb612a-878c-4a4e-af0a-5e460cf240e3
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  7 e2e/chat-column.spec.ts:162:3 › 命令行的宽度 › **工具调用那一行不比回复更宽** (1.8s)
+
+  7 passed (15.5s)

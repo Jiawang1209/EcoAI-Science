@@ -21,9 +21,11 @@
  */
 import { test, expect, 开一段临时会话, 等进了对话 } from "./fixtures.js"
 
-test("**正文、气泡、输入卡在同一条左右缘上**", async ({ dawn }) => {
-  const { page } = dawn
+for (const width of [900, 1080]) for (const theme of ['light', 'dark']) test(`正文、气泡、输入卡在同一条左右缘上（${width}px ${theme}）`, async ({ dawn }, info) => {
+  const { page, app } = dawn
+  await app.evaluate(({ BrowserWindow }, width) => BrowserWindow.getAllWindows()[0]!.setSize(width, 800), width)
   await 开一段临时会话(page)
+  await page.evaluate(theme => { document.documentElement.classList.remove('dawn-light', 'dawn-dark'); document.documentElement.classList.add(`dawn-${theme}`) }, theme)
 
   await page.getByPlaceholder(/输入问题/).fill("量一下这一栏")
   await page.getByRole("button", { name: "发送", exact: true }).click()
@@ -54,6 +56,7 @@ test("**正文、气泡、输入卡在同一条左右缘上**", async ({ dawn })
    */
   const 内容区 = await 边(".conversation")
   expect(助手.宽 / 内容区.宽).toBeLessThan(0.85)
+  await page.screenshot({ path: info.outputPath(`chat-column-${width}-${theme}.png`), animations: "disabled" })
 })
 
 /**

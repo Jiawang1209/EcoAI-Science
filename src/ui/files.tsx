@@ -1033,7 +1033,7 @@ export function FilesView({
   const 树宽 = useStore($fileTreeWidth)
   const 树高 = useStore($fileTreeHeight)
   const 容器 = useRef<HTMLDivElement>(null)
-  const [可用, 设可用] = useState({ width: 0, height: 0, transferMaxHeight: 0 })
+  const [可用, 设可用] = useState({ width: 0, height: 0, transferMaxHeight: 0, transferTight: false })
   // 文件读取期间仍按后缀识别，切换两张图时不闪回旧树高。
   const 文件类 = selected ? 文件类按名字(selected, "file") : undefined
   const 视觉文件 = content ? content.kind === "pdf" || content.kind === "image" : 文件类 === "pdf" || 文件类 === "image"
@@ -1049,19 +1049,32 @@ export function FilesView({
       const footer = el.querySelector<HTMLElement>(":scope > .files-transfers")
       const footerHeight = footer?.getBoundingClientRect().height ?? 0
       const details = footer?.querySelector<HTMLElement>(".transfer-scroll")
-      const detailsHeight = details?.getBoundingClientRect().height ?? 0
       // 展开后至少留到首条任务进度线底部，避免5px的线只露出一部分。
       // 通常占三分之一，必要时增长到一半；仍给目录32px、预览64px留空间。
       const firstProgress = details?.querySelector<HTMLElement>(".transfer-job > .transfer-progress")
       const detailMinimum = details && firstProgress
         ? Math.ceil(firstProgress.getBoundingClientRect().bottom - details.getBoundingClientRect().top + details.scrollTop) + 1
         : 32
-      const transferMaxHeight = Math.min(el.clientHeight / 2, Math.max(0, el.clientHeight - fixed + footerHeight - 96), Math.max(
-        footerHeight - detailsHeight + detailMinimum,
-        (el.clientHeight - fixed + footerHeight) / 3,
-      ))
-      const next = { width: el.clientWidth, height: Math.max(0, el.clientHeight - fixed), transferMaxHeight }
-      设可用(prev => prev.width === next.width && prev.height === next.height && prev.transferMaxHeight === next.transferMaxHeight ? prev : next)
+      const card = footer?.querySelector<HTMLElement>(":scope > .xfer")
+      const cardStyle = card ? getComputedStyle(card) : undefined
+      const px = (value: string) => parseFloat(value) || 0
+      // 摘要本身也可能被压缩。按其子项自然高度、间距和边框求和，收起时同样可降级，
+      // 不能等用户先点到一个已经被裁掉的展开按钮，也不依赖被裁剪的 footer/card 高度。
+      const chromeHeight = card && cardStyle ? [...card.children].filter(child => child !== details).reduce((height, child) => {
+        const style = getComputedStyle(child)
+        return height + Math.max(child.scrollHeight, child.getBoundingClientRect().height) + px(style.marginTop) + px(style.marginBottom)
+      }, 0) + px(cardStyle.paddingTop) + px(cardStyle.paddingBottom) + px(cardStyle.borderTopWidth) + px(cardStyle.borderBottomWidth)
+        + px(cardStyle.marginTop) + px(cardStyle.marginBottom) + Math.max(0, card.children.length - 1) * px(cardStyle.rowGap) : 0
+      const availableHeight = Math.max(0, el.clientHeight - fixed + footerHeight)
+      const transferMaxHeight = Math.min(el.clientHeight / 2, Math.max(Math.min(32, el.clientHeight / 2), Math.min(
+        Math.max(0, availableHeight - 96),
+        Math.max(chromeHeight + detailMinimum, availableHeight / 3),
+      )))
+      // 极窄短窗里元数据可能占掉大半高度。详情连按钮都放不下时，让整个传输区滚动，
+      // 不把内层压成 0 再由 overflow:hidden 永久挡住。按子卡自身内容算，避免随裁剪高度来回切换。
+      const transferTight = transferMaxHeight < chromeHeight + (details ? 64 : 0)
+      const next = { width: el.clientWidth, height: Math.max(0, el.clientHeight - fixed), transferMaxHeight, transferTight }
+      设可用(prev => prev.width === next.width && prev.height === next.height && prev.transferMaxHeight === next.transferMaxHeight && prev.transferTight === next.transferTight ? prev : next)
     }
     const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure)
     observer?.observe(el)
@@ -1090,7 +1103,7 @@ export function FilesView({
        * 宽坞是列宽、窄坞是行高——两个数两个键，上下界按容器此刻的尺寸夹。
        */
       style={{
-        ...(可用.transferMaxHeight > 0 ? { "--file-transfer-max-height": `${可用.transferMaxHeight}px` } : {}),
+        "--file-transfer-max-height": `${可用.transferMaxHeight}px`,
         ...(!previewOpen
           ? { gridTemplateColumns: "minmax(0, 1fr)", gridTemplateRows: "auto auto minmax(0, 1fr) auto", gridTemplateAreas: '"where" "note" "tree" "xfer"' }
           : readingExpanded
@@ -1098,7 +1111,7 @@ export function FilesView({
           : 铺开
           ? { gridTemplateColumns: `${显示树宽}px minmax(0, 1fr)` }
           : { gridTemplateRows: `auto auto ${显示树高}px minmax(0, 1fr) auto` })
-      } as CSSProperties}
+      } as CSSProperties & { "--file-transfer-max-height": string }}
     >
       <HoverCard 浮着的={浮着的} />
       <div className="files-where" hidden={readingExpanded}>
@@ -1337,7 +1350,7 @@ export function FilesView({
         />
       </section> : null}
       {/** 传输固定在面板底部并独立于预览；没有选中文件、收起预览时也能查看任务。 */}
-      {directoryTransfers ? <div className="files-transfers">{directoryTransfers}</div> : null}
+      {directoryTransfers ? <div className="files-transfers" data-tight={可用.transferTight ? "true" : undefined}>{directoryTransfers}</div> : null}
     </div>
   )
 }

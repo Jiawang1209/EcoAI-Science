@@ -1,0 +1,82 @@
+npm notice run ecoai-science@0.0.7 npx
+npm notice run 'playwright' test e2e/chat-column.spec.ts --grep 900px|1080px --config playwright.normal.config.ts --output=/tmp/ecoai-fix-p3-layout-red
+
+Running 2 tests using 1 worker
+
+(node:13983) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:54926/d8d0f4b7-c5c6-4478-94f2-21a65f3dac45
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✘  1 e2e/chat-column.spec.ts:24:34 › 正文、气泡、输入卡在同一条左右缘上（900px） (3.5s)
+(node:14191) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:54969/81d13c33-1832-4c70-9248-babf3b18bfa4
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✘  2 e2e/chat-column.spec.ts:24:34 › 正文、气泡、输入卡在同一条左右缘上（1080px） (2.0s)
+
+
+  1) e2e/chat-column.spec.ts:24:34 › 正文、气泡、输入卡在同一条左右缘上（900px） ──────────────────────────────────────
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 2
+    Received:    10
+
+      43 |   // 三者同宽同位。**留 2px 容差**：亚像素舍入是真实存在的，1px 的抖动
+      44 |   // 不是这条要抓的东西——「差 96px 的两条边界」才是
+    > 45 |   expect(Math.abs(助手.左 - 输入.左)).toBeLessThanOrEqual(2)
+         |                                 ^
+      46 |   expect(Math.abs(助手.右 - 输入.右)).toBeLessThanOrEqual(2)
+      47 |   // 用户那一段的盒子是靠右的，所以只对右缘（左缘由气泡宽度决定）
+      48 |   expect(Math.abs(用户.右 - 输入.右)).toBeLessThanOrEqual(2)
+        at /Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/chat-column.spec.ts:45:33
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-fix-p3-layout-red/chat-column-正文、气泡、输入卡在同一条左右缘上（900px）/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../../../../tmp/ecoai-fix-p3-layout-red/chat-column-正文、气泡、输入卡在同一条左右缘上（900px）/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-fix-p3-layout-red/chat-column-正文、气泡、输入卡在同一条左右缘上（900px）/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../../../../tmp/ecoai-fix-p3-layout-red/chat-column-正文、气泡、输入卡在同一条左右缘上（900px）/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) e2e/chat-column.spec.ts:24:34 › 正文、气泡、输入卡在同一条左右缘上（1080px） ─────────────────────────────────────
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 2
+    Received:    10
+
+      43 |   // 三者同宽同位。**留 2px 容差**：亚像素舍入是真实存在的，1px 的抖动
+      44 |   // 不是这条要抓的东西——「差 96px 的两条边界」才是
+    > 45 |   expect(Math.abs(助手.左 - 输入.左)).toBeLessThanOrEqual(2)
+         |                                 ^
+      46 |   expect(Math.abs(助手.右 - 输入.右)).toBeLessThanOrEqual(2)
+      47 |   // 用户那一段的盒子是靠右的，所以只对右缘（左缘由气泡宽度决定）
+      48 |   expect(Math.abs(用户.右 - 输入.右)).toBeLessThanOrEqual(2)
+        at /Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/chat-column.spec.ts:45:33
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-fix-p3-layout-red/chat-column-正文、气泡、输入卡在同一条左右缘上（1080px）/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../../../../tmp/ecoai-fix-p3-layout-red/chat-column-正文、气泡、输入卡在同一条左右缘上（1080px）/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-fix-p3-layout-red/chat-column-正文、气泡、输入卡在同一条左右缘上（1080px）/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../../../../tmp/ecoai-fix-p3-layout-red/chat-column-正文、气泡、输入卡在同一条左右缘上（1080px）/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    e2e/chat-column.spec.ts:24:34 › 正文、气泡、输入卡在同一条左右缘上（900px） ───────────────────────────────────────
+    e2e/chat-column.spec.ts:24:34 › 正文、气泡、输入卡在同一条左右缘上（1080px） ──────────────────────────────────────

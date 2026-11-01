@@ -87,7 +87,8 @@ test("多文件确认可取消，统一任务保留每个文件与源文件，�
  await dawn.app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0]!.setSize(1100,720))
  await page.locator(".files-view").evaluate(async()=>{await new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))})
  await expectTransferFooter(page)
- await dawn.app.evaluate(({BrowserWindow},bounds)=>BrowserWindow.getAllWindows()[0]!.setBounds(bounds),fullBounds)
+ // 加宽是有空间时才提供的动作；默认窄窗口可能已经达到坞宽上限。
+ await dawn.app.evaluate(({BrowserWindow},bounds)=>BrowserWindow.getAllWindows()[0]!.setBounds({...bounds,width:Math.max(1400,bounds.width)}),fullBounds)
  await page.locator(".files-view").getByRole("button",{name:"加宽",exact:true}).click();await expect(page.locator(".files-view")).toHaveClass(/files-wide/)
  await expectTransferFooter(page,"wide")
  await page.locator(".file-preview").getByRole("button",{name:"展开阅读",exact:true}).click();await expect(page.locator(".file-tree-box")).toBeHidden();await expectTransferFooter(page,"reading")
@@ -98,11 +99,19 @@ test("多文件确认可取消，统一任务保留每个文件与源文件，�
  await expect.poll(async()=>page.locator(".transfer-batches").evaluate(el=>el.scrollWidth<=el.clientWidth+2)).toBe(true)
  expect(await page.locator(".transfer-batches").evaluate(el=>el.getBoundingClientRect().height)).toBeLessThan(90)
  await page.screenshot({path:info.outputPath("upload-summary-narrow.png")})
+ await dawn.app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0]!.setSize(900,620))
+ await expect.poll(()=>page.locator('.files-transfers').getAttribute('data-tight')).toBe('true')
+ await page.getByRole('button',{name:'传输任务',exact:true}).click({trial:true})
  await setTransferExpanded(page,true)
+ await expect.poll(()=>page.locator('.files-transfers').evaluate(el=>{
+  const details=el.querySelector<HTMLElement>('.transfer-scroll')
+  return el.getAttribute('data-tight')==='true'&&el.scrollHeight>el.clientHeight&&!!details&&details.clientHeight>0
+ })).toBe(true)
  if(await job.getByRole("button").first().getAttribute("aria-expanded")!=="true")await job.getByRole("button").first().click()
  await expect(job.locator(".transfer-entry-line")).toHaveCount(3)
  await expectAlignedColumns(job)
  expect(await job.locator(".transfer-entry-line").evaluateAll(rows=>rows.every(row=>row.scrollWidth<=row.clientWidth+1))).toBe(true)
+ await page.screenshot({path:info.outputPath("upload-tasks-dark-tight.png")})
  await page.getByRole("button",{name:"传输任务",exact:true}).click()
  await page.getByRole("button",{name:"收起侧边栏",exact:true}).click();
  await page.locator(".body").evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{})));await new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))})
