@@ -8,6 +8,13 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-11-01 — 融合 DAWN 技能管理、统一检索和读取记录
+
+- **Type**: feat / integration
+- **What**: 在 `codex/dawn-skills-integration` 按能力移植 DAWN `7c74045d` 和 `9a5836a4`：已安装包详情/个人标签/批量档位、原生会话即时刷新、主会话/ACP/子任务统一词法检索、可恢复的正文读取凭据，以及文件与产物刷新。保留 EcoAI 品牌、兼容目录和 Markdown/矮窗口布局，并补共用开发与 e2e 的检索 mock。
+- **Verification**: 完整 Vitest 5968 项通过、11 条件跳过；新增 mock 与最终目录/刷新/设计契约等定向回归 127 项通过；类型和最终构建通过；Electron 两轮 13 + 28 项通过（39 个不同场景）。离线 18 个正例全数 Hit@3，10 个负例无候选；仅为固定元数据夹具。见 `docs/reviews/2026-11-01-ecoai-skills-integration.md`。
+- **Impact**: 本地功能分支；未合并 main、推送、发布或替换安装版。未执行第三方技能脚本或真实供应商调用；Windows/Linux 原生运行尚未验收。
+
 ### 2026-10-29 — 消息图标和设置控件复测后合并本地 main
 
 - **Type**: docs / integration
