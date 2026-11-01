@@ -73,6 +73,39 @@ function 起一套(extra: Partial<Parameters<typeof createWorkbenchBackend>[0]> 
 }
 
 describe("技能管理", () => {
+  it.each(["nested", "legacy"])("发现的 %s 技能可详情、改档、标签、批量和安全删除", async kind => {
+    const { backend, 全局, 扔了 } = 起一套()
+    const filePath = kind === "nested" ? 技能(join(全局, "group"), "nested") : join(全局, "legacy.md")
+    if (kind === "legacy") writeFileSync(filePath, "---\nname: legacy\ndescription: Legacy\ntags: [old]\n---\nBody")
+    const path = kind === "nested" ? "SKILL.md" : "legacy.md"
+    const listed = await backend.listAgentSkills({}) as any
+    expect(listed.skills.find((s: any) => s.filePath === filePath)).toMatchObject({ mutable: true })
+    expect(await (backend as any).readInstalledSkillFile({ filePath, path })).toMatchObject({ text: expect.stringContaining("---") })
+    if (kind === "legacy") {
+      expect((await (backend as any).listInstalledSkillFiles({ filePath })).files.map((f: any) => f.path)).toEqual(["legacy.md"])
+      await expect((backend as any).readInstalledSkillFile({ filePath, path: "mine/SKILL.md" })).rejects.toThrow()
+    }
+    await backend.setSkillInvocation({ filePath, mode: "manual" })
+    expect(readFileSync(filePath, "utf8")).toContain("disable-model-invocation: true")
+    await (backend as any).setSkillTags({ filePath, tags: ["mine"] })
+    expect(await (backend as any).setSkillsInvocation({ filePaths: [filePath], mode: "off" })).toMatchObject({ updated: [filePath], failed: [] })
+    await backend.deleteSkill({ filePath })
+    expect(扔了).toEqual([kind === "nested" ? join(全局, "group", "nested") : filePath])
+    expect(existsSync(join(全局, "mine", "SKILL.md"))).toBe(true)
+  })
+
+  it("链接技能仍可发现但不承诺可修改，修改和删除拒绝穿过链接", async () => {
+    const { backend, 全局, dir, 扔了 } = 起一套()
+    const outside = join(dir, "outside"); 技能(outside, "linked")
+    symlinkSync(join(outside, "linked"), join(全局, "linked"), process.platform === "win32" ? "junction" : "dir")
+    const filePath = join(全局, "linked", "SKILL.md")
+    const result = await backend.listAgentSkills({}) as any
+    expect(result.skills.find((s: any) => s.name === "linked")).toMatchObject({ mutable: false })
+    await expect(backend.setSkillInvocation({ filePath, mode: "off" })).rejects.toThrow()
+    await expect(backend.deleteSkill({ filePath })).rejects.toThrow()
+    expect(扔了).toEqual([])
+  })
+
   it('optional tag inspection never makes legacy or linked skills hide the rest of the catalog', async () => {
     const { backend, 全局, dir } = 起一套()
     const linked = join(dir, 'external'); 技能(linked, 'linked')

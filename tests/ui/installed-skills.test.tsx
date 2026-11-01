@@ -17,6 +17,19 @@ function fixture() {
   }
   return { load, actions }
 }
+it('opens a legacy single-file manifest using its actual filename', async () => {
+  const { actions } = fixture()
+  actions.listFiles = vi.fn(async () => ({ files: [{ path: 'legacy.md', bytes: 20 }], notices: [] }))
+  actions.readFile = vi.fn(async (_manifest, path) => {
+    if (path !== 'legacy.md') throw new Error('wrong manifest')
+    return { path, bytes: 20, text: '# Legacy instructions' }
+  })
+  render(<AgentSkillsView load={async () => ({ skills: [{ ...row('legacy'), filePath: '/skills/legacy.md' }], dirs: {}, problems: [] })} actions={actions} />)
+  fireEvent.click(await screen.findByRole('button', { name: '查看技能 legacy' }))
+  await screen.findByRole('heading', { name: 'Legacy instructions' })
+  expect(actions.readFile).toHaveBeenCalledWith('/skills/legacy.md', 'legacy.md')
+  expect(screen.queryByRole('alert')).toBeNull()
+})
 it('opens disabled/bundled-capable package detail, browses resources and safely renders Markdown/source', async () => {
   const { load, actions } = fixture(); const { container } = render(<AgentSkillsView load={load} actions={actions} />)
   fireEvent.click(await screen.findByRole('button', { name: '查看技能 alpha' }))

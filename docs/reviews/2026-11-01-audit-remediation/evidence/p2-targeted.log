@@ -1,0 +1,11 @@
+npm notice run ecoai-science@0.0.7 npx
+npm notice run 'vitest' run tests/ui/installed-skills.test.tsx tests/skills tests/tools/browser-live.test.ts tests/tools/browser-startup.test.ts tests/tools/browser.test.ts tests/workbench/skill-ops.test.ts tests/packaging-config.test.ts tests/scripts --maxWorkers=2
+
+ RUN  v4.1.12 /Users/liuyue/Desktop/Github_repos/EcoAI-Science
+
+
+ Test Files  25 passed (25)
+      Tests  166 passed (166)
+   Start at  21:03:12
+   Duration  9.99s (transform 1.16s, setup 398ms, import 6.52s, tests 9.29s, environment 342ms)
+

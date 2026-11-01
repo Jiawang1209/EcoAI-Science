@@ -72,6 +72,7 @@ jobs:
     runs-on: ubuntu-22.04
     permissions: { contents: write }
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: artifacts, merge-multiple: true }
       # 步骤 id 与 shell 变量名只能是 ASCII（actionlint / shellcheck 都会拒中文标识符）；
@@ -81,35 +82,7 @@ jobs:
         shell: bash
         run: |
           ls -lh artifacts || true
-          for asset in artifacts/*; do
-            if [[ "$(basename "$asset")" != EcoAI-Science-${GITHUB_REF_NAME#v}-* ]]; then
-              echo "::error::拒绝发布品牌或版本不符的附件：$asset"
-              exit 1
-            fi
-          done
-          missing=""
-          check() {
-            if ! compgen -G "artifacts/$1" > /dev/null; then missing="$missing $2"; fi
-          }
-          check "*.dmg" "macOS"
-          check "*.exe" "Windows"
-          check "*.AppImage" "Linux AppImage"
-          check "*.deb" "Linux deb"
-          # 一个都没有就没什么可发的，如实红
-          if ! compgen -G "artifacts/*" > /dev/null; then
-            echo "::error::一个产物都没收到，四个平台全失败了"
-            exit 1
-          fi
-          {
-            echo "note<<EOF"
-            if [ -n "$missing" ]; then
-              echo "> ⚠️ 这次发布**缺**这些平台的包：$missing —— 对应的打包 job 失败了，去 Actions 看。"
-            else
-              echo "四个平台的包都在。"
-            fi
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
-          if [ -n "$missing" ]; then echo "::warning::这次发布缺这些平台的包：$missing"; fi
+          node scripts/release-inventory.mjs artifacts "$GITHUB_REF_NAME"
       - uses: softprops/action-gh-release@v2
         with:
           # 推完即公开（作者 2026-09-05 定）：之前是草稿，而**不点那一下就等于没发**——

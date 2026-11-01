@@ -1,0 +1,88 @@
+npm notice run ecoai-science@0.0.7 npx
+npm notice run 'playwright' test e2e/skills.spec.ts e2e/skill-discovery.spec.ts e2e/browser-plugin.spec.ts e2e/agent-browser.spec.ts --config playwright.normal.config.ts --output=/tmp/ecoai-fix-p2-e2e
+
+Running 19 tests using 1 worker
+
+(node:15419) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:58953/92de14c7-bfaa-40ee-9320-90c566ddef71
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   1 e2e/agent-browser.spec.ts:11:1 › 网页格两个子页签；agent 旁观空态如实说；切回浏览面地址栏还在 (2.2s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:58970/582edff4-39cc-4dce-9d7e-f3167b899498
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   2 e2e/browser-plugin.spec.ts:8:1 › **浏览器卡**：四族 15 工具；关「操作」族要持久 (2.2s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:58982/45219a67-ef32-48fe-9864-79f6fdca6f9d
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   3 e2e/browser-plugin.spec.ts:30:3 › 模型真的拿到了浏览器工具 › **假模型点名调 browser_status**，回执如实说「没开」 (2.2s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:59000/8d5bbeec-0813-4768-b829-7d89c6a1a765
+For help, see: https://nodejs.org/learn/getting-started/debugging
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:59015/6e3f4032-8e57-4584-9d33-7ca63e5521dc
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   4 e2e/skill-discovery.spec.ts:50:1 › Discover searches declared sources, previews full package, installs and retains offline origin after restart (3.9s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:59027/251b38b3-dbc5-450d-b7b9-dff0cc491309
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   5 e2e/skill-discovery.spec.ts:111:1 › GitHub file URL selects one package and refuses an existing name without changing its files (1.9s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:59038/9e0bb8dd-5661-4ce2-89d8-6a0b18248791
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   6 e2e/skill-discovery.spec.ts:145:1 › Discovery details remain usable in the compact Settings column (2.2s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:59083/ad887232-f898-4292-89da-51ba442df4a1
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   7 e2e/skills.spec.ts:20:1 › 嵌套和旧格式技能详情与批量改档在真实应用可用 (1.9s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:59099/b1302756-9841-4b84-b9a9-e4e15a7a70f2
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   8 e2e/skills.spec.ts:39:1 › 已安装技能详情、标签批量管理与当前会话刷新接通真实应用 (3.4s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:59124/52d834f3-ad19-4d42-a8a6-57ef9b7db809
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   9 e2e/skills.spec.ts:95:1 › 损坏技能在会话启动时提示诊断，正常技能继续可用 (2.0s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:59138/f88c5eee-4e49-4923-a3e5-04f7945da6e4
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  10 e2e/skills.spec.ts:108:3 › 自带技能 › 共用科研审查规范可显式展开，保留静态审查和独立验证边界 (1.8s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:59152/defcd215-d036-47a8-ac13-1c2ebb194f98
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  11 e2e/skills.spec.ts:122:3 › 自带技能 › 科研分析技能沿用原调用名，完整展开综合路线与执行边界 (1.9s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:59162/75dd6e4a-2c97-4f96-a21d-5eb10be1c41c
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  12 e2e/skills.spec.ts:135:3 › 自带技能 › 分析交付技能可以通过 /skill:analysis-delivery 展开正文 (1.8s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:59186/c579ac86-0d57-4864-8b1f-fcd91d1dbebc
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  13 e2e/skills.spec.ts:152:3 › 自带技能 › **自带技能出现在发给模型的请求里** (1.8s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:59200/fdc63154-94d0-41d4-be46-db16f4e4c51b
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  14 e2e/skills.spec.ts:194:3 › 两屏 › **Agent Skills 那屏列出了自带的那几个，并说清它们从哪儿来** (1.7s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:59212/8d161c16-ae40-4b3a-9b94-deb1d9d74086
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  15 e2e/skills.spec.ts:211:3 › 两屏 › **「往哪儿放」说清三个目录与优先级** (1.6s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:59224/5d35b1f3-6f95-4d1a-b3c3-058d2593f0e6
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  16 e2e/skills.spec.ts:220:3 › 两屏 › **子 Agent 是另一屏**，两者不再共用一个词 (1.6s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:59240/dbee6d4b-bf4f-4c9e-a7d5-6feae9d10a82
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  17 e2e/skills.spec.ts:248:3 › 管理 › **三档开关写进 SKILL.md 的 frontmatter，别的一字不动；自带的没有开关** (2.9s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:59260/71cd674c-2c86-473a-b47b-06c210f29d43
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  18 e2e/skills.spec.ts:302:3 › 导入 › **撞名先问，覆盖就换、不覆盖就跳过；说清导了几个** (1.8s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:59290/61b57cfd-0bf1-4490-81df-cb1d6f946ea4
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  19 e2e/skills.spec.ts:328:3 › 删除 › **删除：确认后整个目录进废纸篓，列表里没了** (1.9s)
+
+  19 passed (41.5s)

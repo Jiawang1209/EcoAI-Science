@@ -2,7 +2,7 @@
  * 起打包产物真点一下（打包 spec §6，硬规则 3：改了主路径必须自己验）。
  *
  * 先 `npm run pack`（出 `release/<平台>-unpacked/`），再跑这个。隔离的 `DAWN_*` 目录 + mock 推理服务器，
- * 四个原生模块各碰一次：better-sqlite3（开库）、pi 链路（发一句收假回复）、node-pty（开终端）、zeromq（列内核）。
+ * 原生模块实际初始化：better-sqlite3（开库）、pi 链路（发一句收假回复）、node-pty（开终端）、zeromq（包内 Electron 构造并关闭两套 socket）。
  * 只验当前平台；mac 上跑绿只说明 mac 的包能用。
  */
 import { execFileSync } from "node:child_process"
@@ -56,6 +56,9 @@ const packagedRoot = process.platform === "darwin"
   ? resolve(dirname(exe), "..", "Resources", "app")
   : join(dirname(exe), "resources", "app")
 execFileSync(process.execPath, [join(ROOT, "scripts", "test-packaged-cli.mjs"), packagedRoot], { stdio: "inherit", timeout: 30_000 })
+execFileSync(exe, [join(ROOT, "scripts", "probe-packaged-native.cjs"), packagedRoot], {
+  stdio: "inherit", timeout: 30_000, env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
+})
 const server = await startMockInferenceServer()
 const dir = mkdtempSync(join(tmpdir(), "dawn-packaged-"))
 const workspace = join(dir, "workspace")
@@ -164,7 +167,7 @@ try {
     if (!r || !Array.isArray(r.python)) throw new Error(`回的不是候选清单：${JSON.stringify(r).slice(0, 200)}`)
     console.log(`    python 候选 ${r.python.length} 条，R 候选 ${r.r.length} 条`)
   })
-  await 查("设置 → 内核 列得出来（zeromq / kernelspec 扫描不炸）", async () => {
+  await 查("设置 → 内核 列得出来（kernelspec 清单）", async () => {
     const result = await page.evaluate(() => window.dawn.invoke('listKernels', {}))
     expect(result.ok, JSON.stringify(result)).toBe(true)
     expect(Array.isArray(result.data.kernels)).toBe(true)
