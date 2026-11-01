@@ -75,3 +75,13 @@ P2 本地合并为 `3cd6ac50`（实现 `1b77bbac`），合并后 28 项定向回
 [重画](evidence/p3-perf-render.json) · [帧与长任务](evidence/p3-perf-timing.json) · [输入/IPC](evidence/p3-perf-budget.json) · [独占完整日志](evidence/p3-perf-isolated.log) · [修复前指纹](evidence/p3-perf-before-fingerprint.json)。前期无效等待、超预算及诊断日志另存，不拿它们作最终性能结论。
 
 性能收口后重新执行全部 node/ui 与真实 kernel project，以及 49 项 Electron 和 14 项视觉，均正常退出 0。代码、缓存行为及测量判据经独立复审，无剩余阻断/P1/P2；上述慢机长历史观测作为后续性能边界保留。
+
+## 本地合并验收
+
+| 顺序 | 保留分支 | 实现提交 | 合并提交 | 合并后定向复验 |
+|---|---|---|---|---|
+| P1 | `codex/audit-p1-data-lifecycle` | `0dd9ea00`（另保留原审查 `a6cbf0e0`） | `79cb0e51` | 84 项通过 |
+| P2 | `codex/audit-p2-management-validation` | `1b77bbac` | `3cd6ac50` | 28 项通过 |
+| P3 | `codex/audit-p3-layout` | `87621a68` | `ef12339a` | 8 文件、60 项通过，含三批关键回归 |
+
+每批都在前一批合并、复验及工作区干净后才创建下一分支。P3 合并树与功能分支一致，main 复验日志见 [证据](evidence/p3-main-postmerge.log)。三个分支与原始失败证据保留；没有推送、打发布标签、发布或替换安装版，也未迁移/清理正式用户配置、凭证和会话。

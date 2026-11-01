@@ -8,6 +8,13 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-11-01 — 三批审查修复完成本地 main 合并与复验
+
+- **Type**: docs / integration
+- **What**: 按用户要求顺序完成 P1、P2、P3 独立分支修复、验证、复审和本地 main 合并，合并提交分别为 `79cb0e51`、`3cd6ac50`、`ef12339a`。保留三个分支和原始审查物证，完成计划及能力台账登记。
+- **Verification**: 最终完整 6005 项通过、11 条件跳过；类型/构建、性能 3 项、性能修复后的 Electron 49 项与视觉 14 项通过。P3 合并树与分支一致，main 再验三批关键 60 项通过。报告见 `docs/reviews/2026-11-01-audit-remediation/README.md`。
+- **Impact**: 仅本地合并与记录，未推送、发布或替换安装版。混合 project 的一次等待和串行完整验证均保留；4x CPU 长历史帧停顿、其他平台/真实模型/真实 SSH 仍按台账区分。
+
 ### 2026-11-01 — P3 聊天/窄窗布局与验收台账收口
 
 - **Type**: fix / regression / docs

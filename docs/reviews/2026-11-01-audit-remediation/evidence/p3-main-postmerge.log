@@ -1,0 +1,11 @@
+npm notice run ecoai-science@0.0.7 npx
+npm notice run 'vitest' run tests/project/checkpoints-coarse.test.ts tests/runtime/kernel-remote.test.ts tests/workbench/skill-ops.test.ts tests/tools/browser-startup.test.ts tests/ui/latest-callback.test.tsx tests/ui/next-prompt.test.tsx tests/ui/thread-gutter.test.tsx tests/terminal/e2e-readiness.test.ts --maxWorkers=2
+
+ RUN  v4.1.12 /Users/liuyue/Desktop/Github_repos/EcoAI-Science
+
+
+ Test Files  8 passed (8)
+      Tests  60 passed (60)
+   Start at  22:07:37
+   Duration  3.86s (transform 1.79s, setup 942ms, import 3.38s, tests 969ms, environment 1.34s)
+
