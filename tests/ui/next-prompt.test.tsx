@@ -2,6 +2,20 @@ import { act, fireEvent, render, renderHook, screen } from "@testing-library/rea
 import { expect, it, vi } from "vitest"
 import { 草稿输入框 } from "../../src/ui/composer-field.js"
 import { useNextPrompt } from "../../src/ui/next-prompt.js"
+import { ConversationView } from "../../src/ui/views.js"
+import type { SessionSummary } from "../../src/protocol/index.js"
+it("延迟建议在回调身份不变时仍穿过输入卡 memo，并可用 Tab 接受", async () => {
+  vi.useFakeTimers()
+  try {
+    const session: SessionSummary = { sessionId: 'suggest-stable', projectId: 'p', agentId: 'a', kind: 'native', pinned: false, sortOrder: 0, state: 'alive', createdAt: '2026-11-01' }
+    const onSend = vi.fn(), load = vi.fn(async () => ({ text: '继续检查缺失值' }))
+    render(<ConversationView session={session} items={[{ type: 'turn', id: 'reply', who: 'agent', text: 'done', final: true }]} onSend={onSend} onSuggestNextPrompt={load} />)
+    await act(async () => { vi.advanceTimersByTime(400) })
+    const input = screen.getByPlaceholderText('继续检查缺失值') as HTMLTextAreaElement
+    fireEvent.keyDown(input, { key: 'Tab' })
+    expect(input.value).toBe('继续检查缺失值')
+  } finally { vi.useRealTimers() }
+})
 it("ghost is not a value; only unmodified Tab accepts it", () => {
   const change = vi.fn()
   render(<草稿输入框 值="" on值变={change} suggestion="检查缺失值" />)

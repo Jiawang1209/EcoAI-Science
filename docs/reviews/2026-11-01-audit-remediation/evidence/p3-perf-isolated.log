@@ -1,0 +1,410 @@
+npm notice run ecoai-science@0.0.7 perf:streaming
+npm notice run playwright test -c playwright.perf.config.ts --output=/tmp/ecoai-fix-p3-perf-isolated
+
+Running 3 tests using 1 worker
+
+(node:32046) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+
+==== ecoai-audit-p3-20261101-isolated · 重画 ====
+[
+  {
+    "历史轮数": 0,
+    "cpu降速": "1x",
+    "墙钟毫秒": 5532,
+    "提交次数": 223,
+    "组件总数": 812,
+    "每次提交平均重跑": 49,
+    "重跑总数": 10923,
+    "输入卡表面重跑次数": 3,
+    "输入卡变化索引": [
+      [
+        2
+      ],
+      [
+        2,
+        4,
+        6
+      ],
+      [
+        4
+      ]
+    ],
+    "重跑最多的组件": {
+      "A": 1875,
+      "N": 1754,
+      "(匿名)": 784,
+      "fe": 303,
+      "nE": 243,
+      "t3": 203,
+      "Qe": 198,
+      "Block": 186,
+      "ue": 127,
+      "C2": 120,
+      "et": 114,
+      "Le": 113
+    },
+    "提交的花样": {
+      "(空提交)": 95,
+      "(匿名)+A+BZ+Block+C2+CopyIcon+DownloadIcon+L$": 36,
+      "C2": 19,
+      "(匿名)+A+Block+C2+CopyIcon+DownloadIcon+L$+Le": 15,
+      "A+C7+H9+I4+Ie+Le+MX+N": 12,
+      "(匿名)+A+BZ+Block+C2+L$+Le+MarkdownParagraph": 11,
+      "(匿名)+A+BZ+Block+C2+L$+Le+MarkdownLi": 8,
+      "CopyIcon+DownloadIcon+eF+ew+hw+rw+yw": 5
+    }
+  },
+  {
+    "历史轮数": 1,
+    "cpu降速": "4x",
+    "墙钟毫秒": 5768,
+    "提交次数": 197,
+    "组件总数": 1461,
+    "每次提交平均重跑": 53,
+    "重跑总数": 10362,
+    "输入卡表面重跑次数": 3,
+    "输入卡变化索引": [
+      [
+        2
+      ],
+      [
+        2,
+        4,
+        6
+      ],
+      [
+        4
+      ]
+    ],
+    "重跑最多的组件": {
+      "A": 1757,
+      "N": 1662,
+      "(匿名)": 733,
+      "fe": 279,
+      "t3": 233,
+      "nE": 233,
+      "Qe": 211,
+      "Block": 176,
+      "iF": 118,
+      "rF": 118,
+      "ue": 115,
+      "C2": 105
+    },
+    "提交的花样": {
+      "(空提交)": 89,
+      "(匿名)+A+BZ+Block+C2+CopyIcon+DownloadIcon+L$": 32,
+      "(匿名)+A+BZ+Block+C2+L$+Le+MarkdownParagraph": 14,
+      "(匿名)+A+Block+C2+CopyIcon+DownloadIcon+L$+Le": 13,
+      "C2": 12,
+      "A+C7+H9+I4+Ie+Le+MX+N": 11,
+      "(匿名)+A+BZ+Block+C2+L$+Le+MarkdownLi": 7,
+      "(匿名)+A+BZ+Block+C2+L$+Le+MarkdownBlockquote": 4
+    }
+  },
+  {
+    "历史轮数": 10,
+    "cpu降速": "1x",
+    "墙钟毫秒": 5664,
+    "提交次数": 147,
+    "组件总数": 7193,
+    "每次提交平均重跑": 93,
+    "重跑总数": 13662,
+    "输入卡表面重跑次数": 3,
+    "输入卡变化索引": [
+      [
+        2
+      ],
+      [
+        2,
+        4,
+        6
+      ],
+      [
+        4
+      ]
+    ],
+    "重跑最多的组件": {
+      "N": 2321,
+      "A": 2120,
+      "(匿名)": 722,
+      "t3": 637,
+      "Qe": 512,
+      "iF": 320,
+      "rF": 320,
+      "fe": 291,
+      "U4": 231,
+      "M": 231,
+      "nE": 222,
+      "Block": 165
+    },
+    "提交的花样": {
+      "(空提交)": 50,
+      "(匿名)+A+BZ+Block+C2+CopyIcon+DownloadIcon+L$": 25,
+      "(匿名)+A+Block+C2+CopyIcon+DownloadIcon+L$+Le": 22,
+      "(匿名)+A+BZ+Block+C2+L$+Le+MarkdownParagraph": 14,
+      "A+C7+H9+I4+Ie+Le+MX+N": 11,
+      "(匿名)+A+BZ+Block+C2+L$+Le+N": 5,
+      "(匿名)+A+Block+C2+L$+Le+MarkdownLi+MarkdownOl": 4,
+      "(匿名)+A+BZ+Block+C2+L$+Le+MarkdownH1": 3
+    }
+  },
+  {
+    "历史轮数": 11,
+    "cpu降速": "4x",
+    "墙钟毫秒": 5879,
+    "提交次数": 79,
+    "组件总数": 7828,
+    "每次提交平均重跑": 131,
+    "重跑总数": 10381,
+    "输入卡表面重跑次数": 3,
+    "输入卡变化索引": [
+      [
+        2
+      ],
+      [
+        2,
+        4,
+        6
+      ],
+      [
+        4
+      ]
+    ],
+    "重跑最多的组件": {
+      "N": 1792,
+      "A": 1440,
+      "t3": 603,
+      "(匿名)": 543,
+      "Qe": 506,
+      "iF": 303,
+      "rF": 303,
+      "U4": 253,
+      "M": 253,
+      "fe": 174,
+      "nE": 171,
+      "oe": 129
+    },
+    "提交的花样": {
+      "(空提交)": 21,
+      "(匿名)+A+BZ+Block+C2+CopyIcon+DownloadIcon+L$": 15,
+      "(匿名)+A+Block+C2+CopyIcon+DownloadIcon+L$+Le": 12,
+      "A+C7+H9+I4+Ie+Le+MX+N": 11,
+      "(匿名)+A+Block+C2+L$+Le+MarkdownLi+MarkdownOl": 4,
+      "(匿名)+A+BZ+Block+C2+L$+Le+MarkdownParagraph": 3,
+      "(匿名)+A+BZ+Block+C2+L$+Le+MarkdownLi": 2,
+      "(匿名)+A+BZ+Block+C2+L$+Le+MarkdownBlockquote": 2
+    }
+  },
+  {
+    "历史轮数": 30,
+    "cpu降速": "1x",
+    "墙钟毫秒": 5803,
+    "提交次数": 135,
+    "组件总数": 12881,
+    "每次提交平均重跑": 117,
+    "重跑总数": 15745,
+    "输入卡表面重跑次数": 3,
+    "输入卡变化索引": [
+      [
+        2
+      ],
+      [
+        2,
+        4,
+        6
+      ],
+      [
+        4
+      ]
+    ],
+    "重跑最多的组件": {
+      "N": 2784,
+      "A": 2143,
+      "t3": 1023,
+      "Qe": 805,
+      "(匿名)": 688,
+      "iF": 513,
+      "rF": 513,
+      "U4": 434,
+      "M": 434,
+      "fe": 261,
+      "oe": 218,
+      "se": 218
+    },
+    "提交的花样": {
+      "(空提交)": 47,
+      "(匿名)+A+BZ+Block+C2+CopyIcon+DownloadIcon+L$": 23,
+      "(匿名)+A+Block+C2+CopyIcon+DownloadIcon+L$+Le": 22,
+      "A+C7+H9+I4+Ie+Le+MX+N": 11,
+      "(匿名)+A+BZ+Block+C2+L$+Le+MarkdownParagraph": 7,
+      "(匿名)+A+Block+C2+L$+Le+MarkdownParagraph+N": 5,
+      "(匿名)+A+Block+C2+L$+Le+MarkdownLi+MarkdownOl": 4,
+      "(匿名)+A+BZ+Block+C2+L$+Le+MarkdownLi": 3
+    }
+  },
+  {
+    "历史轮数": 31,
+    "cpu降速": "4x",
+    "墙钟毫秒": 5833,
+    "提交次数": 47,
+    "组件总数": 12882,
+    "每次提交平均重跑": 230,
+    "重跑总数": 10815,
+    "输入卡表面重跑次数": 3,
+    "输入卡变化索引": [
+      [
+        2
+      ],
+      [
+        2,
+        4,
+        6
+      ],
+      [
+        4
+      ]
+    ],
+    "重跑最多的组件": {
+      "N": 1937,
+      "A": 1189,
+      "t3": 917,
+      "Qe": 752,
+      "(匿名)": 468,
+      "iF": 460,
+      "rF": 460,
+      "U4": 434,
+      "M": 434,
+      "oe": 218,
+      "se": 218,
+      "u2": 216
+    },
+    "提交的花样": {
+      "(空提交)": 13,
+      "A+C7+H9+I4+Ie+Le+MX+N": 11,
+      "(匿名)+A+Block+C2+CopyIcon+DownloadIcon+L$+Le": 8,
+      "(匿名)+A+Block+C2+L$+Le+MarkdownLi+MarkdownOl": 4,
+      "(匿名)+A+BZ+Block+C2+CopyIcon+DownloadIcon+L$": 4,
+      "(匿名)+A+BZ+Block+C2+L$+Le+MarkdownParagraph": 2,
+      "(匿名)+A+BZ+C$+C2+ComposerInputSurface+L$+Le": 1,
+      "A+BZ+C2+G4+L$+Le+N+Pe": 1
+    }
+  }
+]
+[主进程] Debugger ending on ws://127.0.0.1:56782/6288aacd-2116-48f4-87eb-7406bbd963ed
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  1 e2e/streaming.perf.ts:271:1 › 回复时的重画次数 (40.8s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+
+==== ecoai-audit-p3-20261101-isolated · 时间 ====
+[
+  {
+    "历史轮数": 0,
+    "cpu降速": "1x",
+    "墙钟毫秒": 5479,
+    "长任务数": 0,
+    "长任务总毫秒": 0,
+    "最长任务毫秒": 0,
+    "主线程被占比例": "0%",
+    "帧数": 656,
+    "帧间隔p50": 8,
+    "帧间隔p95": 9,
+    "帧间隔最大": 17,
+    "卡帧数_超50ms": 0
+  },
+  {
+    "历史轮数": 1,
+    "cpu降速": "4x",
+    "墙钟毫秒": 5743,
+    "长任务数": 1,
+    "长任务总毫秒": 76,
+    "最长任务毫秒": 76,
+    "主线程被占比例": "1%",
+    "帧数": 547,
+    "帧间隔p50": 8,
+    "帧间隔p95": 17,
+    "帧间隔最大": 100,
+    "卡帧数_超50ms": 5
+  },
+  {
+    "历史轮数": 10,
+    "cpu降速": "1x",
+    "墙钟毫秒": 5579,
+    "长任务数": 2,
+    "长任务总毫秒": 105,
+    "最长任务毫秒": 55,
+    "主线程被占比例": "2%",
+    "帧数": 620,
+    "帧间隔p50": 8,
+    "帧间隔p95": 9,
+    "帧间隔最大": 58,
+    "卡帧数_超50ms": 2
+  },
+  {
+    "历史轮数": 11,
+    "cpu降速": "4x",
+    "墙钟毫秒": 6010,
+    "长任务数": 16,
+    "长任务总毫秒": 2632,
+    "最长任务毫秒": 304,
+    "主线程被占比例": "44%",
+    "帧数": 307,
+    "帧间隔p50": 8,
+    "帧间隔p95": 75,
+    "帧间隔最大": 324,
+    "卡帧数_超50ms": 18
+  },
+  {
+    "历史轮数": 30,
+    "cpu降速": "1x",
+    "墙钟毫秒": 5673,
+    "长任务数": 8,
+    "长任务总毫秒": 703,
+    "最长任务毫秒": 104,
+    "主线程被占比例": "12%",
+    "帧数": 553,
+    "帧间隔p50": 8,
+    "帧间隔p95": 9,
+    "帧间隔最大": 108,
+    "卡帧数_超50ms": 10
+  },
+  {
+    "历史轮数": 31,
+    "cpu降速": "4x",
+    "墙钟毫秒": 6042,
+    "长任务数": 17,
+    "长任务总毫秒": 4040,
+    "最长任务毫秒": 556,
+    "主线程被占比例": "67%",
+    "帧数": 168,
+    "帧间隔p50": 9,
+    "帧间隔p95": 151,
+    "帧间隔最大": 584,
+    "卡帧数_超50ms": 18
+  }
+]
+[主进程] Debugger ending on ws://127.0.0.1:57002/c4143a9a-1dac-4bd7-bcdc-d5ff57dbe9fb
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  2 e2e/streaming.perf.ts:286:1 › 回复时的卡顿（时间） (39.5s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+
+==== ecoai-audit-p3-20261101-isolated · 预算 ====
+[
+  {
+    "typingP95Ms": 17.3,
+    "ipcBytes": 36531,
+    "inputSamples": 23,
+    "budget": {
+      "typingP95Ms": 150,
+      "ipcBytes": 1000000
+    },
+    "ipcMetric": "UTF-8 JSON payload bytes received on the session event IPC channel",
+    "typingMetric": "p95 input-event to double-requestAnimationFrame latency"
+  }
+]
+[主进程] Debugger ending on ws://127.0.0.1:57290/1bf0b05f-8322-4e86-b02e-61f92fa49a5c
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  3 e2e/streaming.perf.ts:291:1 › 流式回复期间的输入延迟与单轮事件 IPC 字节数 (7.3s)
+
+  3 passed (1.5m)

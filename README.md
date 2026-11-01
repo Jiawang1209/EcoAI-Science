@@ -10,7 +10,7 @@
 
 把研究问题、数据、R / Python、文献与分析结果连接在同一个工作空间。
 
-[下载 v0.0.2](https://github.com/Jiawang1209/EcoAI-Science/releases/tag/v0.0.2) · [从源码运行](#从源码运行) · [使用文档](#使用文档) · [DAWN-Science](https://github.com/Jiawang1209/DAWN-Science)
+[下载最新发布](https://github.com/Jiawang1209/EcoAI-Science/releases/latest) · [从源码运行](#从源码运行) · [使用文档](#使用文档) · [DAWN-Science](https://github.com/Jiawang1209/DAWN-Science)
 
 </div>
 
@@ -111,11 +111,14 @@ npm run app
 ```bash
 npm run dev:mock       # 隔离数据目录，真实应用链路与确定性模型替身
 npm run typecheck     # 类型检查
-npm test              # 单元与集成测试
+npm test -- --project node --project ui --maxWorkers=4 # 单元与组件/本地集成
+npm test -- --project kernel --maxWorkers=1           # 再单独运行真实内核集成
 npm run build         # 构建桌面主进程、CLI 与界面
 npm run test:e2e      # 构建后运行 Electron 测试
 npm run dist          # 为当前平台打包到 release/
 ```
+
+真实内核组需要本机解释器和 kernelspec；条件跳过应单列。本轮混合 project 曾出现 worker 等待，以上按项目分开运行的完整结果与诊断见[验收记录](docs/reviews/2026-11-01-audit-remediation/README.md)。
 
 命令行 Agent：
 
@@ -126,6 +129,8 @@ npm run build:cli
 ```
 
 为兼容已有项目，内部协议、`.dawn` 工作区目录、`DAWN_*` 环境变量和原 `dawn` 命令别名继续保留。打包版沿用既有数据目录，品牌替换不会自动搬移或清理历史会话与配置。CLI 配置方式见 [CLI 文档](docs/CLI.md)。
+
+当前源码和平台的验证范围见 [能力与验收台账](docs/quality/capability-ledger-2026-11-01.md)。源码可能领先已发布安装包，请按台账中的版本和证据判断。
 
 ## 能力边界
 

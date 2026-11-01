@@ -1,0 +1,1270 @@
+npm notice run ecoai-science@0.0.7 npx
+npm notice run 'playwright' test -c playwright.perf.config.ts --grep 回复时的重画次数 --output=/tmp/ecoai-fix-p3-perf-fingerprint
+
+Running 1 test using 1 worker
+
+(node:39468) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [桌面通知·假] #0 「慢慢说 长回复 第1轮」做完了 — # 第 1 节 这是一段正文，里面有 `行内代码`、**加粗**、*斜体* 和[一个链接](https://example.com)。 ## 二级标题 1. 有序的第一项 2. 有序的第二项 - 嵌套的无序项 - 又一项 ### 三级标题 …
+
+==== ecoai-audit-p3-20261101-fingerprint · 重画 ====
+[
+  {
+    "历史轮数": 0,
+    "cpu降速": "1x",
+    "墙钟毫秒": 5505,
+    "提交次数": 222,
+    "组件总数": 812,
+    "每次提交平均重跑": 50,
+    "重跑总数": 11054,
+    "输入卡表面重跑次数": 14,
+    "输入卡变化索引": [
+      [
+        2
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        2,
+        4,
+        6,
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        19,
+        20,
+        21
+      ],
+      [
+        18,
+        19,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        4,
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        19,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ]
+    ],
+    "重跑最多的组件": {
+      "A": 1889,
+      "N": 1782,
+      "(匿名)": 802,
+      "fe": 303,
+      "tE": 242,
+      "Qe": 206,
+      "t3": 205,
+      "Block": 185,
+      "ue": 129,
+      "w2": 116,
+      "et": 115,
+      "Le": 114
+    },
+    "提交的花样": {
+      "(空提交)": 98,
+      "$C+(匿名)+A+A2+Block+CopyIcon+DownloadIcon+Le": 34,
+      "w2": 15,
+      "A+C7+H9+I4+Ie+Le+N+N4": 13,
+      "(匿名)+A+Block+CopyIcon+DownloadIcon+Le+MarkdownTable+MarkdownTbody": 7,
+      "(匿名)+A+A2+Block+Le+MarkdownParagraph+N+Pe": 6,
+      "(匿名)+A+A2+Block+Le+MarkdownParagraph+N+Qe": 5,
+      "(匿名)+A+A2+Block+Le+MarkdownLi+MarkdownOl+N": 5
+    }
+  },
+  {
+    "历史轮数": 1,
+    "cpu降速": "4x",
+    "墙钟毫秒": 5705,
+    "提交次数": 201,
+    "组件总数": 1461,
+    "每次提交平均重跑": 53,
+    "重跑总数": 10554,
+    "输入卡表面重跑次数": 12,
+    "输入卡变化索引": [
+      [
+        2
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        2,
+        4,
+        6,
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        19,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        4,
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        19,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ]
+    ],
+    "重跑最多的组件": {
+      "A": 1774,
+      "N": 1676,
+      "(匿名)": 776,
+      "fe": 282,
+      "t3": 235,
+      "tE": 230,
+      "Qe": 212,
+      "Block": 173,
+      "iF": 119,
+      "rF": 119,
+      "ue": 116,
+      "w2": 106
+    },
+    "提交的花样": {
+      "(空提交)": 90,
+      "$C+(匿名)+A+A2+Block+CopyIcon+DownloadIcon+Le": 33,
+      "w2": 12,
+      "A+C7+H9+I4+Ie+Le+N+N4": 11,
+      "(匿名)+A+Block+CopyIcon+DownloadIcon+Le+MarkdownTable+MarkdownTbody": 9,
+      "(匿名)+A+A2+Block+Le+MarkdownParagraph+N+Pe": 7,
+      "$C+CopyIcon+DownloadIcon+eF+mw+nw+vw": 5,
+      "(匿名)+A+A2+Block+Le+MarkdownParagraph+N+Qe": 4
+    }
+  },
+  {
+    "历史轮数": 10,
+    "cpu降速": "1x",
+    "墙钟毫秒": 5585,
+    "提交次数": 147,
+    "组件总数": 7214,
+    "每次提交平均重跑": 93,
+    "重跑总数": 13622,
+    "输入卡表面重跑次数": 12,
+    "输入卡变化索引": [
+      [
+        2
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        2,
+        4,
+        6,
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        19,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        4,
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        19,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ]
+    ],
+    "重跑最多的组件": {
+      "N": 2306,
+      "A": 2102,
+      "(匿名)": 740,
+      "t3": 635,
+      "Qe": 511,
+      "iF": 319,
+      "rF": 319,
+      "fe": 288,
+      "U4": 231,
+      "M": 231,
+      "tE": 220,
+      "Block": 163
+    },
+    "提交的花样": {
+      "(空提交)": 51,
+      "$C+(匿名)+A+A2+Block+CopyIcon+DownloadIcon+Le": 32,
+      "A+C7+H9+I4+Ie+Le+N+N4": 11,
+      "(匿名)+A+A2+Block+Le+MarkdownParagraph+N+Qe": 11,
+      "(匿名)+A+Block+CopyIcon+DownloadIcon+Le+MarkdownTable+MarkdownTbody": 8,
+      "(匿名)+A+A2+Block+Le+N+Qe+R$": 6,
+      "(匿名)+A+A2+Block+Le+MarkdownLi+MarkdownOl+N": 4,
+      "(匿名)+A+Block+CopyIcon+DownloadIcon+Le+Maximize2Icon+N": 4
+    }
+  },
+  {
+    "历史轮数": 11,
+    "cpu降速": "4x",
+    "墙钟毫秒": 6284,
+    "提交次数": 84,
+    "组件总数": 7849,
+    "每次提交平均重跑": 120,
+    "重跑总数": 10098,
+    "输入卡表面重跑次数": 12,
+    "输入卡变化索引": [
+      [
+        2
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        2,
+        4,
+        6,
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        19,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        4,
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        19,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ]
+    ],
+    "重跑最多的组件": {
+      "N": 1792,
+      "A": 1440,
+      "t3": 601,
+      "Qe": 506,
+      "(匿名)": 457,
+      "iF": 302,
+      "rF": 302,
+      "U4": 253,
+      "M": 253,
+      "fe": 174,
+      "oe": 129,
+      "se": 129
+    },
+    "提交的花样": {
+      "(空提交)": 26,
+      "$C+(匿名)+A+A2+Block+CopyIcon+DownloadIcon+Le": 18,
+      "A+C7+H9+I4+Ie+Le+N+N4": 11,
+      "(匿名)+A+A2+Block+Le+MarkdownParagraph+N+Qe": 5,
+      "(匿名)+A+Block+CopyIcon+DownloadIcon+Le+MarkdownTable+MarkdownTbody": 5,
+      "(匿名)+A+Block+CopyIcon+DownloadIcon+Le+Maximize2Icon+N": 4,
+      "A+A2+C$+He+Le+N+Pe+Qe": 2,
+      "(匿名)+A+Block+Le+MarkdownParagraph+N+Qe+R$": 2
+    }
+  },
+  {
+    "历史轮数": 30,
+    "cpu降速": "1x",
+    "墙钟毫秒": 5678,
+    "提交次数": 135,
+    "组件总数": 12881,
+    "每次提交平均重跑": 119,
+    "重跑总数": 16051,
+    "输入卡表面重跑次数": 12,
+    "输入卡变化索引": [
+      [
+        2
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        2,
+        4,
+        6,
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        19,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        4,
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        19,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ]
+    ],
+    "重跑最多的组件": {
+      "N": 2832,
+      "A": 2197,
+      "t3": 1029,
+      "Qe": 808,
+      "(匿名)": 719,
+      "iF": 516,
+      "rF": 516,
+      "U4": 434,
+      "M": 434,
+      "fe": 270,
+      "oe": 218,
+      "se": 218
+    },
+    "提交的花样": {
+      "(空提交)": 44,
+      "$C+(匿名)+A+A2+Block+CopyIcon+DownloadIcon+Le": 29,
+      "A+C7+H9+I4+Ie+Le+N+N4": 11,
+      "(匿名)+A+A2+Block+Le+MarkdownParagraph+N+Qe": 10,
+      "(匿名)+A+Block+CopyIcon+DownloadIcon+Le+MarkdownTable+MarkdownTbody": 8,
+      "(匿名)+A+A2+Block+Le+MarkdownLi+MarkdownOl+N": 6,
+      "(匿名)+A+A2+Block+Le+MarkdownLi+MarkdownOl+MarkdownUl": 4,
+      "(匿名)+A+Block+CopyIcon+DownloadIcon+Le+Maximize2Icon+N": 4
+    }
+  },
+  {
+    "历史轮数": 31,
+    "cpu降速": "4x",
+    "墙钟毫秒": 6425,
+    "提交次数": 52,
+    "组件总数": 12882,
+    "每次提交平均重跑": 214,
+    "重跑总数": 11104,
+    "输入卡表面重跑次数": 12,
+    "输入卡变化索引": [
+      [
+        2
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        2,
+        4,
+        6,
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        19,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ],
+      [
+        4,
+        18,
+        20,
+        21
+      ],
+      [
+        18,
+        19,
+        20,
+        21
+      ],
+      [
+        18,
+        20,
+        21
+      ]
+    ],
+    "重跑最多的组件": {
+      "N": 1985,
+      "A": 1243,
+      "t3": 923,
+      "Qe": 755,
+      "(匿名)": 486,
+      "iF": 463,
+      "rF": 463,
+      "U4": 434,
+      "M": 434,
+      "oe": 218,
+      "se": 218,
+      "d2": 216
+    },
+    "提交的花样": {
+      "(空提交)": 15,
+      "A+C7+H9+I4+Ie+Le+N+N4": 11,
+      "$C+(匿名)+A+A2+Block+CopyIcon+DownloadIcon+Le": 5,
+      "(匿名)+A+A2+Block+Le+N+Qe+R$": 2,
+      "(匿名)+A+Block+CopyIcon+DownloadIcon+Le+MarkdownTable+MarkdownTbody": 2,
+      "$C+(匿名)+A+Block+CopyIcon+DownloadIcon+Le+MarkdownCode": 2,
+      "(匿名)+A+A2+C$+ComposerInputSurface+Le+N+Pe": 1,
+      "A+A2+C$+G4+Le+N+Pe+Qe": 1
+    }
+  }
+]
+[主进程] Debugger ending on ws://127.0.0.1:51742/2aa320bb-dbbf-4f0b-8a93-a5429e1580ad
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✘  1 e2e/streaming.perf.ts:269:1 › 回复时的重画次数 (41.3s)
+
+
+  1) e2e/streaming.perf.ts:269:1 › 回复时的重画次数 ────────────────────────────────────────────────────────
+
+    Error: 输入卡在单轮流式回复里重跑超过 7 次：[
+      {
+        "历史轮数": 0,
+        "cpu降速": "1x",
+        "墙钟毫秒": 5505,
+        "提交次数": 222,
+        "组件总数": 812,
+        "每次提交平均重跑": 50,
+        "重跑总数": 11054,
+        "输入卡表面重跑次数": 14,
+        "输入卡变化索引": [
+          [
+            2
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            2,
+            4,
+            6,
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            19,
+            20,
+            21
+          ],
+          [
+            18,
+            19,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            4,
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            19,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ]
+        ],
+        "重跑最多的组件": {
+          "A": 1889,
+          "N": 1782,
+          "(匿名)": 802,
+          "fe": 303,
+          "tE": 242,
+          "Qe": 206,
+          "t3": 205,
+          "Block": 185,
+          "ue": 129,
+          "w2": 116,
+          "et": 115,
+          "Le": 114
+        },
+        "提交的花样": {
+          "(空提交)": 98,
+          "$C+(匿名)+A+A2+Block+CopyIcon+DownloadIcon+Le": 34,
+          "w2": 15,
+          "A+C7+H9+I4+Ie+Le+N+N4": 13,
+          "(匿名)+A+Block+CopyIcon+DownloadIcon+Le+MarkdownTable+MarkdownTbody": 7,
+          "(匿名)+A+A2+Block+Le+MarkdownParagraph+N+Pe": 6,
+          "(匿名)+A+A2+Block+Le+MarkdownParagraph+N+Qe": 5,
+          "(匿名)+A+A2+Block+Le+MarkdownLi+MarkdownOl+N": 5
+        }
+      },
+      {
+        "历史轮数": 1,
+        "cpu降速": "4x",
+        "墙钟毫秒": 5705,
+        "提交次数": 201,
+        "组件总数": 1461,
+        "每次提交平均重跑": 53,
+        "重跑总数": 10554,
+        "输入卡表面重跑次数": 12,
+        "输入卡变化索引": [
+          [
+            2
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            2,
+            4,
+            6,
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            19,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            4,
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            19,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ]
+        ],
+        "重跑最多的组件": {
+          "A": 1774,
+          "N": 1676,
+          "(匿名)": 776,
+          "fe": 282,
+          "t3": 235,
+          "tE": 230,
+          "Qe": 212,
+          "Block": 173,
+          "iF": 119,
+          "rF": 119,
+          "ue": 116,
+          "w2": 106
+        },
+        "提交的花样": {
+          "(空提交)": 90,
+          "$C+(匿名)+A+A2+Block+CopyIcon+DownloadIcon+Le": 33,
+          "w2": 12,
+          "A+C7+H9+I4+Ie+Le+N+N4": 11,
+          "(匿名)+A+Block+CopyIcon+DownloadIcon+Le+MarkdownTable+MarkdownTbody": 9,
+          "(匿名)+A+A2+Block+Le+MarkdownParagraph+N+Pe": 7,
+          "$C+CopyIcon+DownloadIcon+eF+mw+nw+vw": 5,
+          "(匿名)+A+A2+Block+Le+MarkdownParagraph+N+Qe": 4
+        }
+      },
+      {
+        "历史轮数": 10,
+        "cpu降速": "1x",
+        "墙钟毫秒": 5585,
+        "提交次数": 147,
+        "组件总数": 7214,
+        "每次提交平均重跑": 93,
+        "重跑总数": 13622,
+        "输入卡表面重跑次数": 12,
+        "输入卡变化索引": [
+          [
+            2
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            2,
+            4,
+            6,
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            19,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            4,
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            19,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ]
+        ],
+        "重跑最多的组件": {
+          "N": 2306,
+          "A": 2102,
+          "(匿名)": 740,
+          "t3": 635,
+          "Qe": 511,
+          "iF": 319,
+          "rF": 319,
+          "fe": 288,
+          "U4": 231,
+          "M": 231,
+          "tE": 220,
+          "Block": 163
+        },
+        "提交的花样": {
+          "(空提交)": 51,
+          "$C+(匿名)+A+A2+Block+CopyIcon+DownloadIcon+Le": 32,
+          "A+C7+H9+I4+Ie+Le+N+N4": 11,
+          "(匿名)+A+A2+Block+Le+MarkdownParagraph+N+Qe": 11,
+          "(匿名)+A+Block+CopyIcon+DownloadIcon+Le+MarkdownTable+MarkdownTbody": 8,
+          "(匿名)+A+A2+Block+Le+N+Qe+R$": 6,
+          "(匿名)+A+A2+Block+Le+MarkdownLi+MarkdownOl+N": 4,
+          "(匿名)+A+Block+CopyIcon+DownloadIcon+Le+Maximize2Icon+N": 4
+        }
+      },
+      {
+        "历史轮数": 11,
+        "cpu降速": "4x",
+        "墙钟毫秒": 6284,
+        "提交次数": 84,
+        "组件总数": 7849,
+        "每次提交平均重跑": 120,
+        "重跑总数": 10098,
+        "输入卡表面重跑次数": 12,
+        "输入卡变化索引": [
+          [
+            2
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            2,
+            4,
+            6,
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            19,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            4,
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            19,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ]
+        ],
+        "重跑最多的组件": {
+          "N": 1792,
+          "A": 1440,
+          "t3": 601,
+          "Qe": 506,
+          "(匿名)": 457,
+          "iF": 302,
+          "rF": 302,
+          "U4": 253,
+          "M": 253,
+          "fe": 174,
+          "oe": 129,
+          "se": 129
+        },
+        "提交的花样": {
+          "(空提交)": 26,
+          "$C+(匿名)+A+A2+Block+CopyIcon+DownloadIcon+Le": 18,
+          "A+C7+H9+I4+Ie+Le+N+N4": 11,
+          "(匿名)+A+A2+Block+Le+MarkdownParagraph+N+Qe": 5,
+          "(匿名)+A+Block+CopyIcon+DownloadIcon+Le+MarkdownTable+MarkdownTbody": 5,
+          "(匿名)+A+Block+CopyIcon+DownloadIcon+Le+Maximize2Icon+N": 4,
+          "A+A2+C$+He+Le+N+Pe+Qe": 2,
+          "(匿名)+A+Block+Le+MarkdownParagraph+N+Qe+R$": 2
+        }
+      },
+      {
+        "历史轮数": 30,
+        "cpu降速": "1x",
+        "墙钟毫秒": 5678,
+        "提交次数": 135,
+        "组件总数": 12881,
+        "每次提交平均重跑": 119,
+        "重跑总数": 16051,
+        "输入卡表面重跑次数": 12,
+        "输入卡变化索引": [
+          [
+            2
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            2,
+            4,
+            6,
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            19,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            4,
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            19,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ]
+        ],
+        "重跑最多的组件": {
+          "N": 2832,
+          "A": 2197,
+          "t3": 1029,
+          "Qe": 808,
+          "(匿名)": 719,
+          "iF": 516,
+          "rF": 516,
+          "U4": 434,
+          "M": 434,
+          "fe": 270,
+          "oe": 218,
+          "se": 218
+        },
+        "提交的花样": {
+          "(空提交)": 44,
+          "$C+(匿名)+A+A2+Block+CopyIcon+DownloadIcon+Le": 29,
+          "A+C7+H9+I4+Ie+Le+N+N4": 11,
+          "(匿名)+A+A2+Block+Le+MarkdownParagraph+N+Qe": 10,
+          "(匿名)+A+Block+CopyIcon+DownloadIcon+Le+MarkdownTable+MarkdownTbody": 8,
+          "(匿名)+A+A2+Block+Le+MarkdownLi+MarkdownOl+N": 6,
+          "(匿名)+A+A2+Block+Le+MarkdownLi+MarkdownOl+MarkdownUl": 4,
+          "(匿名)+A+Block+CopyIcon+DownloadIcon+Le+Maximize2Icon+N": 4
+        }
+      },
+      {
+        "历史轮数": 31,
+        "cpu降速": "4x",
+        "墙钟毫秒": 6425,
+        "提交次数": 52,
+        "组件总数": 12882,
+        "每次提交平均重跑": 214,
+        "重跑总数": 11104,
+        "输入卡表面重跑次数": 12,
+        "输入卡变化索引": [
+          [
+            2
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            2,
+            4,
+            6,
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            19,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ],
+          [
+            4,
+            18,
+            20,
+            21
+          ],
+          [
+            18,
+            19,
+            20,
+            21
+          ],
+          [
+            18,
+            20,
+            21
+          ]
+        ],
+        "重跑最多的组件": {
+          "N": 1985,
+          "A": 1243,
+          "t3": 923,
+          "Qe": 755,
+          "(匿名)": 486,
+          "iF": 463,
+          "rF": 463,
+          "U4": 434,
+          "M": 434,
+          "oe": 218,
+          "se": 218,
+          "d2": 216
+        },
+        "提交的花样": {
+          "(空提交)": 15,
+          "A+C7+H9+I4+Ie+Le+N+N4": 11,
+          "$C+(匿名)+A+A2+Block+CopyIcon+DownloadIcon+Le": 5,
+          "(匿名)+A+A2+Block+Le+N+Qe+R$": 2,
+          "(匿名)+A+Block+CopyIcon+DownloadIcon+Le+MarkdownTable+MarkdownTbody": 2,
+          "$C+(匿名)+A+Block+CopyIcon+DownloadIcon+Le+MarkdownCode": 2,
+          "(匿名)+A+A2+C$+ComposerInputSurface+Le+N+Pe": 1,
+          "A+A2+C$+G4+Le+N+Pe+Qe": 1
+        }
+      }
+    ]
+
+      279 |   const 超预算 = 结果.filter((x) => Number(x["输入卡表面重跑次数"] ?? 0) > 7)
+      280 |   记下("重画", 结果)
+    > 281 |   if (超预算.length) throw new Error(`输入卡在单轮流式回复里重跑超过 7 次：${JSON.stringify(超预算, null, 2)}`)
+          |                         ^
+      282 | })
+      283 |
+      284 | test("回复时的卡顿（时间）", async ({ dawn }) => {
+        at /Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/streaming.perf.ts:281:25
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-fix-p3-perf-fingerprint/streaming.perf.ts-回复时的重画次数/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../../../../tmp/ecoai-fix-p3-perf-fingerprint/streaming.perf.ts-回复时的重画次数/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-fix-p3-perf-fingerprint/streaming.perf.ts-回复时的重画次数/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../../../../tmp/ecoai-fix-p3-perf-fingerprint/streaming.perf.ts-回复时的重画次数/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    e2e/streaming.perf.ts:269:1 › 回复时的重画次数 ─────────────────────────────────────────────────────────

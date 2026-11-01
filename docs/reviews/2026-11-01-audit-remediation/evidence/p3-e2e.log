@@ -1,0 +1,178 @@
+npm notice run ecoai-science@0.0.7 npx
+npm notice run 'playwright' test e2e/chat-column.spec.ts e2e/upload-experience.spec.ts e2e/terminal-context-return.spec.ts e2e/markdown-table-layout.spec.ts e2e/markdown-render.spec.ts e2e/composer-layout.spec.ts e2e/composer-sizing.spec.ts e2e/composer-config-layout.spec.ts e2e/composer-ready.spec.ts e2e/side-session.spec.ts --config playwright.normal.config.ts --output=/tmp/ecoai-fix-p3-e2e
+
+Running 39 tests using 1 worker
+
+(node:73291) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60099/797fe01c-d31b-4e81-88b8-45931cd89bb7
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   1 e2e/chat-column.spec.ts:24:34 › 正文、气泡、输入卡在同一条左右缘上（900px） (3.7s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60132/a3c879c9-22a6-4b80-a12d-5c633987a84e
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   2 e2e/chat-column.spec.ts:24:34 › 正文、气泡、输入卡在同一条左右缘上（1080px） (2.0s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [桌面通知·假] #0 「量一下宽窗口」做完了 — 假模型已应答：EcoAI 的整条链路是通的。
+[主进程] Debugger ending on ws://127.0.0.1:60158/26a60c36-61f0-456a-9ad1-f81434eba9fe
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   3 e2e/chat-column.spec.ts:70:1 › **窗口放大时这一栏跟着放大，封顶，三条边仍对齐** (3.4s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60194/dcea87f2-140e-4c1c-90e4-e53547a00dc5
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   4 e2e/chat-column.spec.ts:110:1 › **用户气泡四角一样圆、底色不是侧栏灰** (1.8s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60209/57c7cbab-8bf3-4a2a-9d86-b6afca53b7be
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   5 e2e/chat-column.spec.ts:161:3 › 命令行的宽度 › **工具调用那一行不比回复更宽** (1.9s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60232/9182f1a4-020f-433b-a525-e793c48743f4
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   6 e2e/composer-config-layout.spec.ts:19:1 › 280px侧栏同时有模型、推理和适配器配置时，按钮不压扁且各菜单可用 (2.8s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60256/88a87516-5044-4e89-bb51-c19d1b4056db
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   7 e2e/composer-layout.spec.ts:47:1 › 首页添加菜单支持键盘，方案状态可见，草稿不丢失 (2.8s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60283/9aad0740-663e-4991-8345-7707a44da0b6
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   8 e2e/composer-layout.spec.ts:112:1 › 项目目录、文件选择、方案提交、普通发送与亮暗主题 (3.3s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60319/d3a24661-8124-4c9d-92b6-232811701a14
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   9 e2e/composer-layout.spec.ts:160:1 › 主侧对话输入区在窄栏可操作且不横向溢出 (8.9s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [桌面通知·假] #0 「上下文配色检查」做完了 — 假模型已应答：EcoAI 的整条链路是通的。
+[主进程] Debugger ending on ws://127.0.0.1:60391/51fbc488-43c4-477c-9d69-df61f073c708
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  10 e2e/composer-layout.spec.ts:226:1 › 终端跟随强调色，上下文平时透明悬停有反馈，菜单跟随主题色 (5.6s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60434/7a280401-87f5-40e0-9637-b8ce393ee6d7
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  11 e2e/composer-ready.spec.ts:17:1 › **终端**：直接入口打开整页终端，返回保留草稿，再打开复用原终端 (2.0s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60459/82fb88dd-914e-45b5-a993-ca47d6477fda
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  12 e2e/composer-ready.spec.ts:41:1 › **先出方案**：菜单选中态与方案说明一起开关，选中背景遵循主题 (2.2s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60485/03355358-a11d-4822-8271-0ff36646c6d3
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  13 e2e/composer-ready.spec.ts:71:1 › **选择工作目录**：项目会话在顶部环境行标明已选目录 (1.7s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60512/ee0e72f0-d2fb-4b89-a23d-553d25763fc3
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  14 e2e/composer-ready.spec.ts:79:1 › **上传文件**：带上一张图之后转黑色实心 (1.7s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60537/099e17d7-f24b-49c5-b828-005958ab4ae3
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  15 e2e/composer-ready.spec.ts:107:3 › 走「上传文件」插路径也算带上了 › **上传文件（非图片）之后按钮转黑**，发送后回到淡的 (2.0s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60557/cb3785bd-dfe7-4018-b1a3-1b98612c72f9
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  16 e2e/composer-sizing.spec.ts:3:1 › 输入区随内容增高，达到上限才滚动，清空后收回 (1.8s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60571/38c02045-e1c9-42b8-94da-af1b7d827297
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  17 e2e/composer-sizing.spec.ts:29:1 › 换行在输入、发送请求和用户气泡里都保留 (1.9s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60592/907b1791-89ed-4086-9f9d-e8f2736d467e
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  18 e2e/composer-sizing.spec.ts:49:1 › 主区与窄侧边：顶部环境、底栏工具与发送不溢出，添加菜单留在窗口内 (2.6s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [桌面通知·假] #0 「给我一段 markdown」做完了 — # 一级标题 这是一段正文，里面有 `行内代码`、**加粗**、*斜体* 和[一个链接](https://example.com)。 ## 二级标题 1. 有序的第一项 2. 有序的第二项 - 嵌套的无序项 - 又一项 ### 三级标题 -…
+[主进程] Debugger ending on ws://127.0.0.1:60624/e6c0c705-2cef-4821-b2e1-b87f8724900b
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  19 e2e/markdown-render.spec.ts:29:1 › **代码块的每一行是一行** —— 塌成一行的代码没法读 (3.2s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60651/7b232801-9a52-4c79-9ec9-f3a8dd648abb
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  20 e2e/markdown-render.spec.ts:44:1 › 代码块有头部：**语言在左、动作在右** (2.7s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [桌面通知·假] #0 「给我一段长代码」做完了 — # 一级标题 这是一段正文，里面有 `行内代码`、**加粗**、*斜体* 和[一个链接](https://example.com)。 ## 二级标题 1. 有序的第一项 2. 有序的第二项 - 嵌套的无序项 - 又一项 ### 三级标题 -…
+[主进程] Debugger ending on ws://127.0.0.1:60680/e054bfb0-40a5-47e2-880c-36593cc57b40
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  21 e2e/markdown-render.spec.ts:60:1 › 长代码滚动时**语言标题与复制操作仍钉在视口上沿** (3.9s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60707/709a98fe-4ea1-4b0c-ae21-8a0f5cb4657d
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  22 e2e/markdown-render.spec.ts:111:1 › 表格的动作也收拾过 —— **不是三个裸按钮竖着堆在表格上面** (1.8s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60725/ca369e62-ef5f-43fa-964b-d3a1bfda3e0c
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  23 e2e/markdown-render.spec.ts:138:1 › 标题有层级 —— 二级和三级不该长得一样 (1.9s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [桌面通知·假] #0 「表格正文排版验收，慢慢说」做完了 — | 方向 | 分析内容 | 方法 | 数据 | | --- | --- | --- | --- | | 方向1 | α多样性＋群落方差分解 | GAM/GLMM、db-RDA、varpart、PCNM | 气候/植被/土壤分组 | | 方向…
+[主进程] Debugger ending on ws://127.0.0.1:60744/2b76f30e-a3af-45e9-81ce-0605fc42b1a7
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  24 e2e/markdown-table-layout.spec.ts:32:3 › 长表格与正文、列表不重叠：1400px，流式、完成及历史重载 (8.4s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [桌面通知·假] #0 「表格正文排版验收，慢慢说」做完了 — | 方向 | 分析内容 | 方法 | 数据 | | --- | --- | --- | --- | | 方向1 | α多样性＋群落方差分解 | GAM/GLMM、db-RDA、varpart、PCNM | 气候/植被/土壤分组 | | 方向…
+[主进程] Debugger ending on ws://127.0.0.1:60820/827502cd-3b54-4383-9b89-791812d50507
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  25 e2e/markdown-table-layout.spec.ts:32:3 › 长表格与正文、列表不重叠：900px，流式、完成及历史重载 (8.5s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [渲染进程] file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html:0 ResizeObserver loop completed with undelivered notifications.
+[主进程] [桌面通知·假] #0 「你好」做完了 — 假模型已应答：EcoAI 的整条链路是通的。
+[主进程] Debugger ending on ws://127.0.0.1:60909/9d78ac68-fbf7-440b-98d2-69a0778e834a
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  26 e2e/side-session.spec.ts:60:3 › 侧边对话 · native › **两段同时跑不串台**；坞里问进度真调到 read_main_session、读到的是主对话此刻的 (3.7s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [渲染进程] file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html:0 ResizeObserver loop completed with undelivered notifications.
+[主进程] Debugger ending on ws://127.0.0.1:60936/06c17be7-2a18-4339-9443-6e1c3cf707a1
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  27 e2e/side-session.spec.ts:97:3 › 侧边对话 · native › **坞里那段长得像主区**：输入卡看得出边、一行头（标题 + 用量 + 导出对话 + 换到主区 + ×）、刻度尺放得下才画 (2.4s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [渲染进程] file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html:0 ResizeObserver loop completed with undelivered notifications.
+[主进程] Debugger ending on ws://127.0.0.1:60961/01688483-b04c-4d20-b65b-c6af940d2c52
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  28 e2e/side-session.spec.ts:166:3 › 侧边对话 · native › **换到主区 / 从坞里拿下**，三颗按钮都看得见（opacity 1） (2.5s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60985/74830772-4337-455c-becf-74bb34e2bd8c
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  29 e2e/side-session.spec.ts:215:3 › 侧边对话 · 临时会话 › 主区是临时会话：坞里「另开一段」看得见、建出一段临时会话，主区不动 (2.3s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61014/8933aaf7-63ed-4573-b63c-952879bcefe0
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  30 e2e/side-session.spec.ts:264:3 › 侧边对话 · ACP › **ACP 那段挂进坞，直说它看不见主对话** (2.2s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [渲染进程] file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html:0 ResizeObserver loop completed with undelivered notifications.
+[主进程] [桌面通知·假] #0 「/team 审一遍这个仓库」做完了 — 假模型已应答：EcoAI 的整条链路是通的。
+[主进程] Debugger ending on ws://127.0.0.1:61036/4a386bdd-1e63-49f9-b9c6-3648e6a9e7e5
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  31 e2e/side-session.spec.ts:309:3 › 侧边对话 · 团队 chip › **点坞里的团队 chip → 团队格是坞里那段的队，并写明来源；从标签栏进回到主区那段** (3.5s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61069/abc2fe77-e6b3-4130-9bab-ed2574fb65ed
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  32 e2e/side-session.spec.ts:342:1 › **新建任务那一屏：坞里另开一段是普通对话，不带文件夹** (1.9s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61086/6eb8cb9e-b435-4f9e-9cbf-c5dadb3861cd
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  33 e2e/side-session.spec.ts:360:3 › **1280 宽：坞里的输入卡与主区一样高、底边对齐** (2.4s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61114/817c78b0-9cb9-4f37-ac9a-d8a4c2bcc5e5
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  34 e2e/side-session.spec.ts:360:3 › **1920 宽：坞里的输入卡与主区一样高、底边对齐** (2.5s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61134/b23e89b6-3fcd-4977-90e1-b345aedd5510
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  35 e2e/side-session.spec.ts:360:3 › **1280 宽 · 480 高：坞里的输入卡与主区一样高、底边对齐** (2.4s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [桌面通知·假] #0 「FIRST_TERMINAL_CONTE」做完了 — 假模型已应答：EcoAI 的整条链路是通的。
+[主进程] Debugger ending on ws://127.0.0.1:61156/2ef53676-2cb0-476a-ae8a-4432de4c7d0f
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  36 e2e/terminal-context-return.spec.ts:41:1 › the selected terminal returns to its own Agent rather than another live terminal (10.5s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61243/946ccbb3-4f4e-4d1a-9a95-6e085676ae3f
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  37 e2e/terminal-context-return.spec.ts:62:1 › a removed Agent target leaves the terminal open and reports the missing conversation (5.2s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61286/987d8662-af78-4da9-bb6e-2269793bb86c
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  38 e2e/terminal-context-return.spec.ts:79:3 › running task across directories › return follows the CLI workspace and lets the current tool finish (8.0s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61357/20e342b6-8584-47a1-9e33-421e5db11667
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  39 e2e/upload-experience.spec.ts:55:1 › 多文件确认可取消，统一任务保留每个文件与源文件，窄窗亮暗可读 (10.3s)
+
+  39 passed (2.4m)

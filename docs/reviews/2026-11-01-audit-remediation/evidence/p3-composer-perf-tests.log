@@ -1,0 +1,11 @@
+npm notice run ecoai-science@0.0.7 npx
+npm notice run 'vitest' run tests/ui/latest-callback.test.tsx tests/ui/next-prompt.test.tsx tests/ui/composer-compact.test.tsx tests/ui/composer-config-pills.test.tsx tests/ui/composer-field.test.tsx tests/ui/composer-highlight.test.tsx tests/ui/composer-layout.test.tsx tests/ui/composer-paste.test.tsx tests/ui/composer-redirect.test.tsx tests/ui/composer-render.test.ts --project ui --maxWorkers=2
+
+ RUN  v4.1.12 /Users/liuyue/Desktop/Github_repos/EcoAI-Science
+
+
+ Test Files  10 passed (10)
+      Tests  72 passed (72)
+   Start at  21:52:10
+   Duration  6.16s (transform 1.46s, setup 2.38s, import 2.43s, tests 2.90s, environment 3.75s)
+

@@ -21,7 +21,7 @@
 import { mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import type { Page } from "@playwright/test"
-import { test, 开一段临时会话, 等进了对话 } from "./fixtures.js"
+import { test, expect, 开一段临时会话, 等进了对话 } from "./fixtures.js"
 import { evaluateStreamingBudget, STREAMING_BUDGET } from "./performance-budget.js"
 
 /**
@@ -32,11 +32,14 @@ import { evaluateStreamingBudget, STREAMING_BUDGET } from "./performance-budget.
  */
 const 标记 = "最后一段。"
 
-const 输入框 = (page: Page) => page.getByPlaceholder(/输入问题/)
+// 建议文字会替换 placeholder；按当前主区的真实输入元素定位。
+const 输入框 = (page: Page) => page.locator('.main .composer-card textarea.composer-field:visible')
 
 async function 说一句并等完(page: Page, 话: string): Promise<void> {
   await 输入框(page).fill(话)
   await 输入框(page).press("Enter")
+  // 旧助手的结束标记会在新用户回显提交前短暂仍是最后一条；先确认本次用户条目。
+  await expect(page.locator('.turns .turn.user').last()).toContainText(话)
   await page.waitForFunction(
     (m) => {
       const 末 = [...document.querySelectorAll(".turns .turn")].pop()
@@ -45,6 +48,7 @@ async function 说一句并等完(page: Page, 话: string): Promise<void> {
     标记,
     { polling: 500, timeout: 120_000 },
   )
+  await expect(page.getByRole('button', { name: '发送', exact: true })).toBeVisible()
 }
 
 /** 已经说过几轮由调用方自己记——DOM 里数不出来（更早的不在里面） */
@@ -62,6 +66,7 @@ function 装重画计数(): void {
     sibling: Fiber | null
     alternate: Fiber | null
     flags: number
+    memoizedProps?: { fingerprint?: readonly unknown[] }
   }
   const 组件标签 = new Set([0, 1, 11, 14, 15]) // Function / Class / ForwardRef / Memo / SimpleMemo
   const 名字 = (f: Fiber): string => {
@@ -75,6 +80,7 @@ function 装重画计数(): void {
     重跑: 0,
     组件总数: 0,
     按名字: {} as Record<string, number>,
+    输入卡变化: [] as number[][],
     /** 每次提交重跑了哪几个（去重排序后当花样）→ 这种花样出现几次。**用来回答「多出来的提交是谁打的」** */
     按花样: {} as Record<string, number>,
   }
@@ -107,6 +113,14 @@ function 装重画计数(): void {
             if (统计.在量) {
               const n = 名字(f)
               统计.按名字[n] = (统计.按名字[n] ?? 0) + 1
+              if (n === 'ComposerInputSurface') {
+                const before = f.alternate?.memoizedProps?.fingerprint ?? [], after = f.memoizedProps?.fingerprint ?? []
+                统计.输入卡变化.push(after.flatMap((value, index) => {
+                  const old = before[index]
+                  const same = Array.isArray(value) && Array.isArray(old) ? value.length === old.length && value.every((item, i) => item === old[i]) : value === old
+                  return same ? [] : [index]
+                }))
+              }
               if (这次的名字.length < 40) 这次的名字.push(n)
             }
           }
@@ -136,7 +150,7 @@ async function 量一轮回复(page: Page, 模式: "重画" | "时间", cpu降�
     const w = window as unknown as Record<string, unknown>
     if (模式 === "重画") {
       const s = w["__重画"] as { 在量: boolean; 提交: number; 重跑: number; 按名字: Record<string, number> }
-      Object.assign(s, { 在量: true, 提交: 0, 重跑: 0, 按名字: {}, 按花样: {} })
+      Object.assign(s, { 在量: true, 提交: 0, 重跑: 0, 按名字: {}, 按花样: {}, 输入卡变化: [] })
       return
     }
     const p = { 长任务: [] as number[], 帧: [] as number[], 停: false, 起: performance.now() }
@@ -169,6 +183,7 @@ async function 量一轮回复(page: Page, 模式: "重画" | "时间", cpu降�
         组件总数: number
         按名字: Record<string, number>
         按花样: Record<string, number>
+        输入卡变化: number[][]
       }
       s.在量 = false
       return { ...s, 按名字: { ...s.按名字 }, 按花样: { ...s.按花样 } }
@@ -189,6 +204,7 @@ async function 量一轮回复(page: Page, 模式: "重画" | "时间", cpu降�
       组件总数: number
       按名字: Record<string, number>
       按花样: Record<string, number>
+      输入卡变化: number[][]
     }
     const 前几 = Object.entries(r.按名字).sort((a, b) => b[1] - a[1]).slice(0, 12)
     const 花样前几 = Object.entries(r.按花样).sort((a, b) => b[1] - a[1]).slice(0, 8)
@@ -199,6 +215,7 @@ async function 量一轮回复(page: Page, 模式: "重画" | "时间", cpu降�
       每次提交平均重跑: r.提交 ? Math.round(r.重跑 / r.提交) : 0,
       重跑总数: r.重跑,
       输入卡表面重跑次数: r.按名字["ComposerInputSurface"] ?? 0,
+      输入卡变化索引: r.输入卡变化,
       重跑最多的组件: Object.fromEntries(前几),
       提交的花样: Object.fromEntries(花样前几),
     }
@@ -248,7 +265,8 @@ function 记下(名: string, 结果: 一次测量[]): void {
   console.log(JSON.stringify(结果, null, 2))
 }
 
-test.describe.configure({ mode: "serial" })
+// 每项由 fixture 创建独立应用；一项失败也应保留另外两项的测量证据。
+test.describe.configure({ mode: "default" })
 
 test("回复时的重画次数", async ({ dawn }) => {
   const { page } = dawn
@@ -261,8 +279,8 @@ test("回复时的重画次数", async ({ dawn }) => {
   // changes may render the composer, but streamed assistant chunks must not make it scale with
   // token count. Seven permits the first-turn setup edges while still rejecting per-chunk renders.
   const 超预算 = 结果.filter((x) => Number(x["输入卡表面重跑次数"] ?? 0) > 7)
-  if (超预算.length) throw new Error(`输入卡在单轮流式回复里重跑超过 7 次：${JSON.stringify(超预算, null, 2)}`)
   记下("重画", 结果)
+  if (超预算.length) throw new Error(`输入卡在单轮流式回复里重跑超过 7 次：${JSON.stringify(超预算, null, 2)}`)
 })
 
 test("回复时的卡顿（时间）", async ({ dawn }) => {
@@ -312,6 +330,7 @@ test("流式回复期间的输入延迟与单轮事件 IPC 字节数", async ({ 
     标记,
     { polling: 100, timeout: 120_000 },
   )
+  await expect(page.getByRole('button', { name: '发送', exact: true })).toBeVisible()
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
 
   const measurement = await page.evaluate(() => {

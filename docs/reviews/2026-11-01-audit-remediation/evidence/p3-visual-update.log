@@ -1,0 +1,45 @@
+npm notice run ecoai-science@0.0.7 npx
+npm notice run 'playwright' test e2e/visual.spec.ts --grep 概览|设置栏|坞里的对话 --update-snapshots=all --output=/tmp/ecoai-fix-p3-visual-update
+
+Running 6 tests using 1 worker
+
+(node:90528) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+/Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/__screenshots__/概览-亮色-darwin.png is re-generated, writing actual.
+/Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/__screenshots__/概览-亮色-darwin.png is re-generated, writing actual.
+[主进程] Debugger ending on ws://127.0.0.1:62190/d301fb23-97da-4940-a6f1-cdd0f51a685f
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  1 e2e/visual.spec.ts:291:5 › 概览 · 亮色 (2.3s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+/Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/__screenshots__/设置栏-亮色-darwin.png is re-generated, writing actual.
+/Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/__screenshots__/设置栏-亮色-darwin.png is re-generated, writing actual.
+[主进程] Debugger ending on ws://127.0.0.1:62215/0ffbac54-f7e9-4c2e-aaac-7d68d63b181d
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  2 e2e/visual.spec.ts:291:5 › 设置栏 · 亮色 (2.1s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+/Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/__screenshots__/坞里的对话-亮色-darwin.png is re-generated, writing actual.
+/Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/__screenshots__/坞里的对话-亮色-darwin.png is re-generated, writing actual.
+[主进程] Debugger ending on ws://127.0.0.1:62230/f2078861-9446-4668-8864-1236ddef45cb
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  3 e2e/visual.spec.ts:291:5 › 坞里的对话 · 亮色 (3.1s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+/Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/__screenshots__/概览-暗色-darwin.png is re-generated, writing actual.
+/Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/__screenshots__/概览-暗色-darwin.png is re-generated, writing actual.
+[主进程] Debugger ending on ws://127.0.0.1:62259/39585617-216c-45cc-b96d-c1fe2287c997
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  4 e2e/visual.spec.ts:291:5 › 概览 · 暗色 (2.3s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+/Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/__screenshots__/设置栏-暗色-darwin.png is re-generated, writing actual.
+/Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/__screenshots__/设置栏-暗色-darwin.png is re-generated, writing actual.
+[主进程] Debugger ending on ws://127.0.0.1:62276/62ac4384-a13d-45fb-bdfb-f47f225e6455
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  5 e2e/visual.spec.ts:291:5 › 设置栏 · 暗色 (2.1s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+/Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/__screenshots__/坞里的对话-暗色-darwin.png is re-generated, writing actual.
+/Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/__screenshots__/坞里的对话-暗色-darwin.png is re-generated, writing actual.
+[主进程] Debugger ending on ws://127.0.0.1:62294/185a10bf-78dc-4bf4-9888-b5ee763b0e24
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  6 e2e/visual.spec.ts:291:5 › 坞里的对话 · 暗色 (3.0s)
+
+  6 passed (15.5s)

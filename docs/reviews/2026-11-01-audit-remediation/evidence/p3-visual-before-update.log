@@ -1,0 +1,409 @@
+npm notice run ecoai-science@0.0.7 npx
+npm notice run 'playwright' test e2e/visual.spec.ts --output=/tmp/ecoai-fix-p3-visual
+
+Running 14 tests using 1 worker
+
+(node:84259) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61395/64d70715-58db-4d11-964b-98a486904023
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   1 e2e/visual.spec.ts:291:5 › 空态 · 亮色 (1.8s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61416/582c1b0d-c7d6-4d4f-acdd-c9644e69a6f6
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   2 e2e/visual.spec.ts:291:5 › 对话 · 亮色 (2.3s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61437/c4e477d0-3bd4-410b-bb65-44031e632736
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   3 e2e/visual.spec.ts:291:5 › 设置 · 亮色 (2.0s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61459/39bd97b0-f5fd-49b3-ae0f-0f9d288b77a2
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   4 e2e/visual.spec.ts:291:5 › 命令面板 · 亮色 (1.9s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61477/dc1e0155-7ba8-4eb2-b081-d4fd1b4d4a7e
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✘   5 e2e/visual.spec.ts:291:5 › 概览 · 亮色 (2.5s)
+(node:85077) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61497/7deeeb0c-216a-43c8-ab6b-0eb90d3f439e
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✘   6 e2e/visual.spec.ts:291:5 › 设置栏 · 亮色 (2.4s)
+(node:85347) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [桌面通知·假] #0 「请说一句话」做完了 — 假模型已应答：EcoAI 的整条链路是通的。
+[主进程] Debugger ending on ws://127.0.0.1:61519/a9c41abf-4bbd-4880-8ba7-2853b00b016b
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✘   7 e2e/visual.spec.ts:291:5 › 坞里的对话 · 亮色 (3.4s)
+(node:85542) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61557/0c50f684-345b-4fab-8640-1b515ee12279
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   8 e2e/visual.spec.ts:291:5 › 空态 · 暗色 (1.9s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61575/30d44820-6fdb-4499-872f-422bdbf1c28a
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓   9 e2e/visual.spec.ts:291:5 › 对话 · 暗色 (2.2s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61594/e12ef30b-00bf-4e14-b01e-16ad6ff2f8b7
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  10 e2e/visual.spec.ts:291:5 › 设置 · 暗色 (2.0s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61607/bd113a77-bfa3-4c07-b09b-4ca0416d42d0
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  11 e2e/visual.spec.ts:291:5 › 命令面板 · 暗色 (1.9s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61624/0f6f83b5-e716-45d9-b8e6-eb3b4b5cc290
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✘  12 e2e/visual.spec.ts:291:5 › 概览 · 暗色 (2.5s)
+(node:86276) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61652/8f769c24-0f81-45a7-8e82-209097cdabd0
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✘  13 e2e/visual.spec.ts:291:5 › 设置栏 · 暗色 (2.7s)
+(node:86551) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [桌面通知·假] #0 「请说一句话」做完了 — 假模型已应答：EcoAI 的整条链路是通的。
+[主进程] Debugger ending on ws://127.0.0.1:61682/bf1161ad-677f-4461-90d9-bd2cb2553a9c
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✘  14 e2e/visual.spec.ts:291:5 › 坞里的对话 · 暗色 (3.5s)
+
+
+  1) e2e/visual.spec.ts:291:5 › 概览 · 亮色 ────────────────────────────────────────────────────────────
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      26016 pixels (ratio 0.03 of all image pixels) are different.
+
+      Snapshot: 概览-亮色.png
+
+    Call log:
+      - Expect "toHaveScreenshot(概览-亮色.png)" with timeout 25000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 26016 pixels (ratio 0.03 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 26016 pixels (ratio 0.03 of all image pixels) are different.
+
+
+      354 |       expect(await dawn.app.evaluate(({ app }) => app.getGPUFeatureStatus().rasterization)).toBe("disabled_software")
+      355 |
+    > 356 |       await expect(page).toHaveScreenshot(`${screen.name}-${theme}.png`, {
+          |                          ^
+      357 |         animations: "disabled",
+      358 |         caret: "hide",
+      359 |         // **唯一跟墙上时钟走的东西。** 遮掉它，也就等于声明这一小块不在覆盖范围内
+        at /Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/visual.spec.ts:356:26
+
+    attachment #1: 概览-亮色 (image/png) ───────────────────────────────────────────────────────────────
+    Expected: e2e/__screenshots__/概览-亮色-darwin.png
+    Received: ../../../../../tmp/ecoai-fix-p3-visual/visual-概览-·-亮色/概览-亮色-actual.png
+    Diff:     ../../../../../tmp/ecoai-fix-p3-visual/visual-概览-·-亮色/概览-亮色-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-fix-p3-visual/visual-概览-·-亮色/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../../../../tmp/ecoai-fix-p3-visual/visual-概览-·-亮色/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-fix-p3-visual/visual-概览-·-亮色/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../../../../tmp/ecoai-fix-p3-visual/visual-概览-·-亮色/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) e2e/visual.spec.ts:291:5 › 设置栏 · 亮色 ───────────────────────────────────────────────────────────
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      26016 pixels (ratio 0.03 of all image pixels) are different.
+
+      Snapshot: 设置栏-亮色.png
+
+    Call log:
+      - Expect "toHaveScreenshot(设置栏-亮色.png)" with timeout 25000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 26016 pixels (ratio 0.03 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 26016 pixels (ratio 0.03 of all image pixels) are different.
+
+
+      354 |       expect(await dawn.app.evaluate(({ app }) => app.getGPUFeatureStatus().rasterization)).toBe("disabled_software")
+      355 |
+    > 356 |       await expect(page).toHaveScreenshot(`${screen.name}-${theme}.png`, {
+          |                          ^
+      357 |         animations: "disabled",
+      358 |         caret: "hide",
+      359 |         // **唯一跟墙上时钟走的东西。** 遮掉它，也就等于声明这一小块不在覆盖范围内
+        at /Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/visual.spec.ts:356:26
+
+    attachment #1: 设置栏-亮色 (image/png) ──────────────────────────────────────────────────────────────
+    Expected: e2e/__screenshots__/设置栏-亮色-darwin.png
+    Received: ../../../../../tmp/ecoai-fix-p3-visual/visual-设置栏-·-亮色/设置栏-亮色-actual.png
+    Diff:     ../../../../../tmp/ecoai-fix-p3-visual/visual-设置栏-·-亮色/设置栏-亮色-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-fix-p3-visual/visual-设置栏-·-亮色/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../../../../tmp/ecoai-fix-p3-visual/visual-设置栏-·-亮色/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-fix-p3-visual/visual-设置栏-·-亮色/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../../../../tmp/ecoai-fix-p3-visual/visual-设置栏-·-亮色/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) e2e/visual.spec.ts:291:5 › 坞里的对话 · 亮色 ─────────────────────────────────────────────────────────
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      42112 pixels (ratio 0.05 of all image pixels) are different.
+
+      Snapshot: 坞里的对话-亮色.png
+
+    Call log:
+      - Expect "toHaveScreenshot(坞里的对话-亮色.png)" with timeout 25000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 42112 pixels (ratio 0.05 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 42112 pixels (ratio 0.05 of all image pixels) are different.
+
+
+      354 |       expect(await dawn.app.evaluate(({ app }) => app.getGPUFeatureStatus().rasterization)).toBe("disabled_software")
+      355 |
+    > 356 |       await expect(page).toHaveScreenshot(`${screen.name}-${theme}.png`, {
+          |                          ^
+      357 |         animations: "disabled",
+      358 |         caret: "hide",
+      359 |         // **唯一跟墙上时钟走的东西。** 遮掉它，也就等于声明这一小块不在覆盖范围内
+        at /Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/visual.spec.ts:356:26
+
+    attachment #1: 坞里的对话-亮色 (image/png) ────────────────────────────────────────────────────────────
+    Expected: e2e/__screenshots__/坞里的对话-亮色-darwin.png
+    Received: ../../../../../tmp/ecoai-fix-p3-visual/visual-坞里的对话-·-亮色/坞里的对话-亮色-actual.png
+    Diff:     ../../../../../tmp/ecoai-fix-p3-visual/visual-坞里的对话-·-亮色/坞里的对话-亮色-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-fix-p3-visual/visual-坞里的对话-·-亮色/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../../../../tmp/ecoai-fix-p3-visual/visual-坞里的对话-·-亮色/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-fix-p3-visual/visual-坞里的对话-·-亮色/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../../../../tmp/ecoai-fix-p3-visual/visual-坞里的对话-·-亮色/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) e2e/visual.spec.ts:291:5 › 概览 · 暗色 ────────────────────────────────────────────────────────────
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      40479 pixels (ratio 0.04 of all image pixels) are different.
+
+      Snapshot: 概览-暗色.png
+
+    Call log:
+      - Expect "toHaveScreenshot(概览-暗色.png)" with timeout 25000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 40479 pixels (ratio 0.04 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 40479 pixels (ratio 0.04 of all image pixels) are different.
+
+
+      354 |       expect(await dawn.app.evaluate(({ app }) => app.getGPUFeatureStatus().rasterization)).toBe("disabled_software")
+      355 |
+    > 356 |       await expect(page).toHaveScreenshot(`${screen.name}-${theme}.png`, {
+          |                          ^
+      357 |         animations: "disabled",
+      358 |         caret: "hide",
+      359 |         // **唯一跟墙上时钟走的东西。** 遮掉它，也就等于声明这一小块不在覆盖范围内
+        at /Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/visual.spec.ts:356:26
+
+    attachment #1: 概览-暗色 (image/png) ───────────────────────────────────────────────────────────────
+    Expected: e2e/__screenshots__/概览-暗色-darwin.png
+    Received: ../../../../../tmp/ecoai-fix-p3-visual/visual-概览-·-暗色/概览-暗色-actual.png
+    Diff:     ../../../../../tmp/ecoai-fix-p3-visual/visual-概览-·-暗色/概览-暗色-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-fix-p3-visual/visual-概览-·-暗色/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../../../../tmp/ecoai-fix-p3-visual/visual-概览-·-暗色/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-fix-p3-visual/visual-概览-·-暗色/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../../../../tmp/ecoai-fix-p3-visual/visual-概览-·-暗色/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) e2e/visual.spec.ts:291:5 › 设置栏 · 暗色 ───────────────────────────────────────────────────────────
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      40479 pixels (ratio 0.04 of all image pixels) are different.
+
+      Snapshot: 设置栏-暗色.png
+
+    Call log:
+      - Expect "toHaveScreenshot(设置栏-暗色.png)" with timeout 25000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 40479 pixels (ratio 0.04 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 40479 pixels (ratio 0.04 of all image pixels) are different.
+
+
+      354 |       expect(await dawn.app.evaluate(({ app }) => app.getGPUFeatureStatus().rasterization)).toBe("disabled_software")
+      355 |
+    > 356 |       await expect(page).toHaveScreenshot(`${screen.name}-${theme}.png`, {
+          |                          ^
+      357 |         animations: "disabled",
+      358 |         caret: "hide",
+      359 |         // **唯一跟墙上时钟走的东西。** 遮掉它，也就等于声明这一小块不在覆盖范围内
+        at /Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/visual.spec.ts:356:26
+
+    attachment #1: 设置栏-暗色 (image/png) ──────────────────────────────────────────────────────────────
+    Expected: e2e/__screenshots__/设置栏-暗色-darwin.png
+    Received: ../../../../../tmp/ecoai-fix-p3-visual/visual-设置栏-·-暗色/设置栏-暗色-actual.png
+    Diff:     ../../../../../tmp/ecoai-fix-p3-visual/visual-设置栏-·-暗色/设置栏-暗色-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-fix-p3-visual/visual-设置栏-·-暗色/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../../../../tmp/ecoai-fix-p3-visual/visual-设置栏-·-暗色/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-fix-p3-visual/visual-设置栏-·-暗色/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../../../../tmp/ecoai-fix-p3-visual/visual-设置栏-·-暗色/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) e2e/visual.spec.ts:291:5 › 坞里的对话 · 暗色 ─────────────────────────────────────────────────────────
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      55358 pixels (ratio 0.06 of all image pixels) are different.
+
+      Snapshot: 坞里的对话-暗色.png
+
+    Call log:
+      - Expect "toHaveScreenshot(坞里的对话-暗色.png)" with timeout 25000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 55358 pixels (ratio 0.06 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 55358 pixels (ratio 0.06 of all image pixels) are different.
+
+
+      354 |       expect(await dawn.app.evaluate(({ app }) => app.getGPUFeatureStatus().rasterization)).toBe("disabled_software")
+      355 |
+    > 356 |       await expect(page).toHaveScreenshot(`${screen.name}-${theme}.png`, {
+          |                          ^
+      357 |         animations: "disabled",
+      358 |         caret: "hide",
+      359 |         // **唯一跟墙上时钟走的东西。** 遮掉它，也就等于声明这一小块不在覆盖范围内
+        at /Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/visual.spec.ts:356:26
+
+    attachment #1: 坞里的对话-暗色 (image/png) ────────────────────────────────────────────────────────────
+    Expected: e2e/__screenshots__/坞里的对话-暗色-darwin.png
+    Received: ../../../../../tmp/ecoai-fix-p3-visual/visual-坞里的对话-·-暗色/坞里的对话-暗色-actual.png
+    Diff:     ../../../../../tmp/ecoai-fix-p3-visual/visual-坞里的对话-·-暗色/坞里的对话-暗色-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-fix-p3-visual/visual-坞里的对话-·-暗色/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../../../../tmp/ecoai-fix-p3-visual/visual-坞里的对话-·-暗色/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-fix-p3-visual/visual-坞里的对话-·-暗色/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../../../../tmp/ecoai-fix-p3-visual/visual-坞里的对话-·-暗色/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6 failed
+    e2e/visual.spec.ts:291:5 › 概览 · 亮色 ─────────────────────────────────────────────────────────────
+    e2e/visual.spec.ts:291:5 › 设置栏 · 亮色 ────────────────────────────────────────────────────────────
+    e2e/visual.spec.ts:291:5 › 坞里的对话 · 亮色 ──────────────────────────────────────────────────────────
+    e2e/visual.spec.ts:291:5 › 概览 · 暗色 ─────────────────────────────────────────────────────────────
+    e2e/visual.spec.ts:291:5 › 设置栏 · 暗色 ────────────────────────────────────────────────────────────
+    e2e/visual.spec.ts:291:5 › 坞里的对话 · 暗色 ──────────────────────────────────────────────────────────
+  8 passed (35.4s)

@@ -86,6 +86,7 @@ import { formatDuration, formatTokens, 多久之前, 年月日时分, 拆模型�
 import { sessionActivity } from '../shared/session-activity.js'
 import { 归档图标, 归档描边图标, 时钟图标, 时钟描边图标, 闹钟描边图标, 加号描边图标, 对话图标, 文件夹图标, 文件图标, 加号图标, 圆加号图标, 实心圆加号图标, 终端图标, 停止图标, 下拉图标, 上箭头图标, 铅笔图标, 铅笔描边图标, 回退图标, 删除图标, 三角图标, 复制图标, 技能图标, 设置图标, 插件图标, 勾图标 , 关闭图标 , R图标, Python图标 , 服务器图标 , 文件夹描边图标, 对话描边图标, 服务器描边图标, 搜索图标, 电脑图标, 概览图标, 图片文件图标, 表格文件图标 } from "./icons.js"
 import { StickToBottom, type StickToBottomContext } from "use-stick-to-bottom"
+import { useThreadGutter } from "./thread-gutter.js"
 import { 回到底部 } from "./back-to-bottom.js"
 
 import { t, tf, msgid, $lang } from "./i18n/index.js"
@@ -98,6 +99,7 @@ import { 从工具结果收案例, 本轮提到的案例, type 本轮案例 } fr
 import { 案例卡片们 } from "./case-cards-view.js"
 import type { ArtifactList } from "./state/catalog.js"
 import { ComposerInputSurface } from "./composer-input-surface.js"
+import { useLatestCallback } from "./latest-callback.js"
 import { $workStepMode } from "./state/work-steps.js"
 import { 分组已完成过程 } from "./turn-process.js"
 import { 思考段落摘要 } from "./thinking-summary.js"
@@ -3790,11 +3792,11 @@ export function ConversationView({
   dockOpen,
   models,
   model,
-  onSend,
+  onSend: send,
   allowBotDispatch = false,
   onEcho,
   onPickModel,
-  onAbort,
+  onAbort: abort,
   onResume,
   recovery,
   onEditQueue,
@@ -3807,9 +3809,9 @@ export function ConversationView({
   onRewind,
   rewinding,
   queueLocked,
-  onSetPlan,
+  onSetPlan: setPlan,
   onAnswerPlan,
-  onCompact,
+  onCompact: compact,
   取上下文用量,
   disabled,
   readOnlyReason,
@@ -4053,6 +4055,10 @@ export function ConversationView({
   /** 消息里点到本机地址时交给它（批 2）。**动作的家在 `App.tsx`** */
   onOpenWeb?: ((url: string) => void) | undefined
 }) {
+  const onSend = useLatestCallback(send)
+  const onAbort = useLatestCallback(abort)
+  const onSetPlan = useLatestCallback(setPlan)
+  const onCompact = useLatestCallback(compact)
   // 附栏几行（2026-09-29，坞里的输入卡与主区同高，见 `footer-rows.ts`）：主区这张报、坞里那张读
   const 附栏ref = use报主区附栏行数(!紧凑)
   const 主区附栏行数 = useStore($主区附栏行数)
@@ -4069,8 +4075,8 @@ export function ConversationView({
   /**
    * 草稿按**会话**取，不是按组件。
    *
-   * 切会话时这个组件不卸载（位置没变、实例复用），所以本地 `useState`
-   * 会把 A 的半句话原样带到 B。作用域必须写在 key 里——见 state/view.ts。
+   * 主区和侧区目前以 sessionId 作 React key，切换会话会重挂。外部 `$drafts`
+   * 让返回 A 时仍找得到 A 的半句话，也保护独立复用视图的场景；作用域见 state/view.ts。
    */
   const drafts = useStore($drafts)
   const draft = drafts[session.sessionId] ?? ""
@@ -4641,6 +4647,7 @@ export function ConversationView({
    * 就把 `scrollIntoView` 滚上去的视野又拽回底部：`data-search-hit` 在，人却看不见它。
    */
   const 贴底 = useRef<StickToBottomContext>(null)
+  useThreadGutter(对话根, session.sessionId)
   const [搜索命中id, 设搜索命中id] = useState<string | undefined>(undefined)
   const 已跳 = useRef<number | undefined>(undefined)
   /** 读最新的：它变了不该让跳转那条 effect 重跑 */
@@ -4704,6 +4711,7 @@ export function ConversationView({
     onSuggestNextPrompt,
     suggestionTurnId,
   )
+  const inputPlaceholder = disabled ? readOnlyReason ?? t("会话已结束") : t("输入问题，@ 引用文件，/ 使用指令")
 
   const [导出中, 设导出中] = useState(false)
   const [导出说, 设导出说] = useState<导出提示态 | undefined>(undefined)
@@ -4891,7 +4899,7 @@ export function ConversationView({
           * 而写在 `.turn` 上是「每加一种行就得记得再写一遍」，
           * 那种规则迟早会漏，这一次就是。
           */}
-        <StickToBottom.Content className="turns-inner">
+        <StickToBottom.Content className="turns-inner" scrollClassName="thread-scroll">
           {terminalTrimmed ? <p className="hint">{t("终端只保留最近的输出，更早的已滚出缓冲")}</p> : null}
           {/**
             * **更早的那些没有渲染，这件事必须写在屏幕上**（2026-09-22）。
@@ -5365,6 +5373,8 @@ export function ConversationView({
               onSetPlan,
               onCompact,
               onOpenReference,
+              nextPrompt,
+              inputPlaceholder,
             ]}
           >
           <div className="composer-input-wrap">
@@ -5414,7 +5424,7 @@ export function ConversationView({
               // 粘贴进来的 `@` 护住（第二档）：不开菜单、不进栏、不发给模型
               else 接管粘贴(e, 引用文件, (草, c) => 写回({ draft: 草, caret: c }), 护粘贴)
             }}
-            placeholder={disabled ? readOnlyReason ?? t("会话已结束") : t("输入问题，@ 引用文件，/ 使用指令")}
+            placeholder={inputPlaceholder}
             disabled={disabled ?? false}
             onKeyDown={(e) => {
               /**

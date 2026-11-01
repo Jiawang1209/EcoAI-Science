@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { join } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
+import { terminalReady } from './helpers/terminal-ready.js'
 
 async function open(page: Page) {
   await 在项目里开会话(page); await 等进了对话(page)
@@ -29,7 +30,10 @@ async function snapshot(page: Page, sessionId: string) {
 }
 async function enter(page: Page, terminalId: string) {
   // Rendering xterm is earlier than the login Shell becoming ready under CPU load.
-  await expect.poll(async () => stripVTControlCharacters((await snapshot(page, terminalId)).terminal).trimEnd().endsWith('$')).toBe(true)
+  await expect.poll(async () => {
+    const control = await page.evaluate(async id => (await window.dawn!.invoke('getTerminalControl', { terminalId: id }) as any).data, terminalId)
+    return terminalReady((await snapshot(page, terminalId)).terminal, control.cols, control.rows)
+  }).toBe(true)
   await page.getByRole('button', { name: 'EcoAI 模式', exact: true }).click()
   await expect(page.getByRole('button', { name: 'EcoAI 模式', exact: true })).toHaveAttribute('aria-pressed', 'true', { timeout: 15000 })
 }

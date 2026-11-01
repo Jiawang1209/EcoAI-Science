@@ -963,6 +963,9 @@ pre {
   align-items: center;
   gap: var(--dawn-space-2);
   padding: var(--dawn-space-2) var(--dawn-space-8) var(--dawn-space-4);
+  /* Transcript owns a platform-dependent stable gutter; mirror its measured insets. */
+  padding-left: var(--dawn-thread-inset-left);
+  padding-right: var(--dawn-thread-inset-right);
   /* 与侧栏、顶栏同一条：**不划线，靠留白分** */
 }
 .composer > * {
@@ -7882,10 +7885,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .side-chat .conv-head .side-chat-head { grid-row: 1; grid-column: 1; }
 .side-chat-caveat { margin: 0; padding: 0 var(--dawn-space-3) var(--dawn-space-1); font-size: var(--dawn-fs-meta); color: var(--dawn-text-3); }
 /* 坞窄（最窄 280）：主区那几档 32px 的左右留白在这里吃掉太多行宽，收成 12 */
-.side-chat .conversation { flex: 1; min-height: 0; }
+.side-chat .conversation { flex: 1; min-height: 0; --dawn-thread-inset-left: var(--dawn-space-3); --dawn-thread-inset-right: var(--dawn-space-3); }
 .side-chat .conv-head,
 .side-chat .turns,
 .side-chat .composer { padding-left: var(--dawn-space-3); padding-right: var(--dawn-space-3); }
+.side-chat .composer {
+  padding-left: var(--dawn-thread-inset-left);
+  padding-right: var(--dawn-thread-inset-right);
+}
 /**
  * **轮次刻度尺：坞宽到放得下才画**（2026-09-25）。
  *
@@ -9120,6 +9127,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 /* Directory transfer: reuse the existing xfer surface, details stay collapsed. */
 .files-transfers { grid-area: xfer; display: flex; flex-direction: column; min-width: 0; min-height: 0; max-height: var(--file-transfer-max-height); overflow: hidden; }
 .files-transfers > .xfer { flex-shrink: 1; min-height: 0; }
+.files-transfers[data-tight="true"] { overflow: auto; }
+.files-transfers[data-tight="true"] > .xfer { flex-shrink: 0; }
+.files-transfers[data-tight="true"] .transfer-scroll { flex: 0 0 auto; overflow: visible; }
 .transfer-batches { min-width: 0; }
 .transfer-summary { display: flex; flex-shrink: 0; align-items: center; gap: var(--dawn-space-1); min-width: 0; }
 .transfer-batches > .transfer-progress { flex-shrink: 0; }

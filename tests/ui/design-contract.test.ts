@@ -26,6 +26,16 @@ const UI_DIR = join(import.meta.dirname, "../../src/ui")
 const read = (f: string) => readFileSync(join(UI_DIR, f), "utf8")
 const tsxFiles = () => readdirSync(UI_DIR).filter((f) => f.endsWith(".tsx"))
 
+it("聊天输入卡同步真实转录留白，保持浮层不被滚动容器裁切", () => {
+  expect(read('views.tsx')).toContain('scrollClassName="thread-scroll"')
+  expect(read('styles.css')).toContain('padding-left: var(--dawn-thread-inset-left')
+  expect(read('styles.css')).toContain('padding-right: var(--dawn-thread-inset-right')
+})
+it("传输详情在短窗预算不足时提供整体滚动，不把操作裁掉", () => {
+  expect(read('styles.css')).toContain('.files-transfers[data-tight="true"] { overflow: auto; }')
+  expect(read('styles.css')).toContain('.files-transfers[data-tight="true"] > .xfer { flex-shrink: 0; }')
+})
+
 /**
  * 注释行不算违规。
  *
