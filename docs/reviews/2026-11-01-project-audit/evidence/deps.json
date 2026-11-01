@@ -1,0 +1,30 @@
+{
+  "checkedAt": "2026-11-01T11:22:05.310Z",
+  "head": "56d80867cdbceec34f981f9bab0adbaa33846d3b",
+  "node": "v22.23.0",
+  "auditReportVersion": 2,
+  "vulnerabilities": {},
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 585,
+      "dev": 350,
+      "optional": 112,
+      "peer": 14,
+      "peerOptional": 0,
+      "total": 975
+    }
+  },
+  "manifestLockConsistency": "dependency and devDependency entries match by key/value",
+  "npmLsAllExitCode": 0,
+  "requiredPeerMismatchCount": 0,
+  "currentNodeEngineMismatchCount": 0,
+  "note": "Registry audit covers known dependency advisories; does not prove product or supply-chain security."
+}

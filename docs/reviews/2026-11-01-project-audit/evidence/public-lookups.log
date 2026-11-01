@@ -1,0 +1,75 @@
+[
+  {
+    "source": "OpenAlex",
+    "success": true,
+    "elapsedMs": 1417,
+    "retrievedAt": "2026-11-01T11:44:31.718Z",
+    "total": 1,
+    "returned": 1,
+    "identity": [
+      "https://doi.org/10.1038/nature12373"
+    ],
+    "requestUrls": [
+      "https://api.openalex.org/works/https%3A%2F%2Fdoi.org%2F10.1038%2Fnature12373?select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Cabstract_inverted_index"
+    ]
+  },
+  {
+    "source": "Crossref",
+    "success": true,
+    "elapsedMs": 887,
+    "retrievedAt": "2026-11-01T11:44:31.207Z",
+    "total": 661060,
+    "returned": 1,
+    "identity": [
+      "https://doi.org/10.1186/s40793-025-00815-1"
+    ],
+    "requestUrls": [
+      "https://api.crossref.org/works?query.bibliographic=soil+microbiome&rows=1&select=DOI%2Ctitle%2Cauthor%2Cpublished%2Cissued%2Ccontainer-title%2CURL%2Cabstract&filter=type%3Ajournal-article"
+    ]
+  },
+  {
+    "source": "GEO",
+    "success": true,
+    "elapsedMs": 2957,
+    "retrievedAt": "2026-11-01T11:44:33.278Z",
+    "total": 1,
+    "returned": 1,
+    "identity": [
+      "GSE318452"
+    ],
+    "requestUrls": [
+      "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=gds&retmode=json&tool=EcoAI&term=GSE318452%5BACCN%5D+AND+gse%5BETYP%5D&retmax=1",
+      "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=gds&retmode=json&tool=EcoAI&id=200318452",
+      "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE318452&targ=self&form=text&view=brief"
+    ]
+  },
+  {
+    "source": "NCBI SRA",
+    "success": true,
+    "elapsedMs": 1856,
+    "retrievedAt": "2026-11-01T11:44:32.177Z",
+    "total": 1,
+    "returned": 1,
+    "identity": [
+      "DRX1206175"
+    ],
+    "requestUrls": [
+      "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=sra&retmode=json&tool=EcoAI&term=DRX1206175%5BACCN%5D&retmax=1",
+      "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=sra&retmode=json&tool=EcoAI&id=47690754"
+    ]
+  },
+  {
+    "source": "UniProt",
+    "success": true,
+    "elapsedMs": 767,
+    "retrievedAt": "2026-11-01T11:44:31.087Z",
+    "total": 1,
+    "returned": 1,
+    "identity": [
+      "P69905"
+    ],
+    "requestUrls": [
+      "https://rest.uniprot.org/uniprotkb/search?query=accession%3AP69905&format=json&size=1&fields=accession%2Cid%2Creviewed%2Cprotein_name%2Cgene_names%2Corganism_name%2Corganism_id%2Clength%2Ccc_function%2Csequence"
+    ]
+  }
+]

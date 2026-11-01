@@ -1,0 +1,32 @@
+launched 41594 /var/folders/2t/y0qcl9r50cv427189l7px1000000gn/T/ecoai-audit-final-ui-r19J3K
+opened task
+received actual mock reply
+chat [
+  { viewport: 1080, leftDelta: 10, rightDelta: -10, doubleGutter: 22 },
+  { viewport: 1400, leftDelta: -1, rightDelta: 1, doubleGutter: 22 },
+  { viewport: 900, leftDelta: 10, rightDelta: -10, doubleGutter: 22 }
+]
+settings [
+  { overflow: 0, textOutside: 0, sash: '280' },
+  { overflow: 0, textOutside: 0, sash: '280' }
+]
+prompt {
+  sessionId: '9576e760-8432-424c-abc8-b6ffef2ec3e9',
+  rawTail: '1000000gn/T/ecoai-audit-final-ui-r19J3K/workspace\x1B\\\r\x1B[0m\x1B[27m\x1B[24m\x1B[J\x1B[35mliuyue@\x1B[35mMacBookPro\x1B[00m \x1B[34m/var/folders/2t/y0qcl9r50cv427189l7px1000000gn/T/ecoai-audit-final-ui-r19J3K/workspace\x1B[00m$ \x1B[K\x1B[36C \x1B[00m\x1B[00m \x1B[38D\x1B[?1h\x1B=\x1B[?2004h',
+  strippedTail: '           \r \r\rliuyue@MacBookPro /var/folders/2t/y0qcl9r50cv427189l7px1000000gn/T/ecoai-audit-final-ui-r19J3K/workspace$',
+  lastCodepoints: [
+    110,  97, 108,  45, 117, 105, 45,
+    114,  49,  57,  74,  51,  75, 47,
+    119, 111, 114, 107, 115, 112, 97,
+     99, 101,  36
+  ],
+  endsWithDollar: true
+}
+mode {
+  mode: 'dawn',
+  sessionId: 'd371c099-b7de-4577-aa34-0531448885da',
+  projectId: 'cba4d435-81d8-4dea-af80-1fe552079881',
+  selection: { provider: 'deepseek', model: 'deepseek-flash' }
+}
+returned to conversation
+diagnostic resources closed

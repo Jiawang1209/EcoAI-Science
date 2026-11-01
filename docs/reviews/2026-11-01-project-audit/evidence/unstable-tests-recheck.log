@@ -1,0 +1,31 @@
+npm notice run ecoai-science@0.0.7 npx
+npm notice run 'vitest' run tests/mcp/recovery.test.ts tests/tools/browser-live.test.ts tests/kernel/interrupt.integration.test.ts --maxWorkers=1 --reporter=verbose
+
+ RUN  v4.1.12 /Users/liuyue/Desktop/Github_repos/EcoAI-Science
+
+ ✓ |node| tests/tools/browser-live.test.ts > 浏览器插件 · 真链路（本机没有 Chrome/Edge 时跳过） > open → snapshot：正文、链接、输入框数都在 569ms
+ ✓ |node| tests/tools/browser-live.test.ts > 浏览器插件 · 真链路（本机没有 Chrome/Edge 时跳过） > elements 给现成选择器；type + click 真的生效（eval 验证） 50ms
+ ✓ |node| tests/tools/browser-live.test.ts > 浏览器插件 · 真链路（本机没有 Chrome/Edge 时跳过） > screenshot 落进工作区 .dawn/screenshots 20ms
+ ✓ |node| tests/tools/browser-live.test.ts > 浏览器插件 · 真链路（本机没有 Chrome/Edge 时跳过） > 旁观：open 之后 observe 里有那条历史；frame 是合法 PNG（2026-08-25 旁观面） 17ms
+ ✓ |node| tests/tools/browser-live.test.ts > 浏览器插件 · 真链路（本机没有 Chrome/Edge 时跳过） > **两段会话各用各的活跃标签,不互相串页面**(审查 debug E6) 357ms
+ ✓ |node| tests/mcp/recovery.test.ts > MCP connection recovery with a real stdio server > preserves the original rich response for deliberate model projection 161ms
+ ✓ |node| tests/mcp/recovery.test.ts > MCP connection recovery with a real stdio server > evicts a dead connection and reconnects on a later call without replaying the write 299ms
+ ✓ |node| tests/mcp/recovery.test.ts > MCP connection recovery with a real stdio server > cancels one call while another continues on the same process 210ms
+ ✓ |node| tests/mcp/recovery.test.ts > MCP connection recovery with a real stdio server > returns promptly when a caller cancels shared initialization 546ms
+ ✓ |node| tests/mcp/recovery.test.ts > MCP connection recovery with a real stdio server > does not start a process for an already cancelled call 1ms
+ ✓ |node| tests/mcp/recovery.test.ts > MCP connection recovery with a real stdio server > replaces the connection when configuration or credentials change 435ms
+ ✓ |node| tests/mcp/recovery.test.ts > MCP connection recovery with a real stdio server > explicit close prevents late initialization from repopulating the cache 714ms
+ ✓ |node| tests/mcp/recovery.test.ts > MCP connection recovery with a real stdio server > application shutdown cleans initialization and rejects new launches 563ms
+ ✓ |node| tests/mcp/recovery.test.ts > MCP connection recovery with a real stdio server > invalidates an older replacement while its previous close is waiting: replace 301ms
+ ✓ |node| tests/mcp/recovery.test.ts > MCP connection recovery with a real stdio server > invalidates an older replacement while its previous close is waiting: close 153ms
+ ✓ |node| tests/mcp/recovery.test.ts > MCP connection recovery with a real stdio server > invalidates an older replacement while its previous close is waiting: shutdown 150ms
+ ✓ |node| tests/mcp/recovery.test.ts > MCP connection recovery with a real stdio server > does not cache a connection which closes immediately after discovery 152ms
+ ✓ |node| tests/mcp/recovery.test.ts > MCP connection recovery with a real stdio server > does not dispatch after project configuration is removed during initialization 549ms
+ ✓ |kernel| tests/kernel/interrupt.integration.test.ts > Python（dawn-spike） > **打断长任务之后，内核还能算对一道题**（判据不看回复长什么样） 2398ms
+ ✓ |kernel| tests/kernel/interrupt.integration.test.ts > R（ir） > **打断长任务之后，内核还能算对一道题**（判据不看回复长什么样） 2315ms
+
+ Test Files  3 passed (3)
+      Tests  20 passed (20)
+   Start at  19:24:36
+   Duration  11.97s (transform 168ms, setup 0ms, import 1.57s, tests 10.10s, environment 0ms)
+

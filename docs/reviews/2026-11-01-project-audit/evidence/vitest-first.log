@@ -1,0 +1,67 @@
+npm notice run ecoai-science@0.0.7 test
+npm notice run vitest run
+
+ RUN  v4.1.12 /Users/liuyue/Desktop/Github_repos/EcoAI-Science
+
+ ❯ |node| tests/mcp/recovery.test.ts (13 tests | 1 failed) 12752ms
+     × cancels one call while another continues on the same process 3017ms
+ ❯ |node| tests/tools/browser-live.test.ts (5 tests) 23981ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |kernel| tests/kernel/interrupt.integration.test.ts (2 tests | 1 failed) 34380ms
+     × **打断长任务之后，内核还能算对一道题**（判据不看回复长什么样） 32189ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |node| tests/tools/browser-live.test.ts > 浏览器插件 · 真链路（本机没有 Chrome/Edge 时跳过）
+Error: Hook timed out in 20000ms.
+If this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".
+ ❯ tests/tools/browser-live.test.ts:45:3
+     43|   const 文字 = (r: { content: { text: string }[] }) => r.content.map((c)…
+     44|
+     45|   afterAll(async () => {
+       |   ^
+     46|     await 关浏览器()
+     47|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |kernel| tests/kernel/interrupt.integration.test.ts > R（ir） > **打断长任务之后，内核还能算对一道题**（判据不看回复长什么样）
+Error: 等 execute_reply（父消息 6ba299dc-fe3f-4b33-98cd-d5a7b0eaf09f）超过 30000ms 没有回音
+ ❯ Timeout._onTimeout src/kernel/channel.ts:253:16
+    251|         off()
+    252|         // **超时要说清等的是什么**，「超时」两个字帮不上任何人
+    253|         reject(new Error(`等 ${replyType}（父消息 ${parentId}）超过 ${timeoutM…
+       |                ^
+    254|       }, timeoutMs)
+    255|       const off = on(replyType, (m) => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |node| tests/mcp/recovery.test.ts > MCP connection recovery with a real stdio server > cancels one call while another continues on the same process
+AssertionError: expected '' to contain 'hold-started'
+
+- Expected
++ Received
+
+- hold-started
+
+ ❯ tests/mcp/recovery.test.ts:38:43
+     36|     const controller = new AbortController()
+     37|     const pending = pool.调('fixture', config(), 'hold', { milliseconds…
+     38|     await vi.waitFor(() => expect(logs()).toContain('hold-started'))
+       |                                           ^
+     39|     const before = await pool.调('fixture', config(), 'pid', {})
+     40|     controller.abort()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  3 failed | 576 passed (579)
+      Tests  2 failed | 5970 passed | 11 skipped (5983)
+   Start at  19:20:09
+   Duration  232.32s (transform 51.25s, setup 112.11s, import 506.03s, tests 607.52s, environment 216.41s)
+

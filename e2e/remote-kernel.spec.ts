@@ -154,6 +154,21 @@ async function 起到42(page: import("@playwright/test").Page) {
 test.describe("远程内核 · 真内核 + 假 SSH", () => {
   test.skip(!有, `本机没有 ${KERNEL} kernelspec`)
 
+  test("掉线后停止普通会话，明确提示远端进程待清理", async ({ dawn }) => {
+    const { page } = dawn
+    await 起到42(page)
+    expect(await 假服务器开关(page, "dropLink")).toBeGreaterThan(0)
+    await expect(page.locator(".nb-pill.nb-pill-detached")).toHaveCount(1)
+    await page.evaluate(async () => {
+      const tasks = await window.dawn!.invoke("listTasks", {})
+      if (!tasks.ok) throw new Error(JSON.stringify(tasks.error))
+      const sessionId = (tasks.data as { sessionId: string }[])[0]!.sessionId
+      const result = await window.dawn!.invoke("stopSession", { sessionId })
+      if (!result.ok) throw new Error(JSON.stringify(result.error))
+    })
+    await expect(page.getByText(/python 内核清理未完成：.*远端进程尚未确认停止/)).toBeVisible()
+  })
+
   test("没配 → 笔记本格列出唯一候选 → 选 → agent 的 run_code 在「服务器」上算出 42，胶囊带服务器名", async ({ dawn }) => {
     const { page } = dawn
     await 加一台并开对话(page)

@@ -1,0 +1,16 @@
+after public start, mounted kernels: [ 'python' ]
+after SSH drop, protected: [ 'dawn-audit-python-test.json' ]
+cleanup reported: { '收了': [ 'python' ], '没收掉': [] }
+mounted kernels after owner cleanup: []
+after owner cleanup, still protected: [ 'dawn-audit-python-test.json' ]
+attach calls after reconnect: 2
+mounted kernels after reconnect: []
+fake side effects: [
+  'fake-launch',
+  'rebuild-five-tunnels',
+  'reattach-channel',
+  'close-channel',
+  'check-process',
+  'rebuild-five-tunnels',
+  'reattach-channel'
+]

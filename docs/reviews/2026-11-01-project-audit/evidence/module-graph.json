@@ -1,0 +1,46 @@
+{
+  "sourceFiles": 495,
+  "bundleReachableSourceFiles": 483,
+  "staticValueImportEdges": 1233,
+  "staticValueImportCycles": [
+    [
+      "src/delivery/service.ts",
+      "src/delivery/verify.ts"
+    ]
+  ],
+  "largestFiles": [
+    {
+      "path": "src/ui/views.tsx",
+      "lines": 7907
+    },
+    {
+      "path": "src/ui/App.tsx",
+      "lines": 6398
+    },
+    {
+      "path": "src/workbench/backend.ts",
+      "lines": 5748
+    },
+    {
+      "path": "src/runtime/native.ts",
+      "lines": 4541
+    },
+    {
+      "path": "src/protocol/operations.ts",
+      "lines": 3548
+    },
+    {
+      "path": "src/ui/i18n/en.ts",
+      "lines": 2586
+    },
+    {
+      "path": "src/ui/Settings.tsx",
+      "lines": 2020
+    },
+    {
+      "path": "src/electron/wiring.ts",
+      "lines": 1951
+    }
+  ],
+  "note": "esbuild metadata of desktop main, CLI, and UI entries; type imports erased, dynamic imports not counted as static cycle. Cycles alone are not runtime defects."
+}

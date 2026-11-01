@@ -1,0 +1,23 @@
+npm notice run ecoai-science@0.0.7 npx
+npm notice run 'tsx' docs/reviews/2026-11-01-project-audit/evidence/remote-detached-probe.ts
+after public start, mounted kernels: [ 'python' ]
+after SSH drop, protected: [ 'dawn-audit-python-test.json' ]
+cleanup reported: {
+  '收了': [],
+  '没收掉': [
+    {
+      '语言': 'python',
+      '原因': '不再接回 Fake server 上的内核；远端进程尚未确认停止，重连后清理残留'
+    }
+  ]
+}
+mounted kernels after owner cleanup: []
+after owner cleanup, still protected: []
+attach calls after reconnect: 1
+mounted kernels after reconnect: []
+fake side effects: [
+  'fake-launch',
+  'rebuild-five-tunnels',
+  'reattach-channel',
+  'close-channel'
+]
