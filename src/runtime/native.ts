@@ -2167,7 +2167,7 @@ export class NativeRuntime implements AgentRuntime {
           .map(d => ({ path: d.path ?? '', reason: d.message })), ...(skillResources?.catalog.problems ?? [])],
       }
     }
-    refreshSkillResources()
+    const initialSkillResources = refreshSkillResources()
 
 
     /**
@@ -2178,11 +2178,12 @@ export class NativeRuntime implements AgentRuntime {
      * 与「我写的技能怎么没用」是同一种困惑（`.dawn/agents/` 那一屏为此
      * 专门端出过 `problems`）。
      */
-    for (const d of resourceLoader.getSkills().diagnostics) {
+    // Use the same guarded-catalog diagnostics as explicit refresh and search.
+    for (const problem of initialSkillResources.problems) {
       this.emit({
         kind: "notice",
         sessionId: spec.sessionId,
-        text: `技能：${d.message}${d.path ? `（${d.path}）` : ""}`,
+        text: `技能：${problem.reason}${problem.path ? `（${problem.path}）` : ""}`,
       })
     }
 

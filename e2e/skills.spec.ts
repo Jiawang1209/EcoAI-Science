@@ -73,6 +73,18 @@ test('已安装技能详情、标签批量管理与当前会话刷新接通真�
   await page.screenshot({ path: 'test-results/dock-refresh-visible.png', animations: 'disabled' })
 })
 
+test('损坏技能在会话启动时提示诊断，正常技能继续可用', async ({ dawn }) => {
+  const folder = join(dawn.dir, 'skills', 'broken-diagnostic')
+  mkdirSync(folder, { recursive: true })
+  writeFileSync(join(folder, 'SKILL.md'), '---\nname: broken-diagnostic\n---\nMissing description')
+  await 开一段临时会话(dawn.page)
+  await expect(dawn.page.getByText(/技能：description is required.*broken-diagnostic/)).toBeVisible()
+  await dawn.page.getByPlaceholder(/输入问题/).fill('随便说一句')
+  await dawn.page.getByRole('button', { name: '发送', exact: true }).click()
+  await expect(dawn.page.getByText(/假模型已应答/).last()).toBeVisible()
+  expect(JSON.stringify(dawn.requests)).toContain('dataset-first-look')
+})
+
 test.describe("自带技能", () => {
   test("共用科研审查规范可显式展开，保留静态审查和独立验证边界", async ({ dawn }) => {
     const { page } = dawn

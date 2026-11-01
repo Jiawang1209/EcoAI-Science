@@ -7,11 +7,12 @@ import type { CredentialStore } from '@earendil-works/pi-ai'
 import type { AgentEvent } from '../../src/runtime/types.js'
 const roots: string[] = [], runtimes: NativeRuntime[] = []
 afterEach(async () => { for (const rt of runtimes.splice(0)) await rt.stop('retrieval'); for (const dir of roots.splice(0)) rmSync(dir, { recursive: true, force: true }) })
-async function fixture(count = 1) {
+async function fixture(count = 1, beforeStart?: (skills: string) => void) {
   const root = mkdtempSync(join(tmpdir(), 'dawn-native-retrieval-')); roots.push(root)
   const skills = join(root, 'skills'); mkdirSync(skills)
   const put = (name: string, mode = '') => { mkdirSync(join(skills, name), { recursive: true }); writeFileSync(join(skills, name, 'SKILL.md'), `---\nname: ${name}\ndescription: 土壤数据探索 EDA workflow\n${mode}---\n# ${name} instructions`) }
   for (let i = 0; i < count; i++) put(`demo-${i}`)
+  beforeStart?.(skills)
   const tags = new Map<string, string[]>()
   const credentials: CredentialStore = { read: async () => ({ type: 'api_key', key: 'offline' }), list: async () => [], modify: async () => undefined, delete: async () => {} }
   const rt = new NativeRuntime({ credentials, skills: { 全局目录: skills, 项目目录名: '.dawn/skills', tagOverride: path => tags.get(path) } }); runtimes.push(rt)
@@ -79,4 +80,18 @@ it('records the SDK queued instruction snapshot after a later off change while d
   }
   expect(() => state.skillResources.prepareManual(input)).toThrow(/off|停用/)
   state.session.clearQueue()
+})
+
+it('reports guarded catalog diagnostics at startup while keeping healthy Skills available', async () => {
+  const { events, state } = await fixture(1, skills => {
+    mkdirSync(join(skills, 'broken'))
+    writeFileSync(join(skills, 'broken', 'SKILL.md'), '---\nname: broken\n---\nMissing required description')
+  })
+  expect(events).toEqual(expect.arrayContaining([expect.objectContaining({
+    kind: 'notice', text: expect.stringMatching(/技能：description is required.*broken/),
+  })]))
+  expect(state.skillResources.catalog.skills.map((skill: { name: string }) => skill.name)).toEqual(['demo-0'])
+  const search = await state.session.getToolDefinition('search_skills').execute('search', { query: 'EDA' })
+  expect(JSON.parse(search.content[0].text).items[0].name).toBe('demo-0')
+  expect(events.filter(event => event.kind === 'notice' && /skill path does not exist/.test(event.text))).toEqual([])
 })
