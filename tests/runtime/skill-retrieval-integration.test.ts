@@ -83,13 +83,23 @@ it('records the SDK queued instruction snapshot after a later off change while d
 })
 
 it('reports guarded catalog diagnostics at startup while keeping healthy Skills available', async () => {
-  const { events, state } = await fixture(1, skills => {
+  const { rt, events, state } = await fixture(1, skills => {
     mkdirSync(join(skills, 'broken'))
     writeFileSync(join(skills, 'broken', 'SKILL.md'), '---\nname: broken\n---\nMissing required description')
   })
   expect(events).toEqual(expect.arrayContaining([expect.objectContaining({
     kind: 'notice', text: expect.stringMatching(/技能：description is required.*broken/),
   })]))
+  // The manager's exit watcher attaches first; the desktop observer attaches later.
+  for (let index = 0; index < 2; index++) {
+    const late: AgentEvent[] = []
+    const detach = rt.attach('retrieval', event => late.push(event))
+    expect(late).toEqual(expect.arrayContaining([expect.objectContaining({
+      kind: 'notice', text: expect.stringMatching(/技能：description is required.*broken/),
+    })]))
+    detach()
+  }
+  expect(events.filter(event => event.kind === 'notice' && /description is required/.test(event.text))).toHaveLength(1)
   expect(state.skillResources.catalog.skills.map((skill: { name: string }) => skill.name)).toEqual(['demo-0'])
   const search = await state.session.getToolDefinition('search_skills').execute('search', { query: 'EDA' })
   expect(JSON.parse(search.content[0].text).items[0].name).toBe('demo-0')

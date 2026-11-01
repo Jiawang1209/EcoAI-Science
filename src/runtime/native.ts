@@ -345,6 +345,7 @@ interface NativeSession {
   setTerminalReply: (enabled: boolean) => void
   skillResources?: NativeSkillResources | undefined
   dispatchedInputs: string[]
+  startupSkillProblems: { path: string; reason: string }[]
   refreshSkillResources: () => { count: number; problems: { path: string; reason: string }[] }
   unsubscribe: () => void
   /** 关会话时收尾：中止团队调度器里还在跑的成员（2026-08-23 审查抓的：此前关会话后成员子进程照跑、向已删会话 emit） */
@@ -2252,6 +2253,7 @@ export class NativeRuntime implements AgentRuntime {
       refreshSkillResources,
       skillResources,
       dispatchedInputs: [],
+      startupSkillProblems: initialSkillResources.problems,
       /**
        * **起会话时就记下当前是谁**（2026-08-12 修）。
        *
@@ -2696,7 +2698,13 @@ export class NativeRuntime implements AgentRuntime {
       this.sinks.set(sessionId, set)
     }
     const target = set
+    const added = !target.has(sink)
     target.add(sink)
+    // Desktop observers attach after start(); replay only this startup snapshot
+    // to the new observer, not to existing observers or only the first watcher.
+    if (added) for (const problem of this.sessions.get(sessionId)?.startupSkillProblems ?? []) {
+      sink({ kind: "notice", sessionId, text: `技能：${problem.reason}${problem.path ? `（${problem.path}）` : ""}` })
+    }
     return () => {
       target.delete(sink)
     }

@@ -474,8 +474,9 @@ test("**悬停文件弹信息卡；拖窄了时间戳也不折行**", async ({ d
   await 面板.getByRole("button", { name: "数据", exact: true }).hover()
   await expect(卡.locator(".sess-hover-details li")).toHaveCount(1, { timeout: 5_000 })
 
-  // ② 拖窄树（坞是窄的，缝横着——先加宽成两栏再把树拖窄）
-  await 面板.getByRole("button", { name: "加宽" }).click()
+  // ② 两栏需要足够窗口宽度；窄窗口顶到坞上限时不会提供「加宽」。
+  await page.setViewportSize({ width: 1600, height: 900 })
+  await 面板.getByRole("button", { name: "加宽", exact: true }).click()
   const 缝 = 面板.getByRole("separator", { name: "调整文件树宽度" })
   const 缝框 = (await 缝.boundingBox())!
   await page.mouse.move(缝框.x + 缝框.width / 2, 缝框.y + 缝框.height / 2)
