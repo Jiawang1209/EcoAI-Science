@@ -1,0 +1,27 @@
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5596372Z ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5597205Z 
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5599026Z  FAIL   node  tests/project/checkpoints.test.ts > 影子存档 · 拍 > 异步收尾尚在读取前面的文件时，后面同 stat 的用户修改不能算成 agent 的结尾
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5600948Z AssertionError: expected 'BASE' to be 'USER' // Object.is equality
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5601794Z 
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5602392Z Expected: "USER"
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5603339Z Received: "BASE"
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5603841Z 
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5609726Z  ❯ tests/project/checkpoints.test.ts:73:28
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5815145Z      71|     await closing
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5816816Z      72|     const r = await 重开().回退(之后("e1"))
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5819812Z      73|     expect(读(ws, "z.txt")).toBe("USER")
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5821231Z        |                            ^
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5822470Z      74|     expect(r).toMatchObject({ restored: [], keep: [{ path: "z.txt", re…
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5823558Z      75|   })
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5824101Z 
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5829065Z ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5830104Z 
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5830288Z 
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5843117Z  Test Files  1 failed | 358 passed | 2 skipped (361)
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5876458Z       Tests  1 failed | 3994 passed | 21 skipped (4016)
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5878572Z    Start at  14:35:01
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5881579Z    Duration  220.98s (transform 8.51s, setup 0ms, import 168.92s, tests 219.12s, environment 44ms)
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.5883804Z 
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.7012438Z ##[error]Process completed with exit code 1.
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.7098597Z ##[group]Run actions/upload-artifact@v4
+test (ubuntu-22.04, node)	UNKNOWN STEP	2026-10-31T14:38:42.7098942Z with:

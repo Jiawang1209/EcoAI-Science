@@ -1,0 +1,81 @@
+{
+  "dir": "/var/folders/2t/y0qcl9r50cv427189l7px1000000gn/T/ecoai-audit-final-ui-r19J3K",
+  "checks": {
+    "chat": [
+      {
+        "viewport": 1080,
+        "leftDelta": 10,
+        "rightDelta": -10,
+        "doubleGutter": 22
+      },
+      {
+        "viewport": 1400,
+        "leftDelta": -1,
+        "rightDelta": 1,
+        "doubleGutter": 22
+      },
+      {
+        "viewport": 900,
+        "leftDelta": 10,
+        "rightDelta": -10,
+        "doubleGutter": 22
+      }
+    ],
+    "interpreterSaveClear": true,
+    "settings": [
+      {
+        "overflow": 0,
+        "textOutside": 0,
+        "sash": "280"
+      },
+      {
+        "overflow": 0,
+        "textOutside": 0,
+        "sash": "280"
+      }
+    ],
+    "prompt": {
+      "sessionId": "9576e760-8432-424c-abc8-b6ffef2ec3e9",
+      "rawTail": "1000000gn/T/ecoai-audit-final-ui-r19J3K/workspace\u001b\\\r\u001b[0m\u001b[27m\u001b[24m\u001b[J\u001b[35mliuyue@\u001b[35mMacBookPro\u001b[00m \u001b[34m/var/folders/2t/y0qcl9r50cv427189l7px1000000gn/T/ecoai-audit-final-ui-r19J3K/workspace\u001b[00m$ \u001b[K\u001b[36C \u001b[00m\u001b[00m \u001b[38D\u001b[?1h\u001b=\u001b[?2004h",
+      "strippedTail": "           \r \r\rliuyue@MacBookPro /var/folders/2t/y0qcl9r50cv427189l7px1000000gn/T/ecoai-audit-final-ui-r19J3K/workspace$",
+      "lastCodepoints": [
+        110,
+        97,
+        108,
+        45,
+        117,
+        105,
+        45,
+        114,
+        49,
+        57,
+        74,
+        51,
+        75,
+        47,
+        119,
+        111,
+        114,
+        107,
+        115,
+        112,
+        97,
+        99,
+        101,
+        36
+      ],
+      "endsWithDollar": true
+    },
+    "enterEcoai": "false",
+    "mode": {
+      "mode": "dawn",
+      "sessionId": "d371c099-b7de-4577-aa34-0531448885da",
+      "projectId": "cba4d435-81d8-4dea-af80-1fe552079881",
+      "selection": {
+        "provider": "deepseek",
+        "model": "deepseek-flash"
+      }
+    },
+    "returnToConversation": true
+  }
+}

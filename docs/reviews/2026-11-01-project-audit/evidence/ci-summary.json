@@ -1,0 +1,30 @@
+{
+  "headSha": "d8d4c0350b3ecd2e9eab864ce00974ddafd2d098",
+  "url": "https://github.com/Jiawang1209/EcoAI-Science/actions/runs/41210727654",
+  "jobs": [
+    {
+      "name": "test (ubuntu-22.04, node)",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/Jiawang1209/EcoAI-Science/actions/runs/41210727654/job/124564943076"
+    },
+    {
+      "name": "test (ubuntu-22.04, ui)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jiawang1209/EcoAI-Science/actions/runs/41210727654/job/124564943292"
+    },
+    {
+      "name": "test (macos-15, ui)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jiawang1209/EcoAI-Science/actions/runs/41210727654/job/124564943301"
+    },
+    {
+      "name": "test (macos-15, node)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jiawang1209/EcoAI-Science/actions/runs/41210727654/job/124564943449"
+    }
+  ]
+}

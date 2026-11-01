@@ -8,6 +8,13 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-11-01 — 项目全面审查与当日运行基线
+
+- **Type**: docs / audit
+- **What**: 审查本地 `56d80867` 的主要模块、依赖、发布及能力边界，记录回退归属、分离内核清理、技能管理和浏览器并发四项问题，以及窄窗聊天列对齐问题；保留隔离探针、CI 失败摘录、尺寸及截图证据。完整报告见 `docs/reviews/2026-11-01-project-audit/README.md`。
+- **Verification**: 类型与构建通过；有限 4 worker 的完整 Vitest 5972 通过、11 条件跳过，另补验 2 项真实 Python/R 来源留存；909 项 normal Electron 为 901 通过、2 跳过、6 失败，失败项复核及原因边界在报告中如实保留；独立真实内核 Electron 6 项通过。当前 macOS ARM64 临时包的 CLI、7 项自测、签名及包内 ZMQ 补验通过；5 个公开科研源的 10 次真实只读检索/核对通过；依赖树无必选 peer/当前 engines 冲突，npm audit 为 0 已知漏洞。
+- **Impact**: 仅新增审查文档及证据，未修复业务代码、提交、推送、发布或替换安装版。当前 HEAD 的 Windows/Linux 原生运行、真实模型及真实 SSH 未验收；不能把本地测试或已保存来源等同于科学结论正确。
+
 ### 2026-11-01 — 技能整合复查修复并合入本地 main
 
 - **Type**: fix / integration
