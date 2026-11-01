@@ -8,6 +8,13 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-11-01 — 技能整合复查修复并合入本地 main
+
+- **Type**: fix / integration
+- **What**: 复查 `c207d29a`，补齐新技能目录启动诊断和桌面晚订阅提示（`07d5fd14`、`b60d8071`）；修正旧悬停测试的大窗口前置条件。用户授权后将本地 main 从 `d8d4c035` 快进到 `b60d8071`，保留功能分支。
+- **Verification**: 修复后完整 Vitest 5972 项通过、11 项条件跳过，最终限制 4 个 worker 的一轮无未处理错误并正常退出；40 项 Electron、类型、构建和离线检索评估通过。合并后再验类型、282 项定向回归与 3 项 Electron 通过。默认并行一轮出现的 Vitest 收尾 RPC 错误及复测经过见 `docs/reviews/2026-11-01-ecoai-skills-main-verification.md`。
+- **Impact**: 仅本地合并；未推送、发布或替换安装版，正式用户数据未改动。真实供应商与 Windows/Linux 原生运行未在本轮验收。
+
 ### 2026-11-01 — 融合 DAWN 技能管理、统一检索和读取记录
 
 - **Type**: feat / integration
