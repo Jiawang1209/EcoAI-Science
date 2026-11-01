@@ -1,0 +1,15 @@
+npm notice run ecoai-science@0.0.7 npx
+npm notice run 'playwright' test e2e/remote-kernel.spec.ts --grep 掉线后停止普通会话 --config playwright.normal.config.ts --output=/tmp/ecoai-fix-p1-notice
+
+Running 1 test using 1 worker
+
+(node:80861) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [远端内核] 这台机器没有 setsid，内核与启动 shell 同一进程组——执行器超时/中止会连内核一起杀
+[主进程] [内核清理] 9240e0d5-3b41-4d20-b27c-fb8c62bdaec5：python 内核清理未完成：不再接回 假机器 上的内核；远端进程尚未确认停止，重连后清理残留
+[主进程] Debugger ending on ws://127.0.0.1:55179/b2ce7992-b149-4082-9366-a65b1e31dab9
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  1 e2e/remote-kernel.spec.ts:157:3 › 远程内核 · 真内核 + 假 SSH › 掉线后停止普通会话，明确提示远端进程待清理 (3.5s)
+
+  1 passed (5.4s)

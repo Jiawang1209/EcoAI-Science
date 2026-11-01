@@ -1,0 +1,4 @@
+simultaneous first requests launched: 2
+registered tabs: 2
+browser closed flags: [ { id: 1, closed: false }, { id: 2, closed: true } ]
+registered tabs after close: 0

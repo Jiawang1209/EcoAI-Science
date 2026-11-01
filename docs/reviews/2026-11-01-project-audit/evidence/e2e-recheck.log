@@ -1,0 +1,136 @@
+npm notice run ecoai-science@0.0.7 npx
+npm notice run 'playwright' test e2e/accent.spec.ts e2e/chat-column.spec.ts e2e/kernel-settings.spec.ts e2e/terminal-context-return.spec.ts --grep 选一颗预置色|正文、气泡、输入卡在同一条左右缘上|内核设置只有两组路径|the selected terminal returns|a removed Agent target --output=/tmp/ecoai-audit-20261101-e2e-recheck-results
+
+Running 5 tests using 1 worker
+
+(node:38979) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60680/53b464e6-36fa-4bab-af93-f91963499c52
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  1 e2e/accent.spec.ts:9:1 › **选一颗预置色，强调色与「活着」跟着变，「成功」仍是绿；重载还在** (2.1s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60694/9c119095-e463-4804-81a5-f6a8b8851d4d
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✘  2 e2e/chat-column.spec.ts:24:1 › **正文、气泡、输入卡在同一条左右缘上** (1.7s)
+(node:39163) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60706/b8206cd7-1b14-4485-b353-28abd7b23c9c
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  3 e2e/kernel-settings.spec.ts:5:1 › 内核设置只有两组路径，手填保存和清空可回写，最窄栏无裁切 (2.2s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60719/e6d7e04c-5925-4686-8d6b-89342afecf87
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✘  4 e2e/terminal-context-return.spec.ts:37:1 › the selected terminal returns to its own Agent rather than another live terminal (26.0s)
+(node:39732) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60806/cde8e28b-b9f2-441f-a0ee-40570f8eeb8a
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✘  5 e2e/terminal-context-return.spec.ts:58:1 › a removed Agent target leaves the terminal open and reports the missing conversation (26.0s)
+
+
+  1) e2e/chat-column.spec.ts:24:1 › **正文、气泡、输入卡在同一条左右缘上** ──────────────────────────────────────────
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 2
+    Received:    10
+
+      42 |   // 三者同宽同位。**留 2px 容差**：亚像素舍入是真实存在的，1px 的抖动
+      43 |   // 不是这条要抓的东西——「差 96px 的两条边界」才是
+    > 44 |   expect(Math.abs(助手.左 - 输入.左)).toBeLessThanOrEqual(2)
+         |                                 ^
+      45 |   expect(Math.abs(助手.右 - 输入.右)).toBeLessThanOrEqual(2)
+      46 |   // 用户那一段的盒子是靠右的，所以只对右缘（左缘由气泡宽度决定）
+      47 |   expect(Math.abs(用户.右 - 输入.右)).toBeLessThanOrEqual(2)
+        at /Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/chat-column.spec.ts:44:33
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-audit-20261101-e2e-recheck-results/chat-column--正文、气泡、输入卡在同一条左右缘上-/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../../../../tmp/ecoai-audit-20261101-e2e-recheck-results/chat-column--正文、气泡、输入卡在同一条左右缘上-/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-audit-20261101-e2e-recheck-results/chat-column--正文、气泡、输入卡在同一条左右缘上-/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../../../../tmp/ecoai-audit-20261101-e2e-recheck-results/chat-column--正文、气泡、输入卡在同一条左右缘上-/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) e2e/terminal-context-return.spec.ts:37:1 › the selected terminal returns to its own Agent rather than another live terminal 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 25000ms exceeded while waiting on the predicate
+
+      30 | async function enter(page: Page, terminalId: string) {
+      31 |   // Rendering xterm is earlier than the login Shell becoming ready under CPU load.
+    > 32 |   await expect.poll(async () => stripVTControlCharacters((await snapshot(page, terminalId)).terminal).trimEnd().endsWith('$')).toBe(true)
+         |                                                                                                                                ^
+      33 |   await page.getByRole('button', { name: 'EcoAI 模式', exact: true }).click()
+      34 |   await expect(page.getByRole('button', { name: 'EcoAI 模式', exact: true })).toHaveAttribute('aria-pressed', 'true', { timeout: 15000 })
+      35 | }
+        at enter (/Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/terminal-context-return.spec.ts:32:128)
+        at /Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/terminal-context-return.spec.ts:40:9
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-audit-20261101-e2e-recheck-results/terminal-context-return-th-e7ec7--than-another-live-terminal/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../../../../tmp/ecoai-audit-20261101-e2e-recheck-results/terminal-context-return-th-e7ec7--than-another-live-terminal/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-audit-20261101-e2e-recheck-results/terminal-context-return-th-e7ec7--than-another-live-terminal/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../../../../tmp/ecoai-audit-20261101-e2e-recheck-results/terminal-context-return-th-e7ec7--than-another-live-terminal/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) e2e/terminal-context-return.spec.ts:58:1 › a removed Agent target leaves the terminal open and reports the missing conversation 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 25000ms exceeded while waiting on the predicate
+
+      30 | async function enter(page: Page, terminalId: string) {
+      31 |   // Rendering xterm is earlier than the login Shell becoming ready under CPU load.
+    > 32 |   await expect.poll(async () => stripVTControlCharacters((await snapshot(page, terminalId)).terminal).trimEnd().endsWith('$')).toBe(true)
+         |                                                                                                                                ^
+      33 |   await page.getByRole('button', { name: 'EcoAI 模式', exact: true }).click()
+      34 |   await expect(page.getByRole('button', { name: 'EcoAI 模式', exact: true })).toHaveAttribute('aria-pressed', 'true', { timeout: 15000 })
+      35 | }
+        at enter (/Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/terminal-context-return.spec.ts:32:128)
+        at /Users/liuyue/Desktop/Github_repos/EcoAI-Science/e2e/terminal-context-return.spec.ts:60:9
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-audit-20261101-e2e-recheck-results/terminal-context-return-a--9b476-ts-the-missing-conversation/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../../../../tmp/ecoai-audit-20261101-e2e-recheck-results/terminal-context-return-a--9b476-ts-the-missing-conversation/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../../../tmp/ecoai-audit-20261101-e2e-recheck-results/terminal-context-return-a--9b476-ts-the-missing-conversation/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../../../../tmp/ecoai-audit-20261101-e2e-recheck-results/terminal-context-return-a--9b476-ts-the-missing-conversation/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3 failed
+    e2e/chat-column.spec.ts:24:1 › **正文、气泡、输入卡在同一条左右缘上** ───────────────────────────────────────────
+    e2e/terminal-context-return.spec.ts:37:1 › the selected terminal returns to its own Agent rather than another live terminal 
+    e2e/terminal-context-return.spec.ts:58:1 › a removed Agent target leaves the terminal open and reports the missing conversation 
+  2 passed (59.2s)

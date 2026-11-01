@@ -1,0 +1,13 @@
+npm notice run ecoai-science@0.0.7 test
+npm notice run vitest run --maxWorkers=4
+
+ RUN  v4.1.12 /Users/liuyue/Desktop/Github_repos/EcoAI-Science
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+
+ Test Files  579 passed (579)
+      Tests  5972 passed | 11 skipped (5983)
+   Start at  19:25:56
+   Duration  210.85s (transform 12.33s, setup 43.19s, import 141.19s, tests 312.45s, environment 90.22s)
+

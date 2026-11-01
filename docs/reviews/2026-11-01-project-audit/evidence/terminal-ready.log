@@ -1,0 +1,4 @@
+{"name":"ordinary prompt","rawTailHex":"7573657240686f737420776f726b24201b5b3f3230303468","stripped":"user@host work$","rawDollarPredicate":true,"screenCursorPrefix":"user@host work$ ","productionReady":true}
+{"name":"right prompt redraw","rawTailHex":"7573657240686f737420776f726b24201b5b37304731333020e286b51b5b313747","stripped":"user@host work$ 130 ↵","rawDollarPredicate":false,"screenCursorPrefix":"user@host work$ ","productionReady":true}
+{"name":"post-prompt BEL","rawTailHex":"7573657240686f737420776f726b242007","stripped":"user@host work$ \u0007","rawDollarPredicate":false,"screenCursorPrefix":"user@host work$ ","productionReady":true}
+{"name":"prompt ending percent","rawTailHex":"7573657240686f737420776f726b2520","stripped":"user@host work%","rawDollarPredicate":false,"screenCursorPrefix":"user@host work% ","productionReady":true}

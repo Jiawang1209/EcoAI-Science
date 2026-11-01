@@ -1,0 +1,33 @@
+npm notice run ecoai-science@0.0.7 npx
+npm notice run 'playwright' test e2e/kernel-session.spec.ts --output=/tmp/ecoai-audit-20261101-kernel-e2e-results
+
+Running 6 tests using 1 worker
+
+(node:40345) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60968/cf998963-f2e7-471d-b6d3-62b457794cd8
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  1 e2e/kernel-session.spec.ts:43:3 › 内核会话 › 执行一段代码 → **结构化输出**出现在对话里 (2.8s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60993/b593060e-b4d7-4449-9082-fb92c84d5f16
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  2 e2e/kernel-session.spec.ts:156:3 › 内核执行的账本 › **跑挂的代码在账本上是 failed，且带着原因** (2.1s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61015/89a10ba6-1ab3-4213-b033-42aa5a3dd33a
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  3 e2e/kernel-session.spec.ts:192:3 › 内核执行的账本 › **跑得通的代码是 completed** —— 不能一律记成失败 (2.1s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61035/e289fb37-2c21-43ac-9e9c-e87e994e2709
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  4 e2e/kernel-session.spec.ts:226:3 › R 内核会话 › **同一条代码路径**：执行、报错、活会话、变量面板 (3.0s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61067/3239f861-c7b3-4569-8a1a-7565028dfd17
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  5 e2e/kernel-session.spec.ts:282:3 › 由配置的解释器路径起内核 › **没配就明说没配，配完就能跑** (2.5s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:61089/86f56c57-d7c4-4a7c-9024-12c9165b71c4
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  6 e2e/kernel-session.spec.ts:377:3 › 内核会话 · ACP 借我们的内核 › **它跑的是我们的内核，账本上记的是「执行了一段代码」** (3.2s)
+
+  6 passed (16.1s)

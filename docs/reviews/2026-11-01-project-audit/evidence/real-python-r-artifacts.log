@@ -1,0 +1,13 @@
+npm notice run ecoai-science@0.0.7 npx
+npm notice run 'vitest' run tests/kernel/artifact-capture.integration.test.ts --project kernel --maxWorkers=1 --reporter=verbose
+
+ RUN  v4.1.12 /Users/liuyue/Desktop/Github_repos/EcoAI-Science
+
+ ✓ |kernel| tests/kernel/artifact-capture.integration.test.ts > real Python/R artifact evidence and retained bytes > python: real files, declared input, code and retained version 1244ms
+ ✓ |kernel| tests/kernel/artifact-capture.integration.test.ts > real Python/R artifact evidence and retained bytes > R: real files, declared input, code and retained version 1038ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  19:29:59
+   Duration  2.56s (transform 128ms, setup 0ms, import 192ms, tests 2.28s, environment 0ms)
+

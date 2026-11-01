@@ -21,7 +21,7 @@
  * **原始数据目录不存、不碰**：判据只有 `在原始数据里()`，目录名只从 `science-layout.ts` 取（设计契约扫描）。
  */
 import { createHash, randomBytes } from "node:crypto"
-import { appendFileSync, closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, statSync, writeFileSync, type Stats } from "node:fs"
+import { appendFileSync, closeSync, constants, copyFileSync, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmdirSync, statSync, unlinkSync, writeFileSync, type Stats } from "node:fs"
 import { chmod, copyFile, link, lstat, mkdir, open, realpath, rename, rmdir, unlink } from "node:fs/promises"
 import { dirname, isAbsolute, join, sep } from "node:path"
 import { fsSnapshot, FS_SNAPSHOT_CAP, type FsEntry } from "./fs-facts.js"
@@ -830,32 +830,62 @@ export class 检查点存档 {
     if (!扫到) return undefined
     const 清: 清单 = new Map()
     const 单个 = Math.min(this.选项.单个上限 ?? 单个文件上限, 单个文件上限)
-    // 必须在第一次 await 之前一次性抓完初始事实。否则读取前面的文件时，
-    // 用户修改后面的文件并恢复 mtime/大小，会被错认成这一轮结尾的 agent 内容。
-    const 初始 = new Map<string, Stats>()
-    for (const [p, e] of 扫到) {
-      if (在方案目录里(p) || 在原始数据里(p) || e.size > 单个) continue
-      try {
-        const st = lstatSync(join(this.workspace, p))
-        if (st.isFile() && 同一状态(st, e)) 初始.set(p, st)
-      } catch {
-        // 初始事实取不到：这一版的内容身份未知，不能事后补认。
-      }
-    }
+    // stat/ctime 的精度不是内容归属证明。首次 await 前固定哈希或写时复制副本，
+    // 否则后面的同 inode/mtime/size/ctime 用户写入会被误认作 agent 结尾。
+    // 小文件同步读取最多 4 MiB / 25 ms；大文件只准 reflink，禁止阻塞式物理拷贝兜底。
+    const 锚 = new Map<string, { 初: 清单条; hash?: string; clone?: string }>()
+    let 同步剩余 = 4 * 1024 * 1024
     let 剩余 = 存档总上限
-    for (const [p, e] of 扫到) {
-      if (在方案目录里(p)) continue
-      let 条: 清单条 = e
-      const 起 = 初始.get(p)
-      if (起 && e.size <= 剩余) {
+    const 截止 = performance.now() + 25
+    let 临时目录: string | undefined
+    let 未确认 = 0
+    try {
+      for (const [p, e] of 扫到) {
+        if (在方案目录里(p) || 在原始数据里(p) || e.size > 单个 || e.size > 剩余) continue
         剩余 -= e.size
-        const 身份 = await 内容身份(join(this.workspace, p), Math.min(单个, e.size))
-        if (身份 && 同一状态(e, 身份) && 身份.ctimeMs === 起.ctimeMs && 身份.dev === 起.dev && 身份.mode === (起.mode & 0o777)) {
-          const { ctimeMs: _ctime, dev: _dev, ...版本 } = 身份
-          条 = 版本
-        }
+        if (performance.now() > 截止) { 未确认++; continue }
+        const abs = join(this.workspace, p)
+        try {
+          const st = lstatSync(abs)
+          if (!st.isFile() || !同一状态(st, e)) { 未确认++; continue }
+          const 初 = { ...e, mode: st.mode & 0o777 }
+          if (e.size <= 64 * 1024 && e.size <= 同步剩余) {
+            同步剩余 -= e.size
+            const identity = 同步内容身份(abs, Math.min(单个, e.size))
+            if (identity?.sha256 && 同一状态(e, identity)) 锚.set(p, { 初, hash: identity.sha256 })
+            else 未确认++
+          } else {
+            临时目录 ??= mkdtempSync(join(dirname(this.对象), "capture-"))
+            const clone = join(临时目录, String(锚.size))
+            // FORCE 的失败必须保持未知：普通 copy 会重新引入 await 边界或大块同步 I/O。
+            copyFileSync(abs, clone, constants.COPYFILE_EXCL | constants.COPYFILE_FICLONE_FORCE)
+            锚.set(p, { 初, clone })
+          }
+        } catch { 未确认++ }
       }
-      清.set(p, 条)
+      // 即使全是小文件也让出事件循环；后续只验证起点锚，绝不补认后来内容。
+      await new Promise<void>(resolve => setImmediate(resolve))
+      for (const [p, e] of 扫到) {
+        if (在方案目录里(p)) continue
+        let 条: 清单条 = e
+        const anchor = 锚.get(p)
+        if (anchor) {
+          const hash = anchor.hash ?? (await 内容身份(anchor.clone!, Math.min(单个, e.size)))?.sha256
+          const 身份 = await 内容身份(join(this.workspace, p), Math.min(单个, e.size))
+          if (hash && 身份?.sha256 === hash && 同一状态(anchor.初, 身份) && anchor.初.mode === 身份.mode) {
+            const { ctimeMs: _ctime, dev: _dev, ...版本 } = 身份
+            条 = 版本
+          }
+        }
+        清.set(p, 条)
+      }
+      if (未确认) this.喊一次("capture_unknown", `有 ${未确认} 个文件无法在回退扫描起点固定内容（快照预算或磁盘不支持写时复制）；这些文件保留，不凭时间戳覆盖。`)
+    } finally {
+      if (临时目录) {
+        // 只删自己新建的平面快照目录；不递归清理用户路径。
+        for (const name of readdirSync(临时目录)) unlinkSync(join(临时目录, name))
+        rmdirSync(临时目录)
+      }
     }
     return 清
   }

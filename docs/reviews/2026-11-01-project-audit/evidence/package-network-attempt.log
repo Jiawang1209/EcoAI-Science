@@ -1,0 +1,9 @@
+npm notice run ecoai-science@0.0.7 npx
+npm notice run 'electron-builder' --dir --mac --arm64 --publish never --config.directories.output=/tmp/ecoai-audit-20261101-package
+  • electron-builder  version=26.15.3 os=25.3.0
+  • loaded configuration  file=/Users/liuyue/Desktop/Github_repos/EcoAI-Science/electron-builder.yml
+  • author is missed in the package.json  appPackageFile=/Users/liuyue/Desktop/Github_repos/EcoAI-Science/package.json
+  • skipped dependencies rebuild  reason=npmRebuild is set to false
+  • packaging       platform=darwin arch=arm64 electron=43.8.4 appOutDir=/tmp/ecoai-audit-20261101-package/mac-arm64
+  • downloaded      label=electron progress=100%
+  • cancelled by SIGINT

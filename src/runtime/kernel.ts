@@ -493,6 +493,18 @@ export class KernelRuntime implements AgentRuntime {
   }
 
   async stop(sessionId: SessionId): Promise<void> {
+    // 掉线内核不在 sessions；先同步撤销认领，任何晚到的 await 都不得再装回它。
+    // 链路已断，不能声称服务器上的进程已停止。移出保护名单，交给重连扫残留。
+    const detached = this.分离的.get(sessionId)
+    if (detached) {
+      this.分离的.delete(sessionId)
+      const pending = this.起中隧道.get(sessionId)
+      this.起中隧道.delete(sessionId)
+      this.emit({ kind: "exited", sessionId, exitCode: 1, reason: "abandoned" })
+      this.sinks.delete(sessionId)
+      await pending?.关隧道().catch(() => {})
+      throw new UserFacingError(`不再接回 ${detached.label} 上的内核；远端进程尚未确认停止，重连后清理残留`)
+    }
     const live = this.sessions.get(sessionId)
     if (!live) return
     this.sessions.delete(sessionId)

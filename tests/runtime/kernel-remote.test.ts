@@ -326,6 +326,50 @@ describe("KernelRuntime · 猝死察觉", () => {
 })
 
 describe("KernelRuntime · 分离与接回", () => {
+  it("停止掉线内核立即放弃认领，明确远端待清理，重连不能复活", async () => {
+    const { 日志, 远端, executor } = 假件()
+    const rt = new KernelRuntime({ 远端: 远端 as never })
+    const id = "c1::python" as SessionId
+    await rt.start(spec(executor) as never)
+    const events: AgentEvent[] = []
+    rt.attach(id, e => void events.push(e))
+    await rt.连接断了("conn-1")
+    日志.length = 0
+    await expect(rt.stop(id)).rejects.toThrow(/不再接回.*远端.*清理/)
+    expect(rt.等着接回的文件("conn-1")).toEqual([])
+    await rt.接回远端("conn-1")
+    expect(rt.kernelInstanceId(id)).toBeUndefined()
+    expect(日志).toEqual([])
+    expect(events.map(e => e.kind)).toEqual(["detached", "exited"])
+    expect(events[1]).toMatchObject({ reason: "abandoned" })
+    await rt.stop(id)
+  })
+
+  it("接回握手期间停止，晚到的通道和隧道关闭且不复活", async () => {
+    const { 日志, 远端, executor } = 假件()
+    const rt = new KernelRuntime({ 远端: 远端 as never })
+    const id = "c1::python" as SessionId
+    await rt.start(spec(executor) as never)
+    await rt.连接断了("conn-1")
+    const attach = 远端.attach
+    let release!: () => void
+    const waiting = new Promise<void>(r => { release = r })
+    let entered!: () => void
+    const started = new Promise<void>(r => { entered = r })
+    远端.attach = async o => { entered(); await waiting; return attach(o) }
+    日志.length = 0
+    const reconnecting = rt.接回远端("conn-1")
+    await started
+    await expect(rt.stop(id)).rejects.toThrow(/不再接回/)
+    expect(日志).toContain("隧道.关")
+    release()
+    await reconnecting
+    expect(rt.kernelInstanceId(id)).toBeUndefined()
+    expect(rt.等着接回的文件("conn-1")).toEqual([])
+    expect(日志).toContain("channel.close")
+    expect(日志.some(s => s.includes("kill -KILL"))).toBe(false)
+  })
+
   it("掉线：关通道、关隧道、停心跳，发 detached（不是 exited）；记录留着，变量面板答「等接回」", async () => {
     const { 日志, 远端, executor } = 假件()
     const rt = new KernelRuntime({ 远端: 远端 as never })

@@ -1,0 +1,27 @@
+npm notice run ecoai-science@0.0.7 smoke:native
+npm notice run tsx --env-file-if-exists=.env scripts/smoke-native.ts --mock
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+
+[event] {"kind":"started","sessionId":"smoke-native","pid":1}
+
+[event] {"kind":"config_options","sessionId":"smoke-native","options":[{"id":"dawn.plan","name":"先出方案","description":"开着时只看不改：先交分析方案，你批了再动手","category":"plan","kind":"boolean","current":"","options":[]}]}
+started pid=1  model=deepseek-v4-flash
+--- 模型回答 ---
+假模型已应答：EcoAI 的整条链路是通的。
+[event] {"kind":"turn_usage","model":"deepseek/deepseek-v4-flash","sessionId":"smoke-native","usage":{"input":12,"output":8,"cacheRead":0}}
+
+[event] {"kind":"turn_end","sessionId":"smoke-native"}
+
+[event] {"kind":"turn_end","sessionId":"smoke-native"}
+
+[event] {"kind":"cost","sessionId":"smoke-native","cost":{"visible":false,"reason":"该 provider 只报 token，不报金额；token 用量见上下文栏"}}
+
+[event] {"kind":"idle","sessionId":"smoke-native"}
+
+[event] {"kind":"exited","sessionId":"smoke-native","exitCode":0}
+
+--- 判定 ---
+事件种类     : started, config_options, output, turn_usage, turn_end, cost, idle, exited
+收到正文长度 : 22
+✅ 冒烟通过

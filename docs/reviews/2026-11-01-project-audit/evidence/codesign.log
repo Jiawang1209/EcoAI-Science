@@ -1,0 +1,20 @@
+--prepared:/private/tmp/ecoai-audit-20261101-package-local/mac-arm64/EcoAI-Science.app/Contents/Frameworks/EcoAI-Science Helper (GPU).app
+--prepared:/private/tmp/ecoai-audit-20261101-package-local/mac-arm64/EcoAI-Science.app/Contents/Frameworks/EcoAI-Science Helper (Plugin).app
+--prepared:/private/tmp/ecoai-audit-20261101-package-local/mac-arm64/EcoAI-Science.app/Contents/Frameworks/Squirrel.framework/Versions/Current/.
+--prepared:/private/tmp/ecoai-audit-20261101-package-local/mac-arm64/EcoAI-Science.app/Contents/Frameworks/Mantle.framework/Versions/Current/.
+--prepared:/private/tmp/ecoai-audit-20261101-package-local/mac-arm64/EcoAI-Science.app/Contents/Frameworks/ReactiveObjC.framework/Versions/Current/.
+--validated:/private/tmp/ecoai-audit-20261101-package-local/mac-arm64/EcoAI-Science.app/Contents/Frameworks/EcoAI-Science Helper (Plugin).app
+--prepared:/private/tmp/ecoai-audit-20261101-package-local/mac-arm64/EcoAI-Science.app/Contents/Frameworks/EcoAI-Science Helper (Renderer).app
+--validated:/private/tmp/ecoai-audit-20261101-package-local/mac-arm64/EcoAI-Science.app/Contents/Frameworks/EcoAI-Science Helper (GPU).app
+--validated:/private/tmp/ecoai-audit-20261101-package-local/mac-arm64/EcoAI-Science.app/Contents/Frameworks/Squirrel.framework/Versions/Current/.
+--validated:/private/tmp/ecoai-audit-20261101-package-local/mac-arm64/EcoAI-Science.app/Contents/Frameworks/Mantle.framework/Versions/Current/.
+--validated:/private/tmp/ecoai-audit-20261101-package-local/mac-arm64/EcoAI-Science.app/Contents/Frameworks/ReactiveObjC.framework/Versions/Current/.
+--validated:/private/tmp/ecoai-audit-20261101-package-local/mac-arm64/EcoAI-Science.app/Contents/Frameworks/EcoAI-Science Helper (Renderer).app
+--prepared:/private/tmp/ecoai-audit-20261101-package-local/mac-arm64/EcoAI-Science.app/Contents/Frameworks/EcoAI-Science Helper.app
+--validated:/private/tmp/ecoai-audit-20261101-package-local/mac-arm64/EcoAI-Science.app/Contents/Frameworks/EcoAI-Science Helper.app
+--prepared:/private/tmp/ecoai-audit-20261101-package-local/mac-arm64/EcoAI-Science.app/Contents/Frameworks/Electron Framework.framework/Versions/Current/.
+--prepared:/private/tmp/ecoai-audit-20261101-package-local/mac-arm64/EcoAI-Science.app/Contents/Frameworks/Electron Framework.framework/Versions/Current/Helpers/chrome_crashpad_handler
+--validated:/private/tmp/ecoai-audit-20261101-package-local/mac-arm64/EcoAI-Science.app/Contents/Frameworks/Electron Framework.framework/Versions/Current/Helpers/chrome_crashpad_handler
+--validated:/private/tmp/ecoai-audit-20261101-package-local/mac-arm64/EcoAI-Science.app/Contents/Frameworks/Electron Framework.framework/Versions/Current/.
+/tmp/ecoai-audit-20261101-package-local/mac-arm64/EcoAI-Science.app: valid on disk
+/tmp/ecoai-audit-20261101-package-local/mac-arm64/EcoAI-Science.app: satisfies its Designated Requirement

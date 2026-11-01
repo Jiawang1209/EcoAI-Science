@@ -1,0 +1,24 @@
+list: [
+  { name: 'nested', mutable: true },
+  { name: 'legacy', mutable: true }
+]
+nested listInstalledSkillFiles SUCCESS { files: [ { path: 'SKILL.md', bytes: 63 } ], notices: [] }
+nested setSkillInvocation FAILED /var/folders/2t/y0qcl9r50cv427189l7px1000000gn/T/ecoai-audit-skills-EAikZH/skills/group/nested/SKILL.md 不在任何一个可改的技能目录里
+nested deleteSkill FAILED /var/folders/2t/y0qcl9r50cv427189l7px1000000gn/T/ecoai-audit-skills-EAikZH/skills/group/nested/SKILL.md 不在任何一个可改的技能目录里
+legacy listInstalledSkillFiles FAILED 技能操作失败：只能查看当前技能目录中的 SKILL.md
+legacy setSkillInvocation FAILED 只改技能的 SKILL.md
+legacy deleteSkill FAILED 只改技能的 SKILL.md
+bulk off: {
+  updated: [],
+  failed: [
+    {
+      filePath: '/var/folders/2t/y0qcl9r50cv427189l7px1000000gn/T/ecoai-audit-skills-EAikZH/skills/group/nested/SKILL.md',
+      reason: '/var/folders/2t/y0qcl9r50cv427189l7px1000000gn/T/ecoai-audit-skills-EAikZH/skills/group/nested/SKILL.md 不在任何一个可改的技能目录里'
+    },
+    {
+      filePath: '/var/folders/2t/y0qcl9r50cv427189l7px1000000gn/T/ecoai-audit-skills-EAikZH/skills/legacy.md',
+      reason: '只能查看当前技能目录中的 SKILL.md'
+    }
+  ]
+}
+temporary directory cleaned: /var/folders/2t/y0qcl9r50cv427189l7px1000000gn/T/ecoai-audit-skills-EAikZH

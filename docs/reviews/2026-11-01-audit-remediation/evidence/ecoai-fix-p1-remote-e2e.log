@@ -1,0 +1,555 @@
+npm notice run ecoai-science@0.0.7 npx
+npm notice run 'playwright' test e2e/remote-kernel.spec.ts e2e/kernel-startup-cleanup.spec.ts --config playwright.normal.config.ts --output=/tmp/ecoai-fix-p1-remote-e2e
+
+Running 9 tests using 1 worker
+
+(node:60600) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:52869/5e729b21-9e42-4df3-9d02-e3d89df6792d
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  1 e2e/kernel-startup-cleanup.spec.ts:9:1 › 真实 Python 内核启动期间停止会话，晚到实例回收且旧代码不执行 (5.2s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [远端内核] 这台机器没有 setsid，内核与启动 shell 同一进程组——执行器超时/中止会连内核一起杀
+[主进程] Debugger ending on ws://127.0.0.1:52965/452e2857-440b-44c8-8636-983a5d269b90
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  2 e2e/remote-kernel.spec.ts:157:3 › 远程内核 · 真内核 + 假 SSH › 没配 → 笔记本格列出唯一候选 → 选 → agent 的 run_code 在「服务器」上算出 42，胶囊带服务器名 (3.5s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [远端内核] 这台机器没有 setsid，内核与启动 shell 同一进程组——执行器超时/中止会连内核一起杀
+[主进程] [桌面通知·假] #0 「算一下」做完了 — 假模型已应答：EcoAI 的整条链路是通的。
+[主进程] [远端内核] 这台机器没有 setsid，内核与启动 shell 同一进程组——执行器超时/中止会连内核一起杀
+[主进程] Debugger ending on ws://127.0.0.1:53028/870887b6-9e20-4d73-a37b-3abe2fe44a2f
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  3 e2e/remote-kernel.spec.ts:191:3 › 远程内核 · 真内核 + 假 SSH › 断开服务器 → 转录说变量没了、胶囊退出；再连上再跑会起新的一台 (5.5s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [远端内核] 这台机器没有 setsid，内核与启动 shell 同一进程组——执行器超时/中止会连内核一起杀
+[主进程] Debugger ending on ws://127.0.0.1:53113/0b3f4662-1724-4b66-b3b0-4e3e4cca337e
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  4 e2e/remote-kernel.spec.ts:236:3 › 远程内核 · 真内核 + 假 SSH › 意外掉线 → 等接回；再连上 → 内核还活着，掐线前的变量还在 (3.9s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [远端内核] 这台机器没有 setsid，内核与启动 shell 同一进程组——执行器超时/中止会连内核一起杀
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [桌面通知·假] #0 「算一下」做完了 — 假模型已应答：EcoAI 的整条链路是通的。
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [隧道] 远端端口 53199 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53199
+[主进程] [隧道] 远端端口 53204 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53204
+[主进程] [隧道] 远端端口 53200 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53200
+[主进程] [隧道] 远端端口 53202 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53202
+[主进程] [隧道] 远端端口 53198 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53198
+[主进程] [远端内核] 这台机器没有 setsid，内核与启动 shell 同一进程组——执行器超时/中止会连内核一起杀
+[主进程] Debugger ending on ws://127.0.0.1:53185/e72fafc7-00d8-470b-9cb7-c3ca4ec9dc9f
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  5 e2e/remote-kernel.spec.ts:272:3 › 远程内核 · 真内核 + 假 SSH › 内核在 EcoAI 背后被杀 → 30 秒内出声；再跑起新的一台 (19.9s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [远端内核] 这台机器没有 setsid，内核与启动 shell 同一进程组——执行器超时/中止会连内核一起杀
+[主进程] [远端内核] 假机器 上的 python 内核没接回来：进程或文件不在了
+[主进程] [远端内核] 这台机器没有 setsid，内核与启动 shell 同一进程组——执行器超时/中止会连内核一起杀
+[主进程] Debugger ending on ws://127.0.0.1:54439/ed9d9df1-5de6-4ae4-99e9-4622d7bfbaf0
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  6 e2e/remote-kernel.spec.ts:295:3 › 远程内核 · 真内核 + 假 SSH › 掐线后内核死了 → 再连上说没撑过；再跑起新的一台 (4.8s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:54514/05181e6f-9590-4b9b-b4bc-bc91a764de8e
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  7 e2e/remote-kernel.spec.ts:316:3 › 远程内核 · 真内核 + 假 SSH › 设置里那台服务器的对话框有两格，探测后能选；关掉再打开，选中的还是它 (2.6s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [远端内核] 这台机器没有 setsid，内核与启动 shell 同一进程组——执行器超时/中止会连内核一起杀
+[主进程] [桌面通知·假] #0 「画一张图」做完了 — 假模型已应答：EcoAI 的整条链路是通的。
+[主进程] Debugger ending on ws://127.0.0.1:54527/a427bef5-6374-49e6-8596-7549d546bbd9
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  8 e2e/remote-kernel.spec.ts:374:3 › 远程内核 · 图从服务器回来 › agent 在服务器上画的图，落在笔记本里；给模型的那句话说清是一张 image/png (5.8s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [远端内核] 这台机器没有 setsid，内核与启动 shell 同一进程组——执行器超时/中止会连内核一起杀
+[主进程] Debugger ending on ws://127.0.0.1:54590/a5bd6ad4-eada-4f72-9edf-237892d914a6
+For help, see: https://nodejs.org/learn/getting-started/debugging
+[主进程] [隧道] 远端端口 59940 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:59940
+[主进程] [隧道] 远端端口 24563 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:24563
+[主进程] [隧道] 远端端口 43679 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:43679
+[主进程] [隧道] 远端端口 53197 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53197
+[主进程] [隧道] 远端端口 43679 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:43679
+[主进程] [隧道] 远端端口 59940 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:59940
+[主进程] [隧道] 远端端口 24563 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:24563
+[主进程] [隧道] 远端端口 53197 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53197
+[主进程] [隧道] 远端端口 43679 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:43679
+[主进程] [隧道] 远端端口 53197 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:53197
+[主进程] [隧道] 远端端口 59940 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:59940
+[主进程] [隧道] 远端端口 24563 的 forwardOut 被拒：connect ECONNREFUSED 127.0.0.1:24563
+  ✓  9 e2e/remote-kernel.spec.ts:437:3 › 远程内核 · R（IRkernel） › 选 R → agent 的 run_code 在「服务器」的 IRkernel 里算出 42、画出一张图，胶囊写 R (8.1s)
+
+  9 passed (1.0m)

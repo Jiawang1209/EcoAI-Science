@@ -4442,7 +4442,13 @@ ${描述}`
 
   async stop(sessionId: SessionId): Promise<void> {
     // 在第一个 await 前取消旧 Notebook 启动/执行；模型会话不在也要回收名下内核。
-    const 内核收尾 = this.opts.kernels?.收(sessionId).catch(() => {})
+    const 清理未完成 = (text: string) => {
+      console.error(`[内核清理] ${sessionId}：${text}`)
+      this.emit({ kind: "notice", sessionId, text })
+    }
+    const 内核收尾 = this.opts.kernels?.收(sessionId).then(result => {
+      for (const item of result?.没收掉 ?? []) 清理未完成(`${item.语言} 内核清理未完成：${item.原因}`)
+    }).catch(error => 清理未完成(`内核清理未完成：${error instanceof Error ? error.message : String(error)}`))
     this.opts.terminals?.revokeOwner(sessionId)
     this.stopBotTeam(sessionId)
     // 启动还没完成就被停(E5):会话还没登记进 sessions,直接返回会让它「起完就漏」。

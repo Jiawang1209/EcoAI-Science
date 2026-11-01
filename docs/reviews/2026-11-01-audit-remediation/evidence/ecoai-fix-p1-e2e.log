@@ -1,0 +1,44 @@
+npm notice run ecoai-science@0.0.7 npx
+npm notice run 'playwright' test e2e/rewind.spec.ts e2e/kernel-reattach.spec.ts --config playwright.normal.config.ts --output=/tmp/ecoai-fix-p1-e2e
+
+Running 7 tests using 1 worker
+
+(node:47814) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [桌面通知·假] #0 「改两个文件」做完了 — 假模型已应答：EcoAI 的整条链路是通的。
+[主进程] Debugger ending on ws://127.0.0.1:52587/b7911954-7d48-41fb-9800-ce6b916d84ee
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  1 e2e/rewind.spec.ts:45:3 › git 仓库、out/ 被忽略 › 两句之后回到第二句之前：文件与对话一起退，那句回到输入框，out/ 里的也退了 (6.1s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [桌面通知·假] #0 「改两个文件」做完了 — 假模型已应答：EcoAI 的整条链路是通的。
+[主进程] Debugger ending on ws://127.0.0.1:52610/ac198e8e-0aad-462c-87c1-35a7f45f0e4c
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  2 e2e/rewind.spec.ts:73:3 › 非 git 工作区 › 只回退文件：回到第一句之前——新建的挪进 .dawn/trash，对话两句都在 (3.5s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [桌面通知·假] #0 「改两个文件」做完了 — 假模型已应答：EcoAI 的整条链路是通的。
+[主进程] Debugger ending on ws://127.0.0.1:52632/eff84d45-267a-43f9-9947-f1a23b4895fc
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  3 e2e/rewind.spec.ts:91:3 › 非 git 工作区 › 你后来改过的不动：确认框列在「不动」，回退之后还是你改的样子 (3.3s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:52657/f17c42ec-1159-4290-a8e8-5b19df490ec1
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  4 e2e/rewind.spec.ts:104:3 › 非 git 工作区 › 按钮常驻、带字：不悬停 opacity 也是 1 (1.8s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:52669/5de11632-c459-4dda-85dc-8f76bf3541f8
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  5 e2e/rewind.spec.ts:117:3 › 非 git 工作区 › 在跑时灰着，理由读得到；停下之后能点 (1.8s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [渲染进程] file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html:0 ResizeObserver loop completed with undelivered notifications.
+[主进程] Debugger ending on ws://127.0.0.1:52685/c6053cff-b20a-446b-8de9-efc0d8a93caf
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  6 e2e/rewind.spec.ts:134:3 › 非 git 工作区 › 命令面板「回到上一句之前」：与点按钮落到同一处——确认框、文件退回、那句回到输入框 (2.0s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] [渲染进程] file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html:0 ResizeObserver loop completed with undelivered notifications.
+[主进程] [渲染进程] file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html:0 ResizeObserver loop completed with undelivered notifications.
+[主进程] [桌面通知·假] #0 「改两个文件」做完了 — （没有文字回复）
+[主进程] Debugger ending on ws://127.0.0.1:52700/c6f2bf66-a12e-4ea6-bc9d-f487139c77e5
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  7 e2e/rewind.spec.ts:157:3 › 非 git 工作区 › 坞里那段：一起回退之后文件回来、那句回到坞里的输入框 (3.3s)
+
+  7 passed (22.4s)

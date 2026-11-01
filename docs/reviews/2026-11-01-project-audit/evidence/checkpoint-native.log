@@ -1,0 +1,5 @@
+{"iteration":0,"ctimeBucketMs":0,"before":1793532496287.7158,"after":1793532496288.9143,"closingZ":{"ino":419436729,"mtimeMs":1700000000000,"size":4},"content":"USER","result":{"restored":[],"removed":[],"keep":[{"path":"z.txt","reason":"changed_after"}],"cannot":[],"failed":[]}}
+{"iteration":1,"ctimeBucketMs":0,"before":1793532496334.393,"after":1793532496334.7434,"closingZ":{"ino":419436745,"mtimeMs":1700000000000,"size":4},"content":"USER","result":{"restored":[],"removed":[],"keep":[{"path":"z.txt","reason":"changed_after"}],"cannot":[],"failed":[]}}
+{"iteration":2,"ctimeBucketMs":0,"before":1793532496367.1658,"after":1793532496367.651,"closingZ":{"ino":419436756,"mtimeMs":1700000000000,"size":4},"content":"USER","result":{"restored":[],"removed":[],"keep":[{"path":"z.txt","reason":"changed_after"}],"cannot":[],"failed":[]}}
+{"rounds":10,"ctimeBucketMs":0,"overwritten":0}
+temporary directory cleaned
