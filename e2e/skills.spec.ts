@@ -17,6 +17,25 @@
  */
 import { test, expect, 开一段临时会话, 进设置, 进坞 } from "./fixtures.js"
 
+test('嵌套和旧格式技能详情与批量改档在真实应用可用', async ({ dawn }) => {
+  const { page, dir } = dawn
+  const root = join(dir, 'skills'), nested = join(root, 'group', 'nested')
+  mkdirSync(nested, { recursive: true })
+  const legacy = join(root, 'legacy.md'), manifest = join(nested, 'SKILL.md')
+  writeFileSync(legacy, '---\nname: legacy\ndescription: Legacy workflow\n---\n# Legacy workflow\n')
+  writeFileSync(manifest, '---\nname: nested\ndescription: Nested workflow\n---\n# Nested workflow\n')
+  await 进设置(page, 'Skills')
+  for (const [name, heading] of [['legacy', 'Legacy workflow'], ['nested', 'Nested workflow']]) {
+    await page.getByRole('button', { name: `查看技能 ${name}`, exact: true }).click()
+    await expect(page.getByRole('heading', { name: heading!, exact: true })).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await page.getByRole('button', { name: '技能目录', exact: true }).click()
+    await page.getByRole('checkbox', { name: `选择技能 ${name}`, exact: true }).check()
+  }
+  await page.getByRole('button', { name: '批量只手动', exact: true }).click()
+  await expect.poll(() => [legacy, manifest].every(file => readFileSync(file, 'utf8').includes('disable-model-invocation: true'))).toBe(true)
+})
+
 test('已安装技能详情、标签批量管理与当前会话刷新接通真实应用', async ({ dawn }) => {
   const { page, dir } = dawn
   const folder = join(dir, 'skills', 'field-method')

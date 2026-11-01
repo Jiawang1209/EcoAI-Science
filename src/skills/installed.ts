@@ -25,10 +25,25 @@ export function manifestTags(text: string): string[] {
 
 function packageRoot(manifest: string): string {
   const path = resolve(manifest), root = dirname(path)
-  if (basename(path) !== 'SKILL.md' || lstatSync(root).isSymbolicLink() || !lstatSync(root).isDirectory() || lstatSync(path).isSymbolicLink() || !lstatSync(path).isFile()) {
+  if (!basename(path).endsWith('.md') || lstatSync(root).isSymbolicLink() || !lstatSync(root).isDirectory() || lstatSync(path).isSymbolicLink() || !lstatSync(path).isFile()) {
     throw new Error('技能目录或 SKILL.md 不是普通文件路径')
   }
   return root
+}
+
+/** Discovery supports nested SKILL.md packages and root-level legacy .md files. Never follow links for management. */
+export function ownedSkillManifest(manifest: string, roots: readonly string[]): string {
+  const file = resolve(manifest)
+  const root = roots.map(path => resolve(path)).sort((a, b) => b.length - a.length).find(path => file.startsWith(path + sep))
+  if (!root || !(basename(file) === 'SKILL.md' || dirname(file) === root && basename(file).endsWith('.md'))) throw new Error('文件不在支持的技能目录中')
+  let part = root
+  for (const segment of ['', ...relative(root, file).split(sep)]) {
+    if (segment) part = join(part, segment)
+    const stat = lstatSync(part)
+    if (stat.isSymbolicLink()) throw new Error('技能管理不读取或修改符号链接')
+    if (part === file ? !stat.isFile() : !stat.isDirectory()) throw new Error('技能不是普通文件路径')
+  }
+  return file
 }
 
 function packageFile(root: string, path: string): string {
@@ -49,6 +64,7 @@ function packageFile(root: string, path: string): string {
 
 export function installedFiles(manifest: string): { files: { path: string; bytes: number }[]; notices: string[] } {
   const root = packageRoot(manifest), files: { path: string; bytes: number }[] = [], notices: string[] = []
+  if (basename(manifest) !== 'SKILL.md') return { files: [{ path: basename(manifest), bytes: lstatSync(manifest).size }], notices }
   let count = 0
   const visit = (directory: string, prefix: string, depth: number) => {
     for (const entry of readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name, 'en'))) {
@@ -70,6 +86,7 @@ export function installedFiles(manifest: string): { files: { path: string; bytes
 }
 
 export function readInstalledFile(manifest: string, path: string): { path: string; bytes: number; text?: string; notice?: string } {
+  if (basename(manifest) !== 'SKILL.md' && path !== basename(manifest)) throw new Error('旧格式技能只预览定义文件本身')
   const target = packageFile(packageRoot(manifest), path)
   if (!lstatSync(target).isFile()) throw new Error('只能预览普通文件')
   // Nonblocking protects against replacement with a FIFO between lstat and open.

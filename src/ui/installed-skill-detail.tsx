@@ -11,7 +11,8 @@ const message = (error: unknown) => error instanceof Error ? error.message : Str
 export function InstalledSkillDetail({ skill, actions, onBack, onChanged }: {
   skill: AgentSkill; actions: SkillActions; onBack: () => void; onChanged: () => void
 }) {
-  const [files, setFiles] = useState<InstalledSkillFiles>(), [path, setPath] = useState('SKILL.md')
+  const manifestName = skill.filePath.split(/[\\/]/).at(-1) ?? 'SKILL.md'
+  const [files, setFiles] = useState<InstalledSkillFiles>(), [path, setPath] = useState(manifestName)
   const [file, setFile] = useState<InstalledSkillFile>(), [error, setError] = useState('')
   const [source, setSource] = useState(false), [reload, setReload] = useState(0)
   const [tags, setTags] = useState((skill.tags ?? []).join(', ')), [saving, setSaving] = useState(false), [feedback, setFeedback] = useState('')
@@ -23,6 +24,7 @@ export function InstalledSkillDetail({ skill, actions, onBack, onChanged }: {
     return () => { live.current = false }
   }, [])
   useEffect(() => { setTags((skill.tags ?? []).join(', ')) }, [skill.tags])
+  useEffect(() => { setPath(manifestName) }, [skill.filePath, manifestName])
   useEffect(() => {
     let active = true
     setError('')

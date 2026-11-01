@@ -40,33 +40,46 @@ function 记历史(url: string, title: string): void {
   if (历史.length > 50) 历史.length = 50
 }
 
-async function 启动(): Promise<Browser> {
-  if (浏览器?.isConnected()) return 浏览器
-  const { chromium } = await import("playwright-core")
-  const 错们: string[] = []
-  for (const channel of ["msedge", "chrome"]) {
-    try {
-      浏览器 = await chromium.launch({ channel, headless: true })
-      频道 = channel
-      return 浏览器
-    } catch (e) {
-      错们.push(`${channel}: ${(e instanceof Error ? e.message : String(e)).split("\n")[0]}`)
+let 启动中: Promise<Browser> | null = null
+let 关闭中: Promise<void> | null = null
+let 生命周期 = 0
+const 已关闭 = () => new Error("浏览器已关闭，本次打开已取消")
+
+function 启动(): Promise<Browser> {
+  if (浏览器?.isConnected()) return Promise.resolve(浏览器)
+  if (启动中) return 启动中
+  const 代 = 生命周期
+  const pending = (async () => {
+    const { chromium } = await import("playwright-core")
+    const 错们: string[] = []
+    for (const channel of ["msedge", "chrome", undefined]) {
+      if (代 !== 生命周期) throw 已关闭()
+      let b: Browser
+      try { b = await chromium.launch({ ...(channel ? { channel } : {}), headless: true }) }
+      catch (e) {
+        错们.push(`${channel ?? "chromium"}: ${(e instanceof Error ? e.message : String(e)).split("\n")[0]}`)
+        continue
+      }
+      if (代 !== 生命周期) { await b.close().catch(() => {}); throw 已关闭() }
+      浏览器 = b
+      频道 = channel ?? "chromium"
+      return b
     }
-  }
-  // 最后试 playwright 自装的 Chromium（如果用户装过）
-  try {
-    浏览器 = await chromium.launch({ headless: true })
-    频道 = "chromium"
-    return 浏览器
-  } catch (e) {
-    错们.push(`chromium: ${(e instanceof Error ? e.message : String(e)).split("\n")[0]}`)
-  }
-  throw new Error(`本机没探测到可用的浏览器（试过 Edge / Chrome / Chromium）。装一个 Edge 或 Chrome，或跑 npx playwright install chromium。\n${错们.join("\n")}`)
+    throw new Error(`本机没探测到可用的浏览器（试过 Edge / Chrome / Chromium）。装一个 Edge 或 Chrome，或跑 npx playwright install chromium。\n${错们.join("\n")}`)
+  })()
+  启动中 = pending
+  const clear = () => { if (启动中 === pending) 启动中 = null }
+  void pending.then(clear, clear)
+  return pending
 }
 
 export async function 开标签(url?: string, 会话?: string): Promise<标签> {
+  if (关闭中) await 关闭中
+  const 代 = 生命周期
   const b = await 启动()
+  if (代 !== 生命周期 || 浏览器 !== b) throw 已关闭()
   const page = await b.newPage()
+  if (代 !== 生命周期 || 浏览器 !== b) { await page.close().catch(() => {}); throw 已关闭() }
   const id = `tab-${++计数}`
   const t = { id, page }
   标签们.set(id, t)
@@ -102,6 +115,7 @@ export async function 开标签(url?: string, 会话?: string): Promise<标签> 
       throw e
     }
   }
+  if (代 !== 生命周期 || 浏览器 !== b) { await page.close().catch(() => {}); throw 已关闭() }
   return t
 }
 
@@ -161,13 +175,23 @@ export function 状态(会话?: string): { open: boolean; channel: string; tabs:
   }
 }
 
-export async function 关浏览器(): Promise<void> {
-  await 浏览器?.close().catch(() => {})
+export function 关浏览器(): Promise<void> {
+  if (关闭中) return 关闭中
+  生命周期++
+  const b = 浏览器, pending = 启动中
   浏览器 = null
+  频道 = undefined
   标签们.clear()
   活跃 = null
   会话活跃.clear()
   标签主.clear()
+  const closing = (async () => {
+    await b?.close().catch(() => {})
+    // lazy launch 无取消 API：等待晚到实例自行发现代已失效并关闭。
+    await pending?.catch(() => {})
+  })().finally(() => { if (关闭中 === closing) 关闭中 = null })
+  关闭中 = closing
+  return closing
 }
 
 /** 旁观面（2026-08-25，坞「网页」格「agent 旁观」页签）：便宜的状态 + 历史，轮询用它 */

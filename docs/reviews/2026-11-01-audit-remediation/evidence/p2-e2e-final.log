@@ -1,0 +1,24 @@
+npm notice run ecoai-science@0.0.7 npx
+npm notice run 'playwright' test e2e/browser-plugin.spec.ts e2e/agent-browser.spec.ts e2e/skills.spec.ts --grep 浏览器|browser|嵌套和旧格式 --config playwright.normal.config.ts --output=/tmp/ecoai-fix-p2-e2e-final
+
+Running 4 tests using 1 worker
+
+(node:57587) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60195/0d561ee1-263a-4344-946a-522eaae38c73
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  1 e2e/agent-browser.spec.ts:11:1 › 网页格两个子页签；agent 旁观空态如实说；切回浏览面地址栏还在 (2.4s)
+[主进程] Debugger ending on ws://127.0.0.1:60217/860ce311-d6f1-4351-8795-6734c3289aff
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  2 e2e/browser-plugin.spec.ts:8:1 › **浏览器卡**：四族 15 工具；关「操作」族要持久 (2.7s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60243/06b0b0ee-f588-4404-847a-c84f1c4e1e89
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  3 e2e/browser-plugin.spec.ts:30:3 › 模型真的拿到了浏览器工具 › **假模型点名调 browser_status**，回执如实说「没开」 (2.1s)
+[主进程] [页面加载失败] （-3）file:///Users/liuyue/Desktop/Github_repos/EcoAI-Science/dist/ui/index.html
+[主进程] Debugger ending on ws://127.0.0.1:60263/dc6a7c54-6cca-463f-858a-69cfa5a308bb
+For help, see: https://nodejs.org/learn/getting-started/debugging
+  ✓  4 e2e/skills.spec.ts:20:1 › 嵌套和旧格式技能详情与批量改档在真实应用可用 (2.2s)
+
+  4 passed (10.1s)

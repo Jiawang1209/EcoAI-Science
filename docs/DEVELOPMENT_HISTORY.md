@@ -8,6 +8,13 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-11-01 — P2 技能、浏览器与打包验收修复
+
+- **Type**: fix / regression / packaging
+- **What**: 统一嵌套和旧格式技能的发现/管理路径判据，旧格式删除只针对文件，链接不承诺可改；浏览器共享首次启动、取消关闭期间晚到实例/建页/导航并可重试；发布库存核对 10 份平台架构附件；打包冒烟用包内 Electron 真初始化/关闭 ZMQ 两套 socket，并拒绝借用包外依赖。
+- **Verification**: 新增行为回归先红后绿，166 项定向测试、类型/构建和 19 项 Electron 通过；macOS ARM64 临时包 CLI、原生 socket、UI 自测通过。最终全量、复审和本地合并记录见 `docs/reviews/2026-11-01-audit-remediation/README.md`。
+- **Impact**: P1 合入本地 main `79cb0e51` 且合并后回归通过后，才创建本批分支 `codex/audit-p2-management-validation`。保留部分平台也发布的原政策，缺包如实披露；未推送、发布或替换安装版。
+
 ### 2026-11-01 — P1 回退归属和掉线内核停止修复
 
 - **Type**: fix / regression

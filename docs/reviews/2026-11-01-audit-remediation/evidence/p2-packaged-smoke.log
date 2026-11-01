@@ -1,0 +1,14 @@
+[packaged-cli] --help passed: /tmp/ecoai-fix-p2-package-verified/mac-arm64/EcoAI-Science.app/Contents/Resources/app
+[packaged-native] ZeroMQ Request + v5 dealer 初始化/关闭、enchannel 加载通过；Electron 43.8.4，Node 24.22.1，N-API 10
+[packaged] 起 /tmp/ecoai-fix-p2-package-verified/mac-arm64/EcoAI-Science.app/Contents/MacOS/EcoAI-Science
+  ✓ 窗口起来、数据库开了（better-sqlite3）
+    EcoAI-Science 0.0.7 darwin/arm64
+  ✓ 打包身份、完整名称、版本与隔离配置正确
+  ✓ 自带技能与子 agent 从磁盘读到了（/ 菜单有条目）
+  ✓ 发一句收到假回复（pi 链路 + 子进程）
+  ✓ 终端起得来（node-pty spawn-helper）
+    python 候选 20 条，R 候选 2 条
+  ✓ 探测本机解释器不炸（首启向导用；走登录 shell 的 which）
+  ✓ 设置 → 内核 列得出来（kernelspec 清单）
+[packaged] 截图：/var/folders/2t/y0qcl9r50cv427189l7px1000000gn/T/dawn-packaged-AJzUCF/packaged.png
+[packaged] 全部通过

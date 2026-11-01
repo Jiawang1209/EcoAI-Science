@@ -1,7 +1,7 @@
 import { readAcpSkillHistory } from "../acp/skill-read-history.js"
 import { assertProjectInstallRoot } from "../skills/project-install-root.js"
 import { SkillDiscoveryService } from "../skills/discovery.js"
-import { installedFiles, readInstalledFile, manifestTags, normalizeSkillTags } from "../skills/installed.js"
+import { installedFiles, readInstalledFile, manifestTags, normalizeSkillTags, ownedSkillManifest } from "../skills/installed.js"
 import { createArtifactOperations } from '../artifacts/operations.js'
 import type { ResponseOf } from '../protocol/index.js'
 import { TransferBatches } from "../remote/transfer-batches.js"
@@ -625,16 +625,10 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
   }
   const onlineSkillNames = (projectId?: string) => loadSkills({cwd: homedir(), agentDir: join(homedir(), ".pi"), skillPaths: visibleSkillRoots(projectId).map(x => x.path), includeDefaults: false}).skills.map(x => x.name)
   const installedManifest = (filePath: string, projectId?: string) => {
-    const file = resolve(filePath), roots = visibleSkillRoots(projectId)
-    const owner = roots.find(root => file.startsWith(resolve(root.path) + sep))
-    if (!owner || basename(file) !== 'SKILL.md') throw fault("invalid_request", "只能查看当前技能目录中的 SKILL.md")
+    const roots = visibleSkillRoots(projectId)
+    const file = ownedSkillManifest(filePath, roots.map(root => root.path))
     const found = loadSkills({ cwd: homedir(), agentDir: join(homedir(), '.pi'), skillPaths: roots.map(x => x.path), includeDefaults: false }).skills
     if (!found.some(skill => resolve(skill.filePath) === file)) throw fault("not_found", "技能不存在或已被同名技能覆盖，请刷新清单")
-    let part = resolve(owner.path)
-    for (const segment of ['', ...相对(part, file).split(sep)]) {
-      if (segment) part = join(part, segment)
-      if (lstatSync(part).isSymbolicLink()) throw fault("invalid_request", "技能文件浏览不读取符号链接")
-    }
     return file
   }
   const skillTags = (filePath: string, onProblem?: (reason: string) => void) => {
@@ -644,7 +638,7 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
       catch { /* Invalid local metadata falls back to package tags. */ }
     }
     try {
-      const source = readInstalledFile(filePath, 'SKILL.md')
+      const source = readInstalledFile(filePath, basename(filePath))
       return { tags: source.text ? manifestTags(source.text) : [], tagsOverridden: false }
     } catch (error) {
       onProblem?.(error instanceof Error ? error.message : String(error))
@@ -1868,21 +1862,17 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
       return undefined
     }
   }
-  /** 路径必须是某个可改目录下一层的 `<name>/SKILL.md`；自带目录里的、别处的、深层的都拒 */
+  /** 与发现规则一致：嵌套 SKILL.md 或根目录旧格式 .md；自带及链接只读。 */
   const 技能文件必须可改 = (filePath: string): string => {
     const 位置 = skills ?? {}
     const 文件 = resolve(filePath)
-    if (basename(文件) !== "SKILL.md") throw fault("invalid_request", "只改技能的 SKILL.md")
     const 可改根 = [
       ...(位置.全局目录 ? [resolve(位置.全局目录)] : []),
       ...(位置.项目目录名 ? projectStore.list().map((p) => resolve(p.workspace, 位置.项目目录名!)) : []),
     ]
-    const 根 = 可改根.find((r) => dirname(dirname(文件)) === r)
-    if (!根) {
-      if (位置.自带目录 && 文件.startsWith(resolve(位置.自带目录) + sep)) throw fault("invalid_request", "自带的技能在应用包里，只读；想改就复制一份到你自己的目录")
-      throw fault("invalid_request", "{0} 不在任何一个可改的技能目录里", 文件)
-    }
-    return 文件
+    if (位置.自带目录 && 文件.startsWith(resolve(位置.自带目录) + sep)) throw fault("invalid_request", "自带的技能在应用包里，只读；想改就复制一份到你自己的目录")
+    try { return ownedSkillManifest(文件, 可改根) }
+    catch (error) { throw fault("invalid_request", "{0} 不在任何一个可改的技能目录里：{1}", 文件, error instanceof Error ? error.message : String(error)) }
   }
   /** 同目录临时文件 + rename：中断不会留下半截 SKILL.md */
   const 原子写 = async (文件: string, 内容: string) => {
@@ -3487,7 +3477,7 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
             manualOnly: s.disableModelInvocation,
             invocation,
             // 自带的在应用包里，只读
-            mutable: from !== "builtin",
+            mutable: from !== "builtin" && (() => { try { 技能文件必须可改(s.filePath); return true } catch { return false } })(),
             hasOrigin: from !== "builtin" && existsSync(join(dirname(s.filePath), ".dawn-source.json")),
             ...skillTags(s.filePath, reason => inspectionProblems.push({ path: s.filePath, reason })),
           }
@@ -3687,6 +3677,7 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
       // 自带的：文件只读，档位落到设置里（2026-08-23）
       const 自带根 = skills?.自带目录
       if (自带根 && resolve(filePath).startsWith(resolve(自带根) + sep)) {
+        ownedSkillManifest(filePath, [自带根])
         if (!settings) throw fault("internal_error", "本次运行没有装配设置")
         const 名 = 读定义名(filePath) ?? basename(dirname(filePath))
         settings.set(`skill.mode.${名}`, mode, new Date().toISOString())
@@ -3724,12 +3715,13 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
 
     deleteSkill: async ({ filePath }) => {
       const 文件 = 技能文件必须可改(filePath)
-      const 目录 = dirname(文件)
+      const 根们 = [skills?.全局目录, ...(skills?.项目目录名 ? projectStore.list().map(p => join(p.workspace, skills.项目目录名!)) : [])].filter((root): root is string => Boolean(root)).map(root => resolve(root))
+      const 目录 = basename(文件) === "SKILL.md" && !根们.includes(dirname(文件)) ? dirname(文件) : 文件
       if (!trashItem) throw fault("internal_error", "本次运行没有装配废纸篓")
       await trashItem(目录).catch((err: unknown) => {
         throw fault("invalid_request", "删不掉 {0}：{1}", 目录, err instanceof Error ? err.message : String(err))
       })
-      记一次删除?.(undefined, 目录, true)
+      记一次删除?.(undefined, 目录, 目录 !== 文件)
       记一次技能?.("delete", 目录)
       return { trashed: true as const }
     },
