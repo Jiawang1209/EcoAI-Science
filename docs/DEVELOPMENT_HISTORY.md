@@ -8,6 +8,13 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-12-02 — F06a 自适应列宽与顶栏导航
+
+- **Type**: feat / fix / ui / regression / perf
+- **What**: 分支 `codex/responsive-navigation` 分步提交：列宽随窗口协调变化、比例偏好与显示夹限分离；独立返回首页与可及的顶栏提示；关闭页签保留会话及草稿，明确归档另行处理。保留 EcoAI 品牌、输入稳定性和数据边界。
+- **Verification**: 默认导航空间 2 条及真实关闭页签先失败；定向 135、完整 Node/UI 6170 通过，10 条件跳过；53 个不同 Electron 交互及视觉 14 条通过。逐张检查 diff/actual 后更新 14 张 macOS 视觉基线，原阈值不变。性能 3 条通过，输入 p95 16.4ms、IPC 36225 bytes。详见 [F06a 验收](reviews/2026-12-02-catchup-f06a-responsive-navigation.md)。
+- **Impact**: 无协议/schema/依赖变化，只操作隔离运行目录与窗口偏好；无推送、发布或正式安装替换。F06b 可选本地工具另开分支继续。
+
 ### 2026-12-02 — F05 项目创建、收藏与信息卡
 
 - **Type**: feat / migration / protocol / regression
