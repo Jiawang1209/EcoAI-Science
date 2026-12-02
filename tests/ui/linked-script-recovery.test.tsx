@@ -106,3 +106,24 @@ it('recalls a protected selected request as instructions and snapshots the curre
  expect(splitLinkedScriptPrompt(resent)?.context).toContain('print(7) # latest')
  expect(store.$editRequests.get().at(-1)?.source).toBe('linked')
 })
+
+it('defers a failed linked request until IME ends and restores only intent for a fresh script snapshot',async()=>{
+ const {store,id}=script()
+ let reject!:(error:Error)=>void
+ const pending=new Promise<void>((_resolve,fail)=>{reject=fail})
+ const onSend=vi.fn((_text:string)=>pending)
+ render(<ConversationView session={session} items={[]} onSend={onSend} prepareMessage={text=>store.prepareLinkedEdit(scope.key,text)}/>)
+ const input=screen.getByPlaceholderText(/输入问题/) as HTMLTextAreaElement
+ fireEvent.change(input,{target:{value:'改成蓝色'}})
+ await act(async()=>{fireEvent.keyDown(input,{key:'Enter'})})
+ expect(splitLinkedScriptPrompt(onSend.mock.calls[0]![0] as string)?.context).toContain('print(1)')
+ fireEvent.compositionStart(input);fireEvent.change(input,{target:{value:'zhong'}})
+ await act(async()=>{reject(new Error('late linked failure'))})
+ expect(input.value).toBe('zhong')
+ input.value='中文';fireEvent.compositionEnd(input)
+ expect(draftOf(session.sessionId)).toBe('改成蓝色\n\n中文')
+ expect(draftOf(session.sessionId)).not.toContain('dawn-script-edit')
+ store.edit(id,'print(9) # new source')
+ const resent=store.prepareLinkedEdit(scope.key,draftOf(session.sessionId))
+ expect(splitLinkedScriptPrompt(resent)?.context).toContain('print(9) # new source')
+})

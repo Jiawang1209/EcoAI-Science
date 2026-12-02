@@ -1,0 +1,32 @@
+# F14 剩余适用变化审计台账（进行中）
+
+参考固定为DAWN `f8f0caab`。F11c已在本地main验收，F14从`80bd08f3`继续。用户已授权逐项独立codex分支、多次提交、验证后本地main合并；不推送、发布或使用正式App配置/凭据/数据。
+
+本台账尚未完成，下面是差异盘点和候选顺序，不是已验收清单。F14覆盖参考其余全部适用变化，不能缩减成最初具名的四个提交，也不要求把品牌、结构或本仓较强保护改成逐字一致。
+
+## 已取得的盘点证据
+
+外部`2026-12-03-catchup/f14/reference-inventory-initial.json`保留固定参考与F11c分支`eb8c9856`时点的原始逐路径字节差异；`source-diff-sizing.json`仅辅助按差异大小排序。品牌规范化、少量行数和缺文件均不等于功能缺失结论。F11c后续通知修复已合main，最终审计须重新生成并逐项关闭实际余项。
+
+`small-source-diffs.txt`为预读辅助，部分过长行未展示，不能作为完整逐行审计的替代。引用闭包、后续实际补丁、较强本仓实现和未验证平台需要在各切片及最终矩阵明确登记。
+
+## 候选功能切片与尚待核对项
+
+| 范围 | 已定位入口/差异 | 状态 |
+|---|---|---|
+| F14a 失败恢复 | `state/view.ts`与`views.tsx`的普通/附件/plan/compact/首句失败；IME、owner与新输入合并 | 独立`codex/composer-failure-recovery`验收中；真实桌面另发现领取后再次卸载丢附件，已先红后绿补owner窗口附件草稿 |
+| 外部CLI生命周期 | 参考`runtime/cli/process.ts`及Claude/Codex/runtime的进程组、管道排空、连续写队列和代次取消 | 待独立分支复现/迁移；保留本仓既有子进程树清理 |
+| 人工文件目录导航 | 参考`files/browser.ts`、`protocol/file-browser.ts`、`ui/file-navigation-bar.tsx`和state；文字原生菜单 | 待核对本地/远端、父目录/路径复制、POSIX反斜杠；不扩大Agent文件权限 |
+| 安装/引导保留 | 参考onboarding-installation、credential-handoff及App/setup-wizard；本仓已有独立安装身份 | 待语义比较；保留EcoAI安装/加密兼容身份，测试只用隔离根 |
+| 更新失败保护 | update检查/服务/换包/本机安装器/下载及升级交接 | 待核对并发偏好、失败状态、原子AppImage及现有较强下载保护 |
+| Git凭据保护 | secret-guard、Git hooks、工作流及历史/new-ref检查 | 待独立分支；只在隔离Git仓库注入测试凭据，不读取正式凭据 |
+| Native会话/模型可靠性 | startup结果收尾、setModel代次/CAS/持久化、会话搬目录串行、实际恢复路由凭据、新任务provider偏好 | 待逐项红绿与运行验收；保留F10/F11/F13本仓更强取消、存档与冻结授权 |
+| MCP案例卡 | cases/results、runtime/history/native、客户端及UI多文本块/structuredContent提取 | 已发现适用差异，待独立功能分支，不仅比较案例卡外观 |
+| 终端/桌面边界 | PowerShell控制帧与提示、跨平台PATH、closed标准日志管道、web-preview下载项目归属 | 待逐项核对；保留EcoAI/dawn双CLI名及旧身份 |
+| ACP/Jupyter可靠性 | 短私有Unix socket回退、退出/队列清理、ZMQ残留与跨进程R启动观察 | 待真实隔离复现；串行通过不宣称并发安全 |
+| 其余差异池 | checkpoint、递归远端软链接、交付模块、协议/调度说明、只读工具门、UI和打包脚本等所有剩余差异 | 待完整矩阵；部分当前已是本仓更强修复或等价重构，不能整文件覆盖 |
+| 评测开发工具 | `src/evaluation/`及research/evaluate脚本、未被运行界面引用的旧mode-advice模块 | 待引用/公开入口核对后判定适用性，不能仅凭文件名跳过 |
+
+## 关闭判据
+
+每项适用功能需独立分支、实际失败或缺失证明、最小实现与相邻回归、适当真实运行、独立只读审查、本地main验收和保留证据。当前较强保护需列明保留依据；纯品牌/格式/等价模块位置需给出可追溯判断。所有未审项关闭前，F14总项及总goal保持active。

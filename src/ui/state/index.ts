@@ -126,6 +126,7 @@ export {
 export {
   $view,
   $drafts,
+  $failedDrafts,
   $paletteOpen,
   $paletteQuery,
   openPalette,
@@ -253,11 +254,13 @@ import {
   $activeProjectId,
   $activeSessionId,
   $drafts,
+  $failedDrafts,
   $paletteOpen,
   $paletteQuery,
   $view,
 } from "./view.js"
 import { invalidate as invalidateGeneration } from "./guard.js"
+import {$composerAttachments} from './composer-attachments.js'
 import { 停掉核验追问 } from "./sync.js"
 import { $sessionRecovery } from "./session-recovery.js"
 
@@ -300,6 +303,8 @@ export function resetAllState(): void {
   $activeSessionId.set(undefined)
   $view.set("conversation")
   $drafts.set({})
+  $failedDrafts.set({})
+  $composerAttachments.set({})
   $paletteOpen.set(false)
   $paletteQuery.set("")
   $items.set([])

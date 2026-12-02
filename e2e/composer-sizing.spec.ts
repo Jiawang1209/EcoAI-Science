@@ -46,10 +46,9 @@ test("换行在输入、发送请求和用户气泡里都保留", async ({ dawn 
   expect(rendered).toContain("换行测试第三段")
 })
 
-test("主区与窄侧边：顶部环境、底栏工具与发送不溢出，添加菜单留在窗口内", async ({ dawn }) => {
+test("主区与窄侧边：顶部环境、底栏工具与发送不溢出，添加菜单留在窗口内", async ({ dawn },info) => {
   const { page } = dawn
   const { 进坞 } = await import("./fixtures.js")
-  const { mkdirSync } = await import("node:fs")
   await 在项目里开会话(page)
   await page.setViewportSize({ width: 1920, height: 900 })
   await 进坞(page, "对话")
@@ -59,7 +58,6 @@ test("主区与窄侧边：顶部环境、底栏工具与发送不溢出，添�
   for (const width of [1920, 1280]) {
     await page.setViewportSize({ width, height: 900 })
     for (const area of [page.locator("main.main"), side]) {
-      const card = (await area.locator(".composer-card").boundingBox())!
       await expect(area.locator(".composer-tools .perm-pill")).toBeVisible()
       await expect(area.locator(".composer-environment .ws-chip")).toBeVisible()
       await expect(area.locator(".composer-environment .composer-location")).toHaveText("本机")
@@ -67,7 +65,12 @@ test("主区与窄侧边：顶部环境、底栏工具与发送不溢出，添�
       const controls = area.locator(".composer-environment .ws-chip, .composer-footer .attach-trigger, .composer-footer .perm-pill-trigger, .composer-footer .composer-controls")
       for (const control of await controls.all()) {
         await expect(control).toBeVisible()
-        const box = (await control.boundingBox())!
+        // Viewport transitions can move the card between awaited locator calls.
+        // Read each control and its actual enclosing card in the same layout frame.
+        const {box,card}=await control.evaluate(element=>({
+          box:element.getBoundingClientRect().toJSON(),
+          card:element.closest('.composer-card')!.getBoundingClientRect().toJSON(),
+        }))
         expect(box.x).toBeGreaterThanOrEqual(card.x)
         expect(box.x + box.width).toBeLessThanOrEqual(card.x + card.width + 1)
         expect(box.y).toBeGreaterThanOrEqual(card.y)
@@ -89,6 +92,5 @@ test("主区与窄侧边：顶部环境、底栏工具与发送不溢出，添�
       await expect(menu).toHaveCount(0)
     }
   }
-  mkdirSync("tmp/ui-refresh-verification/after", { recursive: true })
-  await page.screenshot({ path: "tmp/ui-refresh-verification/after/narrow-side-chat.png", animations: "disabled", caret: "hide" })
+  await page.screenshot({ path: info.outputPath("narrow-side-chat.png"), animations: "disabled", caret: "hide" })
 })
