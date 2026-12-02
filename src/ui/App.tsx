@@ -24,6 +24,7 @@ import { $routeTurnMarker } from "./state/route-activity.js"
 import { activeRouteStep } from "./route-map-model.js"
 import { 标记待回答, $待回答的会话 } from "./state/catalog.js"
 import { StatusNotices } from "./status-notices.js"
+import { LocalToolsPanel } from './local-tools.js'
 import { AppStatusBar } from "./app-statusbar.js"
 import { 拆模型名 } from "./format.js"
 /** First-run guide → EcoAI home → preserved conversation/terminal workbench. */
@@ -4955,6 +4956,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         <>
   {/* 内核：**带解释器路径**。不显示它，选内核就是蒙（作者 2026-08-10） */}
   <KernelsPanel
+    autoProbe
     kernels={kernels.kernels}
     problems={kernels.problems}
     shadowed={kernels.shadowed}
@@ -4963,6 +4965,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     onSetInterpreter={saveInterpreter}
     onProbe={探测解释器}
   />
+  <LocalToolsPanel client={client} active={设置分类 === "kernels"} />
 
         </>
       ),
@@ -5213,6 +5216,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     )
   })() : null
   const setupWizard = 显示向导 ? (<SetupWizard
+              toolClient={client}
               providers={knownProviders.providers}
               configured={creds.verified === false ? [] : creds.configured}
               modelCatalog={knownProviders.models}
@@ -6455,6 +6459,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
       <CommandPalette commands={commands} />
 
       <AppStatusBar
+        onOpenGuide={打开配置向导}
         model={状态栏模型名 ? { name: 状态栏模型名, providerId: 状态栏模型?.provider,
           provider: 状态栏模型?.provider ? serviceLabel(状态栏模型.provider) : undefined,
           kind: 状态栏agent?.kind === 'native' ? 'API' : 状态栏agent?.kind?.toUpperCase(),

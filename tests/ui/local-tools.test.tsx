@@ -56,4 +56,18 @@ describe('本地工具设置', () => {
   await act(async()=>resolve({paths:{uv:'/first/uv'}}))
   expect((uv.getByRole('textbox') as HTMLInputElement).value).toBe('/latest/uv');expect((uv.getByRole('button',{name:'保存'}) as HTMLButtonElement).disabled).toBe(false)
  })
+ it('two row saves returning out of order merge only the row that completed', async () => {
+  const f=fixture();const finish:Record<string,(value:unknown)=>void>={}
+  f.get.mockImplementation(async(op,request)=>op==='getLocalTools'?initial:op==='probeLocalTools'?detected:await new Promise(resolve=>{finish[(request as {tool:string}).tool]=resolve}))
+  render(<LocalToolsPanel client={f.client}/>);const uv=within(await screen.findByRole('group',{name:'uv'})),git=within(screen.getByRole('group',{name:'Git'}))
+  await waitFor(()=>expect((uv.getByRole('textbox') as HTMLInputElement).value).toBe('/selected/uv'))
+  fireEvent.change(uv.getByRole('textbox'),{target:{value:'/chosen/uv'}});fireEvent.click(uv.getByRole('button',{name:'保存'}))
+  fireEvent.change(git.getByRole('textbox'),{target:{value:'/chosen/git'}});fireEvent.click(git.getByRole('button',{name:'保存'}))
+  await act(async()=>finish.git!({paths:{uv:'/chosen/uv',git:'/chosen/git'}}))
+  await act(async()=>finish.uv!({paths:{uv:'/chosen/uv'}}))
+  expect((uv.getByRole('textbox') as HTMLInputElement).value).toBe('/chosen/uv')
+  expect((git.getByRole('textbox') as HTMLInputElement).value).toBe('/chosen/git')
+  expect((git.getByRole('button',{name:'保存'}) as HTMLButtonElement).disabled).toBe(true)
+ })
+
 })

@@ -22,6 +22,7 @@ import { SettingsStore } from "../../src/store/settings.js"
 import { 造门 } from "../../src/policy/permissions.js"
 import { 假口令 } from "../../src/remote/fake-ssh.js"
 import { RemoteTerminalRuntime } from "../../src/runtime/remote-terminal.js"
+import * as localToolProbes from '../../src/env/local-tools.js'
 import { LocalToolExecution } from '../../src/env/local-tool-execution.js'
 
 const cleanups: (() => void)[] = []
@@ -80,6 +81,10 @@ describe("createWorkbench", () => {
   it('drains an active optional tool probe on shutdown and closes probe admission', async () => {
     const directory = newRepo(), executable = join(directory, 'slow chosen uv'), pidFile = join(directory, 'child.pid'), marker = join(directory, 'late-shutdown-effect')
     writeFileSync(executable, `#!/bin/sh\n/bin/sh -c '/bin/sleep 2; /usr/bin/touch "${marker}"' </dev/null >/dev/null 2>&1 &\necho $! > "${pidFile}"\nwait\n`, { mode: 0o755 })
+    // This test owns shutdown, not the production 3s version deadline. Cold script
+    // startup under a full suite must reach the child marker before we cancel.
+    const probe = localToolProbes.probeLocalTools
+    const probingDependencies = vi.spyOn(localToolProbes, 'probeLocalTools').mockImplementation(options => probe({ ...options, env: { PATH: directory }, home: directory, platform: 'linux', timeoutMs: 10000 }))
     const wb = createWorkbench({ configPath: configFile(), dbPath: newDbPath(), credentials: memoryCredentials() })
     const environments = vi.spyOn(LocalToolExecution.prototype, 'environment')
     let probing: ReturnType<typeof wb.server.handle> | undefined, childPid: number | undefined
@@ -89,7 +94,7 @@ describe("createWorkbench", () => {
       expect(await wb.server.handle('setLocalTool', { tool: 'uv', path: executable })).toMatchObject({ ok: true })
       let settled = false
       probing = wb.server.handle('probeLocalTools', {}).then(response => { settled = true; return response })
-      await vi.waitFor(() => expect(existsSync(pidFile)).toBe(true), { timeout: 5000 })
+      await vi.waitFor(() => expect(existsSync(pidFile)).toBe(true), { timeout: 10000 })
       childPid = Number(readFileSync(pidFile, 'utf8').trim())
       expect(wb.needsGracefulShutdown()).toBe(true)
       await wb.closeAsync()
@@ -105,7 +110,7 @@ describe("createWorkbench", () => {
       await new Promise(resolve => setTimeout(resolve, 2500))
       expect(existsSync(marker)).toBe(false)
     } finally {
-      await wb.closeAsync(); await probing; environments.mockRestore()
+      await wb.closeAsync(); await probing; environments.mockRestore(); probingDependencies.mockRestore()
       if (childPid && alive(childPid)) try { process.kill(childPid, 'SIGKILL') } catch {}
     }
   })

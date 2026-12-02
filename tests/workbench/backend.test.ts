@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import Database from "better-sqlite3"
 import { execFileSync } from "node:child_process"
-import { mkdtempSync, writeFileSync, existsSync, readFileSync, symlinkSync } from "node:fs"
+import { rmSync, mkdtempSync, writeFileSync, existsSync, readFileSync, symlinkSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { SessionTranscripts } from "../../src/workbench/events.js"
@@ -169,6 +169,15 @@ describe("真实后端 · 经服务端端到端", () => {
     ctx.db.exec("CREATE TRIGGER fail_local_tools BEFORE INSERT ON settings WHEN NEW.key LIKE 'localTool.%' BEGIN SELECT RAISE(ABORT, 'test save failed'); END")
     expect(await ctx.server.handle('setLocalTool', { tool: 'git', path: process.execPath })).toMatchObject({ ok: false })
     expect(await ctx.backend.getLocalTools({})).toEqual({ paths: { node: process.execPath } })
+  })
+
+  it('rejects local executable changes on a readonly host while allowing the stored paths to be read', async () => {
+    const readonly = make(true)
+    try {
+      expect(await readonly.server.handle('setLocalTool', { tool: 'node', path: process.execPath })).toMatchObject({ ok: false })
+      expect(await readonly.server.handle('getLocalTools', {})).toMatchObject({ ok: true, data: { paths: {} } })
+      expect(new SettingsStore(readonly.db).localTools()).toEqual({})
+    } finally { readonly.db.close() }
   })
 
   it('rejects private executable aliases before saving to prevent recursive invocation', async () => {

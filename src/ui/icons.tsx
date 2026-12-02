@@ -824,3 +824,11 @@ export function 新增文件夹图标({ className }: 图标属性 = {}) {
     <path d="M12 2v5M9.5 4.5h5" />
   </描边壳>
 }
+
+export function 导航图标({ className }: 图标属性 = {}) {
+  return (
+    <壳 {...(className ? { className } : {})}>
+      <path fillRule="evenodd" d="M8 1.3a6.7 6.7 0 1 0 0 13.4A6.7 6.7 0 0 0 8 1.3Zm3.5 3.2L9.3 9.3l-4.8 2.2 2.2-4.8 4.8-2.2Z" />
+    </壳>
+  )
+}

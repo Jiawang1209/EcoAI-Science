@@ -1,5 +1,5 @@
-import { test, expect, 进设置, CANNED_REPLY } from './fixtures.js'
-import { writeFile, chmod } from 'node:fs/promises'
+import { test, expect, 进设置, CANNED_REPLY, 在项目里开会话 } from './fixtures.js'
+import { writeFile, chmod, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 test('本地工具保留解释器顺序、选择保存、错误草稿和重启后的配置', async ({dawn}, info) => {
@@ -14,7 +14,7 @@ test('本地工具保留解释器顺序、选择保存、错误草稿和重启�
  await expect(tools.getByRole('group')).toHaveCount(7)
  let uv=tools.getByRole('group',{name:'uv',exact:true})
  await dawn.app.evaluate((_electron, path)=>{process.env.DAWN_PICK_FILES=path},custom)
- await uv.getByRole('button',{name:'选择文件',exact:true}).click()
+ await uv.getByRole('button',{name:'浏览工具…',exact:true}).click()
  await expect(uv.getByRole('textbox')).toHaveValue(custom)
  await expect(uv.getByRole('button',{name:'保存',exact:true})).toBeEnabled()
  await uv.getByRole('button',{name:'保存',exact:true}).click()
@@ -75,7 +75,7 @@ test('从工作台重新查看四步引导，保留模型和环境配置', async
  const guide=page.locator('.statusbar').getByRole('button',{name:'导航栏',exact:true})
  await expect(guide).toBeVisible({timeout:1000});await guide.click()
  const wizard=page.locator('.setup-wizard')
- await expect(wizard.getByRole('heading',{name:'欢迎使用 EcoAI Science',exact:true})).toBeVisible()
+ await expect(wizard.getByRole('heading',{name:'欢迎使用 EcoAI-Science',exact:true})).toBeVisible()
  await wizard.getByRole('button',{name:'下一页',exact:true}).click()
  await wizard.getByRole('button',{name:'下一页',exact:true}).click()
  await expect(wizard.getByRole('heading',{name:'连接 AI 模型',exact:true})).toBeVisible()
@@ -91,7 +91,7 @@ test('从工作台重新查看四步引导，保留模型和环境配置', async
  await expect(page.getByText(CANNED_REPLY,{exact:false}).last()).toBeVisible()
  await page.locator(".composer textarea").fill("会话中的下一条草稿")
  await guide.click()
- await expect(wizard.getByRole("heading",{name:"欢迎使用 EcoAI Science",exact:true})).toBeVisible()
+ await expect(wizard.getByRole("heading",{name:"欢迎使用 EcoAI-Science",exact:true})).toBeVisible()
  await wizard.getByRole("button",{name:"先跳过",exact:true}).click()
  await expect(page.getByText(CANNED_REPLY,{exact:false}).last()).toBeVisible()
  await expect(page.locator(".composer textarea")).toHaveValue("会话中的下一条草稿")
@@ -110,4 +110,75 @@ test('从定时表单查看引导后，仍保留未保存的任务内容', async
  await page.locator('.setup-wizard').getByRole('button',{name:'先跳过',exact:true}).click()
  await expect(form.getByLabel('名字',{exact:true})).toHaveValue('尚未保存的定时草稿',{timeout:1500})
  await expect(form.locator('textarea')).toHaveValue('保留这个研究任务说明')
+})
+
+
+test.describe('选定工具的真实执行', () => {
+ test.use({ dawnOptions: { toolCall: { toolName: 'bash', args: { command: 'uv --version > selected-ai.txt' }, when: '检查选中的本地工具', perTurn: true } } })
+ test('同一会话命令读取新选择，已有终端保留快照，新终端使用新选择', async ({ dawn }, info) => {
+  test.skip(process.platform === 'win32', 'POSIX 标记工具；Windows 包装命令由单元测试验证')
+  const { page, workspace } = dawn
+  const one = join(dawn.dir, 'tool one'), two = join(dawn.dir, 'tool two')
+  for (const [path, value] of [[one, 'SELECTED_ONE'], [two, 'SELECTED_TWO']]) {
+    await writeFile(path!, `#!/bin/sh\nprintf '${value}\\n'\n`); await chmod(path!, 0o755)
+  }
+  const select = async (path: string) => {
+    expect(await page.evaluate(async path => window.dawn!.invoke('setLocalTool', { tool: 'uv', path }), path)).toMatchObject({ok: true})
+  }
+  const contents = async (name: string) => readFile(join(workspace, name), 'utf8').catch(() => '')
+  await 在项目里开会话(page)
+  await select(one)
+  const ask = async () => {
+    await page.locator('.composer textarea').fill('检查选中的本地工具')
+    await page.getByRole('button', { name: '发送', exact: true }).click()
+  }
+  await ask()
+  await expect.poll(() => contents('selected-ai.txt')).toContain('SELECTED_ONE')
+  await expect(page.getByText(CANNED_REPLY, {exact: false}).last()).toBeVisible()
+  await page.getByRole('button', { name: '终端面板', exact: true }).click()
+  const input = page.locator('.dock .xterm-helper-textarea').last()
+  await expect(input).toBeAttached()
+  await expect.poll(async () => (await page.locator('.dock .xterm-screen').innerText()).trimEnd()).toMatch(/[$#%]$/)
+  await select(two)
+  await input.focus(); await page.keyboard.type('uv --version > selected-old-pty.txt'); await page.keyboard.press('Enter')
+  await expect.poll(() => contents('selected-old-pty.txt')).toContain('SELECTED_ONE')
+  await page.locator('.dock').getByRole('button', {name: /新开一个/}).click()
+  await expect(page.locator('.dock .dock-tab')).toHaveCount(2)
+  await page.locator('.dock .xterm-helper-textarea').last().focus()
+  await page.keyboard.type('uv --version > selected-new-pty.txt'); await page.keyboard.press('Enter')
+  await expect.poll(() => contents('selected-new-pty.txt')).toContain('SELECTED_TWO')
+  await page.screenshot({path: info.outputPath('selected-tools-terminal.png')})
+  await page.getByRole('button', {name: '返回会话', exact: true}).click()
+  await ask()
+  await expect.poll(() => contents('selected-ai.txt')).toContain('SELECTED_TWO')
+  expect(dawn.requests.filter(request => JSON.stringify(request).includes('selected-ai.txt')).length).toBeGreaterThan(1)
+ })
+})
+
+test('引导中显式选择工具，英文暗色浮层可操作且不自动选择其他环境', async ({ dawn }, info) => {
+ test.skip(process.platform === 'win32', 'POSIX 标记工具')
+ const { page } = dawn
+ const chosen = join(dawn.dir, 'guide chosen uv')
+ await writeFile(chosen, '#!/bin/sh\necho GUIDE_SELECTED_UV\n'); await chmod(chosen, 0o755)
+ await page.locator('.statusbar').getByRole('button', { name: '导航栏', exact: true }).click()
+ const wizard = page.locator('.setup-wizard')
+ for (let step=0;step<2;step++) await wizard.getByRole('button', {name: '下一页',exact:true}).click()
+ await wizard.getByRole('button', {name: '稍后配置', exact: true}).click()
+ await expect(wizard.getByRole('table', {name: '本地环境路径'})).toBeVisible()
+ expect(await page.evaluate(async () => (await window.dawn!.invoke('getLocalTools', {})).data)).toEqual({paths: {}})
+ await wizard.getByRole('radio', {name: 'English', exact: true}).click()
+ await page.evaluate(() => {document.documentElement.classList.remove('dawn-light');document.documentElement.classList.add('dawn-dark')})
+ await wizard.getByRole('button', {name: 'Change uv path', exact: true}).click()
+ const picker = wizard.getByRole('dialog', {name: 'Choose uv environment', exact: true})
+ await expect(picker).toBeVisible()
+ await dawn.app.evaluate((_electron, path) => {process.env.DAWN_PICK_FILES=path}, chosen)
+ await picker.getByRole('button', {name: 'Browse computer…',exact:true}).click()
+ await expect(picker).toHaveCount(0)
+ expect(await page.evaluate(async () => (await window.dawn!.invoke('getLocalTools', {})).data)).toEqual({paths: {uv: chosen}})
+ await wizard.getByRole('button', {name: 'Change uv path', exact: true}).click()
+ await expect(wizard.getByRole('dialog', {name: 'Choose uv environment'})).toContainText(chosen)
+ await page.screenshot({path: info.outputPath('guide-tools-dark-en.png')})
+ await page.keyboard.press('Escape')
+ await wizard.getByRole('button', {name: 'Skip for now',exact:true}).click()
+ await expect(wizard).toHaveCount(0)
 })
