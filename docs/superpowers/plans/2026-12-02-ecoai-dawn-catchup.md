@@ -151,3 +151,18 @@ F05 验收：Node/UI 6149 通过、10 条件跳过；42 个不同 Electron 场�
 F06a 核对追加：DAWN `e70dfb0d` 将关闭页签与归档分开。已补独立 Electron 复现旧关闭导致会话消失/归档；本轮随导航迁移窗口级页签关闭，显式归档入口继续保留。
 
 F06a 验收：Node/UI 6170 通过、10 条件跳过；53 个不同交互场景和 14 项视觉通过，性能 3 项通过。视觉基线在核对 diff/actual 后更新，对比阈值不变。见 [F06a 验收](../../reviews/2026-12-02-catchup-f06a-responsive-navigation.md)。下一项 F06b 可选本地工具。
+
+## F06b 实施计划：可选本地工具与引导导航
+
+分支 `codex/optional-local-tools`，基线 `528f027f`；参考 DAWN `1bfa9f69` 及当前 `f8f0caab` 的探测清理修复。
+
+设计：为 uv、pixi、Conda、Mamba、Node.js、npm、Git 提供有界发现、明确选择/清除和版本诊断；发现不写配置、不自动选择、不安装。设置存入既有 SettingsStore，无 schema 变化；协议 8.41 → 8.42，操作与测试夹具同步。执行使用应用私有临时别名目录，把选定的绝对路径用于新启动的本地 bash、子进程及终端；保持绝对命令、内置 Node 和远端执行边界。探测可取消、超时杀自有进程树，退出先等待再清理别名。
+
+引导环境页自动检测并将解释器与可选工具列成表格，点击路径显式保存；设置页保持独立解释器与工具配置，状态栏提供重开导航入口。保留 EcoAI 品牌、按安装标识保存的现有引导状态，以及 F04 的草稿/工作台挂载和语言切换修复；不迁移 DAWN 后续安装标记变化。
+
+- [ ] 解释器/设置/宿主基线；新增 env、执行、协议与 UI 回归，先验证旧实现红灯。
+- [ ] 新增 protocol/local-tools、env/local-tools、env/local-tool-execution、runtime/process-tree；选择验证、设置持久化、取消和清理；普通发现测试允许 10s 冷启动，生产默认 3s 及专用超时断言不变。
+- [ ] backend、Electron wiring、NativeRuntime、PtyRuntime 接线，明确只作用本地和新进程；补真实假工具执行/切换、清除、缺失工具不回退和退出清理测试。
+- [ ] 新增 LocalToolsPanel、LocalEnvironmentOverview，设置/引导/状态栏、双语与样式接线；保留独立安装标记及缓存工作台，覆盖异步草稿和行间保存竞态。
+- [ ] 类型/完整构建、定向及全量 Node/UI；隔离 Electron 验证选择/重载/无效路径、工具实际执行和导航返回草稿/定时表单；查看截图和必要视觉差异。
+- [ ] 自查、保存验收证据、更新 README/开发历史，分多次提交后合入本地 main，合并后定向复验；不推送或发布。
