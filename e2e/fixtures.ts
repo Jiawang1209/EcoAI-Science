@@ -1,3 +1,4 @@
+import {observeElectronExit} from "./electron-exit-diagnostics.js"
 import { startFakeScienceServer } from "../scripts/fake-science-server.mjs"
 /**
  * e2e 的启动夹具。
@@ -598,7 +599,7 @@ export const test = base.extend<{ dawnOptions: DawnOptions; dawn: DawnFixture }>
   // 这是现有 10 个 spec 一行都不用改的原因
   dawnOptions: [{}, { option: true }],
 
-  dawn: async ({ dawnOptions }, use) => {
+  dawn: async ({ dawnOptions }, use, testInfo) => {
     const science = dawnOptions.fakeScience ? await startFakeScienceServer() : undefined
     const crossref = dawnOptions.fakeCrossref ? await startFakeCrossrefServer() : undefined
     const openalex = dawnOptions.fakeOpenAlex ? await startFakeOpenAlexServer() : undefined
@@ -829,12 +830,29 @@ export const test = base.extend<{ dawnOptions: DawnOptions; dawn: DawnFixture }>
          * 假出口把每一条记进主进程 `globalThis.__dawn桌面通知`，用例用下面的 `读桌面通知` / `点桌面通知` 读、点。
          */
         DAWN_FAKE_NOTIFY: "1",
+        ECOAI_ELECTRON_EXIT_DIAGNOSTICS_DIR: testInfo.outputPath("electron-exit"),
+        DAWN_ELECTRON_EXIT_DIAGNOSTICS_DIR: testInfo.outputPath("electron-exit"),
         ...(dawnOptions.pickDirectory ? { DAWN_PICK_DIRECTORY: dawnOptions.pickDirectory } : {}),
         ...(dawnOptions.pickFiles ? { DAWN_PICK_FILES: dawnOptions.pickFiles.join(",") } : {}),
       },
     })
 
-    let app = await 起一次()
+    let app: ElectronApplication | undefined
+    let exitDiagnostics: Awaited<ReturnType<typeof observeElectronExit>> | undefined
+    let appProcess: ReturnType<ElectronApplication['process']> | undefined
+    const 关掉并检查=async()=>{
+      if(!app||!appProcess)return
+      const proc=appProcess
+      exitDiagnostics?.beginClose()
+      try{await app.close();exitDiagnostics?.closeReturned()}catch(error){exitDiagnostics?.closeFailed();throw error}
+      expect(proc.signalCode,"Electron must exit without a native signal").toBeNull()
+      expect(proc.exitCode,"Electron must exit normally").toBe(0)
+      expect(exitDiagnostics?.shutdownProblems()??[],"Exit code zero cannot conceal failed or timed-out cleanup").toEqual([])
+    }
+    try {
+    app = await 起一次()
+    appProcess = app.process()
+    exitDiagnostics=await observeElectronExit(app,testInfo.outputPath('electron-exit'))
     /**
      * 等第一个窗口。**30 秒是原值，2026-08-10 调回。**
      *
@@ -901,6 +919,7 @@ export const test = base.extend<{ dawnOptions: DawnOptions; dawn: DawnFixture }>
 
     let page = 接线(await app.firstWindow())
     await 钉住中文(page)
+    await exitDiagnostics?.appReady()
 
     /**
      * **关掉再打开**（会话续接的 e2e 要用，2026-08-11）。
@@ -909,15 +928,18 @@ export const test = base.extend<{ dawnOptions: DawnOptions; dawn: DawnFixture }>
      * 在同一个进程里点来点去，永远碰不到「agent 没了、对话只在内存里」那一刻。
      */
     const 重开 = async (installationId?: string): Promise<Page> => {
-      await app.close().catch(() => {})
+      await 关掉并检查()
       if (installationId !== undefined) installationOverride = installationId
       app = await 起一次()
+      appProcess=app.process()
+      exitDiagnostics=await observeElectronExit(app,testInfo.outputPath('electron-exit'))
       app.process().stderr?.on("data", (b: Buffer) => {
         const 文本 = b.toString().trimEnd()
         if (文本) console.error("[主进程]", 文本)
       })
       page = 接线(await app.firstWindow())
       await 钉住中文(page)
+      await exitDiagnostics?.appReady()
       return page
     }
 
@@ -939,23 +961,12 @@ export const test = base.extend<{ dawnOptions: DawnOptions; dawn: DawnFixture }>
       重开,
     })
 
-    /**
-     * **关不掉要出声。** 上一版是 `.catch(() => {})`——静默吞掉。
-     * 2026-08-10 追一个「下一条用例启动挂住」的 bug 时才发现：
-     * 真出问题时这里一个字都不说，线索直接没了。
-     * 吞掉异常仍然是对的（一条用例的收尾失败不该让它变红），**但不能不吭声**。
-     */
-    await app.close().catch((err: unknown) => {
-      console.error("[e2e] Electron 关不掉：", err instanceof Error ? err.message : String(err))
-    })
-    await server.close()
-    await openalex?.close()
-    await science?.close()
-    await crossref?.close()
-    await weixin?.close()
-    await feishu?.close()
-    await 发布源?.close()
-    rmSync(dir, { recursive: true, force: true })
+    } finally {
+      try {await 关掉并检查()} finally {
+        await Promise.allSettled([server.close(),openalex?.close(),science?.close(),crossref?.close(),weixin?.close(),feishu?.close(),发布源?.close()])
+        rmSync(dir,{recursive:true,force:true})
+      }
+    }
   },
 })
 

@@ -4013,6 +4013,11 @@ ${描述}`
    * 与主 agent 派的那一轮同一条路。答复不回主 agent。「一次一句」由中枢的 `asking` 管（后端在调这里之前就标上了）。
    * 那一轮若没走到 `settled` 就抛了，这里补一条失败的 settled——不补的话那一格永远「正在答」、再也问不了。
    */
+  hasActiveChildren(): boolean {return [...this.orchestrations.values()].some(service=>service.hasPendingWork)}
+  hasPendingWork(): boolean {
+    return this.hasActiveChildren() || this.起中.size>0 || this.停中.size>0 || [...this.sessions.keys()].some(id=>this.terminalBusy(id))
+  }
+
   configureRunBudget(sessionId: SessionId, limits: import('../protocol/run-budget.js').RunBudgetLimits, expectedRevision: number) {
     const service=this.orchestrations.get(sessionId)
     if(!service)throw new UserFacingError('活动会话尚未装配委派预算')

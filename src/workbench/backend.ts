@@ -2859,9 +2859,9 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
       return snapshot
     },
     setRunBudget: async ({sessionId,limits,expectedRevision}) => {
-      if(!sessions.get(sessionId))throw fault('not_found','会话不存在：{0}',sessionId)
+      if(!sessions.get(sessionId))throw fault("not_found", "会话不存在：{0}", sessionId)
       const runtime=sessions.runtimeOf(sessionId)
-      if(!runtime?.configureRunBudget)throw fault('invalid_request','当前运行时不支持修改会话委派预算；离线记录仅可查看')
+      if(!runtime?.configureRunBudget)throw fault("invalid_request", "当前运行时不支持修改会话委派预算；离线记录仅可查看")
       return runtime.configureRunBudget(sessionId,limits,expectedRevision)
     },
     openSubagent: async ({ transcriptId }) => {

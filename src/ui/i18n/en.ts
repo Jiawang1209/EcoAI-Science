@@ -2865,4 +2865,5 @@ export const EN: Readonly<Record<string, string>> = {
   "离线预算只读；进入当前 API 会话后可调整": "Offline budgets are read-only; open an active API chat to edit",
   "执行前核验": "Preflight checks",
   "未记录": "Not recorded",
+  "当前运行时不支持修改会话委派预算；离线记录仅可查看": "This runtime cannot change delegation budgets; offline records are read-only",
 }
