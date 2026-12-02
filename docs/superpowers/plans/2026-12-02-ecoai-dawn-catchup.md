@@ -212,3 +212,15 @@ F08 审查修复：参考实现中单次选区 prompt 原样放行，会被粘�
 F08 验收：613 文件、6398 Node/UI 通过、10 既有条件跳过；37 项 Electron（含真实 Python/R 和回环 SSH）、14 项视觉、3 项性能通过。main 合并 `57b622c0` 后重新构建、35 文件 489 项定向通过，详见 [F08 验收](../../reviews/2026-12-02-catchup-f08-script-ai.md)。F09 保持独立功能分支。
 
 F09 迁移前注意：保留 F07 的撤销缓存/语言 Compartment，以及 F08 的稳定 actions + 显式 editStatus、protectScriptEditPrompt 和失败仅恢复要求的修复。绘图历史只能替代图像输出的呈现，普通 stream/error/文本输出仍需 KernelOutputRow；不得因移入 Gallery 再丢普通运行结果。不整文件覆盖当前编辑器或 composer。
+
+## F09 实施计划：图像放大、历史及原图导出
+
+分支 `codex/plot-gallery`，worktree `/Users/liuyue/.codex/worktrees/ecoai-catchup/plot-gallery`，基线 `90580aaa`；执行沿用 writing-plans / executing-plans、隔离 worktree 和 TDD。设计见 `../specs/2026-12-02-ecoai-f09-plot-gallery-design.md`；已授权本切片，不再要求批准同一范围。
+
+- [ ] 编辑器/AI/Notebook 定向基线。参考 `tests/ui/kernel-plot-model.test.ts`、`kernel-plot.test.tsx` 先迁入，文件名前缀按 EcoAI 预期，运行 `npx vitest run --project ui tests/ui/kernel-plot-model.test.ts tests/ui/kernel-plot.test.tsx` 记录缺模块/放大/导出/历史能力的红灯。
+- [ ] 新增 `src/ui/kernel-plot-model.ts`（合格图像判定、派生列表、原始 URL 和文件名）、`kernel-plot-image.tsx`（原生放大 dialog/焦点/原图导出）、`kernel-plot-gallery.tsx`（跟随/固定/切图/源码），采用参考已稳定行为。
+- [ ] `views.tsx` RichOutput 传入 imageId，仅支持的非空图像进入新组件；`code-editor.tsx` 加 `<KernelPlotGallery key={scopeKey} cells={cells}/>` 并仅过滤已展示图像，保留普通 KernelOutputRow 和 F07/F08 所有修复。`styles.css`、`i18n/en.ts` 添加相关规则和实际调用文案。
+- [ ] 补真实 stream/error、超限/不支持类型、未知语言、两种输出身份、切 scope/关闭重开、导出原文等组件断言；红灯转绿后类型检查、完整构建和 Node/UI 全量。
+- [ ] `e2e/plot-gallery.spec.ts` 用显式 `/usr/local/bin/R` 真实内核绘图，导出拦截到夹具临时根。验证多图、手改后选区运行、固定/恢复跟随、错误保留旧图、SVG/PNG/JPEG 原文导出、取消、键盘焦点、窄屏、会话切换与应用重载。增补真实 Python 和英文窗口；截图写 info.outputPath，查看实际图。
+- [ ] 回归 F07/F08 编辑器/AI/恢复、Notebook 导出、首页/布局/引导；完整 Node/UI、14 项现有视觉、3 项原性能预算。独立只读审查后修复并复验，不以更新截图基线掩盖差异。
+- [ ] README、唯一 DEVELOPMENT_HISTORY、差距报告追加及本切片验收记录；分次提交后 no-ff 合入本地 main，main 重建和定向复验，docs-only 完成记录并移除本轮 worktree。F10 生命周期独立继续；不推送/发布/替换正式 App。
