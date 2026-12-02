@@ -1299,6 +1299,7 @@ export function SessionSidebar({
   刚选的工作区,
   workspaceActions,
   workspaceFolders = [],
+  showAllProjects = false,
   projects,
   排序全集,
   agents,
@@ -1348,6 +1349,7 @@ export function SessionSidebar({
   更新入口?: React.ReactNode
   workspaceActions?: React.ReactNode
   workspaceFolders?: readonly string[]
+  showAllProjects?: boolean
   projects: readonly ProjectSummary[]
   /**
    * **拖拽排序算新次序时的那个全集**（2026-08-19 从 `sessions` 改名）。
@@ -1764,7 +1766,8 @@ export function SessionSidebar({
     项目组.unshift([刚选的工作区, []])
   }
   // 只有人从“工作区”显式加入的空目录才常驻；不展开所有历史项目。
-  for (const path of workspaceFolders) {
+  const browsableFolders = showAllProjects ? [...workspaceFolders, ...projects.filter(p => !p.temporary).map(p => p.workspace)] : workspaceFolders
+  for (const path of browsableFolders) {
     if (按内容 || (search?.value && !path.toLocaleLowerCase().includes(search.value.toLocaleLowerCase()))) continue
     if (!项目组.some(([p]) => p === path)) 项目组.push([path, []])
   }
@@ -2299,7 +2302,13 @@ export function SessionSidebar({
                     <Row
                       active={展开}
                       /* 多选时点行仍是展开/收起，选整组只靠前面那颗勾选框——与机器那一行同一套（2026-08-23 作者定的） */
-                      onClick={() => 设展开(路径, !展开)}
+                      onClick={() => {
+                        设展开(路径, !展开)
+                        const projectId = projects.find(project => project.workspace === 路径)?.projectId
+                        const viewingProjectConversation = Boolean(activeSessionId) && (里面的.some(task => task.sessionId === activeSessionId)
+                          || projectSessions.some(session => session.sessionId === activeSessionId && session.projectId === projectId && !session.remote))
+                        if (showAllProjects && !选项目中 && projectId && (projectId !== activeProjectId || !viewingProjectConversation)) onPickProject(projectId)
+                      }}
                       /**
                        * **行上只留名字，路径与对话数进悬停卡**（2026-08-21，作者给了 Codex 那张图）。
                        * 08-13 那版把全路径常驻一行，理由是「同名文件夹到处都是」——
@@ -7111,6 +7120,7 @@ export function EmptyConversation({
   onOpenSetup,
   onPickDirectory,
   workspaceMenu,
+  workspaceIntent,
   先出方案,
 }: {
   agents: readonly string[]
@@ -7163,6 +7173,7 @@ export function EmptyConversation({
    */
   onPickDirectory?: ((path?: string) => Promise<string | null>) | undefined
   workspaceMenu?: WorkspaceMenuData | undefined
+  workspaceIntent?: { path: string | undefined } | undefined
   onOpenSettings: () => void
   /** 未配置时从完整四步向导开始；模型菜单仍通往设置。 */
   onOpenSetup?: (() => void) | undefined
@@ -7200,7 +7211,8 @@ export function EmptyConversation({
    * 还没建任务，所以工作目录先记在这一屏上（2026-08-12）。
    * 发出去的那一刻它跟着 `onStart` 一起走——**归到哪一栏由它决定**。
    */
-  const [工作目录, 设工作目录] = useState<string | undefined>(undefined)
+  const [工作目录, 设工作目录] = useState<string | undefined>(workspaceIntent?.path)
+  useEffect(() => { if (workspaceIntent) 设工作目录(workspaceIntent.path) }, [workspaceIntent])
   /** 与对话里那份同一个理由（2026-08-25）：插过文件路径也算「带上了」 */
   const [空态附过, 设空态附过] = useState(false)
   /**

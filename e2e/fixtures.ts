@@ -496,6 +496,9 @@ export interface DawnOptions {
    * 夹具默认把 `dawn.global.setupSkipped` 预置成已跳过：e2e 全走 `DAWN_SKIP_CREDENTIAL_GATE` 且没有凭证，
    * 不预置的话**每条用例的第一屏都是向导**——本项目 2026-08-12 那种「十几条同时红」。只有向导自己的用例开它。
    */
+  uiLanguage?: "zh" | "en"
+  theme?: "light" | "dark"
+  showHome?: boolean
   showSetup?: boolean
 }
 
@@ -876,18 +879,24 @@ export const test = base.extend<{ dawnOptions: DawnOptions; dawn: DawnFixture }>
      * 这里钉中文，是为了让「别的东西坏没坏」这个问题仍然答得出来。
      */
     const 钉住中文 = async (p: Page) => {
-      await p.addInitScript((showSetup: boolean) => {
+      await p.addInitScript(({ showSetup, language, theme }: { showSetup: boolean; language: "zh" | "en"; theme?: "light" | "dark" }) => {
         try {
-          localStorage.setItem("dawn.global.lang", "zh")
+          localStorage.setItem("dawn.global.lang", language)
+          if (theme) localStorage.setItem("dawn.global.theme", theme)
           // 首启向导默认按「已跳过」（理由见 `showSetup` 的注释）
           const id = window.dawn?.installationId
           if (!showSetup) localStorage.setItem(`dawn.global.setupSkipped${id ? `.${id}` : ''}`, "1")
         } catch {
           /* 存不进去就算了：那时整个应用都会退回默认，用例自然会红 */
         }
-      }, Boolean(dawnOptions.showSetup))
+      }, { showSetup: Boolean(dawnOptions.showSetup), language: dawnOptions.uiLanguage ?? "zh", ...(dawnOptions.theme ? { theme: dawnOptions.theme } : {}) })
       // `addInitScript` 只对之后的导航生效，首帧已经画过了，所以要重来一次
       await p.reload()
+      if (!dawnOptions.showSetup && !dawnOptions.showHome) {
+        await expect(p.locator('.app-shell:not([hidden])')).toBeVisible()
+        const enter = p.locator('.app-home').getByRole('button', { name: '新建对话', exact: true })
+        if (await enter.count()) await enter.click()
+      }
     }
 
     let page = 接线(await app.firstWindow())

@@ -7,6 +7,7 @@
  * 与之相对，`catalog.ts` 里的每一样都是后端权威的缓存。
  * 分清这两者是 Hermes「按权威决定状态归属」的全部内容。
  */
+import { showWorkbench } from './app-page.js'
 import { atom } from "nanostores"
 import { setValue } from "./identity.js"
 
@@ -213,7 +214,7 @@ export function togglePalette(): void {
   else openPalette()
 }
 
-export const setView = (v: View) => setValue($view, v)
+export const setView = (v: View) => { showWorkbench(); setValue($view, v) }
 export const setActiveProjectId = (v: string | undefined) => setValue($activeProjectId, v)
 export const setActiveSessionId = (v: string | undefined) => setValue($activeSessionId, v)
 
