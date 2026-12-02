@@ -35,6 +35,17 @@ describe('late composer failures preserve newer drafts', () => {
     await act(async () => { pending.reject(new Error('late failure')) })
     expect(box().value).toBe(`${original}\n\nnew unsent draft`)
     expect(screen.getByText(/late failure/)).toBeTruthy()
+    expect(screen.queryByText('正在等模型回话')).toBeNull()
+  })
+
+  it('a failed older send leaves a newer pending send visible, and the final failure clears its own waiting marker',async()=>{
+    const first=deferred(),second=deferred();let count=0
+    render(<ConversationView session={session} items={[]} onSend={()=>++count===1?first.promise:second.promise}/>)
+    await submit('first');await submit('second')
+    await act(async()=>{first.reject(new Error('first failure'))})
+    expect(screen.getByText('正在等模型回话')).toBeTruthy()
+    await act(async()=>{second.reject(new Error('second failure'))})
+    expect(screen.queryByText('正在等模型回话')).toBeNull()
   })
 
   it.each(['send', 'compact', 'plan', 'welcome'] as const)('%s waits for active composition before restoring failed text', async mode => {

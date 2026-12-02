@@ -4358,6 +4358,7 @@ export function ConversationView({
    * 而且**换会话时无条件清掉**——别人的历史里不该留着我的等待。
    */
   const [等回话, 设等回话] = useState<number | undefined>(undefined)
+  const pendingSendWait = useRef<symbol | undefined>(undefined)
   /** 按下发送的那一刻。**秒数从这里数起**——人等的是从他按下开始的那段 */
   const [等回话时刻, 设等回话时刻] = useState(() => Date.now())
   /**
@@ -4367,6 +4368,7 @@ export function ConversationView({
    */
   const [喊停过, 设喊停过] = useState(false)
   useEffect(() => {
+    pendingSendWait.current = undefined
     设等回话(undefined)
     设喊停过(false)
   }, [session.sessionId])
@@ -5226,6 +5228,8 @@ export function ConversationView({
           设位置(-1)
           设发送出错(undefined)
           // **从这一刻起显示「在等它」**，直到有新东西冒出来（见 `等回话` 的注）
+          const thisSendWait = Symbol('composer-send')
+          pendingSendWait.current = thisSendWait
           设等回话(items.length)
           设等回话时刻(Date.now())
           设喊停过(false)
@@ -5286,6 +5290,10 @@ export function ConversationView({
                 : onSend(终文)
           })().catch((e: unknown) => {
             撤回显?.()
+            if (pendingSendWait.current === thisSendWait) {
+              pendingSendWait.current = undefined
+              设等回话(undefined)
+            }
             设发送出错(e instanceof Error ? e.message : String(e))
             // **原样还回去**：人不该为一次失败重打一遍、重挑一遍（`/plan` 那句连前缀一起还）
             // A resend takes a fresh script snapshot; only user intent belongs in the draft.
