@@ -104,6 +104,8 @@ import { OrchestrationDelivery } from "../orchestration/delivery.js"
 import { hasDurableOrchestrationReceipt } from "./orchestration-receipt.js"
 import { createOrchestrationTools } from "../orchestration/tools.js"
 import { createSubagentOrchestration } from "../subagent/orchestration.js"
+import {captureHandoff} from '../subagent/context-handoff.js'
+import {liveRunOverview} from '../orchestration/run-overview.js'
 import { 子运行目录 } from "../subagent/run-dir.js"
 import { childResourceFactory } from "./child-resources.js"
 import { 子目录段 } from "../protocol/subagent-id.js"
@@ -1681,6 +1683,7 @@ export class NativeRuntime implements AgentRuntime {
     const 子任务资源 = childResourceFactory(this.opts, spec)
     const 子agent选项: Parameters<typeof createSubagentTool>[0] = {
       orchestration,
+      captureHandoff: selection => captureHandoff(spec.sessionId, this.sessions.get(spec.sessionId)?.sessionManager.getBranch() ?? [], selection.recentMessages),
       sessionId: spec.sessionId,
       projectRoot: spec.workspace,
       dirs: this.子agent层(spec.workspace),
@@ -4001,6 +4004,11 @@ ${描述}`
    * 与主 agent 派的那一轮同一条路。答复不回主 agent。「一次一句」由中枢的 `asking` 管（后端在调这里之前就标上了）。
    * 那一轮若没走到 `settled` 就抛了，这里补一条失败的 settled——不补的话那一格永远「正在答」、再也问不了。
    */
+  runOverview(sessionId: SessionId) {
+    const service = this.orchestrations.get(sessionId)
+    return service ? liveRunOverview(service) : undefined
+  }
+
   async askSubagent(sessionId: SessionId, toolCallId: string, index: number, agent: string, text: string): Promise<void> {
     const 续 = this.子agent续问.get(sessionId)
     if (!续) throw new UserFacingError("这段对话没有装子 agent（没有子进程入口），不能接着问")

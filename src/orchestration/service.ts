@@ -29,6 +29,14 @@ export class OrchestrationService {
   get revision(): number {return this.generation}
   get isClosed(): boolean {return this.closed}
 
+  controlPhase(id: string): 'idle' | 'queued' | 'running' | 'stopping' | 'drained' {
+    const active = this.active.get(id)
+    if (active) return active.controller.signal.aborted ? 'stopping' : 'running'
+    if (this.queue.some(entry => entry.id === id)) return 'queued'
+    const child = this.store.get(id)
+    return child && child.state !== 'idle' ? 'drained' : 'idle'
+  }
+
   register(kind: ChildKind, address: readonly string[], label: string): ChildRecord {
     if (this.closed) throw new Error('Orchestration service is closed')
     const count = this.store.list().length

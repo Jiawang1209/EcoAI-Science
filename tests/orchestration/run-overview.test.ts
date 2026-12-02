@@ -37,3 +37,13 @@ it('missing state is empty while corrupt state is reported',()=>{
  writeFileSync(join(bad,'orchestration/state.json'),'{broken')
  expect(()=>readRunOverview(bad,'p')).toThrow()
 })
+
+it('cold reads validate message identity too and leave malformed records untouched', () => {
+ const {root,store}=setup(),child=store.register('subagent',['c','0'],'reader')
+ store.enqueue(child.id,'r','private instruction',true)
+ const file=join(root,'orchestration/state.json'),data=JSON.parse(readFileSync(file,'utf8'))
+ data.messages[0].id='forged'
+ const text=JSON.stringify(data);writeFileSync(file,text)
+ expect(()=>readRunOverview(root,'p')).toThrow(/message identity/)
+ expect(readFileSync(file,'utf8')).toBe(text)
+})

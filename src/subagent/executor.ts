@@ -37,6 +37,8 @@ import { 子事件Schema, type SubagentChildSpec, type 子事件 } from "./proto
 import { 按字节截 } from "./clip.js"
 import type { ResourceHost } from "./resources.js"
 import type { OrchestrationService } from "../orchestration/service.js"
+import {handoffPrompt} from './context-handoff.js'
+import type {HandoffSelection, ContextHandoff} from '../protocol/context-handoff.js'
 
 /**
  * 杀掉一个子 agent 进程**连同它派生的后代**（审查 debug H6）。
@@ -65,12 +67,13 @@ export function 杀掉后代(child: ChildProcessWithoutNullStreams): void {
 }
 
 export interface SubagentTask {
+  handoff?: HandoffSelection
   agent: string
   task: string
 }
 
 export type SubagentRequest =
-  | { mode: "single"; agent: string; task: string }
+  | { mode: "single"; agent: string; task: string; handoff?: HandoffSelection }
   | { mode: "parallel"; tasks: SubagentTask[] }
   | { mode: "chain"; chain: SubagentTask[] }
 
@@ -151,6 +154,7 @@ export type ChildFactory = (spec: {
  * 而失败方式是「每个子 agent 都说模型不存在」——要跨进程才查得出来。
  */
 export interface SubagentContext {
+  handoffOf?: (index: number) => ContextHandoff | undefined
   provider: string
   /** 默认模型。**定义里写了 `model` 的以定义为准** */
   model: string
@@ -168,6 +172,7 @@ export interface SubagentContext {
 }
 
 export interface SubagentExecutorOptions {
+  prepareTask?: (index: number, task: SubagentTask) => void
   orchestration?: { service: OrchestrationService; addressOf: (index: number) => string[] } | undefined
   childOf: ChildFactory
   context: SubagentContext
@@ -180,6 +185,7 @@ export interface SubagentExecutorOptions {
 const PREVIOUS = "{previous}"
 
 export class SubagentExecutor {
+  private readonly prepareTask: SubagentExecutorOptions['prepareTask']
   private readonly orchestration: SubagentExecutorOptions["orchestration"]
   private readonly childOf: ChildFactory
   private readonly context: SubagentContext
@@ -187,6 +193,7 @@ export class SubagentExecutor {
   private readonly onProgress: (p: SubagentProgress) => void
 
   constructor(opts: SubagentExecutorOptions) {
+    this.prepareTask = opts.prepareTask
     this.orchestration = opts.orchestration
     this.childOf = opts.childOf
     this.context = opts.context
@@ -251,7 +258,7 @@ export class SubagentExecutor {
     for (const [i, step] of steps.entries()) {
       // **第一步也要替换**，替成空串——留着 `{previous}` 字面量传给模型更糟
       const task = step.task.split(PREVIOUS).join(previous)
-      const r = await this.one(i, { agent: step.agent, task }, definitions, signal)
+      const r = await this.one(i, { agent: step.agent, task, ...(step.handoff ? {handoff: step.handoff} : {}) }, definitions, signal)
       results.push(r)
       if (!r.ok) {
         // **停下。** 拿失败的结果当 `{previous}` 往下传就是编造——
@@ -306,13 +313,23 @@ export class SubagentExecutor {
   }
 
   private async runChild(definition: SubagentDefinition, task: SubagentTask, index: number, signal?: AbortSignal, resume = false): Promise<SubagentResult> {
-    if (!this.orchestration) return this.spawnOne(definition, task, index, signal, resume)
+    let prepared: ContextHandoff | undefined
+    try {this.prepareTask?.(index, task); prepared = this.context.handoffOf?.(index)}
+    catch (error) {return fail(task, error instanceof Error ? error.message : String(error))}
+    const execute = async (runSignal?: AbortSignal) => {
+      const handoff = this.context.handoffOf?.(index)
+      if (handoff?.sha256 !== prepared?.sha256) throw new Error('排队期间冻结交接快照发生变化；子进程未启动')
+      return this.spawnOne(definition, task, index, runSignal, resume, handoff)
+    }
+    if (!this.orchestration) {
+      try {return await execute(signal)} catch (error) {return fail(task, error instanceof Error ? error.message : String(error))}
+    }
     const {service, addressOf} = this.orchestration
     if (signal?.aborted || service.isClosed) return fail(task, "父会话已停止，子任务未执行")
     const child = service.register("subagent", addressOf(index), task.agent)
     let result: SubagentResult | undefined
     const outcome = await service.run(child.id, async childSignal => {
-      result = await this.spawnOne(definition, task, index, childSignal, resume)
+      result = await execute(childSignal)
       return {ok: result.ok, output: result.output, ...(result.error ? {error: result.error} : {})}
     }, signal)
     return result && result.ok === outcome.ok ? result : fail(task, outcome.error ?? "子任务未执行")
@@ -325,6 +342,7 @@ export class SubagentExecutor {
     signal?: AbortSignal,
     /** 续问（2026-09-27）：续这个运行目录里那份会话，而不是新开一份 */
     续 = false,
+    handoff?: ContextHandoff,
   ): Promise<SubagentResult> {
     const cmd = this.childOf({ definition, agent: task.agent, task: task.task })
 
@@ -505,7 +523,7 @@ export class SubagentExecutor {
       const agentDir = ctx.agentDirOf(index)
       const spec: SubagentChildSpec = {
         agent: task.agent,
-        task: task.task,
+        task: handoff ? handoffPrompt(task.task, handoff) : task.task,
         systemPrompt: definition.systemPrompt,
         provider: ctx.provider,
         // **定义里写了 model 就以定义为准**——子 agent 挑一个便宜模型是常见用法
@@ -526,7 +544,7 @@ export class SubagentExecutor {
 }
 
 function toTasks(req: SubagentRequest): SubagentTask[] {
-  if (req.mode === "single") return [{ agent: req.agent, task: req.task }]
+  if (req.mode === "single") return [{ agent: req.agent, task: req.task, ...(req.handoff ? {handoff: req.handoff} : {}) }]
   return req.mode === "parallel" ? [...req.tasks] : [...req.chain]
 }
 

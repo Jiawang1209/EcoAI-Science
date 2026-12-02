@@ -3,7 +3,9 @@ import {cleanup,render,screen,act,fireEvent} from '@testing-library/react'
 import {RunOverview} from '../../src/ui/run-overview.js'
 import type {WorkbenchClient} from '../../src/ui/client.js'
 import type {RunOverview as Snapshot} from '../../src/protocol/run-overview.js'
+import {setLang} from '../../src/ui/i18n/index.js'
 afterEach(cleanup)
+afterEach(() => {setLang('zh'); vi.useRealTimers()})
 function deferred(){let resolve!:(s:Snapshot)=>void;const promise=new Promise<Snapshot>(r=>resolve=r);return{promise,resolve}}
 const snapshot=(ownerSessionId:string):Snapshot=>({ownerSessionId,source:'live',runs:[{id:'child',kind:'subagent',label:ownerSessionId+' reader',address:['call','0'],state:'running',phase:'stopping',epoch:3,updatedAt:1}]})
 it('shows real drain facts, routes transcript selection, and drops stale owner replies',async()=>{
@@ -23,4 +25,27 @@ it('reports read failures instead of keeping a stale success',async()=>{
  render(<RunOverview client={{get} as unknown as WorkbenchClient} sessionId="p"/>)
  await act(async()=>{})
  expect(screen.getByRole('alert').textContent).toBe('corrupt record')
+})
+
+it('updates visible labels when the language changes without remounting the owner', async () => {
+ const get=vi.fn().mockResolvedValue(snapshot('p'))
+ render(<RunOverview client={{get} as unknown as WorkbenchClient} sessionId="p"/>)
+ await act(async()=>{})
+ expect(screen.getByRole('heading',{name:'运行总览'})).toBeTruthy()
+ act(()=>setLang('en'))
+ expect(screen.getByRole('heading',{name:'Run overview'})).toBeTruthy()
+ expect(get).toHaveBeenCalledTimes(1)
+})
+
+it('drops successful data if a later refresh fails and rejects foreign owner snapshots', async () => {
+ const get=vi.fn().mockResolvedValueOnce(snapshot('p')).mockRejectedValueOnce(new Error('read failed')).mockResolvedValue(snapshot('other'))
+ render(<RunOverview client={{get} as unknown as WorkbenchClient} sessionId="p"/>)
+ await act(async()=>{})
+ expect(screen.getByText('p reader')).toBeTruthy()
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:'刷新运行记录'})))
+ expect(screen.queryByText('p reader')).toBeNull()
+ expect(screen.getByRole('alert').textContent).toBe('read failed')
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:'刷新运行记录'})))
+ expect(screen.getByRole('alert').textContent).toBe('运行记录的会话不匹配')
+ expect(screen.queryByText('other reader')).toBeNull()
 })

@@ -27,6 +27,7 @@ export interface 子运行元 {
   result?: { text: string; truncated?: { originalBytes: number; keptBytes: number } }
   startedAt: number
   endedAt?: number
+  handoffSha256?: string | null
 }
 
 /** toolCallId 来自模型提供方，**不许它带着 `..` 或分隔符逃出 subagents/**。与中枢判「同一个目录」共用一个（审查 2026-09-27） */
