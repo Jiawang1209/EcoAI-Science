@@ -33,3 +33,8 @@ it('keeps the CLI target and current selection in the read-only terminal state',
   expect(schema.safeParse({ mode: 'dawn', sessionId: '' }).success).toBe(false)
   expect(schema.safeParse({ mode: 'dawn', sessionId: 123 }).success).toBe(false)
 })
+
+
+it('preserves remote terminal location and transport identity', () => {
+  expect(OPERATIONS.getTerminalAgentMode.response.parse({mode:'normal',remote:{connectionId:'ssh-a',label:'test server',cwd:'/tmp/中文'}})).toMatchObject({remote:{connectionId:'ssh-a',cwd:'/tmp/中文'}})
+})
