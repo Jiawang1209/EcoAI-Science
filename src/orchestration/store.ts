@@ -1,3 +1,5 @@
+import {TaskSettingsSchema,TaskReceiptSchema,type TaskSettings,type TaskReceipt} from '../protocol/task-contract.js'
+import {TaskTraceSchema,type TaskTrace} from '../protocol/task-trace.js'
 /** Durable, parent-scoped identities and execution facts. Pi remains the transcript owner. */
 import {createHash, randomUUID} from 'node:crypto'
 import {existsSync, mkdirSync, readFileSync, renameSync, writeFileSync} from 'node:fs'
@@ -14,11 +16,12 @@ export const ChildKindSchema = z.enum(['subagent', 'team', 'bot'])
 export type ChildKind = z.infer<typeof ChildKindSchema>
 export const RunStateSchema = z.enum(['idle', 'queued', 'running', 'completed', 'failed', 'cancelled', 'interrupted'])
 export type RunState = z.infer<typeof RunStateSchema>
-export const OutcomeSchema = z.object({ok: z.boolean(), output: z.string(), error: z.string().optional(), observation: TaskObservationSchema.optional()}).strict()
-export interface Outcome {ok: boolean; output: string; error?: string; observation?: TaskObservation}
+export const OutcomeSchema = z.object({ok: z.boolean(), output: z.string(), error: z.string().optional(), receipt: TaskReceiptSchema.optional(), trace: TaskTraceSchema.optional(), observation: TaskObservationSchema.optional()}).strict()
+export interface Outcome {ok: boolean; output: string; error?: string; observation?: TaskObservation; receipt?: TaskReceipt; trace?: TaskTrace}
 const ChildSchema = z.object({
   id: z.string(), kind: ChildKindSchema, address: z.array(z.string().min(1)).min(1).max(8),
   label: z.string().min(1), paused: z.boolean().optional(), state: RunStateSchema, epoch: z.number().int().nonnegative(),
+  resultEpoch: z.number().int().nonnegative().optional(), settings: TaskSettingsSchema.optional(),
   updatedAt: z.number().finite(), reason: z.string().optional(), result: OutcomeSchema.optional(),
   activity: RunActivitySchema.optional(), timing: RunTimingSchema.optional(), usageTotals: AgentUsageTotalsSchema.optional(),
   handoffSha256: z.string().regex(/^[a-f0-9]{64}$/).nullable().optional(),
@@ -69,6 +72,7 @@ export function parseOrchestrationState(value: unknown, ownerSessionId: string):
     const children = new Set<string>(), messages = new Set<string>()
     for (const child of state.children) {
       if (child.id !== childIdentity(child.kind, child.address, ownerSessionId) || children.has(child.id)) throw new Error('invalid or duplicate child identity')
+      if(child.resultEpoch!==undefined&&(!child.result||child.resultEpoch>child.epoch))throw new Error('invalid result epoch binding')
       children.add(child.id)
     }
     for (const message of state.messages) {
@@ -158,7 +162,7 @@ export class OrchestrationStore {
       if(!child||child.epoch!==epoch||!budget||index<0)throw new Error('Stale or already settled budget epoch')
       budget.active.splice(index,1);chargeObservation(budget,outcome.observation)
       child.usageTotals=settleUsageTotals(child.usageTotals,epoch,outcome.observation)
-      finishActivity(child);child.state=cancelled?'cancelled':outcome.ok?'completed':'failed';child.result=outcome;child.reason=outcome.error??'';child.updatedAt=Date.now()
+      finishActivity(child);child.resultEpoch=epoch;child.state=cancelled?'cancelled':outcome.ok?'completed':'failed';child.result=outcome;child.reason=outcome.error??'';child.updatedAt=Date.now()
       appendEvent(state,{type:'settled',childId:id,epoch,state:child.state})
     })
   }
@@ -195,6 +199,8 @@ export class OrchestrationStore {
     if (!child) throw new Error(`Unknown child in this parent session: ${id}`)
     if (expectedEpoch !== undefined && child.epoch !== expectedEpoch) throw new Error(`Stale child epoch: ${id}`)
     const next = ChildSchema.parse({...child, ...patch, updatedAt: Date.now()})
+    if(patch.result)next.resultEpoch=next.epoch
+    else if(patch.state==='queued'||patch.state==='cancelled')delete next.resultEpoch
     this.change(state => {
       if(patch.state&&patch.state!==child.state||patch.epoch!==undefined&&patch.epoch!==child.epoch){
         if(patch.state!=='running')finishActivity(next)
@@ -207,6 +213,18 @@ export class OrchestrationStore {
 
   messages(): ChildMessage[] {return structuredClone(this.state.messages)}
   message(id: string): ChildMessage | undefined {return this.messages().find(message => message.id === id)}
+
+  /** Bind once, before admission; neither retries nor followups may widen a persisted task. */
+  bindTask(id: string, settings: TaskSettings): TaskSettings {
+    const parsed=TaskSettingsSchema.parse(settings), child=this.get(id)
+    if(!child)throw new Error('Unknown child')
+    if(child.settings){
+      if(JSON.stringify(child.settings)!==JSON.stringify(parsed))throw new Error('任务设置已冻结，不能修改契约或权限')
+      return child.settings
+    }
+    this.change(state=>{state.children.find(item=>item.id===id)!.settings=parsed})
+    return structuredClone(parsed)
+  }
 
   bindHandoff(id: string, sha256: string | null): ChildRecord {
     const child = this.get(id)
