@@ -15,6 +15,18 @@ test.describe('persistent parent budget',()=>{
   await overview.getByLabel('累计执行轮次上限',{exact:true}).fill('2')
   await overview.getByRole('button',{name:'委派限额生效',exact:true}).click()
   await expect(overview).toContainText('当前限制：轮次 2')
+  const race=await page.evaluate(async()=>{
+   const api=(window as unknown as {dawn:{invoke:(operation:string,request:unknown)=>Promise<any>}}).dawn
+   const projects=await api.invoke('listProjects',{}),sessions=await api.invoke('listSessions',{projectId:projects.data[0].projectId,pageSize:200}),sessionId=sessions.data[0].sessionId
+   const current=await api.invoke('getRunOverview',{sessionId}),before=current.data.budget
+   const replies=await Promise.all([1,2].map(()=>api.invoke('setRunBudget',{sessionId,expectedRevision:before.revision,limits:{maxRuns:2}})))
+   const after=(await api.invoke('getRunOverview',{sessionId})).data.budget
+   return{before,after,replies}
+  })
+  expect(race.replies.filter((reply:{ok:boolean})=>reply.ok)).toHaveLength(1)
+  expect(race.replies.find((reply:{ok:boolean})=>!reply.ok)).toMatchObject({error:{code:'invalid_request',message:expect.stringContaining('版本')}})
+  expect(race.after.consumedRuns).toBe(race.before.consumedRuns)
+  writeFileSync(info.outputPath('revision-race.json'),JSON.stringify(race,null,2))
   const send=async()=>{
    const tools=page.locator('.tool').filter({hasText:'subagent'}),before=await tools.count()
    await page.locator('main.main .composer textarea').fill('演示预算准入：只读确认')

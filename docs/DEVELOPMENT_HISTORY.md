@@ -8,6 +8,14 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-12-03 — F11b 持久委派预算、执行解释与可靠退出
+
+- **Type**: feat / fix / test / docs
+- **Why**: 父会话的子级准入与用量需要跨重开保留；执行等待和停止必须有宿主事实，退出不能漏等正在启动的绑定、MCP或独立工具进程组。
+- **What**: `codex/run-budget`分步提交原子预算/epoch结算、四项token回执及未知覆盖、真实阶段/锁资源和最近256事件、只读概览与revision配置、同步关闭准入及drained/deadline/failed。保留F10/F11a。先红后绿修复结算写盘漏传、MCP初始化取消漏等、cacheWrite漏计、后台适配回执丢失及Pi bash独立进程组残留，独立只读复审通过。
+- **Verification**: 类型/完整构建、641文件6596 Node/UI通过、10既有条件跳过；完整73实机及随后5项/19项受影响复验，累计74不同场景。真实同revision竞争一次成功、一次冲突且消费不变；四后台/一排队退出所有自有PID消失、第五未准入。14视觉无基线更新、3性能通过；输入p95 30.8ms、IPC39744bytes、六组输入表面重画均3次，原门限不变。见 [F11b验收](reviews/2026-12-03-catchup-f11b-run-budget.md)。
+- **Impact**: 协议8.46/schema20，无新依赖；仅本地main集成，不推送/发布、不使用正式App配置/凭据/数据。F12/F13/F11c/F14继续，F11总项未完成。
+
 ### 2026-12-03 — F11a 冻结正文交接与只读运行总览
 
 - **Type**: feat / fix / test / docs
