@@ -21,7 +21,7 @@
 - [x] F06a 自适应布局与顶栏导航。
 - [x] F06b 可选本地工具发现/配置/执行及引导导航。
 - [x] F07 脚本编辑、保存及内核运行。
-- [ ] F08 AI 差异审阅和连续脚本上下文。
+- [x] F08 AI 差异审阅和连续脚本上下文。
 - [ ] F09 图像放大、历史和原图导出。
 - [ ] F10 子任务生命周期与取消/恢复。
 - [ ] F11 冻结交接、预算及可观察协作。
@@ -203,8 +203,12 @@ F08 迁移前注意：F07 已有 historyField 的窗口级撤销缓存、语言 
 - [x] `App.tsx` 接入 `followEditorScript`/`openEditorFile`、prepareMessage 和顶栏/编辑区关联控件；`views.tsx` 在发送、附件替换、历史修改/召回/恢复边界保留不可变包。`state/view.ts` 取消排队仅回填要求；`files/mentions.ts` 只解析要求。双语文案和 CSS 从参考选择相关规则。
 - [x] 上述测试转绿；更新 F07 选区带入旧断言，新增 App 接线的确定性证据。类型检查、完整构建、Node/UI 全量；保留既有跳过说明。
 - [x] 新增 `e2e/code-editor-ai.spec.ts`、`e2e/linked-script.spec.ts`，沿隔离夹具验证真实应用及 Python/R，输出到本轮证据目录。回归 F07 编辑/运行、项目首页/引导、14 项视觉及 3 项性能预算；不更新视觉基线。
-- [ ] 独立只读审查，修复有依据的问题并复验；README、DEVELOPMENT_HISTORY、差距报告追加、F08 验收记录列出边界和实测证据。分次提交后 no-ff 合入本地 main，main 构建及定向检查，最终 docs 提交和工作区清理。F09 单独分支继续。
+- [x] 独立只读审查，修复有依据的问题并复验；README、DEVELOPMENT_HISTORY、差距报告追加、F08 验收记录列出边界和实测证据。分次提交后 no-ff 合入本地 main，main 构建及定向检查，最终 docs 提交和工作区清理。F09 单独分支继续。
 
 参考提交：`133933b6`、`771daa3e`、`e02d788a`、`5b6a600d`、`17bd9530`、`d86bd619`。新增状态不扩协议操作/数据库版本；保留 F07 已验收所有权和路径写入边界。
 
 F08 审查修复：参考实现中单次选区 prompt 原样放行，会被粘贴标记清理/附件令牌替换改动。已用 composer 红绿验证 U+2060 和脚本内 @ 令牌保持原文；原 pending one-shot 在发送时也包入不可变 envelope，保留 request.prompt 原快照与 ID。取消/历史/失败恢复只回填要求；失败不覆盖等待期间新输入。64 条相关检查通过；最终完整 Node/UI 6398、实机 37、视觉 14、性能 3 项均通过。
+
+F08 验收：613 文件、6398 Node/UI 通过、10 既有条件跳过；37 项 Electron（含真实 Python/R 和回环 SSH）、14 项视觉、3 项性能通过。main 合并 `57b622c0` 后重新构建、35 文件 489 项定向通过，详见 [F08 验收](../../reviews/2026-12-02-catchup-f08-script-ai.md)。F09 保持独立功能分支。
+
+F09 迁移前注意：保留 F07 的撤销缓存/语言 Compartment，以及 F08 的稳定 actions + 显式 editStatus、protectScriptEditPrompt 和失败仅恢复要求的修复。绘图历史只能替代图像输出的呈现，普通 stream/error/文本输出仍需 KernelOutputRow；不得因移入 Gallery 再丢普通运行结果。不整文件覆盖当前编辑器或 composer。
