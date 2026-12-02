@@ -40,7 +40,7 @@ function SubagentLiveControl({invoke}:{invoke:Control}){
       <div className="subagent-composer-footer"><p className="hint">{t("当前工具执行结束后才可能生效")}</p><Button type="submit" size="sm" disabled={busy||!text.trim()||expired}>{t("纠偏提交")}</Button></div></div>
       {expired?<div aria-live="polite"><p className="hint">{t("纠偏草稿属于上一轮，请重新撰写当前轮次的指令")}</p><Button type="button" size="sm" disabled={busy} onClick={()=>{setText('');request.current=undefined;setError('')}}>{t("重写本轮纠偏")}</Button></div>:null}
     </form>:state?.reason?<p className="hint">{state.reason}</p>:null}
-    {state?.canInterrupt?<Button size="sm" disabled={busy} onClick={()=>{void act({action:'interrupt'})}}>{t("中止子任务")}</Button>:null}
+    {state?.canInterrupt&&state.epoch?<Button size="sm" disabled={busy} onClick={()=>{void act({action:'interrupt',expectedEpoch:state.epoch!})}}>{t("中止子任务")}</Button>:null}
     {state?.phase==='stopping'?<p className="hint" role="status">{t("停止中，等待工具排空")}</p>:state?.phase==='drained'?<p className="hint" role="status">{t("子任务已结束并排空")}</p>:null}
     {state?.receipts.length?<div aria-live="polite">{state.receipts.slice(-8).map(receipt=><p key={receipt.id} className="hint" data-steering-status={receipt.status}>{receipt.text} · {receipt.status==='applied'?t("已进入模型上下文"):receipt.status==='accepted'?t("已接收，等待进入上下文"):t("已中断，是否生效未确认")} {receipt.reason??''}</p>)}</div>:null}
     {error?<p className="caveat" role="alert">{error}</p>:null}

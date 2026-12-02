@@ -161,6 +161,8 @@ it('offers capable realtime correction and displays accepted separately from app
  await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'纠偏提交'}))})
  expect(calls.some((request:any)=>request.action==='steer'&&request.text==='correct')).toBe(true)
  expect(screen.getByText(/已接收，等待进入上下文/)).toBeTruthy();expect(screen.queryByText(/已进入模型上下文/)).toBeNull()
+ await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'中止子任务'}))})
+ expect(calls).toContainEqual({action:'interrupt',expectedEpoch:1})
 })
 it('keeps an expired draft bound to its old epoch and offers an explicit reset for the current turn',async()=>{
  vi.useFakeTimers()

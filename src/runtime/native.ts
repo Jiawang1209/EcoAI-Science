@@ -4175,7 +4175,12 @@ ${描述}`
     const child=service?.store.list().find(child=>child.kind==='subagent'&&child.address.length===2&&child.address[0]===子目录段(toolCallId)&&child.address[1]===String(index))
     if(!service||!child){if(action.action==='inspect')return{canSteer:false,canInterrupt:false,reason:'当前子任务没有实时控制能力',receipts:[]};throw new UserFacingError('当前子任务没有实时控制能力')}
     if(action.action==='steer')await service.steer(child.id,action.requestId,action.text,action.expectedEpoch)
-    if(action.action==='interrupt')this.orchestrationControls.get(sessionId)?.mailbox.interrupt(child.id)
+    if(action.action==='interrupt'){
+      if(!Number.isSafeInteger(action.expectedEpoch)||action.expectedEpoch<1||service.isClosed||service.store.get(child.id)?.epoch!==action.expectedEpoch||service.controlPhase(child.id)!=='running')throw new UserFacingError('执行代次已变化或当前执行不活跃，未中止其他任务')
+      const mailbox=this.orchestrationControls.get(sessionId)?.mailbox
+      if(!mailbox)throw new UserFacingError('当前子任务没有实时控制能力')
+      mailbox.interrupt(child.id)
+    }
     return{childId:child.id,epoch:service.store.get(child.id)!.epoch,phase:service.controlPhase(child.id),canSteer:service.canSteer(child.id),canInterrupt:!service.isClosed&&service.controlPhase(child.id)==='running',receipts:service.store.steeringReceipts(child.id),...(child.settings?.contract?{reason:'科研任务契约已冻结；请先停止，再派生新批次'}:{})}
   }
 
