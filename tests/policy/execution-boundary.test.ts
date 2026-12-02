@@ -59,6 +59,6 @@ describe('明确限制与解除，不猜普通对话的意图', () => {
 
 it('allows science status during discussion while denying start, resume and cancel side effects',()=>{
  const entries=[{type:'message',message:{role:'user',content:'先讨论，先别运行'}}]
- expect(讨论拒绝理由('science_pipeline_status',entries)).toBeUndefined()
- for(const name of ['start_science_pipeline','start_science_batch','resume_science_pipeline'])expect(讨论拒绝理由(name,entries)).toBeTruthy()
+ for(const name of ['science_pipeline_status','science_batch_status'])expect(讨论拒绝理由(name,entries)).toBeUndefined()
+ for(const name of ['start_science_pipeline','start_science_batch','resume_science_pipeline','resume_science_batch','cancel_science_pipeline','cancel_science_batch'])expect(讨论拒绝理由(name,entries)).toBeTruthy()
 })
