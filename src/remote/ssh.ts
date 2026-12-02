@@ -722,14 +722,16 @@ export class RemoteExecutor {
       // Passing the owned handle skips ssh2's unchecked path-based chmod fallback.
       const stream = s.createWriteStream(path, { handle, autoClose: true })
       streamOwnsHandle = true
-      await transferStream(Readable.from([data]), stream, { idleMs: this.opts.idleTimeoutMs ?? 60_000, progress: () => {} })
+      // OPEN is already owned. Abort must not wait forever for ssh2's CLOSE
+      // callback; the pipeline destroys the stream and consumes its late result.
+      await transferStream(Readable.from([data]), stream, { idleMs: this.opts.idleTimeoutMs ?? 60_000, progress: () => {}, settleOnAbort: true })
     } catch (error) {
       let failure = error
       if (!streamOwnsHandle) {
         try { await this.io<void>(cb => s.close(handle, cb)) }
         catch (cleanup) { failure = new Error(`${String(error)}；临时文件句柄关闭失败：${String(cleanup)}`) }
       }
-      try { await this.unlink(path) } catch (cleanup) {
+      try { await this.io<void>(cb => s.unlink(path, cb)) } catch (cleanup) {
         if (!missingFile(cleanup)) throw new Error(`${String(failure)}；临时文件清理失败：${path}：${String(cleanup)}`)
       }
       throw failure

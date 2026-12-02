@@ -26,8 +26,8 @@ export async function transferStream(source: Readable, target: Writable, options
   options.signal?.addEventListener("abort", abort, { once: true })
   if (options.signal?.aborted) abort()
   reset()
-  // Read-only callers may return before ssh2 finishes OPEN/CLOSE during destruction.
-  // Writers still await shutdown so their subsequent cleanup cannot precede a late OPEN.
+  // Readers and writers that already own OPEN may settle before ssh2 finishes CLOSE.
+  // Writers still acquiring OPEN must await shutdown before removing a temporary path.
   try {
     const transfer = pipeline(source, target, { signal: controller.signal })
     // Promise.race also consumes a late pipeline rejection after an early abort result.

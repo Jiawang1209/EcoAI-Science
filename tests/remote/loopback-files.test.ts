@@ -245,3 +245,23 @@ it('overwrites an existing script through the advertised atomic SFTP extension, 
     expect(fixture.connections).toBe(1)
   } finally {executor.close();await fixture.close()}
 })
+
+it('bounds a writer CLOSE stall and releases the document queue before the late close response', async () => {
+  const fixture = await startLoopbackSsh({stallNextFileRequests:['CLOSE']})
+  const executor = new RemoteExecutor({config:fixture,createClient:()=>new Client(),idleTimeoutMs:100,metadataTimeoutMs:100})
+  let first: Promise<unknown> | undefined
+  try {
+    await executor.connect()
+    const path = join(fixture.workspace,'close-stalled.py')
+    first = saveRemoteCodeDocument('writer-close',executor,path,'first',null).catch(error=>error)
+    const result = await Promise.race([first,new Promise(resolve=>setTimeout(()=>resolve('still pending'),1000))])
+    expect(result).toBeInstanceOf(Error)
+    expect((result as Error).message).toMatch(/超时|进展/)
+    await saveRemoteCodeDocument('writer-close',executor,path,'second',null)
+    expect(await readFile(path,'utf8')).toBe('second')
+    fixture.releaseFileRequests()
+    await first
+    expect(await readFile(path,'utf8')).toBe('second')
+    expect(await readdir(fixture.workspace)).toEqual(['close-stalled.py'])
+  } finally {fixture.releaseFileRequests();await first;executor.close();await fixture.close()}
+})
