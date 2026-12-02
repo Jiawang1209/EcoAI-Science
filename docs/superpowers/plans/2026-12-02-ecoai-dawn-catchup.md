@@ -15,7 +15,8 @@
 - [x] F01 定时队列：大历史下不遗漏；同任务不重叠；清理历史保留未结束运行。
 - [x] F02 定时运行定义快照与旧记录兼容。
 - [x] F03 Notebook 导出：围栏、JSON 和 SVG。
-- [ ] F04 首页与会话/终端工作区导航。
+- [x] F04 首页与会话/终端工作区导航。
+- [ ] F04b 远端共享终端及会话返回：核对 DAWN remote-terminals、协议和宿主接线，独立分支补齐。
 - [ ] F05 项目元数据、收藏、信息页、创建及目录别名复用。
 - [ ] F06 自适应布局、导航及可选工具入口。
 - [ ] F07 脚本编辑、保存及内核运行。
@@ -74,3 +75,24 @@
 - [x] `e2e/notebook-rich-export.spec.ts` 通过真实 Python 运行 JSON/SVG 和含围栏的脚本，经现有 IPC 导出；检查 JSON 结构、图片 URI、文件预览标题及代码块数量，保存并查看截图。
 - [x] 类型、构建、定向导出/UI/workbench 检查及最终 Node/UI 回归。真实 Python 使用显式 DAWN_TEST_PYTHON，所有配置、库和工作区沿用隔离夹具，缺少解释器不冒充通过。
 - [x] 自查、保存证据、提交、合并 main，再定向复验。
+
+## F04 实施计划：首页与工作区导航
+
+分支 `codex/app-home`，基线 `7a9ca7f7`。F03 main 定向复验 131/131；本轮已有授权涵盖首页设计与逐项合并，无需再次确认。
+
+设计：使用 EcoAI 标志及名称。新窗口完成引导后进入首页，同窗口重载保留页面；首页展示正式项目、全部最近非归档非终端会话、远端工作区地址、继续上次，以及会话/终端模式、新建对话、打开项目、进入工作台。项目收藏/元数据/新建表单留给 F05，本轮不显示尚未接线的动作。桌面双栏独立滚动，窄屏单栏。工作台隐藏时保持挂载，草稿/内核/终端不停；首次引导独立覆盖层，重开引导后回原页面。页面 revision 保护异步动作，后来的首页/引导意图优先。终端返回会话复用现有分离机制，失败时保留终端。
+
+- [x] 默认 App 首屏、返回首页及模式入口先写失败断言，记录现有实现缺失首页。
+- [x] 新建 `src/ui/state/app-page.ts`：EcoAI 窗口级 sessionStorage、页面状态、revision、引导导航失效标记。`state/view.ts` 视图选择进入工作台，测试 reset 显式指定测试页面。
+- [x] 新建 `src/ui/app-home.tsx` 及组件测试：复用 DAWN 最新稳定的跨项目加载、去重排序、未归档过滤、远端组、失败重试与无截断列表，移除 F05 暂未实现的项目动作；补足双语文案。
+- [x] `src/ui/App.tsx` 接线：引导覆盖层、隐藏但保留的工作台、打开项目与最近会话、终端/会话入口、返回首页。所有异步导航读取并比较页面 revision；不改变当前运行的数据事实。
+- [x] `src/ui/views.tsx` 空态工作目录意图与终端入口的全项目选择；`src/ui/styles.css` 复用首页布局并适配 EcoAI primitive；已核对 TerminalConversationActions：与 DAWN 的行为一致，差异为品牌和引号，保留 EcoAI 实现。
+- [x] `tests/ui/app-default-client.test.tsx`、`app-terminal-state.test.tsx`、新首页与导航竞态测试验证 App 实际接线和不空转；`tests/ui/setup.ts` 显式使既有工作台用例进入工作台，不能通过删除断言掩盖行为变化。
+- [x] `e2e/fixtures.ts` 默认通过真实首页按钮进入工作台，新增 showHome 选项；首页/引导用例验证真实启动顺序、项目目录、终端输入和返回、草稿保留、旧会话、窄屏英文暗色与独立滚动。查看截图。
+- [x] 类型、完整构建、相关组件/集成/Electron、全量 Node/UI 回归；审查差异，记录实际边界，分步提交，合入 main，再定向复验。
+
+F04 依赖核实：EcoAI 当前 TerminalAgentState 没有 remote 信息，宿主也缺 DAWN 后续 remote-terminals 接线。因此 F04 先完成首页、远端会话入口和已有本地终端导航；远端共享终端作为 F04b 独立运行时功能紧接补齐，不能仅加 UI 字段就声称具备远端终端。
+
+F04 追加复核：真实键盘复现新建对话未聚焦，已通过工作目录意图在可见后聚焦修复；真实语言切换复现根节点 key 导致空态草稿丢失，改为稳定工作台并让缓存视图响应语言。输入卡仍使用原 memo，只将 language 作为比较条件，保持流式重画边界。技能标签属于作者内容，补 data-authored 标记，不翻译标签原文。
+
+F04b 代码入口：DAWN `src/runtime/remote-terminal.ts`、`src/electron/wiring.ts`、`src/protocol/terminal.ts`，对应 `tests/runtime/remote-terminal.test.ts`、`tests/electron/remote-terminal.test.ts` 和 `e2e/remote-terminal.spec.ts`。仅迁移必要宿主接线，不能整文件覆盖 EcoAI wiring。

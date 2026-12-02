@@ -1,3 +1,6 @@
+import { AppHome } from './app-home.js'
+import { $appPage, showHome, showWorkbench, appPageRevision, invalidateAppNavigation } from './state/app-page.js'
+import { setTempSessions, setProjects } from './state/catalog.js'
 import { recentWorkspacePaths, type WorkspaceMenuData } from "./workspace-menu.js"
 import { $workspaceFolders, addWorkspaceFolder, removeWorkspaceFolder } from "./state/sidebar.js"
 import type { TerminalAgentState } from '../protocol/terminal.js'
@@ -20,23 +23,7 @@ import { 标记待回答, $待回答的会话 } from "./state/catalog.js"
 import { StatusNotices } from "./status-notices.js"
 import { AppStatusBar } from "./app-statusbar.js"
 import { 拆模型名 } from "./format.js"
-/**
- * 外壳。
- *
- * **信息架构学 Claude app：打开就是对话，侧栏常驻。**
- *
- * 2026-08-08 修正（作者反馈「和 Claude app 完全不一样」）。初版有三处偏差，
- * 第一处是坏的：
- *   1. **UI 里根本没有「新建会话」入口**——`createSession` 一次都没被调用，
- *      也就是说这个 app 做不了它最该做的那件事
- *   2. 侧栏默认隐藏——我把 Rho 的 agent-first 单栏照搬过来，
- *      **却没察觉它与「模仿 Claude app」直接冲突**
- *   3. 打开后看到的是一页统计面板——我把作者说想知道的四样
- *      （状态/产出/成本/历史）做成了首页，但那是**偶尔查**的东西，
- *      不是**打开时要看**的东西
- *
- * 现在：侧栏常驻、新建会话是主动作、默认进对话、项目概览降为侧栏底部入口。
- */
+/** First-run guide → EcoAI home → preserved conversation/terminal workbench. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import ecoaiIcon from "../../packaging/brand/ecoai-mark.png"
 import { 图廊根 } from "./case-cards.js"
@@ -273,6 +260,8 @@ type 撤回的话 = { text: string; images?: 退回的图[] }
  */
 export function App({ client: injected }: { client?: WorkbenchClient }) {
   const client = useMemo(() => injected ?? createClient(), [injected])
+  const appPage = useStore($appPage)
+  const [browseAllProjects, setBrowseAllProjects] = useState(false)
 
   /**
    * 状态**全部住在 state/ 里，按权威分家**（`state/index.ts` 的文件头有分家表）。
@@ -367,20 +356,9 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     window.addEventListener("resize", on)
     return () => window.removeEventListener("resize", on)
   }, [])
-  /**
-   * **换语言 = 整棵树重挂**（2026-08-13）。
-   *
-   * `t()` 是普通函数调用，不是 hook——它读的是 `$lang.get()`，
-   * 组件不会因为它变了而重渲染。给外壳一个 `key={lang}` 是最省事、
-   * 也最诚实的做法：**换语言那一刻整屏重画一次**。
-   *
-   * 代价说清楚：组件里的局部 state（展开了哪个菜单、光标在哪）会丢。
-   * 换语言是罕见动作，而**让每个组件各自 `useStore($lang)`** 的代价是
-   * 十几个文件里都要多一行、且漏一处就是「那一块没跟着换」——
-   * 那种漏法在界面上表现为半中半英，比丢一次菜单状态难查得多。
-   *
-   * 草稿不会丢：它住在 `$drafts` 这个 store 里，不在组件里。
-   * 首次设置期间保持外壳身份稳定：向导自身订阅语言，切换时保留步骤、Key 草稿与检测结果。
+  /** Language changes rerender the shell without rebuilding the workspace.
+   * Empty-conversation drafts and terminal views are local state too; a language key loses them.
+   * Memoized leaf views subscribe to language independently of streamed transcript changes.
    */
   const lang = useStore($lang)
   /** 搜索浮层的短期状态留在 App；关闭清空查询与模式，不影响侧栏分区。 */
@@ -542,12 +520,17 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
        */
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "p") {
         e.preventDefault()
+        showWorkbench()
         坞上位()
         点开房客("files")
       } else if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "g") {
         e.preventDefault()
+        showWorkbench()
         坞上位()
         点开房客("review")
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        // The palette retains its existing keyboard handler inside the workbench.
+        showWorkbench()
       }
     }
     document.addEventListener("keydown", onKey)
@@ -1088,8 +1071,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   const 打开配置向导 = () => {
     设向导中(true)
     记跳过(false); 设跳过向导(false)
-    setActiveSessionId(undefined); setView("conversation")
-    setDockOpen(false); 关掉设置()
+    invalidateAppNavigation()
   }
   const 探测解释器 = useCallback(() => client.get<探测结果>("probeInterpreters", {}), [client])
   const 存解释器 = useCallback(async (language: "python" | "R", path: string) => {
@@ -1551,7 +1533,9 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
    * 副作用是个好的：**点一下不再冒出一行「新任务」**。
    * 一段还没说过话的对话本来就不该占据侧栏的一行。
    */
+  const [homeWorkspaceIntent, setHomeWorkspaceIntent] = useState<{ path: string | undefined }>()
   const 回到初始画面 = useCallback(() => {
+    setHomeWorkspaceIntent({ path: undefined })
     setActiveSessionId(undefined)
     setView("conversation")
   }, [])
@@ -1616,6 +1600,8 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
      * **「只在忙的时候错」不是偶发，是窗口小。**
      */
     const from = $view.get()
+    const pageRevision = appPageRevision()
+    const stillOnPage = () => appPageRevision() === pageRevision
     try {
       const t = await client.get<import("../protocol/index.js").TaskSummary>("createTask", {
         agentId,
@@ -1643,8 +1629,9 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         await loadProjects(client)
         const 新家 = $projects.get().find((p) => p.workspace === workspace)?.projectId
         if (新家) {
-          if (!opts.不切过去) setActiveProjectId(新家)
-          await loadSessions(client, 新家)
+          if (!opts.不切过去 && stillOnPage()) setActiveProjectId(新家)
+          const latest = await client.get<SessionSummary[]>('listSessions', { projectId: 新家 })
+          if (stillOnPage()) setSessions(latest)
         }
       } else {
         /**
@@ -1742,7 +1729,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
          *
          * 「人还在原地才进对话」那条守卫保留：**他自己切走了就尊重他的选择**。
          */
-        if (opts.不切过去) return t.sessionId
+        if (opts.不切过去 || !stillOnPage()) return t.sessionId
         /**
          * **回显**（A1 补，空态第一句）：第一句已经写进去了，切过去之后还要等订阅那一份快照回来才看得见它——
          * 那一下屏幕上是「还没有对话」（探针量到约 40ms）。先把这句作为**这一段的**回显放进主槽，
@@ -1980,6 +1967,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
    */
   const 换运行时另起一段 = async (agentId: string, choice?: ModelChoice, source = session, acpChoice?: { configId: string; value: string }, sourceSlot = 主槽) => {
     if (!source) return
+    const pageRevision = appPageRevision()
     const 原侧边地方 = sourceSlot === 侧槽 ? $侧边地方.get() : undefined
     const 当前源 = () => sourceSlot === 侧槽 ? $侧边会话id.get() : $activeSessionId.get()
     const 旧任务 = tasks.find((t) => t.sessionId === source.sessionId)
@@ -2026,7 +2014,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     if (projectId) await loadSessions(client, projectId)
     if (sourceSlot === 侧槽) {
       if (原侧边地方 && 当前源() === source.sessionId) 挂进坞(原侧边地方, t.sessionId)
-    } else {
+    } else if (appPageRevision() === pageRevision && 当前源() === source.sessionId) {
       setActiveSessionId(t.sessionId)
       setView("conversation")
     }
@@ -2044,6 +2032,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     /** 建好了不切过去（坞里「另开一段」用，2026-09-24）：主区不动，id 回给调用点 */
     opts: { 不切过去?: boolean; agentId?: string; contextFromSessionId?: string } = {},
   ): Promise<string | undefined> => {
+    const pageRevision = appPageRevision()
     if (creatingRemoteTasks.current.has(c.id)) return undefined
     setConnProblemId(c.id)
     // **只从手能到服务器的里面挑**（T3）；codex-acp / cli / kernel 会在本机跑，不算
@@ -2076,7 +2065,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
       })
       await Promise.all([loadConnections(client), loadTasks(client), loadTempSessions(client)])
       if (!t.sessionId) throw new Error("任务建好了却没有会话——这一步不该悄悄过去")
-      if (!opts.不切过去) {
+      if (!opts.不切过去 && appPageRevision() === pageRevision) {
         setActiveSessionId(t.sessionId)
         setView("conversation")
       }
@@ -2676,6 +2665,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         safety: <>{t("账本不动：这个会话对文件做过什么，记录仍然留在坞的「概览」里。")}</>,
         confirmLabel: t("删除会话"),
         onConfirm: () => {
+          const pageRevision = appPageRevision()
           client
             .get<{ ledgerKept: number; transcriptTrashed: boolean; problem?: string }>("deleteSession", { sessionId: s.sessionId })
             .then((r) => {
@@ -2685,7 +2675,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
               // 删的正好是当前这个，就把选中清掉——**不要留一个指向空的选中**
               if ($activeSessionId.get() === s.sessionId) {
                 setActiveSessionId(undefined)
-                setView("conversation")
+                if (appPageRevision() === pageRevision) setView("conversation")
               }
               const pid = $activeProjectId.get()
               if (pid) void loadSessions(client, pid)
@@ -2750,6 +2740,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
    */
   const 归档几段 = useCallback(
     async (ids: readonly string[]) => {
+      const pageRevision = appPageRevision()
       const 没成: string[] = []
       for (const id of ids) {
         try {
@@ -2760,7 +2751,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
       }
       if ($activeSessionId.get() && ids.includes($activeSessionId.get()!)) {
         setActiveSessionId(undefined)
-        setView("conversation")
+        if (appPageRevision() === pageRevision) setView("conversation")
       }
       坞里那段没了(ids.filter((id) => !没成.includes(id)), t("坞里那段对话已归档，已从坞里拿下"))
       await 重取会话()
@@ -2793,12 +2784,17 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         return
       }
       // fork
+      const pageRevision = appPageRevision()
+      const selectionAtStart = $activeSessionId.get()
       const 最后一句 = [...$items.get()].reverse().find((x) => x.type === "turn" && x.who === "agent" && x.final)
       void client
         .get<{ sessionId?: string }>("createTask", { agentId: s.agentId, ...(s.remote ? { connectionId: s.remote.connectionId } : task.workspace ? { workspace: task.workspace } : {}) })
         .then(async (r) => {
           await loadTasks(client)
-          if (s.projectId) await loadSessions(client, s.projectId)
+          if (s.projectId) {
+            const rows = await client.get<SessionSummary[]>('listSessions', { projectId: s.projectId })
+            if (appPageRevision() === pageRevision) setSessions(rows)
+          }
           if (!r.sessionId) return
           const 引子 = 最后一句 && 最后一句.type === "turn" && $activeSessionId.get() === s.sessionId ? `接着上一段「${标题}」的结论：
 > ${最后一句.text.trim().slice(0, 600).replace(/\n/g, "\n> ")}
@@ -2807,6 +2803,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
 
 `
           setDraft(r.sessionId, 引子)
+          if (appPageRevision() !== pageRevision || $activeSessionId.get() !== selectionAtStart) return
           setActiveSessionId(r.sessionId)
           setView("conversation")
         })
@@ -2885,6 +2882,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         safety: <>{t("账本不动：它们对文件做过什么，记录仍然留在坞的「概览」里。")}</>,
         confirmLabel: tf("删除 {0} 段", targets.length),
         onConfirm: () => {
+          const pageRevision = appPageRevision()
           /**
            * **一条条删，不并发**。后端每次删都要停进程、动库、算账本，
            * 十几条同时发过去只会让失败更难归因——而这里最要紧的是
@@ -2908,7 +2906,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
             坞里那段没了(删掉的, t("坞里那段对话已删除，已从坞里拿下"))
             if ($activeSessionId.get() && targets.some((t) => t.sessionId === $activeSessionId.get())) {
               setActiveSessionId(undefined)
-              setView("conversation")
+              if (appPageRevision() === pageRevision) setView("conversation")
             }
             const pid = $activeProjectId.get()
             if (pid) await loadSessions(client, pid)
@@ -2980,6 +2978,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         ),
         confirmLabel: 只删几段 ? tf("删除 {0} 段", 会话数) : tf("移除 {0} 个", groups.length),
         onConfirm: () => {
+          const pageRevision = appPageRevision()
           void (async () => {
             const 没删掉: string[] = []
             /** 真删掉了的会话（坞里那段在里面就得拿下并说一句，侧边对话 2026-09-24） */
@@ -3013,7 +3012,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
             if (pid && groups.some((g) => g.projectId === pid)) {
               setActiveProjectId(undefined)
               setActiveSessionId(undefined)
-              setView("conversation")
+              if (appPageRevision() === pageRevision) setView("conversation")
             }
             await loadTempSessions(client)
             await loadTasks(client)
@@ -3056,6 +3055,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           ),
           confirmLabel: t("移除项目"),
           onConfirm: () => {
+            const pageRevision = appPageRevision()
             client
               .get("deleteProject", { projectId: pid,...(impact.retained?.count?{deleteRetained:true,retainedRevision:impact.retained.revision}:{}) })
               .then(() => {
@@ -3070,7 +3070,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 if (删的是当前) {
                   setActiveProjectId(undefined)
                   setActiveSessionId(undefined)
-                  setView("conversation")
+                  if (appPageRevision() === pageRevision) setView("conversation")
                 }
                 /**
                  * **把会话列表也清掉**（2026-08-11 补）。
@@ -3699,16 +3699,23 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
    * 这个值也就无关紧要了（侧栏那边会去重）。
    */
   const [刚选的工作区, 设刚选的工作区] = useState<string | undefined>(undefined)
+  const enterHomeProject = (project?: ProjectSummary) => enterHomeConversation(() => {
+    回到初始画面()
+    setHomeWorkspaceIntent({ path: project?.workspace })
+    设刚选的工作区(project?.workspace)
+    setActiveProjectId(project?.projectId)
+  })
 
   // 两个入口共用选目录、注册项目与刷新列表；添加工作区不切换会话或清空草稿。
-  async function chooseWorkspaceDirectory(selected?: string): Promise<{ path: string; projectId: string } | null> {
+  async function chooseWorkspaceDirectory(selected?: string, rethrow = false): Promise<{ path: string; projectId: string } | null> {
     try {
       const path = selected ?? await client.pickDirectory(默认工作区?.path)
       if (!path) return null
       const project = await client.get<{ projectId: string }>("openProject", { workspace: path })
-      await loadProjects(client)
+      if (rethrow) setProjects(await client.get<ProjectSummary[]>('listProjects', {}))
+      else await loadProjects(client)
       return { path, projectId: project.projectId }
-    } catch (error) { fail(error); return null }
+    } catch (error) { if (rethrow) throw error; fail(error); return null }
   }
 
   const 侧栏此刻多宽 = sidebarCollapsed ? 0 : sidebarWidth
@@ -4008,6 +4015,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   }
   const returnToTerminalConversation = async (legacyId?: string) => {
     const request = ++terminalIntent.current
+    const pageRevision = appPageRevision()
     const terminalId = legacyId ?? $dockSessionId.get(), owner = $activeSessionId.get(), project = $activeProjectId.get()
     const legacy = session?.kind === 'pty' && owner === terminalId
     if ($view.get() !== 'conversation' || !terminalId || !legacyId && terminalId !== currentTerminalId) {
@@ -4015,7 +4023,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
       return
     }
     const current = () => request === terminalIntent.current && (Boolean(legacyId) || $dockOpen.get() && $dockSessionId.get() === terminalId)
-      && $activeSessionId.get() === owner && $activeProjectId.get() === project && $view.get() === 'conversation'
+      && appPageRevision() === pageRevision && $activeSessionId.get() === owner && $activeProjectId.get() === project && $view.get() === 'conversation'
     setReturningTerminalId(terminalId)
     try {
       const state = await client.get<TerminalAgentState>('getTerminalAgentMode', { terminalId })
@@ -4050,17 +4058,30 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     finally { if (request === terminalIntent.current) setReturningTerminalId(id => id === terminalId ? undefined : id) }
   }
 
+  const enterHomeConversation = async (afterReturn?: () => void) => {
+    setView('conversation')
+    const revision = appPageRevision()
+    if ($dockOpen.get()) await returnToTerminalConversation()
+    if (appPageRevision() !== revision || $appPage.get() !== 'workbench' || $dockOpen.get()) return
+    afterReturn?.()
+  }
+
   /** 取消归档并打开（原先写在「已归档」那屏的 `onOpen` 里；2026-09-27 抽出来——全文搜索点到归档了的走同一条） */
-  const 取消归档并打开 = (s: { sessionId: string; projectId?: string | undefined }): Promise<"unarchived" | undefined> =>
-    client
+  const 取消归档并打开 = (s: { sessionId: string; projectId?: string | undefined }): Promise<"unarchived" | undefined> => {
+    const pageRevision = appPageRevision()
+    return client
       .get("setSessionArchived", { sessionId: s.sessionId, archived: false })
       .then(async () => {
-        if (s.projectId && !projects.find((p) => p.projectId === s.projectId)?.temporary) setActiveProjectId(s.projectId)
-        if (s.projectId) await loadSessions(client, s.projectId)
+        if (s.projectId && !projects.find((p) => p.projectId === s.projectId)?.temporary && appPageRevision() === pageRevision) setActiveProjectId(s.projectId)
+        if (s.projectId) {
+          const rows = await client.get<SessionSummary[]>('listSessions', { projectId: s.projectId })
+          if (appPageRevision() === pageRevision) setSessions(rows)
+        }
         await loadTasks(client)
         // 临时会话摘要就绪后再选中，避免项目列表刷新时短暂丢失会话、重挂并丢掉搜索命中。
         await loadTempSessions(client)
         await 重取归档数()
+        if (appPageRevision() !== pageRevision) return "unarchived" as const
         setActiveSessionId(s.sessionId)
         // 从侧栏搜索点进来时整页设置可能开着：走 `关掉设置`（它会把被顶掉的坞房客还回去）
         if ($view.get() === "settings") 关掉设置()
@@ -4071,6 +4092,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         fail(e)
         return undefined
       })
+  }
 
   /**
    * 点了一条全文搜索结果（2026-09-27，spec §2.3）。**不另开一条打开会话的路**：
@@ -5177,8 +5199,84 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
       />
     )
   })() : null
-  return (
-    <div className="app-shell" key={显示向导 ? "setup" : lang} data-sidebar-collapsed={sidebarCollapsed} style={{ "--dawn-sidebar-content-w": `${sidebarWidth}px` } as React.CSSProperties}>
+  const setupWizard = 显示向导 ? (<SetupWizard
+              providers={knownProviders.providers}
+              configured={creds.verified === false ? [] : creds.configured}
+              modelCatalog={knownProviders.models}
+              endpointDefaults={knownProviders.endpointDefaults}
+              connections={knownProviders.connections}
+              needsBaseUrl={knownProviders.needsBaseUrl}
+              onTest={(req) => client.get<测试回话>("testProviderKey", req)}
+              onSaveConnection={async (providerId, conn) => {
+                await client.get("setProviderConnection", { providerId, ...conn })
+                await Promise.all([
+                  client.get<typeof knownProviders>("listKnownProviders", {}).then(setKnownProviders),
+                  loadProviders(client),
+                ])
+              }}
+              problem={knownProviders.problem}
+              plaintext={creds.encrypted === false}
+              broken={creds.broken}
+              unusable={providers.unusable}
+              interpreters={interpreters}
+              onSaveKey={(id, secret) =>
+                client
+                  .get("setCredential", { providerId: id, secret })
+                  // 与设置里那条同一个理由：填了 key 那个 provider 才有 agent，要重取
+                  .then(() => Promise.all([loadCredentials(client), loadProviders(client)]))
+                  .then(() => undefined)
+              }
+              onSetInterpreter={存解释器}
+              onProbe={探测解释器}
+              onSkip={() => {
+                记引导完成()
+                记跳过(true)
+                设跳过向导(true)
+                设向导中(false)
+              }}
+              onStart={() => {
+                记引导完成()
+                记跳过(true)
+                设跳过向导(true)
+                设向导中(false)
+              }}
+            />) : null
+  return (<>
+    {appPage === 'home' ? <div className="app-shell app-home-shell" inert={显示向导} aria-hidden={显示向导}>
+      <AppHome client={client} projects={projects} connections={connections} onProjectsLoaded={setProjects} ready={ready}
+        workspaceMode={dockOpen ? 'terminal' : 'conversation'}
+        onEnterMode={mode => {
+          setBrowseAllProjects(true)
+          if (mode === 'conversation') return enterHomeConversation()
+          setView('conversation'); setDockOpen(true)
+        }}
+        onEnterWorkbench={() => { setBrowseAllProjects(true); showWorkbench() }}
+        onNewChat={() => enterHomeProject()}
+        onOpenProject={enterHomeProject}
+        onChooseProject={async () => {
+          const revision = appPageRevision()
+          const selected = await chooseWorkspaceDirectory(undefined, true)
+          if (selected && appPageRevision() === revision) await enterHomeProject($projects.get().find(project => project.projectId === selected.projectId))
+        }}
+        onOpenSession={async selected => {
+          const revision = appPageRevision()
+          const temporary = projects.find(project => project.projectId === selected.projectId)?.temporary
+          const latest = await client.get<SessionSummary[]>(temporary ? 'listTemporarySessions' : 'listSessions', temporary ? {} : { projectId: selected.projectId })
+          if (appPageRevision() !== revision) return
+          if (!latest.some(row => row.sessionId === selected.sessionId && !row.archivedAt)) throw new Error(t("这段会话已不在最近列表中，请刷新后重试。"))
+          await enterHomeConversation(() => {
+            if (temporary) setTempSessions(latest)
+            else { setSessions(latest); setActiveProjectId(selected.projectId) }
+            标未读(selected.sessionId, false)
+            setActiveSessionId(selected.sessionId)
+          })
+        }} />
+      <footer className="statusbar app-home-status"><span>{t("本机")}</span><div>
+        <Button variant="ghost" size="status" onClick={打开配置向导}><概览图标 />{t("导航栏")}</Button>
+        <Button variant="ghost" size="status" onClick={() => { showWorkbench(); 开设置栏('about') }}>{更新回执?.状态.当前 ? `v${更新回执.状态.当前.replace(/^v/, '')}` : '—'}</Button>
+      </div></footer>
+    </div> : null}
+    <div className="app-shell" hidden={appPage === 'home'} inert={appPage === 'home' || 显示向导} aria-hidden={appPage === 'home' || 显示向导} data-sidebar-collapsed={sidebarCollapsed} style={{ "--dawn-sidebar-content-w": `${sidebarWidth}px` } as React.CSSProperties}>
       <div className="topbar">
         <div className="topbar-navigation">
         {/**
@@ -5192,7 +5290,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           * （32×32，间距 36），我们照这个关系排。
           */}
         <div className="brand-stack">
-          <Button variant="text" size="inline" className="brand" aria-label={t("EcoAI 首页")} onClick={回到初始画面}>
+          <Button variant="text" size="inline" className="brand" aria-label={t("EcoAI 首页")} data-tooltip={t("返回首页")} onClick={() => { 设快捷键开着(false); 设搜索开着(false); closePalette(); showHome() }}>
             <img className="brand-mark" src={ecoaiIcon} alt="" aria-hidden="true" /><span className="brand-name">EcoAI-Science</span>
           </Button>
 
@@ -5397,6 +5495,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
       >
         <SessionSidebar
           workspaceFolders={workspaceFolders}
+          showAllProjects={browseAllProjects}
           workspaceActions={<>
             <Button
               ref={搜索按钮} variant="ghost" size="icon" className="side-search-toggle"
@@ -5442,6 +5541,9 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           activeSessionId={sessionId}
           view={view}
           onPickProject={(id) => {
+            const project = projects.find(row => row.projectId === id)
+            setHomeWorkspaceIntent({ path: project?.workspace })
+            设刚选的工作区(project?.workspace)
             setActiveProjectId(id)
             setActiveSessionId(undefined)
             setView("conversation")
@@ -5759,53 +5861,11 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 currentKernels={对话内核}
               />
             </>
-          ) : 显示向导 ? (
-            <SetupWizard
-              providers={knownProviders.providers}
-              configured={creds.verified === false ? [] : creds.configured}
-              modelCatalog={knownProviders.models}
-              endpointDefaults={knownProviders.endpointDefaults}
-              connections={knownProviders.connections}
-              needsBaseUrl={knownProviders.needsBaseUrl}
-              onTest={(req) => client.get<测试回话>("testProviderKey", req)}
-              onSaveConnection={async (providerId, conn) => {
-                await client.get("setProviderConnection", { providerId, ...conn })
-                await Promise.all([
-                  client.get<typeof knownProviders>("listKnownProviders", {}).then(setKnownProviders),
-                  loadProviders(client),
-                ])
-              }}
-              problem={knownProviders.problem}
-              plaintext={creds.encrypted === false}
-              broken={creds.broken}
-              unusable={providers.unusable}
-              interpreters={interpreters}
-              onSaveKey={(id, secret) =>
-                client
-                  .get("setCredential", { providerId: id, secret })
-                  // 与设置里那条同一个理由：填了 key 那个 provider 才有 agent，要重取
-                  .then(() => Promise.all([loadCredentials(client), loadProviders(client)]))
-                  .then(() => undefined)
-              }
-              onSetInterpreter={存解释器}
-              onProbe={探测解释器}
-              onSkip={() => {
-                记引导完成()
-                记跳过(true)
-                设跳过向导(true)
-                设向导中(false)
-              }}
-              onStart={() => {
-                记引导完成()
-                记跳过(true)
-                设跳过向导(true)
-                设向导中(false)
-              }}
-            />
           ) : !目录到手 || !凭证到手 ? (
             <div className="conversation empty-conv"><Loader label={t("正在读取启动配置")} /></div>
           ) : (
             <EmptyConversation
+              workspaceIntent={homeWorkspaceIntent}
               agents={agentIds}
               agentLabel={agentLabel}
               /**
@@ -6394,5 +6454,6 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         </>}
       />
     </div>
-  )
+    {setupWizard}
+  </>)
 }

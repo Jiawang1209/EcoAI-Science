@@ -10,7 +10,7 @@ it('memo skips parent callback churn while real events call the latest committed
   function Button({ action }: { action: (value: string) => string }) { renders++; return <button onClick={() => { result = action('value') }}>run</button> }
   function View({ action, session }: { action: (value: string) => string; session: string }) {
     const callback = useLatestCallback(action)
-    return <ComposerInputSurface fingerprint={[session, callback]}><Button action={callback} /></ComposerInputSurface>
+    return <ComposerInputSurface language="zh" fingerprint={[session, callback]}><Button action={callback} /></ComposerInputSurface>
   }
   const old = vi.fn(value => `A:${value}`), next = vi.fn(value => `B:${value}`)
   const { rerender } = render(<View action={old} session="A" />)

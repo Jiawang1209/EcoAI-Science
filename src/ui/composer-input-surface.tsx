@@ -21,9 +21,9 @@ export function 同输入卡状态(a: ComposerInputFingerprint, b: ComposerInput
 }
 
 export const ComposerInputSurface = memo(
-  function ComposerInputSurface({ fingerprint, children }: { fingerprint: ComposerInputFingerprint; children: ReactNode }) {
+  function ComposerInputSurface({ fingerprint, children }: { fingerprint: ComposerInputFingerprint; language: string; children: ReactNode }) {
     return <>{children}</>
   },
-  (a, b) => 同输入卡状态(a.fingerprint, b.fingerprint),
+  (a, b) => a.language === b.language && 同输入卡状态(a.fingerprint, b.fingerprint),
 )
 ComposerInputSurface.displayName = "ComposerInputSurface"

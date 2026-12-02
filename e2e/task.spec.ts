@@ -54,13 +54,15 @@ test("**直接开口 → 归「会话」栏**", async ({ dawn }) => {
  * 与侧栏那颗「新建任务」是**同一个动作**——
  * 一个动作可以有多个入口，但它们调用同一份实现、同一份状态。
  */
-test("**点应用名回初始画面**", async ({ dawn }) => {
+test("**点应用名回首页，再开始新对话**", async ({ dawn }) => {
   const { page } = dawn
   await page.getByPlaceholder(/输入问题/).fill("先说一句")
   await page.getByRole("button", { name: "发送", exact: true }).click()
   await expect(page.locator(".turns").getByText("先说一句")).toBeVisible({ timeout: 30_000 })
 
   await page.getByRole("button", { name: "EcoAI 首页", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "EcoAI-Science", exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "新建对话", exact: true }).click()
   await expect(page.locator(".welcome")).toBeVisible()
   await expect(page.locator(".sidebar .sess-item")).toHaveCount(1)
 })

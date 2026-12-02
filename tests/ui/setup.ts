@@ -12,6 +12,7 @@
  *
  * DOM 要洗，状态也要洗。少洗哪一样，测试之间就有暗管道。
  */
+import { showWorkbench } from '../../src/ui/state/app-page.js'
 import { cleanup } from "@testing-library/react"
 import { afterEach, beforeEach } from "vitest"
 import { resetAllState } from "../../src/ui/state/index.js"
@@ -81,6 +82,7 @@ if (typeof globalThis.matchMedia === "undefined") {
  */
 beforeEach(() => {
   resetAllState()
+  showWorkbench()
   $lang.set("zh")
   /**
    * 预置「首启向导已跳过」（2026-08-28）。向导的判据修成「目录与凭证都到手且没凭证」之后，

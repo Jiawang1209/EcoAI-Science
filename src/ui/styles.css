@@ -9443,3 +9443,87 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .skill-read-details dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0 0 8px; }
 .skill-read-details dd { margin: 0; overflow-wrap: anywhere; }
 .skill-read-details dt { color: var(--dawn-text-2); }
+
+/* Homepage uses the existing EcoAI theme and primitives. */
+.app-shell[hidden] { display: none; }
+.app-home-shell { background: var(--dawn-surface-shell); grid-template-rows: minmax(0, 1fr) minmax(var(--dawn-statusbar-h), auto); }
+.app-home {
+  margin: 0; padding: clamp(28px, 5vw, 64px) clamp(20px, 4vw, 48px);
+  min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden;
+}
+.app-home-content { max-width: 1040px; margin: 0 auto; }
+.app-home h1 { font-size: calc(var(--dawn-fs-display) * 1.45); letter-spacing: var(--dawn-fs-display-tracking); font-weight: var(--dawn-weight-semibold); margin: 0; }
+.app-home h2 { color: var(--dawn-text-2); font-size: var(--dawn-fs-sub); font-weight: var(--dawn-weight-medium); margin: 0 0 var(--dawn-space-4); }
+.app-home p { margin-top: 0; overflow-wrap: anywhere; }
+.app-home-hero { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--dawn-space-6); margin-bottom: var(--dawn-space-8); }
+.app-home-brand { display: flex; align-items: center; gap: var(--dawn-space-4); }
+.app-home-brand img { width: 84px; height: 84px; flex-shrink: 0; }
+.app-home-brand p { font-size: var(--dawn-fs-sub); color: var(--dawn-accent); margin: var(--dawn-space-2) 0 0; }
+.app-home-entry { display: flex; flex-direction: column; align-items: flex-end; gap: var(--dawn-space-3); min-width: 0; max-width: 100%; }
+.app-home-modes { display: flex; flex-wrap: wrap; gap: var(--dawn-space-1); padding: var(--dawn-space-1); border: var(--dawn-hairline) solid var(--dawn-stroke-3); border-radius: var(--dawn-radius-lg); background: var(--dawn-surface-panel); }
+.app-home-modes .btn { gap: var(--dawn-space-2); }
+.app-home-modes .btn[aria-pressed="true"] { background: var(--dawn-accent-soft); color: var(--dawn-accent); }
+.app-home-actions { display: flex; gap: var(--dawn-space-2); flex-wrap: wrap; justify-content: flex-end; }
+.app-home-actions .icon { width: 20px; height: 20px; }
+.app-home-section-heading { display: flex; align-items: center; gap: var(--dawn-space-2); }
+.app-home-section-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--dawn-radius-md); background: var(--dawn-accent-soft); color: var(--dawn-accent); flex-shrink: 0; }
+.app-home-count { margin-left: auto; color: var(--dawn-text-3); font-family: var(--dawn-font-mono); font-size: var(--dawn-fs-meta); font-weight: var(--dawn-weight-medium); font-variant-numeric: tabular-nums; }
+.app-home-columns > section { border-top: var(--dawn-hairline) solid var(--dawn-stroke-3); padding-top: var(--dawn-space-4); }
+.app-home h3 { display: flex; align-items: center; gap: var(--dawn-space-2); }
+.app-home h3::after { content: ''; height: var(--dawn-hairline); flex: 1; background: var(--dawn-stroke-3); }
+.app-home-project-group { display: flex; flex-direction: column; gap: var(--dawn-space-3); min-width: 0; }
+.app-home-project-group + .app-home-project-group, .app-home-remotes { margin-top: var(--dawn-space-4); }
+.app-home-project-group h3 { margin: 0; font-size: var(--dawn-fs-meta); font-weight: var(--dawn-weight-medium); color: var(--dawn-text-3); }
+.app-home-favorite-label { font-size: var(--dawn-fs-badge); }
+.app-home-project-card[data-favorite="true"] { border-color: var(--dawn-stroke-accent); }
+.app-home-remote-card { border: var(--dawn-hairline) solid var(--dawn-stroke-3); border-radius: var(--dawn-radius-lg); background: var(--dawn-surface-panel); box-shadow: var(--dawn-shadow-sm); }
+.app-home-project-footer [aria-pressed="true"] { width: auto; gap: var(--dawn-space-1); padding-inline: var(--dawn-space-2); }
+.app-home-project-footer [aria-pressed="false"] .icon { fill: none; stroke: currentColor; stroke-width: 1.2; }
+.app-home-columns { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--dawn-space-8); }
+.app-home-columns > section { min-width: 0; }
+.app-home-list { display: flex; flex-direction: column; gap: var(--dawn-space-3); }
+.app-home-project-card { padding: var(--dawn-space-4); border: var(--dawn-hairline) solid var(--dawn-stroke-3); border-radius: var(--dawn-radius-lg); background: var(--dawn-surface-panel); box-shadow: var(--dawn-shadow-sm); min-width: 0; }
+.app-home-project-card:hover, .app-home-project-card:focus-within { border-color: var(--dawn-accent); }
+.app-home-project, .app-home-session { display: flex; flex-direction: row; width: 100%; min-width: 0; justify-content: space-between; align-items: center; text-align: left; gap: var(--dawn-space-3); }
+.app-home-folder { width: 38px; height: 38px; display: grid; place-items: center; flex-shrink: 0; border-radius: var(--dawn-radius-md); color: var(--dawn-accent); background: var(--dawn-accent-soft); }
+.app-home-project-footer { display: flex; justify-content: space-between; align-items: center; gap: var(--dawn-space-2); margin: var(--dawn-space-2) 0 0 calc(38px + var(--dawn-space-3)); }
+.app-home-project-footer > div { display: flex; gap: var(--dawn-space-1); }
+.app-home-project-footer [aria-pressed="true"] { color: var(--dawn-accent); }
+.app-home-details { display: flex; flex: 1; flex-direction: column; gap: var(--dawn-space-1); min-width: 0; }
+.app-home-details strong { display: flex; align-items: center; gap: var(--dawn-space-2); overflow-wrap: anywhere; font-weight: var(--dawn-weight-medium); }
+.app-home-details .icon { color: var(--dawn-accent); flex-shrink: 0; }
+.app-home-details .hint { font-size: var(--dawn-fs-meta); overflow-wrap: anywhere; }
+.app-home-path { font-family: var(--dawn-font-mono); font-size: var(--dawn-fs-meta); color: var(--dawn-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-home-description { font-size: var(--dawn-fs-meta); color: var(--dawn-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-home-resume { background: var(--dawn-accent-soft); }
+.app-home-resume-label { color: var(--dawn-accent); font-size: var(--dawn-fs-badge); }
+.app-home-continue { color: var(--dawn-accent); white-space: nowrap; font-size: var(--dawn-fs-meta); }
+.app-home-hint { margin-top: var(--dawn-space-8); font-size: var(--dawn-fs-meta); }
+.app-home-status { display: flex; justify-content: space-between; align-items: center; }
+.app-home-status > div { display: flex; align-items: center; gap: var(--dawn-space-2); }
+.app-home-status .icon { color: var(--dawn-accent); }
+.app-home-problem { color: var(--dawn-danger); margin-bottom: var(--dawn-space-4); }
+/* Wide windows keep navigation in place while each column scrolls independently. */
+@media (min-width: 701px) and (min-height: 561px) {
+  .app-home { overflow-y: hidden; }
+  .app-home-content { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .app-home-hero, .app-home-hint { flex-shrink: 0; }
+  .app-home-hint:empty { display: none; }
+  .app-home-columns { flex: 1; min-height: 0; }
+  .app-home .app-home-section-heading { position: sticky; top: 0; z-index: var(--z-table-head); background: var(--dawn-surface-shell); padding-bottom: var(--dawn-space-3); margin-bottom: var(--dawn-space-3); }
+  .app-home-columns > section { min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; scrollbar-gutter: stable; padding: var(--dawn-space-1); }
+}
+@media (max-width: 700px) {
+  .app-home-columns { grid-template-columns: minmax(0, 1fr); gap: var(--dawn-space-6); }
+  .app-home-hero { align-items: flex-start; flex-direction: column; margin-bottom: var(--dawn-space-8); }
+  .app-home-brand img { width: 64px; height: 64px; }
+  .app-home h1 { font-size: calc(var(--dawn-fs-display) * 1.15); }
+  .app-home-actions { max-width: none; justify-content: flex-start; }
+  .app-home-entry { align-items: flex-start; }
+}
+
+.app-home-forward { transform: rotate(180deg); }
+.app-home-actions .btn { background: var(--dawn-accent-soft); color: var(--dawn-accent); border-color: var(--dawn-stroke-accent); }
+.app-home-actions .btn:hover:not(:disabled) { background: var(--dawn-accent-solid); color: var(--dawn-on-accent); }
+
+.btn-action { min-height: 40px; padding: 8px 12px; gap: var(--dawn-space-2); font-size: var(--dawn-fs-meta); white-space: nowrap; }
