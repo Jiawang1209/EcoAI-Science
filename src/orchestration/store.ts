@@ -7,8 +7,8 @@ import {join} from 'node:path'
 import {z} from 'zod'
 import {TaskObservationSchema, type TaskObservation} from '../protocol/task-observation.js'
 import {RunActivitySchema, RunTimingSchema, RunEventSchema, stageTimingKey, type RunEvent, type ExecutionStage, type LockOwner} from '../protocol/run-explanation.js'
-import {AgentUsageTotalsSchema} from '../protocol/agent-usage-totals.js'
-import {initialUsageTotals, settleUsageTotals} from './agent-usage-totals.js'
+import {USAGE_FIELDS,AgentUsageTotalsSchema} from '../protocol/agent-usage-totals.js'
+import {initialUsageTotals, projectUsageTotals, settleUsageTotals} from './agent-usage-totals.js'
 import {BudgetRecordSchema, initialBudget, budgetView, budgetBlock, chargeObservation, setBudgetLimits} from './budget.js'
 import type {RunBudgetLimits} from '../protocol/run-budget.js'
 
@@ -213,6 +213,13 @@ export class OrchestrationStore {
 
   messages(): ChildMessage[] {return structuredClone(this.state.messages)}
   message(id: string): ChildMessage | undefined {return this.messages().find(message => message.id === id)}
+
+  /** An external legacy resume proves earlier history, never its counts or token values. */
+  markUsageHistoryLegacy(id:string):void{
+    const child=this.get(id);if(!child)throw new Error('Unknown child')
+    if(child.usageTotals?.legacyHistory)return
+    this.change(state=>{const current=state.children.find(child=>child.id===id)!,totals=projectUsageTotals(current.usageTotals);current.usageTotals={...totals,legacyHistory:true,partial:[...USAGE_FIELDS]}})
+  }
 
   /** Bind once, before admission; neither retries nor followups may widen a persisted task. */
   bindTask(id: string, settings: TaskSettings): TaskSettings {

@@ -20,6 +20,9 @@ import { 子目录段 } from "../protocol/subagent-id.js"
 import { 截工具结果 } from "./child-events.js"
 
 export interface 子运行元 {
+  settings?:import('../protocol/task-contract.js').TaskSettings
+  receipt?:import('../protocol/task-contract.js').TaskReceipt
+  trace?:import('../protocol/task-trace.js').TaskTrace
   agent: string
   task: string
   status: "running" | "ok" | "error"

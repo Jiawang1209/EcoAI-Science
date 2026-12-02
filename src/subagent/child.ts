@@ -1,3 +1,7 @@
+import {preservePiToolStatus} from '../runtime/pi-tool-status.js'
+import {bindToolRecords} from '../orchestration/tool-record.js'
+import {TaskSettingsSchema} from '../protocol/task-contract.js'
+import {createTaskTools,taskToolDenial} from './task-tools.js'
 import {sessionUsage} from "../runtime/session-usage.js"
 /**
  * 子 agent 的进程入口（①-B″ · S1）。
@@ -126,10 +130,15 @@ async function realSession(spec: SubagentChildSpec): Promise<ChildPiSession> {
       : SessionManager.create(spec.cwd, 记录.dir)
     : undefined
 
-  const customTools = [
-    ...(spec.member ? 成员工具(spec.member.name) : []),
+  const settings=spec.taskSettings?TaskSettingsSchema.parse(spec.taskSettings):undefined
+  const taskTools=settings?createTaskTools(spec.cwd,settings,spec.authorize?async(name,params)=>{
+    const response=await 调父进程('task_authorize',{name,params});return response||undefined
+  }:undefined):undefined
+  const extras = [
+    ...(spec.member ? 成员工具(spec.member.name).filter(tool=>!settings||!taskToolDenial(settings.scope,spec.cwd,tool.name,{})) : []),
     ...(spec.resources ? createResourceTools(调父进程) : []),
   ]
+  const customTools=[...(taskTools?.tools??[]),...(taskTools?taskTools.guardExtras(extras as never):extras)]
   const { session } = await createAgentSession({
     cwd: spec.cwd,
     agentDir: spec.agentDir,
@@ -139,12 +148,19 @@ async function realSession(spec: SubagentChildSpec): Promise<ChildPiSession> {
     ...(sessionManager ? { sessionManager } : {}),
     // 定义里没写 tools 就用 pi 的默认工具集——**缺省不等于「不给工具」**
     // pi 的 tools 同时是自定义工具白名单；只补本轮确实注册的只读资源/成员通信工具，不增加 bash 等执行工具。
-    ...(spec.tools ? {tools: [...new Set([...spec.tools, ...customTools.map(t => t.name)])]} : {}),
+    ...(taskTools ? {tools:customTools.map(t=>t.name)} : spec.tools ? {tools: [...new Set([...spec.tools, ...customTools.map(t => t.name)])]} : {}),
     ...(customTools.length ? {customTools: customTools as never} : {}),
   })
 
+  if(taskTools)preservePiToolStatus(session.agent)
+  if(taskTools?.submission){const before=session.agent.shouldStopAfterTurn;session.agent.shouldStopAfterTurn=async(...args)=>Boolean(taskTools.submission?.result())||Boolean(await before?.(...args))}
   const beforeIds=new Set(session.sessionManager.getBranch().map(entry=>entry.id))
   return {
+    ...(taskTools?{evidence:()=>bindToolRecords(taskTools.evidence(),session.sessionManager.getBranch().filter(entry=>!beforeIds.has(entry.id)),session.sessionManager.getSessionFile(),!!taskTools.submission)}:{}),
+    submitted:()=>taskTools?.submission?.result(),
+    submittedVersions:()=>taskTools?.submission?.receipt()?.versions,
+    submissionObservation:()=>taskTools?.submission?.observation()??{submissionAttempts:0,invalidSubmissions:0},
+    finalText:()=>{const last=[...session.messages].reverse().find(m=>m.role==='assistant');return last&&Array.isArray(last.content)?last.content.filter(c=>c.type==='text').map(c=>c.text).join('\n'):undefined},
     usage: ()=>sessionUsage(session.sessionManager.getBranch().filter(entry=>!beforeIds.has(entry.id)),true),
     prompt: (text) => session.prompt(text),
     subscribe: (cb) => session.subscribe(cb as never),

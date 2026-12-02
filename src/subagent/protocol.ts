@@ -18,6 +18,8 @@ import { SkillReadSchema } from "../protocol/skill-reads.js"
 
 /** 父 → 子：一个任务的全部输入。**子进程不猜任何东西，父侧给全** */
 export interface SubagentChildSpec {
+  taskSettings?:import('../protocol/task-contract.js').TaskSettings
+  authorize?:true
   agent: string
   /** 已经替换过 `{previous}` 的最终任务文本 */
   task: string
@@ -66,8 +68,8 @@ export interface SubagentChildSpec {
  * 进度行 2026-09-27 起有了，见 `SubagentEventMessage`——加的是联合里一个成员，父侧的解析形状没改。
  */
 export type SubagentDoneMessage =
-  | { type: "done"; ok: true; output: string; observation?: import("../protocol/task-observation.js").TaskObservation }
-  | { type: "done"; ok: false; error: string; observation?: import("../protocol/task-observation.js").TaskObservation }
+  | { type: "done"; ok: true; output: string;submitted?:true;versions?:import('../protocol/file-versions.js').TaskVersions; evidence?: import("../runtime/analysis-route-evidence.js").RouteToolEvidence[];observation?:import('../protocol/task-observation.js').TaskObservation }
+  | { type: "done"; ok: false; error: string;trace?:import('../protocol/task-trace.js').TaskTrace;observation?:import('../protocol/task-observation.js').TaskObservation }
 
 /** 成员模式：一次工具调用，等父进程回一行 `reply` */
 export interface SubagentCallMessage {
