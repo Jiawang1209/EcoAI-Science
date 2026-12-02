@@ -1,3 +1,6 @@
+import { NotebookPanel } from '../../src/ui/notebook.js'
+import { $lang } from '../../src/ui/i18n/index.js'
+import { KernelPlotGallery } from '../../src/ui/kernel-plot-gallery.js'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { EditorView } from '@codemirror/view'
@@ -195,4 +198,33 @@ describe('conversation plot history', () => {
     expect(screen.getAllByRole('img')).toHaveLength(1)
     expect(screen.getByText('kept text')).toBeTruthy()
   })
+})
+
+it('translates an already open image dialog while retaining its original-size view',()=>{
+ render(<KernelOutputRow item={rich('locale-image')}/>)
+ fireEvent.click(screen.getByRole('button',{name:'放大图形'}))
+ fireEvent.click(screen.getByRole('button',{name:'实际尺寸'}))
+ act(()=>{$lang.set('en')})
+ const dialog=screen.getByRole('dialog',{name:'Figure preview'})
+ expect(within(dialog).getByRole('button',{name:'Fit to window'})).toBeTruthy()
+ expect(dialog.querySelector('.kernel-plot-original')).toBeTruthy()
+})
+it('translates a standalone plot history without losing its pinned selection',()=>{
+ render(<KernelPlotGallery cells={[cell('lang',1,[rich('a'),rich('b')])]}/>)
+ fireEvent.click(screen.getByRole('button',{name:'上一张图'}))
+ act(()=>{$lang.set('en')})
+ const gallery=screen.getByRole('region',{name:'Conversation figure history'})
+ expect(gallery.textContent).toContain('1 / 2')
+ expect(within(gallery).getByRole('button',{name:'Next figure'})).toBeTruthy()
+})
+
+it('shares the original image viewer inside the Notebook while retaining its text output',()=>{
+ const onRun=vi.fn(async()=>{}),onInterrupt=vi.fn(),onOpenVariables=vi.fn()
+ const svg='<svg xmlns="http://www.w3.org/2000/svg"><text>中文 Ω</text></svg>'
+ render(<NotebookPanel sessionKind="native" running={false} error={undefined} kernels={[]} onRun={onRun} onInterrupt={onInterrupt} onOpenVariables={onOpenVariables} cells={[cell('nb',1,[rich('svg','image/svg+xml',svg),rich('text','text/plain','notebook text retained')])]}/>)
+ expect(screen.getByText('notebook text retained')).toBeTruthy()
+ fireEvent.click(screen.getByRole('button',{name:'放大图形'}))
+ const src=within(screen.getByRole('dialog')).getByRole('img').getAttribute('src')!
+ expect(decodeURIComponent(src.slice(src.indexOf(',')+1))).toBe(svg)
+ expect(onRun).not.toHaveBeenCalled()
 })
