@@ -2,6 +2,12 @@ import { readFileSync } from "node:fs"
 import { test, expect, 在项目里开会话, 进坞, 进设置 } from "./fixtures.js"
 
 async function checkComposer(area: import('@playwright/test').Locator) {
+  // Resizing now changes several grid tracks. Measure settled boxes rather than
+  // comparing controls from a later transition frame with an earlier card box.
+  await area.page().locator('.app-shell .body').evaluate(async el => {
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+    await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {})))
+  })
   const card = area.locator('.composer-card')
   await expect(card.locator('.composer-footer .composer-controls .send-btn')).toBeVisible()
   await expect(card.locator('.composer-footer .composer-tools .perm-pill')).toBeVisible()
@@ -67,11 +73,11 @@ test('确认稿：品牌与折叠、快捷键按钮紧凑排列，收起后仍�
   const sash = page.getByRole('separator', { name: '调整侧栏宽度', exact: true })
   for (let i = 0; i < 4; i++) {
     await expect.poll(async () => {
-      const brand = (await page.locator('.topbar .brand').boundingBox())!
+      const brand = (await page.locator('.topbar .brand-stack').boundingBox())!
       const buttons = await Promise.all(['.side-toggle', '.shortcut-toggle'].map(selector => page.locator(selector).boundingBox()))
       const gaps = [buttons[0]!.x - brand.x - brand.width, ...buttons.slice(1).map((b, j) => b!.x - buttons[j]!.x - buttons[j]!.width)]
-      // 顶栏已有的紧凑规则：按钮间4px，品牌组另留4px（本轮未修改顶栏）。
-      return Math.max(...gaps.map((gap, index) => Math.abs(gap - (index === 0 ? 8 : 4))))
+      // The new Home/brand group and navigation controls share the same 4px grid gap.
+      return Math.max(...gaps.map((gap, index) => Math.abs(gap - 4)))
     }, { timeout: 2_000 }).toBeLessThanOrEqual(1)
     await sash.focus()
     await sash.press('ArrowLeft')

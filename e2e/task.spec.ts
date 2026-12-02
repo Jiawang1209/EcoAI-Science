@@ -60,7 +60,7 @@ test("**点应用名回首页，再开始新对话**", async ({ dawn }) => {
   await page.getByRole("button", { name: "发送", exact: true }).click()
   await expect(page.locator(".turns").getByText("先说一句")).toBeVisible({ timeout: 30_000 })
 
-  await page.getByRole("button", { name: "EcoAI 首页", exact: true }).click()
+  await page.getByRole("button", { name: "首页", exact: true }).click()
   await expect(page.getByRole("heading", { name: "EcoAI-Science", exact: true })).toBeVisible()
   await page.getByRole("button", { name: "新建对话", exact: true }).click()
   await expect(page.locator(".welcome")).toBeVisible()

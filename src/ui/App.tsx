@@ -1,5 +1,7 @@
+import { Topbar } from './topbar.js'
+import { resolveWorkbenchLayout, readWorkbenchProportions, saveWorkbenchProportions } from './workbench-layout.js'
 import { ProjectDialog } from './project-dialog.js'
-import { AppHome } from './app-home.js'
+import { AppHome, HomeButton } from './app-home.js'
 import { $appPage, showHome, showWorkbench, appPageRevision, invalidateAppNavigation } from './state/app-page.js'
 import { setTempSessions, setProjects } from './state/catalog.js'
 import { recentWorkspacePaths, type WorkspaceMenuData } from "./workspace-menu.js"
@@ -214,27 +216,20 @@ import {
   dropItem,
   $sidebarWidth,
   $sidebarCollapsed,
-  setSidebarWidth,
   setSidebarCollapsed,
   toggleSidebar,
-  SIDEBAR_MIN,
-  SIDEBAR_MAX,
   $rightDockOpen,
   $rightDockTenant,
   $rightDockWidth,
   setRightDockOpen,
   setRightDockTenant,
   请打开网址,
-  setRightDockWidth,
-  RIGHT_DOCK_DEFAULT,
   $跑着的会话,
   $未读,
   标记在跑,
   标记待批准,
   标未读,
-  RIGHT_DOCK_MAX,
   RIGHT_DOCK_两栏起点,
-  坞的上界,
   点开房客,
   $settingsColumnOpen,
   $设置在场,
@@ -262,6 +257,8 @@ type 撤回的话 = { text: string; images?: 退回的图[] }
 export function App({ client: injected }: { client?: WorkbenchClient }) {
   const client = useMemo(() => injected ?? createClient(), [injected])
   const appPage = useStore($appPage)
+  // Closing a tab is window presentation state; archiving stays explicit.
+  const [closedSessionTabs, setClosedSessionTabs] = useState<ReadonlySet<string>>(() => new Set())
   const [browseAllProjects, setBrowseAllProjects] = useState(false)
 
   /**
@@ -311,6 +308,13 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
    */
   const 设置在场 = useStore($设置在场)
   const sessionId = useStore($activeSessionId)
+  useEffect(() => {
+    if (!sessionId) return
+    setClosedSessionTabs(previous => {
+      if (!previous.has(sessionId)) return previous
+      const next = new Set(previous); next.delete(sessionId); return next
+    })
+  }, [sessionId])
   const routeController = useMemo(() => new RouteController(), [])
   const routeState = useStore(routeController.$state)
   const routeResult = routeState.sessionId === sessionId ? routeState.result : undefined
@@ -342,21 +346,36 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   const dockSessionId = useStore($dockSessionId)
   const rightDockOpen = useStore($rightDockOpen)
   const rightDockTenant = useStore($rightDockTenant)
-  const rightDockWidth = useStore($rightDockWidth)
+  const legacyDockWidth = useStore($rightDockWidth)
   const workspaceFolders = useStore($workspaceFolders)
-  const sidebarWidth = useStore($sidebarWidth)
+  const legacySidebarWidth = useStore($sidebarWidth)
   const sidebarCollapsed = useStore($sidebarCollapsed)
   const [conversationHeaderTarget, setConversationHeaderTarget] = useState<HTMLDivElement | null>(null)
-  /**
-   * 视口宽（审查 debug I8）：文件面板「两栏还是上下摞」的判据依赖 `坞的上界`,而它读 `window.innerWidth`。
-   * 没有这个监听,窗口拉窄后组件不重渲染——坞被上界夹到放不下两栏了,判据却还按存储的宽给两栏,挤成一团。
-   */
+  /** Recompute display constraints on resize without changing saved proportions. */
   const [视口宽, 设视口宽] = useState(() => (typeof window === "undefined" ? 0 : window.innerWidth))
   useEffect(() => {
     const on = () => 设视口宽(window.innerWidth)
     window.addEventListener("resize", on)
     return () => window.removeEventListener("resize", on)
   }, [])
+  const [workbenchProportions, setWorkbenchProportions] = useState(readWorkbenchProportions)
+  const workbenchLayout = resolveWorkbenchLayout({ viewportWidth: 视口宽, sidebarWidth: legacySidebarWidth,
+    dockWidth: legacyDockWidth, sidebarCollapsed, proportions: workbenchProportions })
+  const { sidebarWidth, dockWidth: rightDockWidth } = workbenchLayout
+  const rememberProportions = (next: typeof workbenchProportions, remember = true) => {
+    setWorkbenchProportions(next)
+    if (remember) saveWorkbenchProportions(next)
+  }
+  const resizeWorkbench = (column: 'sidebar' | 'dock', px: number, remember = true) => {
+    if (!Number.isFinite(px) || 视口宽 <= 0) return
+    const min = column === 'sidebar' ? workbenchLayout.sidebarMin : workbenchLayout.dockMin
+    const max = column === 'sidebar' ? workbenchLayout.sidebarMax : workbenchLayout.dockMax
+    const width = Math.min(max, Math.max(min, Math.round(px)))
+    if (width <= 0) return
+    const next = { ...workbenchProportions, [column]: width / 视口宽 }
+    rememberProportions(next, remember)
+  }
+  const resetWorkbenchDock = () => rememberProportions({ ...workbenchProportions, dock: workbenchLayout.dockDefaultRatio })
   /** Language changes rerender the shell without rebuilding the workspace.
    * Empty-conversation drafts and terminal views are local state too; a language key loses them.
    * Memoized leaf views subscribe to language independently of streamed transcript changes.
@@ -3694,10 +3713,6 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   }, [client, projectId])
 
   /**
-   * 侧栏此刻真的占掉多少（收起来就是 0）。**坞的上界要拿它去算**——
-   * 拿 `SIDEBAR_MIN` 去算会多给几十像素，坞照样越界，只是越得少一点。
-   */
-  /**
    * **人刚刚亲手选的那个工作目录**（2026-08-19 作者要的：
    * *「应该立刻收纳入项目里面」*）。
    *
@@ -3729,7 +3744,6 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     } catch (error) { if (rethrow) throw error; fail(error); return null }
   }
 
-  const 侧栏此刻多宽 = sidebarCollapsed ? 0 : sidebarWidth
 
   const 文件面板身份 = 文件所在 ? `远端:${文件所在.connectionId}:${文件所在.cwd}` : `本机:${projectId ?? ""}`
 
@@ -3827,28 +3841,12 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         previewOpen={filePreviewOpen}
         onClosePreview={() => setFilePreviewOpen(false)}
         key={`${文件面板身份}#${铺开 ? "宽" : "窄"}`}
-        {...(铺开
-          ? {
-              铺开: true,
-              // 加宽的反向：回到默认宽（作者：*「有加宽选项，怎么能没有恢复选项呢」*）
-              onShrink: () => setRightDockWidth(RIGHT_DOCK_DEFAULT, 侧栏此刻多宽),
-            }
-          : {
-              /**
-               * 一颗一键加宽。**拖把手也能加宽，但那条路没人找得到**——
-               * 「看不见的能力等于不存在」这条本项目栽过两次。
-               *
-               * **已经顶到这个窗口能给的最宽时就不给这颗**：
-               * 一颗按下去什么都不变的按钮，比没有这颗更让人怀疑自己点错了。
-               * 上界跟着窗口走（见 `坞的上界`）——窗口不够宽时 720 是拿不到的。
-               */
-              ...(rightDockWidth < 坞的上界(undefined, 侧栏此刻多宽)
-                ? {
-                    onExpand: () =>
-                      setRightDockWidth(坞的上界(undefined, 侧栏此刻多宽)),
-                  }
-                : {}),
-            })}
+        铺开={铺开}
+        {...(rightDockWidth > workbenchLayout.dockDefault
+          ? { onShrink: resetWorkbenchDock }
+          : rightDockWidth < workbenchLayout.dockMax
+            ? { onExpand: () => resizeWorkbench('dock', workbenchLayout.dockMax) }
+            : {})}
         机器={文件所在?.label ?? t("本机")}
         初始根={文件所在?.cwd ?? ""}
         {...(文件所在
@@ -5157,7 +5155,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     // 侧栏「会话」那一组的也不画（与坞的 `t:` 同一个判据；宿主可能是占着临时根的普通项目，只看 `temporary` 会漏）
     if (!远端 && (!项目 || 项目.temporary || 在会话那一组(session, tasks))) return null
     // 远端会话住在 `tempSessions`（2026-08-23 审查抓的：只筛 `sessions` 时远端那一条分栏永远是空的）
-    const 同处 = (远端 ? tempSessions : sessions).filter((x) => 能进坞(x) && !x.archivedAt && (远端 ? x.remote?.connectionId === 远端 : !x.remote && x.projectId === session.projectId))
+    const 同处 = (远端 ? tempSessions : sessions).filter((x) => 能进坞(x) && !x.archivedAt && (!closedSessionTabs.has(x.sessionId) || x.sessionId === session.sessionId) && (远端 ? x.remote?.connectionId === 远端 : !x.remote && x.projectId === session.projectId))
     if (!同处.some(x => x.sessionId === session.sessionId)) 同处.push(session)
     return (
       <SessionTabs
@@ -5169,12 +5167,12 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           setActiveSessionId(id)
         }}
         onClose={(id) => {
+          setClosedSessionTabs(previous => new Set([...previous, id]))
           // 关掉当前这段之前，先跳到相邻的一段，别把人晾在空屏上
           if (id === session.sessionId) {
             const 兄弟 = 同处.find((x) => x.sessionId !== id)
-            if (兄弟) setActiveSessionId(兄弟.sessionId)
+            setActiveSessionId(兄弟?.sessionId)
           }
-          void 归档几段([id]).catch(fail)
         }}
         onReorder={reorderSessions}
         onSessionActions={(id) => {
@@ -5298,7 +5296,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
       </div></footer>
     </div> : null}
     <div className="app-shell" hidden={appPage === 'home'} inert={appPage === 'home' || 显示向导} aria-hidden={appPage === 'home' || 显示向导} data-sidebar-collapsed={sidebarCollapsed} style={{ "--dawn-sidebar-content-w": `${sidebarWidth}px` } as React.CSSProperties}>
-      <div className="topbar">
+      <Topbar active={appPage !== 'home' && !显示向导}>
         <div className="topbar-navigation">
         {/**
           * **顺序：标志 → 折叠 → 搜索**（2026-08-13，作者定的）。
@@ -5311,7 +5309,8 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           * （32×32，间距 36），我们照这个关系排。
           */}
         <div className="brand-stack">
-          <Button variant="text" size="inline" className="brand" aria-label={t("EcoAI 首页")} data-tooltip={t("返回首页")} onClick={() => { 设快捷键开着(false); 设搜索开着(false); closePalette(); showHome() }}>
+          <HomeButton onClick={() => { 设快捷键开着(false); 设搜索开着(false); closePalette(); showHome() }} />
+          <Button variant="text" size="inline" className="brand" aria-label="EcoAI-Science" data-tooltip={t("新建任务")} onClick={回到初始画面}>
             <img className="brand-mark" src={ecoaiIcon} alt="" aria-hidden="true" /><span className="brand-name">EcoAI-Science</span>
           </Button>
 
@@ -5323,13 +5322,14 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           className="side-toggle"
           ref={侧栏按钮}
           aria-label={sidebarCollapsed ? t("展开侧边栏") : t("收起侧边栏")}
+          data-tooltip={sidebarCollapsed ? t("展开侧边栏") : t("收起侧边栏")}
           aria-expanded={!sidebarCollapsed}
           onClick={toggleSidebar}
         >
           <侧栏图标 />
         </Button>
         <Button ref={快捷键按钮} variant="ghost" size="icon" className="shortcut-toggle"
-          aria-label={t("快捷键速查")} aria-haspopup="dialog" aria-expanded={快捷键开着}
+          aria-label={t("快捷键速查")} data-tooltip={t("快捷键速查")} aria-haspopup="dialog" aria-expanded={快捷键开着}
           onClick={() => {
             设搜索开着(false); 设搜索词(""); 设搜索模式("名字"); closePalette(); 设快捷键开着(true)
           }}
@@ -5347,7 +5347,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           * 只能靠去侧栏点一个会话，而那是「切会话」，不是「关掉这一屏」。
           */}
         {view !== "conversation" && view !== "settings" ? (
-          <Button variant="ghost" size="sm" onClick={() => setView("conversation")}>
+          <Button variant="ghost" size="sm" data-tooltip={t("返回对话")} onClick={() => setView("conversation")}>
             {t("返回")}
           </Button>
         ) : null}
@@ -5363,7 +5363,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
            * 那位房客也回不来——右边那一列从此空着，而屏幕上没有任何东西说明为什么。
            * 「窄栏和整页都由 `关掉设置` 收场」是 `state/settings-column.ts` 立的规矩。
            */
-          <Button variant="ghost" size="sm" onClick={关掉设置}>
+          <Button variant="ghost" size="sm" data-tooltip={t("返回对话")} onClick={关掉设置}>
             {t("返回")}
           </Button>
         ) : null}
@@ -5384,7 +5384,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
             setRightDockOpen(!rightDockOpen)
           }}
         />
-      </div>
+      </Topbar>
 
       {快捷键开着 ? <ShortcutPanel onClose={() => 设快捷键开着(false)} returnFocusRef={快捷键按钮} /> : null}
       {搜索开着 ? <SearchPanel
@@ -5497,6 +5497,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         style={
           {
             "--dawn-sidebar-w": sidebarCollapsed ? "0px" : `${sidebarWidth}px`,
+            "--dawn-main-min-w": `${workbenchLayout.mainMin}px`,
             /**
              * 坞那一列的宽度。**关着时是 0，不是 `display: none`**——
              * 与折叠同一条：后者没有中间态，一下就没了，人看不出「它去哪了」。
@@ -5742,9 +5743,9 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         {!sidebarCollapsed ? (
           <SideSash
             width={sidebarWidth}
-            min={SIDEBAR_MIN}
-            max={SIDEBAR_MAX}
-            onResize={(px, phase) => setSidebarWidth(px, phase === "commit")}
+            min={workbenchLayout.sidebarMin}
+            max={workbenchLayout.sidebarMax}
+            onResize={(px, phase) => resizeWorkbench('sidebar', px, phase === "commit")}
           />
         ) : null}
 
@@ -6079,7 +6080,9 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
             sections={设置分区()}
             selected={设置分类}
             width={rightDockWidth}
-            onWidth={(px: number, 记住: boolean) => setRightDockWidth(px, 侧栏此刻多宽, 记住)}
+            minWidth={workbenchLayout.dockMin}
+            maxWidth={workbenchLayout.dockMax}
+            onWidth={(px: number, 记住: boolean) => resizeWorkbench('dock', px, 记住)}
             onSelect={选设置分类}
             onBack={() => 选设置分类(undefined)}
             onExpand={展开设置}
@@ -6089,7 +6092,9 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           <RightDock
             tenant={rightDockTenant}
             width={rightDockWidth}
-            onWidth={(px: number, 记住: boolean) => setRightDockWidth(px, 侧栏此刻多宽, 记住)}
+            minWidth={workbenchLayout.dockMin}
+            maxWidth={workbenchLayout.dockMax}
+            onWidth={(px: number, 记住: boolean) => resizeWorkbench('dock', px, 记住)}
             onClose={() => setRightDockOpen(false)}
             /**
              * **点标签只换房客，不收起。**
@@ -6420,9 +6425,8 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 * 「拉得很窄却还是两栏」这种自相矛盾的状态，
                 * 而人选的那个数本来就是宽度。
                 */
-              // 两栏判据用**有效宽度**(夹到坞此刻能占到的上界),不是存储的原值(审查 debug I8):
-              // 窗口太窄时上界会把它压到 720 以下,那就该上下摞,而不是硬挤两栏
-              造文件面板(Math.min(rightDockWidth, 坞的上界(视口宽 || undefined, 侧栏此刻多宽)) >= RIGHT_DOCK_两栏起点)
+              // The file layout uses the same effective width as the grid and sash.
+              造文件面板(rightDockWidth >= RIGHT_DOCK_两栏起点)
             )}
           </RightDock>
         ) : null}

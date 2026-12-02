@@ -90,6 +90,10 @@ After onboarding, Home lists projects, recent conversations, and remote workspac
 
 New projects show the destination and optional research folder preview before creation. Existing folders are preserved and can be opened as projects. Home supports favorites, display names, and descriptions; descriptions stay out of AI context. Open project information from the workbench project menu to view its folder and recent conversations. Changing a display name does not rename the folder.
 
+侧栏和右侧面板随窗口宽度协调变化，拖动或键盘调整的比例可在重载、重启后恢复；临时缩窄窗口不覆盖偏好。顶栏箭头返回首页并保留草稿，品牌按钮回到新任务入口。关闭页签保留会话与草稿；归档需要明确选择。
+
+The sidebar and right panel adapt together as the window changes. Drag or use the keyboard to save preferred proportions; temporary window constraints do not overwrite them. The header arrow returns Home with drafts preserved, while the brand opens the new task entry. Closing a tab keeps its conversation and draft; archiving remains an explicit action.
+
 桌面安装包自带应用运行时，日常使用不要求另装 Node.js。按功能准备外部环境：
 
 | 使用场景 | 需要准备 |

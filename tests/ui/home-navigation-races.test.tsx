@@ -34,7 +34,7 @@ async function openPending() {
 }
 function leaveAndReturn() {
   fireEvent.click(screen.getByRole('button',{name:'v0.0.25'}))
-  fireEvent.click(screen.getByRole('button',{name:'EcoAI 首页'}))
+  fireEvent.click(screen.getByRole('button',{name:'首页'}))
 }
 describe('Home asynchronous navigation ownership',()=>{
   it('a late recent-session read cannot replace a newer terminal entry',async()=>{

@@ -49,7 +49,7 @@ test.describe('new project from the approved homepage', () => {
     expect(JSON.stringify(requests)).not.toContain('ECOAI_DISPLAY_DESCRIPTION_PRIVATE')
     const tasks = await page.evaluate(async () => (await window.dawn!.invoke('listTasks', {})).data) as { workspace?: string }[]
     expect(tasks.some(task => task.workspace === target)).toBe(true)
-    await page.getByRole('button', { name: 'EcoAI 首页', exact: true }).click()
+    await page.getByRole('button', { name: '首页', exact: true }).click()
     const card = page.getByRole('article').filter({ has: page.getByRole('button', { name: new RegExp(name) }) })
     await expect(card).toContainText('ECOAI_DISPLAY_DESCRIPTION_PRIVATE')
     await page.getByRole('button', { name: `收藏项目：${name}`, exact: true }).click()

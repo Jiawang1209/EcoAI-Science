@@ -312,7 +312,6 @@ export const EN: Readonly<Record<string, string>> = {
   "终端协助操作失败：{0}": 'Terminal assistance failed: {0}',
   "终端模式": "Terminal mode",
   "EcoAI 模式": "EcoAI mode",
-  "EcoAI 首页": "EcoAI home",
   "Normal 模式": "Normal mode",
   "终端协助": 'Terminal assistance',
   "当前程序": 'Program',
@@ -1632,7 +1631,6 @@ export const EN: Readonly<Record<string, string>> = {
   "技能清单": "Skill list",
   // 归档（session-archive，2026-08-22）
   "收进归档": "Archive",
-  "关掉「{0}」（收进归档）": "Close “{0}” (archive)",
   "已归档": "Archived",
   "有 {0} 段没归档成": "{0} could not be archived",
   "已归档 {0} 段；在侧栏「已归档」里能找回来": "Archived {0}; find them under \"Archived\" in the sidebar",
@@ -2652,4 +2650,12 @@ export const EN: Readonly<Record<string, string>> = {
   "项目设置": "Project settings",
   "项目设置：{0}": "Project settings: {0}",
   "项目说明（可选）": "Description (optional)",
+
+  "切换会话：{0}": "Switch conversation: {0}",
+  "关闭页签（保留会话）": "Close tab (keep conversation)",
+  "在此处新建会话": "New conversation here",
+  "打开右侧面板": "Open right panel",
+  "收起右侧面板": "Hide right panel",
+
+  "关闭页签：{0}": "Close tab: {0}",
 }

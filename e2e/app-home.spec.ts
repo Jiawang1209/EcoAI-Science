@@ -39,7 +39,7 @@ test.describe('EcoAI homepage', () => {
   test('项目终端运行真实 Shell，返回会话后保留原工作区', async ({ dawn }, info) => {
     const { page } = dawn
     await page.locator('.app-home-project-card .app-home-project').first().click()
-    await page.getByRole('button', { name: 'EcoAI 首页', exact: true }).click()
+    await page.getByRole('button', { name: '首页', exact: true }).click()
     await page.getByRole('button', { name: '终端模式', exact: true }).click()
     const dock = page.locator('.dock')
     await expect(dock.locator('.xterm')).toBeVisible()
@@ -50,7 +50,7 @@ test.describe('EcoAI homepage', () => {
     await expect.poll(() => existsSync(proof)).toBe(true)
     expect(readFileSync(proof, 'utf8').trim()).toBe(dawn.workspace)
     await page.screenshot({ animations: 'disabled', path: info.outputPath('home-terminal-light.png') })
-    await page.getByRole('button', { name: 'EcoAI 首页', exact: true }).click()
+    await page.getByRole('button', { name: '首页', exact: true }).click()
     await expect(page.getByRole('button', { name: '终端模式', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await page.getByRole('button', { name: '会话模式', exact: true }).click()
     await expect(dock).toHaveCount(0)
@@ -72,7 +72,7 @@ test.describe('EcoAI homepage', () => {
     await 在项目里开会话(page)
     const composer = page.getByPlaceholder(/输入问题/)
     await composer.fill('未发送的科研分析草稿')
-    await page.getByRole('button', { name: 'EcoAI 首页', exact: true }).click()
+    await page.getByRole('button', { name: '首页', exact: true }).click()
     await page.locator('.app-home-session').first().click()
     await expect(composer).toHaveValue('未发送的科研分析草稿')
   })
