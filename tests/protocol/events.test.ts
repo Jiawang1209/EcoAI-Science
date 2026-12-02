@@ -464,6 +464,7 @@ describe("协议版本 · 5.5", () => {
    * 8.16（2026-10-14）：会话标题摘要完成后新增 title 元信息推送。
    * 8.9（2026-10-01）：会话更新新增 `append`，增量追加 agent turn 的 `text` / `thinking`。
    */
+  // 8.40：远端共享终端的明确选择与可选连接/目录元信息。
   it("版本号与这份说明一致", () => {
     expect(WORKBENCH_PROTOCOL_VERSION).toBe("8.40")
   })

@@ -82,9 +82,9 @@ EcoAI-Science（简称 EcoAI）是一款面向生态学研究的本地 AI-Agent 
 
 First launch introduces EcoAI through four centered cards: welcome, features, AI connection, and optional Python/R setup. Choose 中文 or English; the workbench keeps that preference. Provider URLs fill automatically, custom endpoints support model and protocol selection, and you can test connectivity before saving. Interpreter setup is optional, with errors shown in the guide. Both configurations can be completed later in Settings.
 
-完成引导后进入首页，可以查看项目、最近会话及远端工作区地址，直接新建对话、打开项目、进入工作台，或选择会话/本地终端模式。返回首页保留草稿和运行状态；从引导切换语言也保留工作台状态。远端会话可从首页继续；远端共享终端作为下一项在[追平台账](docs/superpowers/plans/2026-12-02-ecoai-dawn-catchup.md)中补齐。
+完成引导后进入首页，可以查看项目、最近会话及远端工作区地址，直接新建对话、打开项目、进入工作台，或选择会话/本地终端模式。返回首页保留草稿和运行状态；从引导切换语言也保留工作台状态。远端会话可从首页继续，在会话内打开终端后，Normal Shell 与 EcoAI 模式共享原会话、SSH 连接、目录和导出变量；返回会话只解除终端呈现，运行中的任务继续。详见 [CLI 说明](docs/CLI.md)。
 
-After onboarding, Home lists projects, recent conversations, and remote workspace addresses. Start a conversation, open a project, or enter the conversation/local terminal workspace. Returning Home and changing language preserve workspace state. Shared remote terminal support remains the next tracked feature.
+After onboarding, Home lists projects, recent conversations, and remote workspace addresses. Start a conversation, open a project, or enter the conversation/local terminal workspace. Returning Home and changing language preserve workspace state. In a remote conversation, open its terminal to share the original conversation, SSH connection, directory, and exported environment between Normal Shell and EcoAI mode. Returning to the conversation detaches the terminal presentation while active work continues; see [CLI usage](docs/CLI.md).
 
 桌面安装包自带应用运行时，日常使用不要求另装 Node.js。按功能准备外部环境：
 

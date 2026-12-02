@@ -8,6 +8,13 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-12-02 — F04b 远端 Shell 与原会话共享
+
+- **Type**: feat / fix / protocol / regression
+- **What**: 分支 `codex/remote-terminal` 分步提交：服务器会话打开共享 SSH 的交互终端，手工目录/环境与 bash 工具一致；EcoAI CLI 呈现原历史，返回会话不中止任务。加入实例选择、准备输入锁、设备回复过滤与原生 PTY 退出 drain。协议 8.39 → 8.40，无 schema/依赖变化。
+- **Verification**: 基线 52 项；先复现远端 owner 拒绝、openShell 缺失及位置字段丢失。最终 Node/UI 6106 通过、10 条件跳过；Electron 三组 22 + 7 + 10 条通过，远端独立证据复验 2 条通过；类型/构建通过。详见 [F04b 验收](reviews/2026-12-02-catchup-f04b-remote-terminal.md)。
+- **Impact**: 保留 EcoAI 名称、dawn 兼容入口及历史身份；真实本机回环 SSH/PTY、模拟模型、隔离配置验证，未使用正式数据或真实服务器。只本地合并，无推送/发布；下一项 F05 项目管理。
+
 ### 2026-12-02 — F04 首页与保留工作台的导航
 
 - **Type**: feat / fix / regression / perf
