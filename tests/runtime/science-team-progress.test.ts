@@ -1,3 +1,5 @@
+import {completedVersionedPipeline} from '../helpers/versioned-science.js'
+import {写团队} from '../../src/team/state.js'
 import {afterEach,expect,it,vi} from 'vitest'
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,existsSync} from 'node:fs'
 import {tmpdir} from 'node:os'
@@ -30,4 +32,21 @@ it('real ordinary team progress resets repeated waits, while timestamp-only upda
   team.scheduler.改(team.current.id,(value:any)=>{value.updatedAt=Date.now()+1})
   expect(guard.check(calls)).toMatch(/重复调用/)
  }finally{await rt.stop('owner')}
+})
+
+it('does not project an old completed pipeline after the owner switches its current team during a file wait',async()=>{
+ const {root,rt}=await fixture(),internal=rt as any;let release=()=>{}
+ try{
+  const {team,book}=await completedVersionedPipeline(root);team.captainSessionId='owner'
+  const control=internal.botTeams.get('owner');internal.routeBooks.get('owner').book=book
+  写团队(control.scheduler.dir(team.id),team);control.current.id=team.id
+  release=await sharedTaskOutputLocks.acquire(outputLockScope(root),undefined,new AbortController().signal)
+  control.scheduler.改(team.id,()=>{})
+  await new Promise<void>(done=>setImmediate(done))
+  expect(book.read()?.revision).toBe(1)
+  control.current.id=undefined;release()
+  await vi.waitFor(()=>expect(internal.pipelineProjections.get('owner').pending.size).toBe(0))
+  expect(book.read()?.revision).toBe(1)
+  expect(control.scheduler.读(team.id).pipeline?.routeSync).toBe('pending')
+ }finally{release();await rt.stop('owner')}
 })
