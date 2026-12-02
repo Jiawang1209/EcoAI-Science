@@ -1,6 +1,7 @@
+import { useStore } from '@nanostores/react'
 import { Fragment, useContext, useEffect, useState, type CSSProperties } from "react"
 import type { BundledLanguage, ThemedTokenWithVariants } from "shiki"
-import { t } from "./i18n/index.js"
+import { t, $lang } from "./i18n/index.js"
 import { CodeEditingContext } from './code-editing-context.js'
 import { Button } from './primitives.js'
 
@@ -17,6 +18,7 @@ const mediaLanguages: Record<string, BundledLanguage> = {
 
 /** 两个坞入口共用的只读脚本预览：异步上色，原文始终可读。 */
 export function ScriptPreview({ path, text, mediaType, wrap = true }: { path: string; text: string; mediaType: string; wrap?: boolean }) {
+  useStore($lang)
   const editing = useContext(CodeEditingContext)
   const extension = path.split(/[\\/]/).pop()?.split(".").pop()?.toLowerCase() ?? ""
   const language = languages[extension] ?? mediaLanguages[mediaType]

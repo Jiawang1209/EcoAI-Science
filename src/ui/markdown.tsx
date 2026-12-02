@@ -1,3 +1,4 @@
+import { useStore } from '@nanostores/react'
 /**
  * agent 发言的 markdown 渲染。
  *
@@ -46,7 +47,7 @@ import {
   type Components,
   type CustomRendererProps,
 } from "streamdown"
-import { t } from "./i18n/index.js"
+import { t, $lang } from "./i18n/index.js"
 import { createMathPlugin } from "@streamdown/math"
 import "katex/dist/katex.min.css"
 import { 像本机地址吗 } from "../policy/local-url.js"
@@ -60,6 +61,7 @@ const MarkdownStreamingContext = createContext(false)
 const MarkdownCodeSourceContext = createContext('')
 
 function LazyCodeRenderer({ code, language, isIncomplete }: CustomRendererProps) {
+  useStore($lang)
   const waitForTurn = useContext(MarkdownStreamingContext)
   const editing = useContext(CodeEditingContext)
   const prefix = useContext(MarkdownCodeSourceContext)

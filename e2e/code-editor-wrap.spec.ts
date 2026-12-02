@@ -67,7 +67,7 @@ test('guide language changes retain the live source editor and its undo history'
  await expect(editor).toHaveText('print(42)')
  await editor.fill('reopened_draft = 9')
  await page.getByRole('button',{name:'Close source pane',exact:true}).click()
- await page.getByRole('button',{name:'Edit beside',exact:true}).click()
+ await page.getByRole('button',{name:'Open beside chat',exact:true}).click()
  editor=page.getByRole('textbox',{name:'Script source editor',exact:true})
  await expect(editor).toHaveText('reopened_draft = 9')
  await editor.press(process.platform==='darwin'?'Meta+z':'Control+z')

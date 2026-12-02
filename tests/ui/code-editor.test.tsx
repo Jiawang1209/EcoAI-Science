@@ -1,3 +1,4 @@
+import { EN } from '../../src/ui/i18n/en.js'
 import { setLang } from '../../src/ui/i18n/index.js'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { EditorView } from '@codemirror/view'
@@ -25,6 +26,19 @@ function setup() {
 }
 
 describe('chat-first editor', () => {
+  it('updates cached code and file entry labels when only the locale changes', async () => {
+    const editing={openCode:vi.fn(),openFile:vi.fn()}
+    render(<CodeEditingContext.Provider value={editing}>
+      <AgentMarkdown text={'```python\nprint(42)\n```'} streaming={false}/>
+      <ScriptPreview path="a.py" text="print(42)" mediaType="text/x-python"/>
+    </CodeEditingContext.Provider>)
+    await screen.findByRole('button',{name:'在旁边编辑'})
+    expect(screen.getByRole('button',{name:'编辑脚本'})).toBeTruthy()
+    act(()=>setLang('en'))
+    expect(screen.getByRole('button',{name:'Open beside chat'})).toBeTruthy()
+    expect(screen.getByRole('button',{name:EN['编辑脚本']!})).toBeTruthy()
+  })
+
   it('retains undo and selection after closing and reopening the same draft', () => {
     const {store}=setup()
     const first=render(<CodeEditorPanel store={store} scopeKey="s" cells={[]} onClose={()=>{}} />)
