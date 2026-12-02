@@ -66,3 +66,10 @@ it('freezes initial input identities and binds review to the latest accepted ana
  结算(team,task.id,attempt.attemptId,{ok:true,output:'host accepted',receipt:{version:1,state:'accepted',summary:'done',deliverables:[],versions:{version:1,inputs:[input],outputs:[output]},result:{summary:'done',blockers:[],deliverables:[{path:'out.csv'}],execution:{state:'not_run',note:'document'},verification:{state:'unreviewed',note:'pending'},data:{kind:'model-metrics',method:'approved',metrics:{n:1},caveats:[]}}}});advancePipeline(team)
  expect(team.tasks[2]?.settings?.versions?.inputs).toEqual([output])
 })
+
+it('accounts for cache writes and marks absent cache-write coverage as unknown',()=>{
+ const team=create();settle(team,'data-summary');team.tasks[0]!.observation={elapsedMs:1,submissionAttempts:1,invalidSubmissions:0,usage:{input:1,output:2,cacheRead:3,cacheWrite:4}}
+ expect(pipelineStatus(team).observation.usage).toMatchObject({input:1,output:2,cacheRead:3,cacheWrite:4})
+ delete team.tasks[0]!.observation!.usage!.cacheWrite
+ expect(pipelineStatus(team).observation.partialUsage).toContain('cacheWrite')
+})

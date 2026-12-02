@@ -1,3 +1,6 @@
+import {PipelineSummarySchema} from './science-pipeline.js'
+import {ScienceBatchSummarySchema} from './science-batch.js'
+import {ScienceReuseDecisionSchema} from './science-reuse.js'
 import {TaskObservationSchema} from './task-observation.js'
 import {TaskContractSchema,TaskReceiptSchema} from './task-contract.js'
 import {TaskTraceSummarySchema} from './task-trace.js'
@@ -460,6 +463,8 @@ export type QueuedMessage = z.infer<typeof QueuedMessageSchema>
 /** 团队快照（team-board，7.22）。字段照 `src/team/types.ts`；协议这一侧只管形状 */
 export const TeamSnapshotSchema = z
   .object({
+    pipeline:PipelineSummarySchema.optional(),
+    scienceBatch:ScienceBatchSummarySchema.optional(),
     id: z.string().min(1),
     name: z.string(),
     goal: z.string(),
@@ -491,6 +496,7 @@ export const TeamSnapshotSchema = z
       z
         .object({
           id: z.string(),
+          reusedFrom:ScienceReuseDecisionSchema.shape.source,
           contract:TaskContractSchema.optional(),
           receipt:TaskReceiptSchema.optional(),
           trace:TaskTraceSummarySchema.optional(),
