@@ -124,7 +124,7 @@ export const 记录读不出来 = "这个子 agent 的记录（meta.json）读�
 const 记录坏了: 子运行元 = { agent: "子 agent", task: "", status: "error", error: 记录读不出来, startedAt: 0 }
 
 /**
- * 重开之后补回 chip 组（spec §2.4）：每条 `subagent` 工具行后面，按盘上的 `meta.json` 插一条 `subagents`。
+ * 重开之后补回 chip 组：旧 `subagent` 和后台 `start_subagent` 工具行共用原调用目录，按 `meta.json` 插一条 `subagents`。
  * pi 的会话文件里没有 chip（那是我们的东西），不补的话「子 agent 看得见」只在本次运行里成立。
  * **盘上写着 running 的**：那是 DAWN 关掉时还在跑的——记成失败并说清楚，不留一颗永远转圈的 chip。
  */
@@ -132,7 +132,7 @@ export function 补子agent组(items: readonly TranscriptItem[], sessionDir: str
   const 出: TranscriptItem[] = []
   for (const it of items) {
     出.push(it)
-    if (it.type !== "tool" || it.name !== "subagent") continue
+    if (it.type !== "tool" || !["subagent", "start_subagent"].includes(it.name)) continue
     const 组 = 子agent组(sessionDir, it.id)
     if (组.length === 0) continue
     出.push({

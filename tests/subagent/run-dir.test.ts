@@ -120,6 +120,13 @@ describe("会话文件读回的上限（2026-09-27 审查）", () => {
 })
 
 describe("重开后补 chip 组", () => {
+  it('restores background start cards from the original call directory without rerunning work', () => {
+    const sessionDir = 临时(), callId = 'background.call/1'
+    写元(子运行目录(sessionDir, callId, 0), {agent: 'scout', task: 'background inspection', status: 'ok', startedAt: 1, endedAt: 2, result: {text: 'already finished'}})
+    const tool: TranscriptItem = {type: 'tool', id: callId, name: 'start_subagent', input: {agent: 'scout', task: 'background inspection'}, status: 'ok'}
+    const restored = 补子agent组([tool], sessionDir)
+    expect(restored).toEqual([tool, {type: 'subagents', id: `sub:${callId}`, agents: [{index: 0, agent: 'scout', task: 'background inspection', status: 'ok'}]}])
+  })
   it("每条 subagent 工具行后面按盘上的 meta 插一组；EcoAI 关掉时还在跑的记成失败并说清楚", () => {
     const s = 临时()
     写元(子运行目录(s, "c1", 0), { agent: "scout", task: "t0", status: "ok", startedAt: 1, endedAt: 2 })

@@ -28,6 +28,9 @@ describe("Bot protocol", () => {
     const team = { id: "t", name: "t", goal: "g", captainSessionId: "s", createdAt: 1, members: [member], tasks: [], messages: [], taskSeq: 0 }
     expect(TeamSnapshotSchema.parse(team).members[0]).not.toHaveProperty("botId")
     expect(TeamSnapshotSchema.parse({ ...team, members: [{ ...member, botId: "b", sessionId: "bot-session" }] }).members[0]?.botId).toBe("b")
+    expect(TeamSnapshotSchema.parse(team).members[0]).not.toHaveProperty("orchestrationId")
+    expect(TeamSnapshotSchema.parse({ ...team, members: [{ ...member, orchestrationId: "incarnation-1" }] }).members[0]?.orchestrationId).toBe("incarnation-1")
+    expect(() => TeamSnapshotSchema.parse({ ...team, members: [{ ...member, orchestrationId: "" }] })).toThrow()
   })
 })
 

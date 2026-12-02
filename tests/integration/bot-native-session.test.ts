@@ -40,7 +40,9 @@ it("团队快照携带实时 owner 范围，迟到旧成员不能冒充新项目
   await vi.waitFor(()=>expect(finish).toBeTypeOf("function"))
   expect(events.filter(e=>e.kind==="team_changed").at(-1)).toMatchObject({team:{botOwnerContext:{key:"scope-a",workspace:dir}}})
   current={key:"scope-b",workspace:join(dir,"new")};finish({ok:true,output:"old result"})
-  await vi.waitFor(()=>expect(events.filter(e=>e.kind==="team_changed").at(-1)).toMatchObject({team:{botOriginScopeKey:"scope-a",members:[expect.objectContaining({botScopeKey:"scope-a"})]}}))
+  // The origin is already present in the dispatch snapshot. Await the actual
+  // completed turn, rather than reading that earlier event after finish().
+  await vi.waitFor(()=>expect(events.filter(e=>e.kind==="team_changed").at(-1)).toMatchObject({team:{botOriginScopeKey:"scope-a",members:[expect.objectContaining({botScopeKey:"scope-a",status:"idle",turns:1})],tasks:[expect.objectContaining({status:"completed",output:"old result"})]}}))
   const changed=events.filter((e):e is Extract<AgentEvent,{kind:"team_changed"}>=>e.kind==="team_changed").at(-1)!
   expect(changed.team.botOwnerContext).toBeUndefined()
  }finally{await rt.stop("main")}
