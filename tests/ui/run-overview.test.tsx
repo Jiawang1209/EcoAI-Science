@@ -10,16 +10,18 @@ function deferred(){let resolve!:(s:Snapshot)=>void;const promise=new Promise<Sn
 const snapshot=(ownerSessionId:string):Snapshot=>({ownerSessionId,source:'live',runs:[{id:'child',kind:'subagent',label:ownerSessionId+' reader',address:['call','0'],state:'running',phase:'stopping',epoch:3,updatedAt:1}]})
 it('shows settled child usage coverage and never presents an absent field as a known zero',async()=>{
  const data=snapshot('p')
- data.runs[0]!.usageTotals={source:'host-epoch-deltas',settledEpochs:2,unknownEpochs:1,lastSettledEpoch:3,input:15,output:4,partial:['input','cacheRead']}
+ data.runs[0]!.usageTotals={coverageVersion:2,source:'host-epoch-deltas',settledEpochs:2,unknownEpochs:1,lastSettledEpoch:3,input:15,output:4,partial:['input','cacheRead','cacheWrite']}
  render(<RunOverview client={{get:vi.fn().mockResolvedValue(data)} as unknown as WorkbenchClient} sessionId="p"/>)
  await act(async()=>{})
  expect(screen.getByText('输入 token：15（部分已知）')).toBeTruthy()
  expect(screen.getByText('输出 token：4')).toBeTruthy()
  expect(screen.getByText('缓存读取 token：未知')).toBeTruthy()
+ expect(screen.getByText('缓存写入 token：未知')).toBeTruthy()
  expect(screen.getByText(/已结算 2 轮 · 其中用量不完整 1 轮/)).toBeTruthy()
  act(()=>setLang('en'))
  expect(screen.getByText('Input tokens: 15 (partial)')).toBeTruthy()
  expect(screen.getByText('Cache read tokens: Unknown')).toBeTruthy()
+ expect(screen.getByText('Cache write tokens: Unknown')).toBeTruthy()
 })
 it('shows real drain facts, routes transcript selection, and drops stale owner replies',async()=>{
  const a=deferred(),b=deferred(),view=vi.fn(),get=vi.fn().mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise),client={get} as unknown as WorkbenchClient

@@ -1,7 +1,7 @@
 import {USAGE_FIELDS,type AgentUsageTotals} from '../protocol/agent-usage-totals.js'
 import type {TaskObservation} from '../protocol/task-observation.js'
 export function initialUsageTotals(legacyHistory=false):AgentUsageTotals{
- return{source:'host-epoch-deltas',settledEpochs:0,unknownEpochs:0,partial:legacyHistory?[...USAGE_FIELDS]:[],...(legacyHistory?{legacyHistory:true}:{})}
+ return{source:'host-epoch-deltas',coverageVersion:2,settledEpochs:0,unknownEpochs:0,partial:legacyHistory?[...USAGE_FIELDS]:[],...(legacyHistory?{legacyHistory:true}:{})}
 }
 /** No transcript backfill: absence means earlier history was never tracked here. */
 export function projectUsageTotals(totals?:AgentUsageTotals):AgentUsageTotals{return structuredClone(totals??initialUsageTotals(true))}

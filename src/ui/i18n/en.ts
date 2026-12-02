@@ -2870,6 +2870,7 @@ export const EN: Readonly<Record<string, string>> = {
   "已结算 {0} 轮 · 其中用量不完整 {1} 轮": "Settled {0} turns · Incomplete usage in {1} turns",
   "输入 token：{0}": "Input tokens: {0}",
   "输出 token：{0}": "Output tokens: {0}",
+  "缓存写入 token：{0}": "Cache write tokens: {0}",
   "缓存读取 token：{0}": "Cache read tokens: {0}",
   "含未跟踪的旧历史；累计值仅覆盖已结算记录": "Earlier history was untracked; totals cover settled records only",
   "预算 token 包含输入、输出、缓存读取和缓存写入；缺失回执保持未知。": "Budget tokens include input, output, cache reads and cache writes; missing receipts remain unknown.",

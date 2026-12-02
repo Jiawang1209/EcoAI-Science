@@ -41,10 +41,10 @@ export function RunHistory({snapshot}:{snapshot:RunOverview}){
 export function RunUsage({run}:{run:RunOverview['runs'][number]}){
  const usage=run.usageTotals
  if(!usage)return null
- const value=(field:'input'|'output'|'cacheRead')=>usage[field]===undefined?t("未知"):usage.partial.includes(field)?tf("{0}（部分已知）",usage[field]):String(usage[field])
+ const value=(field:'input'|'output'|'cacheRead'|'cacheWrite')=>usage[field]===undefined?t("未知"):usage.partial.includes(field)?tf("{0}（部分已知）",usage[field]):String(usage[field])
  return <div >
   <p>{tf("已结算 {0} 轮 · 其中用量不完整 {1} 轮",usage.settledEpochs,usage.unknownEpochs)}</p>
-  <p>{tf("输入 token：{0}",value('input'))}</p><p>{tf("输出 token：{0}",value('output'))}</p><p>{tf("缓存读取 token：{0}",value('cacheRead'))}</p>
+  <p>{tf("输入 token：{0}",value('input'))}</p><p>{tf("输出 token：{0}",value('output'))}</p><p>{tf("缓存读取 token：{0}",value('cacheRead'))}</p><p>{tf("缓存写入 token：{0}",value('cacheWrite'))}</p>
   {usage.legacyHistory?<p>{t("含未跟踪的旧历史；累计值仅覆盖已结算记录")}</p>:null}
  </div>
 }

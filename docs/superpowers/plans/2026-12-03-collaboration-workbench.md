@@ -12,10 +12,10 @@
 
 Files: `src/protocol/agent-usage-totals.ts`, `src/orchestration/agent-usage-totals.ts`, `src/ui/run-explanation.tsx`, `tests/orchestration/agent-usage-totals.test.ts`, `tests/protocol/agent-usage-coverage.test.ts`。
 
-- [ ] 新测试先断言 `AgentUsageTotalsSchema.parse({source:'host-epoch-deltas',input:10,output:4,cacheRead:2,partial:[],settledEpochs:2,unknownEpochs:0,lastSettledEpoch:2})` 返回 `coverageVersion:2,partial:['cacheWrite'],unknownEpochs:2` 且无 cacheWrite。初始空记录不会凭空增加未知轮；未来版本和不一致覆盖拒绝。
-- [ ] `npx vitest run tests/protocol/agent-usage-coverage.test.ts --maxWorkers=3`，预期因缺迁移和 cacheWrite 失败；保存 red-usage.log。
-- [ ] 协议使用严格旧三项 schema 与严格 v2 四项 schema union，旧解析后纯转换；新 initialUsageTotals 带版本2，settle 遍历四项。RunUsage 显示缓存写入。旧 store 测试明确提供第四项或期望其未知，保留重复/崩溃/预算断言。
-- [ ] 运行 `npx vitest run tests/protocol/agent-usage-coverage.test.ts tests/orchestration/agent-usage-totals.test.ts tests/ui/run-overview.test.tsx --maxWorkers=3`，预期全部通过。提交 `feat: track four-field cumulative usage with honest legacy coverage`。
+- [x] 新测试先断言 `AgentUsageTotalsSchema.parse({source:'host-epoch-deltas',input:10,output:4,cacheRead:2,partial:[],settledEpochs:2,unknownEpochs:0,lastSettledEpoch:2})` 返回 `coverageVersion:2,partial:['cacheWrite'],unknownEpochs:2` 且无 cacheWrite。初始空记录不会凭空增加未知轮；未来版本和不一致覆盖拒绝。
+- [x] `npx vitest run tests/protocol/agent-usage-coverage.test.ts --maxWorkers=3`，预期因缺迁移和 cacheWrite 失败；保存 red-usage.log。
+- [x] 协议使用严格旧三项 schema 与严格 v2 四项 schema union，旧解析后纯转换；新 initialUsageTotals 带版本2，settle 遍历四项。RunUsage 显示缓存写入。旧 store 测试明确提供第四项或期望其未知，保留重复/崩溃/预算断言。
+- [x] 运行 `npx vitest run tests/protocol/agent-usage-coverage.test.ts tests/orchestration/agent-usage-totals.test.ts tests/ui/run-overview.test.tsx --maxWorkers=3`，预期全部通过。提交 `feat: track four-field cumulative usage with honest legacy coverage`。
 
 ## Task 2: 观察协议与协调器
 
@@ -59,3 +59,5 @@ Files: 新增/迁入 `e2e/{collaboration-network,agent-observation,collaboration
 - [ ] 更新文档、至少按上述切片多次提交。确认 main 和分支干净后 `git merge --no-ff codex/collaboration-workbench`，main 定向复验相同内容，追加验收记录。只清理已合并且干净的本轮 worktree，保留分支和审计证据。继续 F14，不将总目标提前完成。
 
 自查：Task1-6 分别覆盖设计1-6及验收；不复制参考旧预算/持久化逻辑，禁止生产数据测试。计划中的文件集合以现有仓库已发现入口为准，新增依赖在实际红灯时逐项验证并记录。
+
+Task 1 验收：实际红灯 4/5；修复后 21 文件 174 测试通过，类型检查通过。增加持久化旧记录只读字节不变、第四项结算与原预算一次计数的真实 store 测试。partial 零仍未知，不冒充已观察零。
