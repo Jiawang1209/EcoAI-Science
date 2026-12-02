@@ -110,7 +110,7 @@ describe('shared readonly overview observation',()=>{
  it('allows legacy metadata-free backends from the start but refuses missing metadata after expecting a stamp',async()=>{
   const h=harness();h.get.mockResolvedValue(snapshot('p',null,0,'legacy'));const view=renderHook(()=>useRunOverview(h.client,'p'));await flush()
   expect(view.result.current.snapshot?.observationIssue).toBe('legacy')
-  act(()=>h.emit('A',1));await flush();expect(view.result.current.snapshot?.observationIssue).toBe('legacy');expect(h.get).toHaveBeenCalledTimes(2)
+  act(()=>h.emit('A',1));await flush();expect(view.result.current.snapshot).toBeUndefined();expect(h.get).toHaveBeenCalledTimes(2)
   h.get.mockResolvedValue(snapshot('p','A',1,'stamped'));act(()=>view.result.current.refresh());await flush()
   h.get.mockResolvedValue(snapshot('p',null,0,'missing'));act(()=>view.result.current.refresh());await flush()
   expect(view.result.current.snapshot?.observationIssue).toBe('stamped');expect(vi.getTimerCount()).toBe(1)
@@ -165,7 +165,7 @@ describe('shared readonly overview observation',()=>{
   h.read.mockReturnValueOnce(pending.promise).mockResolvedValue(snapshot('p','B',10,'stale B'))
   act(()=>h.emit('disk'));await flush();act(()=>{h.emit('disk');h.emit('C')})
   await act(async()=>pending.resolve(snapshot('p','B',9,'pending B')))
-  expect(view.result.current.snapshot?.observationIssue).toBe('B accepted');expect(h.invoke).toHaveBeenCalledTimes(3);expect(vi.getTimerCount()).toBe(1)
+  expect(view.result.current.snapshot).toBeUndefined();expect(h.invoke).toHaveBeenCalledTimes(3);expect(vi.getTimerCount()).toBe(1)
   act(()=>h.emit('B',99));await flush();expect(h.invoke).toHaveBeenCalledTimes(3)
   h.read.mockResolvedValue(snapshot('p','C',0,'C confirmed'));await act(async()=>vi.advanceTimersByTimeAsync(2000))
   expect(view.result.current.snapshot?.observationIssue).toBe('C confirmed');expect(h.invoke).toHaveBeenCalledTimes(4)
@@ -186,4 +186,17 @@ describe('shared readonly overview observation',()=>{
   await act(async()=>vi.advanceTimersByTimeAsync(1999));expect(get).toHaveBeenCalledTimes(1)
   await act(async()=>vi.advanceTimersByTimeAsync(1));expect(get).toHaveBeenCalledTimes(2)
  })
+})
+
+it('immediately retires old live facts for all consumers when a new service read remains pending',async()=>{
+ const h=harness(),old={...snapshot('p','old-service'),runs:[{id:'child',kind:'subagent' as const,label:'reader',address:['call','0'],state:'running' as const,phase:'running' as const,epoch:1,updatedAt:1,contextObservation:{current:true,reason:'current' as const,sample:{ownerSessionId:'p',childId:'child',epoch:1,sample:{version:1 as const,availability:'available' as const,source:'sdk-estimate' as const,observedAt:1,provider:'p',model:'m',usedTokens:123}}}}]}
+ h.get.mockResolvedValue(old)
+ const first=renderHook(()=>useRunOverview(h.client,'p')),second=renderHook(()=>useRunOverview(h.client,'p'));await flush()
+ expect(first.result.current.snapshot?.runs[0]?.contextObservation?.current).toBe(true)
+ const pending=deferred();h.get.mockReturnValueOnce(pending.promise)
+ act(()=>h.emit('new-service',0));await flush()
+ expect(h.get).toHaveBeenCalledTimes(2);expect(first.result.current.snapshot).toBeUndefined();expect(second.result.current.snapshot).toBeUndefined()
+ h.get.mockResolvedValue(snapshot('p','new-service',0,'new confirmed'))
+ act(()=>first.result.current.refresh());await act(async()=>pending.resolve(old));await flush()
+ expect(first.result.current.snapshot?.observation?.observerId).toBe('new-service');expect(second.result.current.snapshot?.observationIssue).toBe('new confirmed')
 })

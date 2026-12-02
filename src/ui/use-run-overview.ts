@@ -67,6 +67,11 @@ function invalidate(e:Entry,owner:string,change:RunOverviewChanged){
   e.diskHint=true;e.noticeSequence++;e.poll();return
  }
  if(previous?.observerId===change.observerId&&change.revision<=previous.revision)return
+ // A distinct service is known to have replaced this snapshot; never keep its live facts while the new read hangs.
+ if(change.observerId!=='disk'&&e.value.snapshot&&e.value.snapshot.observation?.observerId!==change.observerId){
+  e.value=empty
+  for(const listener of e.listeners)listener()
+ }
  observe(e,{observerId:change.observerId,revision:change.revision})
  e.noticeSequence++;e.poll()
 }
