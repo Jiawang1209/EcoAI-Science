@@ -122,6 +122,8 @@ function backend(): WorkbenchBackend {
     runInKernel: async () => ({ cellId: "cell-1" }),
     interruptKernel: async () => ({}),
     fakeSshControl: async () => ({ count: 0 }),
+    readCodeDocument: async () => ({path:'/work/test.py',text:'',version:'0'.repeat(64)}),
+    saveCodeDocument: async () => ({path:'/work/test.py',version:'0'.repeat(64),bytes:0}),
     getInterpreters: async () => ({}),
     getLocalTools: async () => ({ paths: {} }),
     probeLocalTools: async () => ({ paths: {}, tools: [] }),

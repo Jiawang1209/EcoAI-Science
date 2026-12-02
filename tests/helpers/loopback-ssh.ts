@@ -1,7 +1,7 @@
 /** Real SSH + PTY fixture. It owns only a temporary directory and a random loopback port. */
 import { generateKeyPairSync } from "node:crypto"
 import { mkdtemp, realpath, rm } from "node:fs/promises"
-import { closeSync, constants, fchmodSync, fstatSync, linkSync, lstatSync, openSync, readSync, unlinkSync, writeSync, type Stats } from "node:fs"
+import { closeSync, constants, fchmodSync, fstatSync, linkSync, lstatSync, openSync, readSync, renameSync, unlinkSync, writeSync, type Stats } from "node:fs"
 import { tmpdir } from "node:os"
 import { isAbsolute, join, relative, resolve, sep } from "node:path"
 import { spawn } from "node:child_process"
@@ -14,7 +14,24 @@ const { OPEN_MODE, STATUS_CODE } = ssh2.utils.sftp
 /** Test-only file transport: reject every symlink component, even links back inside. */
 type FileRequestEvent = 'OPEN' | 'READ' | 'CLOSE'
 type FileRequestStall = { next: Set<FileRequestEvent>; pending: (() => void)[] }
-function serveFiles(sftp: SFTPWrapper, workspace: string, fileModeChanges: boolean, stall: FileRequestStall): () => void {
+/** ssh2's test server advertises no extensions. For the opt-in fixture only,
+ * append one honest VERSION capability and implement its actual wire request.
+ * Production clients still negotiate and send posix-rename normally. */
+function advertiseAtomicRename(sftp: SFTPWrapper) {
+  const transport = sftp as unknown as {outgoing:{id:number};_protocol:{channelData:(id:number,data:Buffer)=>unknown}}
+  const protocol = transport._protocol, send = protocol.channelData.bind(protocol)
+  const string = (text:string) => {const bytes=Buffer.from(text), length=Buffer.alloc(4);length.writeUInt32BE(bytes.length);return Buffer.concat([length,bytes])}
+  protocol.channelData = (id, data) => {
+    if (id === transport.outgoing.id && data.length === 9 && data[4] === 2) {
+      const extended = Buffer.concat([data,string('posix-rename@openssh.com'),string('1')])
+      extended.writeUInt32BE(extended.length-4,0)
+      return send(id,extended)
+    }
+    return send(id,data)
+  }
+}
+function serveFiles(sftp: SFTPWrapper, workspace: string, fileModeChanges: boolean, stall: FileRequestStall, atomicRename: boolean): () => void {
+  if (atomicRename) advertiseAtomicRename(sftp)
   const handles = new Map<string, number>()
   const denied = () => Object.assign(new Error("Outside isolated SFTP workspace or symlink"), { code: "EACCES" })
   const checkedPath = (requested: string, create = false) => {
@@ -107,7 +124,15 @@ function serveFiles(sftp: SFTPWrapper, workspace: string, fileModeChanges: boole
     fchmodSync(descriptor(handle), changes.mode)
     sftp.status(id, STATUS_CODE.OK)
   }))
-  for (const event of ["OPENDIR", "READDIR", "RMDIR", "READLINK", "SETSTAT", "MKDIR", "SYMLINK", "EXTENDED"]) {
+  sftp.on('EXTENDED', (id:number, extension:string, data:Buffer) => request(id, () => {
+    if (!atomicRename || extension !== 'posix-rename@openssh.com') {sftp.status(id,STATUS_CODE.OP_UNSUPPORTED);return}
+    let offset=0
+    const read = () => {const length=data.readUInt32BE(offset);offset+=4;if(offset+length>data.length)throw new Error('Invalid extension payload');const path=data.subarray(offset,offset+length).toString('utf8');offset+=length;return path}
+    const from=checkedPath(read()),to=checkedPath(read(),true)
+    if(offset!==data.length)throw new Error('Unexpected extension payload')
+    renameSync(from,to);sftp.status(id,STATUS_CODE.OK)
+  }))
+  for (const event of ["OPENDIR", "READDIR", "RMDIR", "READLINK", "SETSTAT", "MKDIR", "SYMLINK"]) {
     sftp.on(event, (id: number) => sftp.status(id, STATUS_CODE.OP_UNSUPPORTED))
   }
   const close = () => {
@@ -119,7 +144,7 @@ function serveFiles(sftp: SFTPWrapper, workspace: string, fileModeChanges: boole
   return close
 }
 
-export async function startLoopbackSsh(options: { fileModeChanges?: boolean; stallNextFileRequests?: readonly FileRequestEvent[] } = {}) {
+export async function startLoopbackSsh(options: { atomicRename?: boolean; fileModeChanges?: boolean; stallNextFileRequests?: readonly FileRequestEvent[] } = {}) {
   const stall: FileRequestStall = { next: new Set(options.stallNextFileRequests), pending: [] }
   const workspace = await realpath(await mkdtemp(join(tmpdir(), "dawn-loopback-ssh-")))
   const host = "127.0.0.1", username = "dawn-test", password = "isolated-test-password"
@@ -209,7 +234,7 @@ export async function startLoopbackSsh(options: { fileModeChanges?: boolean; sta
           channel.on("error", stop)
         })
         session.on("sftp", acceptSftp => {
-          const sftp = acceptSftp(), close = serveFiles(sftp, workspace, options.fileModeChanges ?? true, stall), untrack = track(close)
+          const sftp = acceptSftp(), close = serveFiles(sftp, workspace, options.fileModeChanges ?? true, stall, options.atomicRename ?? false), untrack = track(close)
           sftp.on("close", untrack)
         })
       })

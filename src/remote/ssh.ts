@@ -1,3 +1,4 @@
+import { Readable, Writable } from 'node:stream'
 /**
  * 远端执行器（②-B · R1）。
  *
@@ -688,6 +689,62 @@ export class RemoteExecutor {
     })
   }
 
+  /** Bounded full-document read: the extra byte detects growth/oversize without downloading the rest. */
+  async readFileBounded(path: string, maxBytes: number): Promise<Buffer> {
+    const s = await this.sftp()
+    const stream = s.createReadStream(path, { start: 0, end: maxBytes })
+    const chunks: Buffer[] = []
+    await transferStream(stream, new Writable({
+      write(chunk: Buffer, _encoding, callback) { chunks.push(Buffer.from(chunk)); callback() },
+    }), { idleMs: this.opts.idleTimeoutMs ?? 60_000, progress: () => {}, settleOnAbort: true })
+    return Buffer.concat(chunks)
+  }
+
+  /** Exclusive creation succeeds only after restoring the exact requested permission bits. */
+  async writeFileExclusive(path: string, data: Buffer, mode = 0o600): Promise<void> {
+    const s = await this.sftp()
+    // Own the handle before chmod: ssh2's automatic stream chmod silently ignores failures.
+    let openAbandoned = false
+    const handle = await this.io<Buffer>(cb => s.open(path, 'wx', 0o600, (error, opened) => {
+      if (error || !openAbandoned) { cb(error, opened); return }
+      // A deadline cannot cancel the SFTP OPEN. Only its late success owns this path;
+      // close/unlink through the same captured connection, even if the executor reconnects.
+      void this.io<void>(done => s.close(opened, done)).finally(async () => {
+        try { await this.io<void>(done => s.unlink(path, done)) }
+        catch (cleanup) { if (!missingFile(cleanup)) throw cleanup }
+      }).catch(cleanup => console.error(`远端超时临时文件清理失败：${path}：${String(cleanup)}`))
+    })).catch(error => { openAbandoned = true; throw error })
+    let streamOwnsHandle = false
+    try {
+      await this.io<void>(cb => s.fchmod(handle, mode, cb))
+      const stat = await this.io<import("ssh2").Stats>(cb => s.fstat(handle, cb))
+      if (!stat.isFile() || (stat.mode & 0o777) !== (mode & 0o777)) throw new Error('远端临时文件权限与原文件不一致，未提交')
+      // Passing the owned handle skips ssh2's unchecked path-based chmod fallback.
+      const stream = s.createWriteStream(path, { handle, autoClose: true })
+      streamOwnsHandle = true
+      // OPEN is already owned. Abort must not wait forever for ssh2's CLOSE
+      // callback; the pipeline destroys the stream and consumes its late result.
+      await transferStream(Readable.from([data]), stream, { idleMs: this.opts.idleTimeoutMs ?? 60_000, progress: () => {}, settleOnAbort: true })
+    } catch (error) {
+      let failure = error
+      if (!streamOwnsHandle) {
+        try { await this.io<void>(cb => s.close(handle, cb)) }
+        catch (cleanup) { failure = new Error(`${String(error)}；临时文件句柄关闭失败：${String(cleanup)}`) }
+      }
+      try { await this.io<void>(cb => s.unlink(path, cb)) } catch (cleanup) {
+        if (!missingFile(cleanup)) throw new Error(`${String(failure)}；临时文件清理失败：${path}：${String(cleanup)}`)
+      }
+      throw failure
+    }
+  }
+
+  /** Standard SFTP rename cannot replace safely; fail visibly when the extension is unavailable. */
+  async replaceFileAtomic(from: string, to: string): Promise<void> {
+    const s = await this.sftp()
+    try { await this.io<void>(cb => s.ext_openssh_rename(from, to, cb)) }
+    catch (error) { throw new Error(`远端安全覆盖需要 posix-rename@openssh.com，目标文件未删除：${String(error)}`) }
+  }
+
   async writeFile(path: string, data: string | Buffer): Promise<void> {
     const s = await this.sftp()
     return new Promise((resolve, reject) => {
@@ -704,10 +761,10 @@ export class RemoteExecutor {
     const st = await this.io<import("ssh2").Stats>(cb => s.stat(path, cb))
     return { directory: st.isDirectory(), size: st.size, ...(st.mtime ? { modifiedAt: new Date(st.mtime * 1000) } : {}) }
   }
-  async lstat(path: string): Promise<{ kind: "directory" | "file" | "other"; size: number; mtime: number }> {
+  async lstat(path: string): Promise<{ kind: "directory" | "file" | "other"; size: number; mtime: number; mode: number }> {
     const s = await this.sftp()
     const st = await this.io<import("ssh2").Stats>(cb => s.lstat(path, cb))
-    return { kind: st.isDirectory() ? "directory" : st.isFile() ? "file" : "other", size: st.size, mtime: st.mtime }
+    return { kind: st.isDirectory() ? "directory" : st.isFile() ? "file" : "other", size: st.size, mtime: st.mtime, mode: st.mode }
   }
   async realpath(path: string): Promise<string> {
     const s = await this.sftp(); return this.io<string>(cb => s.realpath(path, cb))

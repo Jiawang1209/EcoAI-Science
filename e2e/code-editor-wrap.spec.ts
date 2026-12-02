@@ -1,0 +1,76 @@
+import { test, expect, 在项目里开会话 } from './fixtures.js'
+
+test.use({ dawnOptions: { reply: '```python\nprint(42)\n```' } })
+
+test('word wrap fits long script lines and can be toggled without editing the script', async ({ dawn }, info) => {
+  const { page } = dawn
+  await 在项目里开会话(page)
+  await page.locator('.conversation .composer textarea').fill('长脚本自动换行体验')
+  await page.getByRole('button', { name: '发送', exact: true }).click()
+  await page.getByRole('button', { name: '在旁边编辑', exact: true }).click()
+  await page.setViewportSize({ width: 1080, height: 900 })
+  const pane = page.getByRole('region', { name: '代码编辑区', exact: true })
+  const editor = pane.getByRole('textbox', { name: '脚本代码编辑器', exact: true })
+  const text = 'label = "' + 'a long scientific plot label '.repeat(15) + '"\nprint(label)'
+  await editor.fill(text)
+  const toggle = pane.getByRole('button', { name: '自动换行', exact: true })
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  const lineHeight = () => pane.locator('.cm-line').first().evaluate(el => el.getBoundingClientRect().height)
+  const horizontalOverflow = () => pane.locator('.cm-scroller').evaluate(el => el.scrollWidth > el.clientWidth + 1)
+  const source = () => pane.locator('.cm-content').evaluate(el => {
+    const node = el as HTMLElement & { cmTile: { root: { view: { state: { sliceDoc(): string } } } } }
+    return node.cmTile.root.view.state.sliceDoc()
+  })
+  await expect.poll(lineHeight).toBeGreaterThan(60)
+  await expect.poll(horizontalOverflow).toBe(false)
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await expect.poll(lineHeight).toBeLessThan(40)
+  await expect.poll(horizontalOverflow).toBe(true)
+  expect(await source()).toBe(text)
+
+  await pane.getByRole('button', { name: '收起代码编辑区', exact: true }).click()
+  await page.getByRole('button', { name: '在旁边编辑', exact: true }).click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  expect(await source()).toBe(text)
+  await toggle.click()
+  await expect.poll(horizontalOverflow).toBe(false)
+  expect(await source()).toBe(text)
+  const controlsFit = await pane.locator('.code-editor-actions').evaluate(el => {
+    const bounds = el.getBoundingClientRect()
+    return [...el.querySelectorAll('button')].every(button => {
+      const r = button.getBoundingClientRect()
+      return r.width >= 20 && r.left >= bounds.left - 1 && r.right <= bounds.right + 1
+    })
+  })
+  expect(controlsFit).toBe(true)
+  await page.screenshot({ path: info.outputPath('word-wrap.png') })
+})
+
+
+test('guide language changes retain the live source editor and its undo history',async({dawn},info)=>{
+ const {page}=dawn
+ await 在项目里开会话(page)
+ await page.locator('.conversation .composer textarea').fill('保留英文切换时的脚本草稿')
+ await page.getByRole('button',{name:'发送',exact:true}).click()
+ await page.getByRole('button',{name:'在旁边编辑',exact:true}).click()
+ let editor=page.getByRole('textbox',{name:'脚本代码编辑器',exact:true})
+ await editor.fill('retained = 42')
+ await page.locator('.statusbar').getByRole('button',{name:'导航栏',exact:true}).click()
+ const guide=page.locator('.setup-wizard')
+ await guide.getByRole('radio',{name:'English',exact:true}).click()
+ await guide.getByRole('button',{name:'Skip for now',exact:true}).click()
+ editor=page.getByRole('textbox',{name:'Script source editor',exact:true})
+ await expect(editor).toHaveText('retained = 42')
+ await expect(page.getByRole('button',{name:'Save script',exact:true})).toBeVisible()
+ await editor.press(process.platform==='darwin'?'Meta+z':'Control+z')
+ await expect(editor).toHaveText('print(42)')
+ await editor.fill('reopened_draft = 9')
+ await page.getByRole('button',{name:'Close source pane',exact:true}).click()
+ await page.getByRole('button',{name:'Open beside chat',exact:true}).click()
+ editor=page.getByRole('textbox',{name:'Script source editor',exact:true})
+ await expect(editor).toHaveText('reopened_draft = 9')
+ await editor.press(process.platform==='darwin'?'Meta+z':'Control+z')
+ await expect(editor).toHaveText('print(42)')
+ await page.screenshot({path:info.outputPath('editor-english-retained.png')})
+})

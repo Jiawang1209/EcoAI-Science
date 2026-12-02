@@ -1,3 +1,4 @@
+import { codeDocumentOperations } from './code-document.js'
 import { localToolOperations } from './local-tools.js'
 import { validProjectFolderName } from './project-name.js'
 import { skillDiscoveryOperations } from "./skill-discovery.js"
@@ -268,6 +269,7 @@ export const InterpreterCandidateSchema = z
 export type InterpreterCandidate = z.infer<typeof InterpreterCandidateSchema>
 
 export const OPERATIONS = {
+  ...codeDocumentOperations,
   ...localToolOperations,
   ...artifactHistoryOperations,
   listBots: {
