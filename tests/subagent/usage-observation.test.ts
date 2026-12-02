@@ -1,5 +1,5 @@
 import {afterEach,expect,it} from 'vitest'
-import {mkdtempSync,rmSync} from 'node:fs'
+import {mkdtempSync,rmSync,mkdirSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {runChildTask} from '../../src/subagent/child-task.js'
@@ -7,6 +7,8 @@ import {SubagentExecutor} from '../../src/subagent/executor.js'
 import {跑一轮} from '../../src/team/runner.js'
 import {OrchestrationStore} from '../../src/orchestration/store.js'
 import {OrchestrationService} from '../../src/orchestration/service.js'
+import {createSubagentOrchestration} from '../../src/subagent/orchestration.js'
+import {子运行目录} from '../../src/subagent/run-dir.js'
 
 const roots:string[]=[]
 afterEach(()=>{for(const p of roots.splice(0))rmSync(p,{recursive:true,force:true})})
@@ -41,4 +43,19 @@ it('ignores malformed child usage without losing its result or inventing known u
  const p=root(),store=new OrchestrationStore(p,'owner'),service=new OrchestrationService(store)
  const executor=new SubagentExecutor({context:{provider:'p',model:'m',cwd:p,agentDirOf:()=>p},orchestration:{service,addressOf:()=>['call','0']},childOf:()=>({command:process.execPath,args:['-e',`console.log(JSON.stringify({type:'done',ok:true,output:'done',observation:{...${JSON.stringify(observation)},usage:{input:'invalid'}}}))`]})})
  try{expect((await executor.run({mode:'single',agent:'reader',task:'read'},[definition])).results[0]?.ok).toBe(true);expect(service.budgetSnapshot()).toMatchObject({knownTokens:0,unknownRuns:1})}finally{await service.close()}
+})
+it.each([true,false])('background start and continuation preserve actual receipts in the same budget (%s)',async ok=>{
+ const p=root(),store=new OrchestrationStore(p,'owner'),service=new OrchestrationService(store)
+ mkdirSync(join(p,'.dawn/agents'),{recursive:true});writeFileSync(join(p,'.dawn/agents/reader.md'),'---\nname: reader\ndescription: read\n---\nread')
+ const report={type:'done',ok,...(ok?{output:'done'}:{error:'failed'}),observation}
+ const adapter=createSubagentOrchestration({sessionId:'owner',projectRoot:p,context:{provider:'p',model:'m',cwd:p,agentDirOf:()=>p},运行目录:(call,index)=>子运行目录(p,call,index),emit:()=>{},childOf:()=>({command:process.execPath,args:['-e',`let raw='';process.stdin.on('data',d=>raw+=d).on('end',()=>{const s=JSON.parse(raw),fs=require('fs'),path=require('path');fs.mkdirSync(s.transcript.dir,{recursive:true});fs.writeFileSync(path.join(s.transcript.dir,'session.jsonl'),'');console.log(${JSON.stringify(JSON.stringify(report))})})`]})},service,()=>{},error=>{throw error})
+ try{
+  const {child}=adapter.start('reader','read','background')
+  await adapter.mailbox.settled()
+  expect(store.get(child.id)?.result).toMatchObject({ok,observation})
+  expect(store.budget()).toMatchObject({consumedRuns:1,knownTokens:13,unknownRuns:0})
+  adapter.mailbox.send(child.id,'continue','follow-up');await adapter.mailbox.settled()
+  expect(store.get(child.id)?.result).toMatchObject({ok,observation})
+  expect(store.budget()).toMatchObject({consumedRuns:2,knownTokens:26,unknownRuns:0})
+ }finally{await adapter.mailbox.close()}
 })
