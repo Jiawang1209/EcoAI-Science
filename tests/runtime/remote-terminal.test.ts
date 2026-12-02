@@ -321,7 +321,7 @@ describe('persistent remote terminal runtime', () => {
 it('runs DAWN presentation locally in sessionDir, keeps model observations remote, and restores the remote cursor without ending the terminal', async () => {
   const local = mkdtempSync(join(tmpdir(), 'dawn-local-presentation-')), bin = join(local, 'bin')
   mkdirSync(bin)
-  writeFileSync(join(bin, 'dawn'), '#!/bin/bash\nprintf "%s|%s" "$PWD" "$DAWN_TERMINAL_ID" > "$PRESENTATION_RESULT"\nprintf LOCAL_PRESENTATION_READY\nread -r input\nprintf "LOCAL_INPUT_%s" "$input"\n', { mode: 0o755 })
+  writeFileSync(join(bin, 'ecoai'), '#!/bin/bash\nprintf "%s|%s" "$PWD" "$DAWN_TERMINAL_ID" > "$PRESENTATION_RESULT"\nprintf LOCAL_PRESENTATION_READY\nread -r input\nprintf "LOCAL_INPUT_%s" "$input"\n', { mode: 0o755 })
   cleanup.push(async () => { rmSync(local, { recursive: true, force: true }) })
   const x = await setup({ environment: async () => ({ PATH: `${bin}:/usr/bin:/bin`, HOME: local, BASH_ENV: '/dev/null', ENV: '/dev/null', DAWN_TERMINAL_ID: 't', PRESENTATION_RESULT: join(local, 'result') }) })
   const events: AgentEvent[] = []
@@ -360,7 +360,7 @@ it('runs DAWN presentation locally in sessionDir, keeps model observations remot
   expect(events.filter(event => event.kind === 'exited')).toHaveLength(0)
   expect((await x.runtime.executeForOwner('chat', 'printf STILL_REMOTE', {}))?.stdout).toBe('STILL_REMOTE')
   const secondReady = nextReady()
-  x.write('dawn\r')
+  x.write('ecoai\r')
   await secondReady
   await vi.waitFor(() => expect(x.runtime.isPresenting('t')).toBe(true))
   x.runtime.write('t', 'quit\r')

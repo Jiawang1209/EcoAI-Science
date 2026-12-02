@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({ spawn: vi.fn(), collect: vi.fn() }))
 vi.mock('node-pty', () => ({ spawn: mocks.spawn }))
-vi.mock('../../src/runtime/process-tree.js', () => ({ collectTree: mocks.collect }))
+vi.mock('node:child_process', () => ({ execFileSync: mocks.collect }))
 import { PtyRuntime } from '../../src/runtime/pty.js'
 
 let alive: boolean
@@ -9,7 +9,7 @@ let exits: Array<() => void>
 let writes: Array<ReturnType<typeof vi.fn>>
 beforeEach(() => {
   vi.useFakeTimers(); alive = true; exits = []; writes = []
-  mocks.collect.mockReset().mockReturnValue({ pids: [43210], pgids: [43210] })
+  mocks.collect.mockReset().mockReturnValue('43210 1 43210')
   mocks.spawn.mockReset().mockImplementation(() => {
     const write = vi.fn(); writes.push(write)
     return { pid: 43210, write, onData: vi.fn(), onExit: (fn: (e: { exitCode: number }) => void) => exits.push(() => fn({ exitCode: 0 })) }

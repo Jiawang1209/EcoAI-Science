@@ -3,8 +3,10 @@ import { basename } from 'node:path'
 import type { TerminalControlState, TerminalMode, TerminalTask } from '../protocol/terminal.js'
 import { TerminalScreen } from './screen.js'
 import { readyPrompt, terminalCommand } from './commands.js'
+import { stripTerminalReplies } from './replies.js'
 
 interface TerminalPort {
+  connectionId?: string
   id: string; pid: number; cwd: string; command: string; cols: number; rows: number
   write: (data: string) => void
   resize: (cols: number, rows: number) => void
@@ -73,9 +75,14 @@ export class TerminalControl {
 
   output(id: string, data: string): void { this.entries.get(id)?.screen.write(data) }
   has(id: string): boolean { return Boolean(this.entries.get(id)?.alive) }
+  /** Local PTYs own native callbacks which must drain before Electron exits. */
+  hasLiveLocalTerminals(): boolean {
+    return [...this.entries.values()].some(e => e.alive && !e.port.connectionId)
+  }
   state(id: string): TerminalControlState {
     const e = this.entry(id)
     return {
+      ...(e.port.connectionId ? { connectionId: e.port.connectionId } : {}),
       id, instanceId: e.instanceId, pid: e.port.pid, cwd: e.port.cwd, command: e.port.command,
       alive: e.alive, controlled: e.controlled && (!this.host || this.host.valid(id)), mode: e.mode,
       cols: e.port.cols, rows: e.port.rows, revision: e.generation,
@@ -144,8 +151,7 @@ export class TerminalControl {
     this.reclaim(id)
     const e = this.entry(id)
     // xterm also sends device/cursor/color replies through onData; those are not editing.
-    data = data.replace(/\x1b\[(?:[?>=]?\d+(?:;\d+)*)[Rcnu]|\x1b\[[IO]/g, '')
-      .replace(/\x1b\](?:10|11|12);[^\x07\x1b]*(?:\x07|\x1b\\)/g, '')
+    data = stripTerminalReplies(data)
     for (let i = 0; i < data.length; i++) {
       if (data.startsWith('\x1b[200~', i)) { e.pasting = true; i += 5; continue }
       if (data.startsWith('\x1b[201~', i)) { e.pasting = false; i += 5; continue }
@@ -158,6 +164,11 @@ export class TerminalControl {
       else if (c === '\x1b' || c === '\t' || c < ' ' && !'\x01\x05\x0c'.includes(c)) e.inputUncertain = true
       else if (c >= ' ') e.inputLength++
     }
+  }
+
+  hasPendingInput(id: string): boolean {
+    const e = this.entry(id)
+    return Boolean(e.inputLength || e.inputUncertain || e.pasting)
   }
 
   async launchCli(id: string, resumeSessionId?: string): Promise<void> {

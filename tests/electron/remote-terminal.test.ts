@@ -92,7 +92,7 @@ describe('remote terminal owner wiring',()=>{
   const x=await setup()
   await x.call('acquireLease',{sessionId:x.terminal.sessionId,holder:'user'})
   await x.call('writeToSession',{sessionId:x.terminal.sessionId,as:'user',data:'dawn\r'})
-  await vi.waitFor(async()=>expect((await x.call('subscribeSession',{sessionId:x.terminal.sessionId})).terminal).toContain('没有装配桌面 DAWN CLI'))
+  await vi.waitFor(async()=>expect((await x.call('subscribeSession',{sessionId:x.terminal.sessionId})).terminal).toContain('没有装配桌面 EcoAI CLI'))
   const context=x.wb.nativeRuntime.remoteContextOf(x.task.sessionId)!
   expect((await context.executor.execInTerminal!('printf remote-still-alive',{}))?.stdout).toContain('remote-still-alive')
  })
