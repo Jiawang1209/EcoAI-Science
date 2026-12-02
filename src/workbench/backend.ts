@@ -4327,6 +4327,20 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
         throw fault原样(workbenchCode, error instanceof Error ? error.message : String(error), { code })
       }
     },
+    getPlanningContractSource: async ({sessionId}) => {
+      if (!sessions.get(sessionId)) throw fault("not_found","没有这段会话：{0}",sessionId)
+      try { return sessions.planningSource(sessionId) }
+      catch(error) { throw fault("invalid_request","科研任务约束不可用：{0}",error instanceof Error ? error.message : String(error)) }
+    },
+    confirmPlanningContractSource: async ({sessionId,selection,expectedRevision}) => {
+      if (!sessions.get(sessionId)) throw fault("not_found","没有这段会话：{0}",sessionId)
+      try { return sessions.confirmPlanningSource(sessionId,selection,expectedRevision,'user') }
+      catch(error) {
+        const message=error instanceof Error ? error.message : String(error)
+        if(/租约|版本|还在|正在|排空|修订/.test(message))throw fault("conflict","科研任务约束未更新：{0}",message)
+        throw fault("invalid_request","科研任务约束未更新：{0}",message)
+      }
+    },
     getSessionPlan: async ({ sessionId }) => {
       const option = sessions.configOptions(sessionId)?.find(o => o.id === 'dawn.plan')
       if (!option || (option.current !== '' && option.current !== '1')) throw fault("invalid_request", "这类会话没有先出方案——只有 native 会话有")
@@ -4348,6 +4362,7 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
         if (/正在回退/.test(消息)) throw fault("conflict", "正在回退，等它做完")
         if (/没有这一版方案|未在本进程|会话 ".*" 未启动/.test(消息)) throw fault原样("not_found", 消息)
         if (/这一版方案已经/.test(消息)) throw fault原样("conflict", 消息)
+        if (/任务安排|独立审阅|待确认/.test(消息)) throw fault("invalid_request", "任务安排需要修正：{0}", 消息)
         throw fault原样("internal_error", 消息)
       }
     },

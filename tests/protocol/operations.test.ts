@@ -65,7 +65,7 @@ describe("操作注册表", () => {
         "verifyAnalysisDelivery",
         "cancelAnalysisDelivery",
         "actOnAnalysisRoute",
-        "answerPlan",
+        "getPlanningContractSource", "confirmPlanningContractSource", "answerPlan",
         "answerQuestion",
         "setSideSession",
         "compactSession",
