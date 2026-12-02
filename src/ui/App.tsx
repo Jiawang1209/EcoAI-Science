@@ -1,3 +1,5 @@
+import { scriptEditForReply, scriptEditReplyHasContext } from './code-editor-ai.js'
+import { followEditorScript, LinkedScript, openEditorFile } from './linked-script.js'
 import { CodeEditingContext, useStableCodeEditing } from './code-editing-context.js'
 import { createCodeEditorStore, editorDocumentPath, type EditorScope } from './state/code-editor.js'
 import { Topbar } from './topbar.js'
@@ -3859,15 +3861,32 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     坞上位(); setRightDockTenant('code'); setRightDockOpen(true)
     if (rightDockWidth < workbenchLayout.dockDefault) resizeWorkbench('dock', workbenchLayout.dockDefault, true)
   }
-  const closeCodeEditor = () => { setRightDockOpen(false); setRightDockTenant(editorReturnTenant.current) }
+  const closeCodeEditor = () => { codeEditor.closeEditReview(); setRightDockOpen(false); setRightDockTenant(editorReturnTenant.current) }
   const codeEditing = useStableCodeEditing(editorScope ? {
+    editStatus: codeEditor.$editStatus,
+    editReply: (replyId: string) => {
+      const items = 主槽.$items.get()
+      const pending = scriptEditForReply(codeEditor.$editRequests.get(), items, editorScope.key, replyId)
+      if (pending) return { status: 'pending' as const, requestId: pending.id }
+      const applied = scriptEditForReply(codeEditor.$appliedEdits.get(), items, editorScope.key, replyId)
+      if (applied) return { status: 'applied' as const, requestId: applied.id }
+      return scriptEditReplyHasContext(items, replyId) ? { status: 'expired' as const } : undefined
+    },
+    reviewCode: ({ requestId, code, language }) => {
+      try { codeEditor.reviewEdit(requestId, editorScope.key, code, language); followEditorScript(codeEditor, editorScope.key); showCodeEditor() }
+      catch (error) { fail(error) }
+    },
+    returnToScript: requestId => {
+      try { codeEditor.returnToEditedDocument(requestId, editorScope.key); followEditorScript(codeEditor, editorScope.key); showCodeEditor() }
+      catch (error) { fail(error) }
+    },
     openCode: ({ code, language, source }: { code: string; language: string; source: string }) => {
-      codeEditor.openSource(editorScope, source, code, language); showCodeEditor()
+      codeEditor.openSource(editorScope, source, code, language); followEditorScript(codeEditor, editorScope.key); showCodeEditor()
     },
     openFile: (path: string) => {
       const scope = editorScope
-      void codeEditor.openFile(scope, path).then(() => {
-        if (editorScopeRef.current?.key === scope.key) showCodeEditor()
+      void openEditorFile(codeEditor, scope, path, () => editorScopeRef.current?.key === scope.key).then(opened => {
+        if (opened) showCodeEditor()
       }).catch(fail)
     },
   } : undefined, editorScope?.key)
@@ -5878,6 +5897,12 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 on跳完={跳完}
                 /* 发送、中止、权限卡、换模型……这一段自己的那套回调，与坞格共用一份（`对话回调`） */
                 {...对话回调(session, 主槽)}
+                prepareMessage={session.kind === "native" && editorScope ? text => {
+                  if (parseBotCommand(text)) return text
+                  if (editorScopeRef.current?.key !== editorScope.key) throw new Error(t("会话工作区已变化，请在当前会话重新发送"))
+                  return codeEditor.prepareLinkedEdit(editorScope.key, text)
+                } : undefined}
+                scriptContext={session.kind === "native" && editorScope && !(rightDockOpen && rightDockTenant === "code") ? <LinkedScript store={codeEditor} scopeKey={editorScope.key} placement="header" onOpen={showCodeEditor} /> : undefined}
                 onNewSession={async () => {
                   const connectionId = session.remote?.connectionId
                   if (connectionId) {
@@ -6154,6 +6179,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
             {rightDockTenant === "code" ? (
               <Suspense fallback={<Loader label={t("正在打开代码编辑器")} />}>
               <CodeEditorPanel store={codeEditor} scopeKey={editorScope?.key ?? ''} cells={笔记本cells} onClose={closeCodeEditor}
+                scriptContext={session?.kind === "native" && editorScope ? <LinkedScript store={codeEditor} scopeKey={editorScope.key} onOpen={showCodeEditor} onEnd={closeCodeEditor} /> : undefined}
                 onAsk={text => {
                   if (!sessionId || editorScopeRef.current?.key !== editorScope?.key) return
                   const current = draftOf(sessionId)

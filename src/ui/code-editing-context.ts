@@ -1,9 +1,16 @@
+import { atom, type ReadableAtom } from 'nanostores'
 import { createContext, useMemo, useRef, type ContextType } from 'react'
+
+export const noScriptEdits = atom<unknown>(undefined)
 
 /** Entry points are provided only to the owning conversation/file surface. */
 export const CodeEditingContext = createContext<{
   openCode: (source: { code: string; language: string; source: string }) => void
   openFile: (path: string) => void
+  editReply?: (replyId: string) => { status: 'pending' | 'applied' | 'expired'; requestId?: string } | undefined
+  reviewCode?: (source: { requestId: string; code: string; language: string }) => void
+  returnToScript?: (requestId: string) => void
+  editStatus?: ReadableAtom<unknown> | undefined
 } | undefined>(undefined)
 
 type CodeEditingActions = NonNullable<ContextType<typeof CodeEditingContext>>
@@ -13,8 +20,12 @@ export function useStableCodeEditing(actions: CodeEditingActions | undefined, sc
   const current = useRef({actions,scopeKey})
   current.current = {actions,scopeKey}
   const stable = useMemo<CodeEditingActions>(() => ({
+    editStatus: actions?.editStatus,
+    editReply: replyId => current.current.scopeKey === scopeKey ? current.current.actions?.editReply?.(replyId) : undefined,
+    reviewCode: source => { if (current.current.scopeKey === scopeKey) current.current.actions?.reviewCode?.(source) },
+    returnToScript: requestId => { if (current.current.scopeKey === scopeKey) current.current.actions?.returnToScript?.(requestId) },
     openCode: source => { if (current.current.scopeKey === scopeKey) current.current.actions?.openCode(source) },
     openFile: path => { if (current.current.scopeKey === scopeKey) current.current.actions?.openFile(path) },
-  }), [scopeKey])
+  }), [scopeKey, actions?.editStatus])
   return actions ? stable : undefined
 }
