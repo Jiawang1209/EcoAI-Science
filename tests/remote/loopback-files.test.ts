@@ -121,7 +121,12 @@ it('times out stalled bounded SFTP reads, destroys the stream and releases a que
     }
     callback(error, sftp)
   })
-  const executor = new RemoteExecutor({ config: fixture, createClient: () => client, idleTimeoutMs: 5 })
+  const executor = new RemoteExecutor({
+    config: fixture, createClient: () => client,
+    // Only the deliberately stalled stream needs the short deadline. A queued normal
+    // transfer must use the normal budget, even when the test host is under load.
+    get idleTimeoutMs() { return stalled.destroyed ? 60_000 : 5 },
+  })
   try {
     await writeFile(join(fixture.workspace, 'queue.py'), 'old')
     await executor.connect()
