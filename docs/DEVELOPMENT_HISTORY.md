@@ -8,6 +8,27 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-12-02 — F03 保留 Notebook JSON、SVG 与代码围栏
+
+- **Type**: fix / regression / docs
+- **What**: 追平 DAWN 的富输出与 Notebook 导出修复；内核 JSON 数组保留结构，ipynb 使用 JSON 值，Markdown 动态围栏和 SVG URI 正确编码。分支 `codex/notebook-export` 分步提交。
+- **Verification**: 导出/UI 13 条及内核转换 3 条先失败；最终定向 48 条、真实 Python + Electron 2 条、类型/构建通过；Node/UI 全量 5990 通过、10 条件跳过。详见 [F03 验收](reviews/2026-12-02-catchup-f03-notebook-export.md)。
+- **Impact**: 不改正式 App 数据、协议或依赖；无推送和发布。追平总目标仍未完成，下一项是首页与导航。
+
+### 2026-12-02 — F02 定时运行定义快照
+
+- **Type**: fix / migration / regression
+- **What**: 分支 `codex/schedule-snapshots` 分四次提交，合入本地 main `2ae92614`。入队冻结 agent/目录/权限/定义，无快照旧运行版本不符时拒绝启动；EcoAI schema 18 → 19。
+- **Verification**: 调度 5 条、迁移 2 条先失败；定向 224 条、协议 91 条、Electron 9 条及类型/构建通过；main 再验 83 条通过。详见 [F02 验收](reviews/2026-12-02-catchup-f02-schedule-snapshots.md)。
+- **Impact**: 迁移仅在临时库验证；公开摘要不变，正式数据库未执行迁移。
+
+### 2026-12-02 — F01 定时积压与未结束记录保护
+
+- **Type**: fix / regression / docs
+- **What**: 建立追平 DAWN 持续目标与逐项分支/验证/提交/main 合并流程。分支 `codex/schedule-backlog` 分四次提交，合入本地 main `1c7da8fd`。调度不受展示历史限制，prune 保留 queued/running，长历史不再压塌操作清单。
+- **Verification**: 四条失败用例先复现；Node/UI 5963 通过、10 条件跳过；Electron 8 条通过，main 定向 43 条通过。详见 [F01 验收](reviews/2026-12-02-catchup-f01-schedule-backlog.md)及[追平台账](superpowers/plans/2026-12-02-ecoai-dawn-catchup.md)。
+- **Impact**: 保留 EcoAI 品牌、安装身份和既有修复，只本地合并；测试使用隔离配置与数据库。
+
 ### 2026-11-01 — 三批审查修复完成本地 main 合并与复验
 
 - **Type**: docs / integration

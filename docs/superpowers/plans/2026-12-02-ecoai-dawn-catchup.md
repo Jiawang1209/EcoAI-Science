@@ -14,7 +14,7 @@
 
 - [x] F01 定时队列：大历史下不遗漏；同任务不重叠；清理历史保留未结束运行。
 - [x] F02 定时运行定义快照与旧记录兼容。
-- [ ] F03 Notebook 导出：围栏、JSON 和 SVG。
+- [x] F03 Notebook 导出：围栏、JSON 和 SVG。
 - [ ] F04 首页与会话/终端工作区导航。
 - [ ] F05 项目元数据、收藏、信息页、创建及目录别名复用。
 - [ ] F06 自适应布局、导航及可选工具入口。
@@ -61,3 +61,16 @@
 - [x] `src/store/schedules.ts` 读写快照；`src/schedule/scheduler.ts` 执行选择 `r.definitionSnapshot ?? { ...current, prompt: r.prompt }`，缺快照且版本变化时记录 `definition_changed`。
 - [x] 定向 schedule/store/protocol/workbench 检查、类型和构建；Electron 在入队后修改定义，再触发调度，验证旧任务说明与原目录、权限以及新任务说明各自生效。
 - [x] 自查、保存证据、提交、合并 main、合并后定向复验。
+
+## F03 实施计划
+
+分支 `codex/notebook-export`；F02 main 复验 83/83 通过。
+
+设计：只改变导出序列化，保留原内容、混排语言和截断说明，不改 Notebook cell 协议。ipynb 的 application/json 解析成 JSON 值，解析失败或已截断时作为 text/plain 保存；Markdown 外层围栏长于内容内任何反引号串；SVG 使用 URI 编码，PNG 保持 base64。
+
+- [x] `tests/session/export-notebook.test.ts` 增加 JSON 六类值、无效/截断回退与 SVG 可还原测试；`tests/ui/notebook-export-markdown.test.tsx` 覆盖源码、stream/error/display 内嵌围栏与后续格隔离。先记录红灯。
+- [x] `src/kernel/outputs.ts` 与 `tests/kernel/outputs.test.ts`：真实 Python 复现上游 JSON 数组被拼接为文本；先红灯验证，再仅对 application/json 用 JSON.stringify，保留文本数组原行为。
+- [x] `src/session/export-notebook.ts`：JSON.parse 转换及异常回退；围栏用 matchAll 扫描最长反引号串；SVG 使用 `data:image/svg+xml;charset=utf-8,` 加 encodeURIComponent。
+- [x] `e2e/notebook-rich-export.spec.ts` 通过真实 Python 运行 JSON/SVG 和含围栏的脚本，经现有 IPC 导出；检查 JSON 结构、图片 URI、文件预览标题及代码块数量，保存并查看截图。
+- [x] 类型、构建、定向导出/UI/workbench 检查及最终 Node/UI 回归。真实 Python 使用显式 DAWN_TEST_PYTHON，所有配置、库和工作区沿用隔离夹具，缺少解释器不冒充通过。
+- [x] 自查、保存证据、提交、合并 main，再定向复验。
