@@ -50,3 +50,15 @@ it('still cancels and awaits real cleanup when persisting a cancellation event f
   release();expect((await run).ok).toBe(false);await service.close()
   expect(service.hasPendingWork).toBe(false)
 })
+it('reports failed active settlement during close instead of claiming the persisted run drained',async()=>{
+ const {store,service,child}=setup();let release!:()=>void
+ const gate=new Promise<void>(r=>release=r)
+ const run=service.run(child.id,async()=>{await gate;return{ok:true,output:'done'}})
+ const result=run.catch(error=>error)
+ vi.spyOn(store,'settleRun').mockImplementation(()=>{throw new Error('disk unavailable')})
+ const closing=service.close();const observed=closing.catch(error=>error)
+ release();expect(await result).toBeInstanceOf(Error)
+ expect(await observed).toBeInstanceOf(AggregateError)
+ expect(service.hasPendingWork).toBe(false)
+ expect(store.budget().inFlight).toBe(1)
+})
