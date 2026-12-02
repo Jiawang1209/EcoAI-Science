@@ -278,3 +278,18 @@ describe("子转录的内存与身份（审查）", () => {
     expect(h.peek(派(h, "c1", 0, false))?.state).toBe("alive")
   })
 })
+
+it.each([true,false])('only actual child settlement closes unfinished tool rows, preserving known receipts (ok=%s)',ok=>{
+ const {h,发}=起()
+ 发({kind:'tool_start',toolCallId:'done',toolName:'read',input:{path:'input.csv'}})
+ 发({kind:'tool_end',toolCallId:'done',toolName:'read',isError:false,text:'proved response',truncated:false,bytes:15})
+ 发({kind:'tool_start',toolCallId:'failed',toolName:'read',input:{path:'missing.csv'}})
+ 发({kind:'tool_end',toolCallId:'failed',toolName:'read',isError:true,text:'original failure',truncated:false,bytes:16})
+ 发({kind:'tool_start',toolCallId:'running',toolName:'bash',input:{command:'sleep 30'}})
+ const before=h.subscribe(子).items
+ expect(before.find(i=>i.type==='tool'&&i.id==='running')).toMatchObject({status:'running'})
+ 发({kind:'settled',ok,...(ok?{result:{text:'finished'}}:{error:'child terminated'})})
+ const snapshot=h.subscribe(子)
+ expect(snapshot.items.find(i=>i.type==='tool'&&i.id==='running')).toMatchObject({status:'error',interrupted:true,endedAt:expect.any(Number)})
+ expect(snapshot.items.filter(i=>i.type==='tool'&&i.id!=='running')).toEqual(before.filter(i=>i.type==='tool'&&i.id!=='running'))
+})
