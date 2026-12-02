@@ -1,3 +1,5 @@
+import { CodeDocumentConflict, readLocalCodeDocument, saveLocalCodeDocument } from '../files/code-document.js'
+import { readRemoteCodeDocument, saveRemoteCodeDocument } from '../remote/code-document.js'
 import { readAcpSkillHistory } from "../acp/skill-read-history.js"
 import { assertProjectInstallRoot } from "../skills/project-install-root.js"
 import { SkillDiscoveryService } from "../skills/discovery.js"
@@ -823,6 +825,13 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
    * **没连上就说没连上**，不替人去连：一次「看看文件」不该顺带
    * 拨一个可能要输密码、可能要等十几秒的连接。
    */
+  const browserWorkspace = (owner: {projectId?: string | undefined; sessionId?: string | undefined}) => {
+    const target = owner.sessionId ? sessions.get(owner.sessionId) : projectStore.get(owner.projectId!)
+    if (!target) throw fault("not_found", "文件浏览目标不存在")
+    if (owner.sessionId && sessions.get(owner.sessionId)?.connectionId) throw fault("invalid_request", "远端会话请按 connectionId 浏览")
+    return target.workspace
+  }
+
   const 连着的 = (connectionId: string) => {
     const e = 远端().manager.executorOf(connectionId)
     if (!e) throw fault("invalid_request", "这台服务器还没连上——先连上再看它的文件")
@@ -5192,6 +5201,30 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
     },
 
     /** 读一个文件供预览。**只读**，且路径守卫在 `files/access.ts` 里 */
+    readCodeDocument: async ({ projectId, sessionId, connectionId, path }) => {
+      const workspace = connectionId ? undefined : browserWorkspace({ projectId, sessionId })
+      const executor = connectionId ? 连着的(connectionId) : undefined
+      try {
+        return executor ? await readRemoteCodeDocument(executor, path) : await readLocalCodeDocument(workspace!, path)
+      } catch (error) {
+        if (error instanceof UserFacingError) throw error
+        throw new UserFacingError(error instanceof Error ? error.message : String(error))
+      }
+    },
+
+    saveCodeDocument: async ({ projectId, sessionId, connectionId, path, text, expectedVersion }) => {
+      if (opts.readOnly) throw fault("invalid_request", "当前宿主只读，不能保存脚本")
+      const workspace = connectionId ? undefined : browserWorkspace({ projectId, sessionId })
+      const executor = connectionId ? 连着的(connectionId) : undefined
+      try {
+        return executor ? await saveRemoteCodeDocument(connectionId!, executor, path, text, expectedVersion) : await saveLocalCodeDocument(workspace!, path, text, expectedVersion)
+      } catch (error) {
+        if (error instanceof CodeDocumentConflict) throw fault("conflict", "保存冲突：文件已改变或已存在，请重新打开后再保存")
+        if (error instanceof UserFacingError) throw error
+        throw new UserFacingError(error instanceof Error ? error.message : String(error))
+      }
+    },
+
     readFile: async ({ projectId, connectionId, sessionId, path }) => {
       if (connectionId) return 远端读文件(connectionId, path)
       if (sessionId) {

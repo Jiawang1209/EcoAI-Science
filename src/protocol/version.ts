@@ -597,7 +597,7 @@
 /** 8.32: terminal planning reads the existing session flag and latest plan card. */
 /** 8.34: provider catalog exposes credential-free endpoint defaults for setup. */
 /** 8.35: endpoint defaults include per-model API and base URL metadata. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.42"
+export const WORKBENCH_PROTOCOL_VERSION = "8.43"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 
@@ -638,3 +638,5 @@ export function isCompatible(uiVersion: string, serverVersion: string): boolean 
 /** 8.41: explicit project creation, editable display metadata and favorites. */
 
 /** 8.42: optional local tool discovery and explicit executable choices. */
+
+/** 8.43: complete UTF8 code documents with conflict-aware local/remote saves. */

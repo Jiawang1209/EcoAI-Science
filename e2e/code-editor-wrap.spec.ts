@@ -2,7 +2,7 @@ import { test, expect, 在项目里开会话 } from './fixtures.js'
 
 test.use({ dawnOptions: { reply: '```python\nprint(42)\n```' } })
 
-test('word wrap fits long script lines and can be toggled without editing the script', async ({ dawn }) => {
+test('word wrap fits long script lines and can be toggled without editing the script', async ({ dawn }, info) => {
   const { page } = dawn
   await 在项目里开会话(page)
   await page.locator('.conversation .composer textarea').fill('长脚本自动换行体验')
@@ -44,5 +44,26 @@ test('word wrap fits long script lines and can be toggled without editing the sc
     })
   })
   expect(controlsFit).toBe(true)
-  await page.screenshot({ path: 'output/playwright/code-editor/word-wrap.png' })
+  await page.screenshot({ path: info.outputPath('word-wrap.png') })
+})
+
+
+test('guide language changes retain the live source editor and its undo history',async({dawn},info)=>{
+ const {page}=dawn
+ await 在项目里开会话(page)
+ await page.locator('.conversation .composer textarea').fill('保留英文切换时的脚本草稿')
+ await page.getByRole('button',{name:'发送',exact:true}).click()
+ await page.getByRole('button',{name:'在旁边编辑',exact:true}).click()
+ let editor=page.getByRole('textbox',{name:'脚本代码编辑器',exact:true})
+ await editor.fill('retained = 42')
+ await page.locator('.statusbar').getByRole('button',{name:'导航栏',exact:true}).click()
+ const guide=page.locator('.setup-wizard')
+ await guide.getByRole('radio',{name:'English',exact:true}).click()
+ await guide.getByRole('button',{name:'Skip for now',exact:true}).click()
+ editor=page.getByRole('textbox',{name:'Script source editor',exact:true})
+ await expect(editor).toHaveText('retained = 42')
+ await expect(page.getByRole('button',{name:'Save script',exact:true})).toBeVisible()
+ await editor.press(process.platform==='darwin'?'Meta+z':'Control+z')
+ await expect(editor).toHaveText('print(42)')
+ await page.screenshot({path:info.outputPath('editor-english-retained.png')})
 })

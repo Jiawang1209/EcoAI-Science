@@ -1,3 +1,5 @@
+import { CodeEditingContext } from './code-editing-context.js'
+import { createCodeEditorStore, editorDocumentPath, type EditorScope } from './state/code-editor.js'
 import { Topbar } from './topbar.js'
 import { resolveWorkbenchLayout, readWorkbenchProportions, saveWorkbenchProportions } from './workbench-layout.js'
 import { ProjectDialog } from './project-dialog.js'
@@ -28,7 +30,7 @@ import { LocalToolsPanel } from './local-tools.js'
 import { AppStatusBar } from "./app-statusbar.js"
 import { 拆模型名 } from "./format.js"
 /** First-run guide → EcoAI home → preserved conversation/terminal workbench. */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import ecoaiIcon from "../../packaging/brand/ecoai-mark.png"
 import { 图廊根 } from "./case-cards.js"
 import { useStore } from "@nanostores/react"
@@ -255,6 +257,8 @@ type 撤回的话 = { text: string; images?: 退回的图[] }
  *   真机后果是渲染进程 18 秒吃满 4 GB。而 419 个测试全都显式传了 client，
  *   **那条生产环境唯一走的默认路径从来没被跑过**。见 tests/ui/app-default-client.test.tsx。
  */
+const CodeEditorPanel = lazy(() => import('./code-editor.js').then(module => ({default:module.CodeEditorPanel})))
+
 export function App({ client: injected }: { client?: WorkbenchClient }) {
   const client = useMemo(() => injected ?? createClient(), [injected])
   const appPage = useStore($appPage)
@@ -3837,7 +3841,43 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
    * 换宽窄要**重新挂载**（`key` 带上摆法），否则 `DirNode` 的展开状态
    * 会跨着两种排布留下来，看起来像树自己动了。
    */
+  const browserOwner = useMemo(() => 文件所在 ? {connectionId:文件所在.connectionId} : sessionId ? {sessionId} : projectId ? {projectId} : undefined, [文件所在?.connectionId, sessionId, projectId])
+  const codeEditor = useMemo(() => createCodeEditorStore({
+    read: (scope, path) => client.get('readCodeDocument', { ...scope.owner, path: editorDocumentPath(scope, path) }),
+    save: (scope, path, text, expectedVersion) => client.get('saveCodeDocument', { ...scope.owner, path: editorDocumentPath(scope, path), text, expectedVersion }),
+    run: (scope, language, code) => client.get('runInKernel', { sessionId: scope.sessionId!, language, code }),
+  }), [client])
+  const editorScope: EditorScope | undefined = browserOwner ? {
+    key: JSON.stringify([sessionId, projectId, 文件所在?.connectionId, 文件所在?.cwd, 当前工作区路径 ?? currentWorkspace]),
+    owner: browserOwner, sessionId, kind: session?.kind,
+    label: 文件所在?.label ?? t("本机"), cwd: 文件所在?.cwd,
+  } : undefined
+  const editorScopeRef = useRef(editorScope); editorScopeRef.current = editorScope
+  const editorReturnTenant = useRef<import('./state/right-dock.js').坞房客>('files')
+  const showCodeEditor = () => {
+    if ($rightDockTenant.get() !== 'code') editorReturnTenant.current = $rightDockTenant.get()
+    坞上位(); setRightDockTenant('code'); setRightDockOpen(true)
+    if (rightDockWidth < workbenchLayout.dockDefault) resizeWorkbench('dock', workbenchLayout.dockDefault, true)
+  }
+  const closeCodeEditor = () => { setRightDockOpen(false); setRightDockTenant(editorReturnTenant.current) }
+  const codeEditing = editorScope ? {
+    openCode: ({ code, language, source }: { code: string; language: string; source: string }) => {
+      codeEditor.openSource(editorScope, source, code, language); showCodeEditor()
+    },
+    openFile: (path: string) => {
+      const scope = editorScope
+      void codeEditor.openFile(scope, path).then(() => {
+        if (editorScopeRef.current?.key === scope.key) showCodeEditor()
+      }).catch(fail)
+    },
+  } : undefined
+  useEffect(() => {
+    if ($rightDockTenant.get() === 'code' && (!editorScope || !codeEditor.current(editorScope.key))) {
+      setRightDockOpen(false); setRightDockTenant(editorReturnTenant.current)
+    }
+  }, [editorScope?.key, codeEditor])
   const 造文件面板 = (铺开: boolean) => (
+    <CodeEditingContext.Provider value={codeEditing}>
       <FilesView
         previewOpen={filePreviewOpen}
         onClosePreview={() => setFilePreviewOpen(false)}
@@ -3924,6 +3964,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
             }
           : {})}
       />
+    </CodeEditingContext.Provider>
   )
 
   /**
@@ -5826,6 +5867,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                   updateBotRoom(botRoomKey(session.sessionId,botOwnerScope,botTeam.id),{page,memberId:undefined,file:undefined,openRequest:crypto.randomUUID()})
                   坞上位();setRightDockTenant("bot");setRightDockOpen(true)
                 }}/>
+              <CodeEditingContext.Provider value={codeEditing}>
               <ConversationView
                 headerTarget={conversationHeaderTarget}
                 headerHasTabs={Boolean(会话页签)}
@@ -5893,6 +5935,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 kernelInstanceId={kernelInstanceId}
                 currentKernels={对话内核}
               />
+              </CodeEditingContext.Provider>
             </>
           ) : !目录到手 || !凭证到手 ? (
             <div className="conversation empty-conv"><Loader label={t("正在读取启动配置")} /></div>
@@ -6108,7 +6151,18 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
              */
             onPick={setRightDockTenant}
           >
-            {rightDockTenant === "review" ? (
+            {rightDockTenant === "code" ? (
+              <Suspense fallback={<Loader label={t("正在打开代码编辑器")} />}>
+              <CodeEditorPanel store={codeEditor} scopeKey={editorScope?.key ?? ''} cells={笔记本cells} onClose={closeCodeEditor}
+                onAsk={text => {
+                  if (!sessionId || editorScopeRef.current?.key !== editorScope?.key) return
+                  const current = draftOf(sessionId)
+                  setDraft(sessionId, current ? `${current}\n\n${text}` : text)
+                }}
+                onInterrupt={language => sessionId ? client.get('interruptKernel', { sessionId, language }) : Promise.reject(new Error(t("没有会话，跑不了")))}
+              />
+              </Suspense>
+            ) : rightDockTenant === "review" ? (
               <>
                 {/**
                   * **「跟 git HEAD 比，改了什么」**（2026-08-18）。

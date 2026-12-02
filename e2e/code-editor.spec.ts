@@ -1,16 +1,15 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { test, expect, 在项目里开会话, 进坞 } from './fixtures.js'
 
-const kernelJson = join(homedir(), 'Library', 'Jupyter', 'kernels', 'dawn-spike', 'kernel.json')
+const python = process.env.DAWN_TEST_PYTHON ?? '/usr/bin/python3'
 const script = 'value = 40\nprint(value + 2)\n'
 const reply = '可以直接修改这个脚本：\n\n```python\n' + script + '```'
 const modifier = process.platform === 'darwin' ? 'Meta' : 'Control'
 
 test.use({ dawnOptions: { reply, realKernels: true } })
 
-test('code opens beside the existing conversation; saves, conflict recovery and draft retention use real files', async ({ dawn }) => {
+test('code opens beside the existing conversation; saves, conflict recovery and draft retention use real files', async ({ dawn }, info) => {
   const { page, workspace } = dawn
   mkdirSync(join(workspace, 'scripts'), { recursive: true })
   writeFileSync(join(workspace, 'scripts', 'existing.py'), 'print("original")\n')
@@ -34,13 +33,13 @@ test('code opens beside the existing conversation; saves, conflict recovery and 
   await editor.fill('value = 43\nprint(value)')
   await chat.fill('保留返回首页前的聊天草稿')
   await page.getByRole('button', { name: '首页', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'DAWN Science', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'EcoAI-Science', exact: true })).toBeVisible()
   await page.locator('.app-home-status').getByRole('button', { name: /^v/ }).click()
   await page.getByRole('button', { name: '首页', exact: true }).click()
   await page.locator('.app-home').getByRole('button', { name: /上次进行到这里/ }).click()
   await expect(chat).toHaveValue('保留返回首页前的聊天草稿')
   // Settings owns the side panel until the user reopens the linked script.
-  await page.getByRole('button', { name: /^打开关联脚本：/ }).click()
+  await page.getByRole('button', { name: '在旁边编辑', exact: true }).click()
   await expect(editor).toContainText('value = 43')
   await pane.getByRole('button', { name: '收起代码编辑区', exact: true }).click()
   await expect(pane).toHaveCount(0)
@@ -62,20 +61,19 @@ test('code opens beside the existing conversation; saves, conflict recovery and 
   await editor.fill('print("saved from file preview")')
   await pane.getByRole('button', { name: '保存脚本', exact: true }).click()
   await expect.poll(() => readFileSync(join(workspace, 'scripts/existing.py'), 'utf8')).toBe('print("saved from file preview")')
-  await page.screenshot({ path: 'output/playwright/code-editor/side-editor-light.png' })
-  await page.evaluate(() => document.documentElement.classList.add('dawn-dark'))
-  await page.screenshot({ path: 'output/playwright/code-editor/side-editor-dark.png' })
+  await page.screenshot({ path: info.outputPath('side-editor-light.png') })
+  await page.evaluate(() => { document.documentElement.classList.remove('dawn-light'); document.documentElement.classList.add('dawn-dark') })
+  await page.screenshot({ path: info.outputPath('side-editor-dark.png') })
   await page.setViewportSize({ width: 1000, height: 740 })
   await expect(pane.getByRole('button', { name: '保存脚本', exact: true })).toBeVisible()
   await expect(chat).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
-  await page.screenshot({ path: 'output/playwright/code-editor/side-editor-narrow.png' })
+  await page.screenshot({ path: info.outputPath('side-editor-narrow.png') })
 })
 
-test('selected code runs in the current real Python kernel and output matches the selected snippet', async ({ dawn }) => {
-  test.skip(!existsSync(kernelJson), '本机未配置 dawn-spike Python 内核')
+test('selected code runs in the current real Python kernel and output matches the selected snippet', async ({ dawn }, info) => {
+  test.skip(!existsSync(python), '缺少显式测试 Python')
   const { page } = dawn
-  const python = (JSON.parse(readFileSync(kernelJson, 'utf8')) as { argv: string[] }).argv[0]!
   const configured = await page.evaluate(path => window.dawn!.invoke('setInterpreter', { language: 'python', path }), python)
   expect(configured.ok).toBe(true)
   await 在项目里开会话(page)
@@ -98,10 +96,10 @@ test('selected code runs in the current real Python kernel and output matches th
   await expect(pane.locator('.kout-text')).not.toContainText('whole script must not run')
   await pane.getByRole('button', { name: '带入对话', exact: true }).click()
   await expect(page.locator('.conversation .composer textarea')).toHaveValue(/print\(shared_value \+ 2\)/)
-  await page.screenshot({ path: 'output/playwright/code-editor/selection-execution.png' })
+  await page.screenshot({ path: info.outputPath('selection-execution.png') })
 })
 
-test('switching conversations hides an unrelated editor and preserves the original draft', async ({ dawn }) => {
+test('switching conversations hides an unrelated editor and preserves the original draft', async ({ dawn }, info) => {
   const { page } = dawn
   await 在项目里开会话(page)
   await page.locator('.conversation .composer textarea').fill('生成一个 Python 脚本')
@@ -116,7 +114,7 @@ test('switching conversations hides an unrelated editor and preserves the origin
   await expect(pane.getByRole('textbox', { name: '脚本代码编辑器', exact: true })).toContainText('retained session A draft')
 })
 
-test('editor colors follow the theme and indentation, brackets, folding and undo work from the keyboard', async ({ dawn }) => {
+test('editor colors follow the theme and indentation, brackets, folding and undo work from the keyboard', async ({ dawn }, info) => {
   const { page } = dawn
   await 在项目里开会话(page)
   await page.locator('.conversation .composer textarea').fill('生成一个 Python 脚本')
@@ -138,12 +136,12 @@ test('editor colors follow the theme and indentation, brackets, folding and undo
   })))
   const light = await palette()
   expect(new Set(Object.values(light)).size).toBe(4)
-  await page.screenshot({ path: 'output/playwright/code-editor/syntax-light.png' })
-  await page.evaluate(() => document.documentElement.classList.add('dawn-dark'))
+  await page.screenshot({ path: info.outputPath('syntax-light.png') })
+  await page.evaluate(() => { document.documentElement.classList.remove('dawn-light'); document.documentElement.classList.add('dawn-dark') })
   const dark = await palette()
   expect(new Set(Object.values(dark)).size).toBe(4)
   for (const kind of Object.keys(light)) expect(dark[kind]).not.toBe(light[kind])
-  await page.screenshot({ path: 'output/playwright/code-editor/syntax-dark.png' })
+  await page.screenshot({ path: info.outputPath('syntax-dark.png') })
   await expect(pane.locator('.cm-foldGutter .cm-gutterElement').filter({ hasText: '⌄' })).toHaveCount(1)
   await pane.locator('.cm-foldGutter .cm-gutterElement').filter({ hasText: '⌄' }).click()
   await expect(pane.locator('.cm-foldPlaceholder')).toBeVisible()

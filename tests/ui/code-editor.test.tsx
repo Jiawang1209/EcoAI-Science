@@ -1,3 +1,4 @@
+import { setLang } from '../../src/ui/i18n/index.js'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { EditorView } from '@codemirror/view'
 import { undo } from '@codemirror/commands'
@@ -24,6 +25,19 @@ function setup() {
 }
 
 describe('chat-first editor', () => {
+  it('changes the editor accessible language without replacing its draft, selection or undo history', () => {
+    const {store,id}=setup()
+    render(<CodeEditorPanel store={store} scopeKey="s" cells={[]} onClose={()=>{}} />)
+    const view=EditorView.findFromDOM(screen.getByRole('textbox',{name:'脚本代码编辑器'}))!
+    act(()=>view.dispatch({changes:{from:0,to:view.state.doc.length,insert:'retained = 42'},selection:{anchor:3}}))
+    act(()=>setLang('en'))
+    expect(EditorView.findFromDOM(screen.getByRole('textbox',{name:'Script source editor'}))).toBe(view)
+    expect(store.current('s')?.text).toBe('retained = 42')
+    expect(view.state.selection.main.anchor).toBe(3)
+    act(()=>undo(view))
+    expect(store.current('s')?.text).toBe('x = 1\nprint(x)')
+  })
+
   it('toggles visual wrapping without changing draft bytes, selection, undo or selected execution', async () => {
     const { store, save, run } = setup()
     const original = 'x = 1\r\nprint("' + 'long text '.repeat(20) + '")'
@@ -209,8 +223,9 @@ describe('chat-first editor', () => {
     await store.run(id)
     render(<CodeEditorPanel store={store} scopeKey="s" cells={[
       { id: 'old', n: 1, who: 'you', language: 'python', languageKnown: true, code: 'old', status: 'ok', outputs: [] },
-      { id: 'cell-1', n: 2, who: 'you', language: 'python', languageKnown: true, code: 'x = 1\nprint(x)', status: 'error', outputs: [] },
+      { id: 'cell-1', n: 2, who: 'you', language: 'python', languageKnown: true, code: 'x = 1\nprint(x)', status: 'error', outputs: [{type:'kernelOutput',id:'out-42',kernelInstanceId:'kernel-1',kernelRevision:0,output:{kind:'stream',stream:'stdout',text:'42\n'}}] },
     ]} onClose={() => {}} />)
+    expect(screen.getByText('42')).toBeTruthy()
     expect(screen.getByText('执行失败，请检查当前会话中的错误详情')).toBeTruthy()
   })
 
