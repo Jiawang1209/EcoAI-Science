@@ -1,3 +1,4 @@
+import { EditorState, StateEffect } from '@codemirror/state'
 import { EN } from '../../src/ui/i18n/en.js'
 import { setLang } from '../../src/ui/i18n/index.js'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -313,4 +314,57 @@ describe('editor entry points', () => {
     fireEvent.click(screen.getByRole('button', { name: '编辑脚本' }))
     expect(openFile).toHaveBeenCalledWith('/project/data.py')
   })
+})
+
+it.each([['python','\n'],['R','\n'],['python','\r\n'],['R','\r\n']])('replaces a whole multiline %s draft from beforeinput exactly and preserves %j on undo',(language,eol)=>{
+ const {store,run,save}=setup()
+ const original=['if True:','    print("old")'].join(eol!)
+ const id=store.openSource(scope,'whole-native',original,language!)
+ render(<CodeEditorPanel store={store} scopeKey="s" cells={[]} onClose={()=>{}}/>)
+ const editor=screen.getByRole('textbox',{name:'脚本代码编辑器'}),view=EditorView.findFromDOM(editor)!
+ act(()=>view.dispatch({selection:{anchor:0,head:view.state.doc.length}}))
+ const event=new InputEvent('beforeinput',{inputType:'insertText',data:'p',bubbles:true,cancelable:true})
+ act(()=>editor.dispatchEvent(event))
+ expect(event.defaultPrevented).toBe(true)
+ expect(view.state.sliceDoc()).toBe('p')
+ expect(store.$documents.get()[id]?.text).toBe('p')
+ act(()=>undo(view))
+ expect(view.state.sliceDoc()).toBe(original)
+ expect(run).not.toHaveBeenCalled();expect(save).not.toHaveBeenCalled()
+})
+it('normalizes bulk input line breaks to the original CRLF draft without adding an empty line',()=>{
+ const {store}=setup()
+ store.openSource(scope,'whole-crlf','a = 1\r\nprint(a)','python')
+ render(<CodeEditorPanel store={store} scopeKey="s" cells={[]} onClose={()=>{}}/>)
+ const editor=screen.getByRole('textbox',{name:'脚本代码编辑器'}),view=EditorView.findFromDOM(editor)!
+ act(()=>view.dispatch({selection:{anchor:0,head:view.state.doc.length}}))
+ const event=new InputEvent('beforeinput',{inputType:'insertText',data:'a = 2\nprint(a)',bubbles:true,cancelable:true})
+ act(()=>editor.dispatchEvent(event))
+ expect(event.defaultPrevented).toBe(true)
+ expect(view.state.sliceDoc()).toBe('a = 2\r\nprint(a)')
+})
+it.each([
+ {inputType:'insertCompositionText',data:'中',isComposing:true,cancelable:true},
+ {inputType:'insertText',data:'中',isComposing:true,cancelable:true},
+ {inputType:'insertText',data:'p',cancelable:false},
+ {inputType:'insertText',data:null,cancelable:true},
+])('leaves composition and non-cancelable/native-only inputs to CodeMirror: %j',options=>{
+ const {store}=setup()
+ render(<CodeEditorPanel store={store} scopeKey="s" cells={[]} onClose={()=>{}}/>)
+ const editor=screen.getByRole('textbox',{name:'脚本代码编辑器'}),view=EditorView.findFromDOM(editor)!
+ act(()=>view.dispatch({selection:{anchor:0,head:view.state.doc.length}}))
+ const event=new InputEvent('beforeinput',{...options,bubbles:true})
+ act(()=>editor.dispatchEvent(event))
+ expect(event.defaultPrevented).toBe(false)
+})
+
+it('does not replace a read-only source in a cancelable beforeinput event',()=>{
+ const {store}=setup()
+ render(<CodeEditorPanel store={store} scopeKey="s" cells={[]} onClose={()=>{}}/>)
+ const editor=screen.getByRole('textbox',{name:'脚本代码编辑器'}),view=EditorView.findFromDOM(editor)!
+ act(()=>view.dispatch({effects:StateEffect.appendConfig.of(EditorState.readOnly.of(true)),selection:{anchor:0,head:view.state.doc.length}}))
+ const original=view.state.sliceDoc()
+ const event=new InputEvent('beforeinput',{inputType:'insertText',data:'p',bubbles:true,cancelable:true})
+ act(()=>editor.dispatchEvent(event))
+ expect(view.state.sliceDoc()).toBe(original)
 })

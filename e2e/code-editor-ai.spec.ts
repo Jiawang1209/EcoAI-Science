@@ -1,3 +1,4 @@
+import { replaceEditorSource } from './code-editor-helpers.js'
 import { startLoopbackSsh } from '../tests/helpers/loopback-ssh.js'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -59,11 +60,11 @@ test.describe('original script revision', () => {
   test('carries the full unsaved draft, reviews a diff and applies back to the same saved script with undo', async ({ dawn }, info) => {
     const { page, pane, editor, chat } = await openInitial(dawn, '基于原脚本改代码')
     const path = join(dawn.workspace, 'ai-apply.py')
-    await editor.fill(savedPython)
+    await replaceEditorSource(editor, savedPython)
     await pane.getByRole('textbox', { name: '脚本保存路径', exact: true }).fill('ai-apply.py')
     await pane.getByRole('button', { name: '保存脚本', exact: true }).click()
     await expect.poll(() => existsSync(path) && readFileSync(path, 'utf8')).toBe(savedPython)
-    await editor.fill(draftPython)
+    await replaceEditorSource(editor, draftPython)
     const requestsBeforeAttach = dawn.requests.length
     const review = await attachAndSend(page, pane, editor, chat, draftPython)
     expect(dawn.requests.length).toBeGreaterThan(requestsBeforeAttach)
@@ -164,10 +165,10 @@ test.describe('original script revision', () => {
 
   test('blocks an AI reply after the original draft changes before review', async ({ dawn }, info) => {
     const { page, pane, editor, chat } = await openInitial(dawn, '保留后续人工修改')
-    await editor.fill(draftPython)
+    await replaceEditorSource(editor, draftPython)
     const review = await attachAndSend(page, pane, editor, chat, draftPython)
     const later = draftPython.replace('shared_value = 41', 'shared_value = 99')
-    await editor.fill(later)
+    await replaceEditorSource(editor, later)
     await review.click()
     const dialog = page.getByRole('dialog', { name: '审阅脚本修改', exact: true })
     await expect(dialog.getByRole('alert')).toContainText('原脚本草稿已改变')
@@ -181,7 +182,7 @@ test.describe('selection fragment revision', () => {
   test.use({ dawnOptions: { reply: '```python\nprint(shared_value + 2)\n```' } })
   test('explicitly replaces only the selected range when the AI returns a fragment', async ({ dawn }, info) => {
     const { page, pane, editor, chat } = await openInitial(dawn, '选区片段回到完整脚本')
-    await editor.fill(draftPython)
+    await replaceEditorSource(editor, draftPython)
     const review = await attachAndSend(page, pane, editor, chat, draftPython)
     await review.click()
     const dialog = page.getByRole('dialog', { name: '审阅脚本修改', exact: true })
@@ -210,7 +211,7 @@ test.describe('real R original-script execution', () => {
     test.setTimeout(120000)
     const { page, pane, editor, chat } = await openInitial(dawn, 'R 原脚本修改后绘图')
     expect((await page.evaluate(path => window.dawn!.invoke('setInterpreter', { language: 'R', path }), r!)).ok).toBe(true)
-    await editor.fill(draftR)
+    await replaceEditorSource(editor, draftR)
     const review = await attachAndSend(page, pane, editor, chat, draftR)
     await review.click()
     await page.getByRole('dialog', { name: '审阅脚本修改', exact: true }).getByRole('button', { name: '应用到原脚本', exact: true }).click()
@@ -239,14 +240,14 @@ test.describe('real Python reviewed draft',()=>{
   const {page,pane,editor,chat}=await openInitial(dawn,'Python 审阅后共享内核运行')
   const executable=process.env.DAWN_TEST_PYTHON ?? '/usr/bin/python3'
   expect((await page.evaluate(path=>window.dawn!.invoke('setInterpreter',{language:'python',path}),executable)).ok).toBe(true)
-  await editor.fill(draftPython)
+  await replaceEditorSource(editor, draftPython)
   await (await attachAndSend(page,pane,editor,chat,draftPython)).click()
   await page.getByRole('dialog',{name:'审阅脚本修改',exact:true}).getByRole('button',{name:'应用到原脚本',exact:true}).click()
   await expect.poll(()=>source(editor)).toBe(finalPython)
   await pane.getByRole('button',{name:'运行脚本',exact:true}).click()
   await expect(pane.locator('.kout-text')).toContainText('43',{timeout:45000})
   const selected=finalPython.replace('print(shared_value + 2)','print(shared_value + 3)')
-  await editor.fill(selected);await selectLastLine(editor)
+  await replaceEditorSource(editor, selected);await selectLastLine(editor)
   await pane.getByRole('button',{name:'运行选区',exact:true}).click()
   await expect(pane.locator('.kout-text')).toContainText('44',{timeout:45000})
   await expect(pane.getByRole('alert')).toHaveCount(0)
@@ -258,7 +259,7 @@ test.describe('English source review',()=>{
  test.use({dawnOptions:{reply:pythonReply}})
  test('keeps a linked draft through language changes and reviews it in a narrow English window',async({dawn},info)=>{
   const {page,pane,editor,chat}=await openInitial(dawn,'英文差异审阅')
-  await editor.fill(draftPython)
+  await replaceEditorSource(editor, draftPython)
   await pane.getByRole('button',{name:'收起代码编辑区',exact:true}).click()
   await page.locator('.statusbar').getByRole('button',{name:'导航栏',exact:true}).click()
   const guide=page.locator('.setup-wizard')
@@ -303,12 +304,12 @@ test.describe('remote reviewed script identity',()=>{
    await chat.fill('审阅远端原脚本');await chat.press('Enter')
    await page.getByRole('button',{name:'在旁边编辑',exact:true}).click()
    const pane=page.getByRole('region',{name:'代码编辑区',exact:true}),editor=pane.getByRole('textbox',{name:'脚本代码编辑器',exact:true})
-   await editor.fill(savedPython)
+   await replaceEditorSource(editor, savedPython)
    await pane.getByRole('textbox',{name:'脚本保存路径',exact:true}).fill('ai-remote.py')
    await pane.getByRole('button',{name:'保存脚本',exact:true}).click()
    const target=join(ssh.workspace,'ai-remote.py')
    await expect.poll(()=>existsSync(target)&&readFileSync(target,'utf8')).toBe(savedPython)
-   await editor.fill(draftPython)
+   await replaceEditorSource(editor, draftPython)
    await chat.fill('只修改输出，保留未保存的注释');await chat.press('Enter')
    await page.getByRole('button',{name:'查看差异',exact:true}).click()
    const dialog=page.getByRole('dialog',{name:'审阅脚本修改',exact:true})

@@ -1,10 +1,28 @@
-import { Transaction } from '@codemirror/state'
-import { type EditorView } from '@codemirror/view'
+import { Text, Transaction } from '@codemirror/state'
+import { EditorView } from '@codemirror/view'
 import { isolateHistory } from '@codemirror/commands'
 import { HighlightStyle, StreamLanguage, ensureSyntaxTree, foldService, indentRange, matchBrackets, syntaxTree } from '@codemirror/language'
 import { python } from '@codemirror/lang-python'
 import { r } from '@codemirror/legacy-modes/mode/r'
 import { tags } from '@lezer/highlight'
+
+/** Chromium can retain a terminal block when replacing a multiline DOM selection.
+ * Commit an explicit whole-document insertion from beforeinput instead of reading
+ * that DOM mutation back. Composition and native-only events keep CM's handling. */
+export const exactWholeDocumentInput = EditorView.domEventHandlers({
+  beforeinput(event, view) {
+    const input = event as InputEvent
+    const { state } = view, range = state.selection.main
+    if (state.readOnly || !state.facet(EditorView.editable) || !input.cancelable || input.inputType !== 'insertText' || input.data === null ||
+        input.isComposing || view.composing || state.selection.ranges.length !== 1 ||
+        state.doc.lines < 2 || range.from !== 0 || range.to !== state.doc.length) return false
+    const text = Text.of(input.data.replace(/\r\n?/g, '\n').split('\n'))
+    input.preventDefault()
+    view.dispatch({ ...state.replaceSelection(text), scrollIntoView: true,
+      annotations: isolateHistory.of('full'), userEvent: 'input.type' })
+    return true
+  },
+})
 
 export const codeHighlighting = HighlightStyle.define([
   { tag: [tags.keyword, tags.controlKeyword, tags.bool, tags.null, tags.atom], class: 'cm-code-keyword' },

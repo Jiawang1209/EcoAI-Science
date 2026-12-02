@@ -1,3 +1,4 @@
+import { replaceEditorSource } from './code-editor-helpers.js'
 import { test, expect, 在项目里开会话, 等进了对话 } from './fixtures.js'
 import { startLoopbackSsh } from '../tests/helpers/loopback-ssh.js'
 import { readFile, writeFile, chmod, stat } from 'node:fs/promises'
@@ -27,10 +28,10 @@ for (const language of ['python','R'] as const) {
    await page.getByRole('button',{name:'发送',exact:true}).click()
    await page.getByRole('button',{name:'在旁边编辑',exact:true}).click()
    const pane=page.getByRole('region',{name:'代码编辑区',exact:true}),editor=pane.getByRole('textbox',{name:'脚本代码编辑器',exact:true})
-   await editor.fill(language==='R'?'mea':'pri');await editor.press('End');await editor.press('Control+Space')
+   await replaceEditorSource(editor, language==='R'?'mea':'pri');await editor.press('End');await editor.press('Control+Space')
    await expect(pane.locator('.cm-tooltip-autocomplete')).toContainText(language==='R'?'mean':'print')
    await editor.press('Tab');await expect(editor).toHaveText(language==='R'?'mean':'print')
-   const run=async(code:string)=>{await editor.fill(code);await pane.getByRole('button',{name:'运行脚本',exact:true}).click()}
+   const run=async(code:string)=>{await replaceEditorSource(editor, code);await pane.getByRole('button',{name:'运行脚本',exact:true}).click()}
    await run(language==='R'?'shared_editor_value <- 41\ncat(shared_editor_value + 1)':'shared_editor_value = 41\nprint(shared_editor_value + 1)')
    await expect(pane.locator('.kout-text')).toContainText('42',{timeout:45000})
    await run(language==='R'?'stop("editor failure proof")':'raise RuntimeError("editor failure proof")')
@@ -64,18 +65,18 @@ test.describe('real remote editor',()=>{
    await page.getByRole('button',{name:'在旁边编辑',exact:true}).click()
    const pane=page.getByRole('region',{name:'代码编辑区',exact:true}),editor=pane.getByRole('textbox',{name:'脚本代码编辑器',exact:true})
    await pane.getByRole('textbox',{name:'脚本保存路径',exact:true}).fill('remote-analysis.py')
-   await editor.fill('print("remote first")')
+   await replaceEditorSource(editor, 'print("remote first")')
    await pane.getByRole('button',{name:'保存脚本',exact:true}).click()
    const path=join(ssh.workspace,'remote-analysis.py')
    const text=()=>readFile(path,'utf8').catch(()=>'')
    await expect.poll(text).toBe('print("remote first")')
    await chmod(path,0o751)
-   await editor.fill('print("remote changed")')
+   await replaceEditorSource(editor, 'print("remote changed")')
    await pane.getByRole('button',{name:'保存脚本',exact:true}).click()
    await expect.poll(text).toBe('print("remote changed")')
    expect((await stat(path)).mode&0o777).toBe(0o751)
    await writeFile(path,'print("external remote writer")')
-   await editor.fill('print("keep my draft")')
+   await replaceEditorSource(editor, 'print("keep my draft")')
    await pane.getByRole('button',{name:'保存脚本',exact:true}).click()
    await expect(pane.getByRole('alert')).toContainText('保存冲突')
    expect(await text()).toBe('print("external remote writer")')

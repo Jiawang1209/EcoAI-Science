@@ -1,3 +1,4 @@
+import { replaceEditorSource } from './code-editor-helpers.js'
 import { existsSync, readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
@@ -72,7 +73,7 @@ test('real R plots keep session history, enlarge with keyboard access, and expor
   await expect(gallery.getByRole('button', { name: '放大图形', exact: true })).toBeFocused()
 
   const execute = async (code: string) => {
-    await editor.fill(script + '\n' + code)
+    await replaceEditorSource(editor, script + '\n' + code)
     await editor.press(`${modifier}+a`)
     await editor.press('ArrowRight')
     // Home stops at a visual wrap boundary. Select the whole logical line instead.
@@ -179,7 +180,7 @@ test('real R JPEG export keeps exact bytes and the Notebook shares the image vie
  await page.getByRole('button',{name:'发送',exact:true}).click()
  await page.getByRole('button',{name:'在旁边编辑',exact:true}).click()
  const pane=page.getByRole('region',{name:'代码编辑区',exact:true}),editor=pane.getByRole('textbox',{name:'脚本代码编辑器',exact:true})
- await editor.fill('jpeg_file <- tempfile(fileext=".jpg")\njpeg(jpeg_file, width=400, height=300)\nplot(1:4, c(1,4,2,6), main="JPEG Original")\ndev.off()\nIRdisplay::display_jpeg(file=jpeg_file)\nunlink(jpeg_file)')
+ await replaceEditorSource(editor, 'jpeg_file <- tempfile(fileext=".jpg")\njpeg(jpeg_file, width=400, height=300)\nplot(1:4, c(1,4,2,6), main="JPEG Original")\ndev.off()\nIRdisplay::display_jpeg(file=jpeg_file)\nunlink(jpeg_file)')
  await pane.getByRole('button',{name:'运行脚本',exact:true}).click()
  const gallery=pane.getByRole('region',{name:'会话图形历史',exact:true}),image=gallery.locator('img.kout-img')
  await expect(image).toHaveAttribute('src',/^data:image\/jpeg;base64,/,{timeout:45000})
@@ -219,7 +220,7 @@ png_data = b"\\x89PNG\\r\\n\\x1a\\n" + chunk(b"IHDR", struct.pack(">2I5B", 8, 8,
 display(Image(data=png_data, format="png"))
 display(SVG(${JSON.stringify(svg)}))
 print("PYTHON_PLOT_TEXT_RETAINED")`
- await editor.fill(code)
+ await replaceEditorSource(editor, code)
  // The language follows the original R source; save the new filename to choose Python deliberately.
  await pane.getByRole('textbox',{name:'脚本保存路径',exact:true}).fill('python-plot.py')
  await pane.getByRole('button',{name:'保存脚本',exact:true}).click()
