@@ -1,3 +1,5 @@
+import {$collaborationReturn,takeCollaborationReturn,clearCollaborationReturn,pruneCollaborationReturn} from './state/collaboration-return.js'
+import {restoreCollaborationView} from './state/collaboration-view.js'
 import {createAutoArrangementRequester,stopAutoArrangement} from './auto-arrangement-request.js'
 import { scriptEditForReply, scriptEditReplyHasContext } from './code-editor-ai.js'
 import { followEditorScript, LinkedScript, openEditorFile } from './linked-script.js'
@@ -111,6 +113,7 @@ import { ConfirmDialog, NoticeDialog, type ConfirmRequest } from "./confirm.js"
 import { ConnectionDialog, type ConnectionDraft } from "./remote.js"
 import { ConnectionSurface } from "./connection.js"
 import { CommandPalette } from "./palette.js"
+import {CollaborationSummary} from './collaboration-summary.js'
 import { TeamPanel } from "./team-panel.js"
 import { WebPanel } from "./web.js"
 import { loadArtifacts, resyncSide, resyncSubagent } from "./state/sync.js"
@@ -2449,6 +2452,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
 
   const 子id = useStore($子转录id)
   const 团队格会话 = useStore($团队格会话)
+  const collaborationReturn=useStore($collaborationReturn)
   const arrangeIdentity=useRef({main:sessionId,side:侧边id,client,version:0})
   useStore(主槽.$stoppedInputId)
   useStore(侧槽.$stoppedInputId)
@@ -2466,7 +2470,15 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     send:(owner,text)=>写进去(owner,text),
     running:owner=>$跑着的会话.get().has(owner),
   }),[client,取写权,写进去])
-
+  useEffect(()=>{pruneCollaborationReturn(sessionId,侧边id)},[sessionId,侧边id])
+  const returnToCollaboration=(kind:'subagent'|'bot',target:string,owner:string)=>{
+    const visible=owner===$activeSessionId.get()||owner===$侧边会话id.get()
+    const origin=takeCollaborationReturn(kind,target,visible?owner:'')
+    if(!origin)return false
+    restoreCollaborationView(owner,{selection:origin.selection,tab:origin.tab,expanded:origin.expanded,reopenInspection:origin.expanded})
+    看团队(owner);setRightDockTenant("team");setRightDockOpen(true)
+    return true
+  }
   useEffect(() => {
     if (!ready || !子id) return
     void resyncSubagent(client, 子id)
@@ -5907,6 +5919,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                   updateBotRoom(botRoomKey(session.sessionId,botOwnerScope,botTeam.id),{page,memberId:undefined,file:undefined,openRequest:crypto.randomUUID()})
                   坞上位();setRightDockTenant("bot");setRightDockOpen(true)
                 }}/>
+              <CollaborationSummary key={session.sessionId} client={client} sessionId={session.sessionId} onOpen={()=>{看团队(session.sessionId);坞上位();setRightDockTenant("team");setRightDockOpen(true)}}/>
               <CodeEditingContext.Provider value={codeEditing}>
               <ConversationView
                 headerTarget={conversationHeaderTarget}
@@ -6291,9 +6304,20 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 agentNames={Object.fromEntries(子agent名册.filter(a => a.title).map(a => [a.name, a.title!]))}
                 onPick={(toolCallId, index) => {
                   const 父 = 拆子转录id($子转录id.get() ?? "")?.会话 ?? sessionId
-                  if (父) 看子agent(子转录id(父, toolCallId, index))
+                  if (父) {clearCollaborationReturn();看子agent(子转录id(父, toolCallId, index))}
                 }}
-                onBack={() => 看子agent(undefined)}
+                backLabel={collaborationReturn?.kind==='subagent'&&collaborationReturn.target===子id?t("返回协作台"):undefined}
+                onBack={() => {
+                  const id=$子转录id.get(),owner=id?拆子转录id(id)?.会话:undefined
+                  const returned=!!(id&&owner&&returnToCollaboration('subagent',id,owner))
+                  看子agent(undefined)
+                  if(!returned)clearCollaborationReturn()
+                }}
+                onControl={async control=>{
+                  const transcriptId=$子转录id.get()
+                  if(!transcriptId)return{canSteer:false,canInterrupt:false,receipts:[]}
+                  return client.get("controlSubagent",{transcriptId,control})
+                }}
                 onAsk={async (text) => {
                   const id = $子转录id.get()
                   if (!id) return
@@ -6304,9 +6328,14 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 }}
               />
             ) : rightDockTenant === "bot" ? (
-              <BotPane onPrepareDelivery={prepareAnalysisDelivery} client={client} ownerSessionId={sessionId} ownerScope={botOwnerScope} team={botTeam}
+              <BotPane returnLabel={collaborationReturn?.kind==='bot'?t("返回协作台"):undefined} onReturnToCollaboration={()=>{
+                const target=$botMemberView.get()
+                if(!target){clearCollaborationReturn();return false}
+                return returnToCollaboration('bot',JSON.stringify([target.teamId,target.botId]),target.ownerSessionId)
+              }} onPrepareDelivery={prepareAnalysisDelivery} client={client} ownerSessionId={sessionId} ownerScope={botOwnerScope} team={botTeam}
                 readArtifact={readBotArtifact}
                 onViewMember={async botId => {
+                  clearCollaborationReturn()
                   if (!sessionId || !botTeam || botTeam.captainSessionId !== sessionId) return
                   const target = {ownerSessionId: sessionId, teamId: botTeam.id, botId}
                   const r = await client.get<{session: SessionSummary}>("openBotMember", target)
@@ -6342,7 +6371,22 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                   abort:async()=>{const result=await client.get<{withdrawn?:撤回的话[]}>('abortSession',{sessionId:owner});退回输入框(owner,result.withdrawn??[])},
                   acknowledge:input=>{slot.$stoppedInputId.set(input);标记在跑(owner,false)},
                 })
-              }} onView={打开子agent} />
+              }} onBot={async(owner,teamId,botId,isCurrent)=>{
+                if(owner!==$activeSessionId.get()||owner!==sessionId)throw new Error(t("当前成员不属于正在查看的主会话"))
+                if(!isCurrent())throw new Error(t("成员选择或执行代次已变化，未打开旧成员对话"))
+                const scope=$botOwnerScope.get()
+                const target={ownerSessionId:owner,teamId,botId}
+                const r=await client.get<{session:SessionSummary}>("openBotMember",target)
+                if($activeSessionId.get()!==owner||$botOwnerScope.get()!==scope)throw new Error(t("会话已切换，未打开成员对话"))
+                if(!isCurrent())throw new Error(t("成员选择或执行代次已变化，未打开旧成员对话"))
+                $botTask.set(undefined);selectBotSession(r.session,botId);$botMemberView.set(target)
+                $rightDockTenant.set("bot");$rightDockOpen.set(true)
+              }} onPrepare={(owner,text)=>{
+                if(owner!==$activeSessionId.get()&&owner!==$侧边会话id.get())return false
+                const previous=draftOf(owner)
+                setDraft(owner,previous?`${previous}\n\n${text}`:text)
+                return true
+              }} onView={id=>{$rightDockTenant.set("subagent");$rightDockOpen.set(true);看子agent(id)}} />
             ) : rightDockTenant === "route" ? (
               !session ? <EmptyState title={t("开始任务后查看路线")} description={t("每段会话保留自己的分析步骤和产物记录。")} /> : <AnalysisRoutePanel
                 onPrepareDelivery={prepareAnalysisDelivery}
@@ -6401,6 +6445,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 sessionId={sessionId}
                 scopeKey={botOwnerScope}
                 data={artifacts}
+                checkTaskArtifact={artifact=>client.get("checkTaskArtifact",{sessionId,artifact})}
                 focus={产物焦点 && 产物焦点.sessionId === sessionId ? { path: 产物焦点.path, nonce: 产物焦点.nonce } : undefined}
                 readFile={读产物}
                 loadThumb={读产物缩略}

@@ -315,6 +315,8 @@ export interface DawnFixture {
  * **把闭包写进每个用例等于把同一段状态机抄一遍**。翻译在下面做一次。
  */
 export interface MockToolCallSpec {
+  /** Match the latest task user message even after a tool result. */
+  duringTask?:string
   toolName: string
   args: Record<string, unknown>
   /**
@@ -353,7 +355,7 @@ export interface MockToolCallSpec {
 
 export interface DawnOptions {
   scienceBatch?:boolean|'numeric-error'|'basic-error'|'incremental'|'parallel'
-  sciencePipeline?:'pass'|'revise'|'blocked'|'interrupt'
+  sciencePipeline?:'pass'|'revise'|'blocked'|'interrupt'|'observation'
 
   /** 视觉基线固定软件光栅与 GPU 合成；保留毛玻璃材质。 */
   stableGpuRendering?: boolean
@@ -511,7 +513,7 @@ export interface DawnOptions {
 }
 
 /** 声明式的 toolCall 规格 → mock 那一侧要的回调。**状态机只此一份** */
-function toolCallHook(spec: MockToolCallSpec | readonly MockToolCallSpec[] | undefined) {
+export function toolCallHook(spec: MockToolCallSpec | readonly MockToolCallSpec[] | undefined) {
   if (!spec) return undefined
   /** 数组：每条各建一个状态机，按顺序取第一个不是 undefined 的（2026-09-24） */
   if (isSpecList(spec)) {
@@ -548,11 +550,13 @@ function 最后一句用户话(body: 请求体): string | undefined {
 
 function 一条的状态机(spec: MockToolCallSpec) {
   if (spec.when === "") throw new Error(`toolCall.when 不许是空串（${spec.toolName}）：它对每一问都成立，等于没写`)
+  if(spec.duringTask==='')throw new Error('toolCall.duringTask must not be empty')
   let fired = false
   let 次数 = 0
   return (body: 请求体) => {
     // **先判 `when`、再动状态机**：没对上的请求不许吃掉 `once` 那一次
     if (spec.when !== undefined && !(最后一句用户话(body) ?? "").includes(spec.when)) return undefined
+    if(spec.duringTask!==undefined){const user=body.messages?.findLast(message=>message.role==='user');if(!(最后一句用户话({messages:user?[user]:[]})??'').includes(spec.duringTask))return undefined}
     if (spec.perTurn) {
       const 最后 = body.messages?.at(-1)
       return 最后?.role === "user"

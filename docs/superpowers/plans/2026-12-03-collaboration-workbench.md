@@ -21,25 +21,25 @@ Files: `src/protocol/agent-usage-totals.ts`, `src/orchestration/agent-usage-tota
 
 Files: 新建 `src/protocol/agent-context-observation.ts`, `src/runtime/agent-context-sampler.ts`；修改 `src/orchestration/{store,service,execution-context,run-overview}.ts`, `src/protocol/run-overview.ts`, `src/runtime/types.ts`。
 
-- [ ] 迁入参考 `tests/runtime/agent-context-{sampler,native}.test.ts`，观察相关 store/service 测试按实际依赖添加；先跑 sampler，预期缺模块失败，保存 red-context.log。
-- [ ] 迁入纯有界 schema/sampler；在原 store 原子变更中增 observeContext，保持原 epoch 校验/预算。service 添加 observer stamp、订阅、route sample 归属及清理；changed 保留原调度逻辑，读失效独立通知。run-overview 保持当前 resultEpoch 严格投影，内部完整 trace 只供宿主，public 仍脱敏。
-- [ ] 运行 `npx vitest run tests/runtime/agent-context-sampler.test.ts tests/orchestration --maxWorkers=3`，全部通过后分次提交观察/协议实现。
+- [x] 迁入参考 `tests/runtime/agent-context-{sampler,native}.test.ts`，观察相关 store/service 测试按实际依赖添加；先跑 sampler，预期缺模块失败，保存 red-context.log。
+- [x] 迁入纯有界 schema/sampler；在原 store 原子变更中增 observeContext，保持原 epoch 校验/预算。service 添加 observer stamp、订阅、route sample 归属及清理；changed 保留原调度逻辑，读失效独立通知。run-overview 保持当前 resultEpoch 严格投影，内部完整 trace 只供宿主，public 仍脱敏。
+- [x] 运行 `npx vitest run tests/runtime/agent-context-sampler.test.ts tests/orchestration --maxWorkers=3`，全部通过后分次提交观察/协议实现。
 
 ## Task 3: 实时调整及证据交接
 
 Files: 新建 `src/protocol/subagent-control.ts`, `src/subagent/{steering,handoff-sources}.ts`；修改 `src/protocol/context-handoff.ts`, `src/subagent/{context-handoff,child}.ts`, `src/orchestration/{store,service,execution-context}.ts`, `src/runtime/native.ts`。
 
-- [ ] 迁入 `tests/subagent/steering*.test.ts`, `tests/orchestration/steering.test.ts` 及参考新增交接测试；运行 `npx vitest run tests/subagent tests/orchestration/steering.test.ts --maxWorkers=3`，保存缺能力红灯。
-- [ ] 调整绑定 owner/child/epoch/requestID；接受、应用、中断回执持久化。契约任务拒绝调整，取消与退出清理适配器，未知不重放。交接版本2有界引用及规范摘要，版本1与 EcoAI 提示保留；引用回执必须 resultEpoch===epoch。
-- [ ] 同组测试加 `tests/runtime/task-dispatch-policy.test.ts tests/team/approved-plan-physical.test.ts` 通过后，分别提交控制和交接。
+- [x] 迁入 `tests/subagent/steering*.test.ts`, `tests/orchestration/steering.test.ts` 及参考新增交接测试；运行 `npx vitest run tests/subagent tests/orchestration/steering.test.ts --maxWorkers=3`，保存缺能力红灯。
+- [x] 调整绑定 owner/child/epoch/requestID；接受、应用、中断回执持久化。契约任务拒绝调整，取消与退出清理适配器，未知不重放。交接版本2有界引用及规范摘要，版本1与 EcoAI 提示保留；引用回执必须 resultEpoch===epoch。
+- [x] 同组测试加 `tests/runtime/task-dispatch-policy.test.ts tests/team/approved-plan-physical.test.ts` 通过后，分别提交控制和交接。
 
 ## Task 4: 宿主公开投影
 
 Files: `src/protocol/{operations,task-artifacts,task-delivery-notice}.ts`, `src/workbench/{backend,tool-record}.ts`, `src/runtime/native.ts`, `src/subagent/child.ts`；事件/后端接线文件按现有 imports 定位。
 
-- [ ] 迁入对应 `tests/workbench` 工具记录、产物及 run-overview 测试，运行 `npx vitest run tests/workbench tests/orchestration/tool-record*.test.ts --maxWorkers=3` 保存缺操作红灯。
-- [ ] 添加 getToolRecord/checkTaskArtifact/controlSubagent 操作，保持原 setRunBudget 上界和全部既有操作。后端根据 owner+attempt+epoch 查验精确证据与版本，观察通知不携带正文。Native 增上下文与 steering 接线，所有旧授权、物理路径、取消、方案和清理流程保留。
-- [ ] 运行 `npm run typecheck`（实际 package 命令若为 check 则使用 package 定义）与上述组和 `tests/runtime/approved-plan.test.ts`；通过后提交宿主接线。
+- [x] 迁入对应 `tests/workbench` 工具记录、产物及 run-overview 测试，运行 `npx vitest run tests/workbench tests/orchestration/tool-record*.test.ts --maxWorkers=3` 保存缺操作红灯。
+- [x] 添加 getToolRecord/checkTaskArtifact/controlSubagent 操作，保持原 setRunBudget 上界和全部既有操作。后端根据 owner+attempt+epoch 查验精确证据与版本，观察通知不携带正文。Native 增上下文与 steering 接线，所有旧授权、物理路径、取消、方案和清理流程保留。
+- [x] 运行 `npm run typecheck`（实际 package 命令若为 check 则使用 package 定义）与上述组和 `tests/runtime/approved-plan.test.ts`；通过后提交宿主接线。
 
 ## Task 5: 协作工作台
 
@@ -61,3 +61,7 @@ Files: 新增/迁入 `e2e/{collaboration-network,agent-observation,collaboration
 自查：Task1-6 分别覆盖设计1-6及验收；不复制参考旧预算/持久化逻辑，禁止生产数据测试。计划中的文件集合以现有仓库已发现入口为准，新增依赖在实际红灯时逐项验证并记录。
 
 Task 1 验收：实际红灯 4/5；修复后 21 文件 174 测试通过，类型检查通过。增加持久化旧记录只读字节不变、第四项结算与原预算一次计数的真实 store 测试。partial 零仍未知，不冒充已观察零。
+
+Task 2-4 证据：上下文核心 23 文件194通过；子进程/交接/控制核心46文件399通过；Native实际观察及原冻结/授权回归29文件248通过；宿主协议、精确工具记录、产物和共享观察29文件445通过。分别保存缺模块/缺能力/旧覆盖红灯和各层绿灯日志。公开 trace 只在边界脱敏，内部引用供宿主精确读取；保留严格 resultEpoch。参考测试中直接伪造持久 epoch 被本仓更强校验拒绝，改为只读 get spy 验证相同失效分支，未放松持久化约束。
+
+Task 5 进行中：工作台、状态、App导航与子任务控制已接线。完整UI发现旧单监听夹具被新独立订阅覆盖，改成真实多监听广播并保留原断言；区分role=tab与role=button的名称扫描，主会话仍禁止steer，子任务独立代次协议有专门断言。额外补方案卡任务验收统计和不可读时未知，不将缺失记录当0。实际桌面及最终回归尚未验收，禁止提前合main。

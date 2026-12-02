@@ -109,7 +109,7 @@ function harness(
 ) {
   const calls: { op: string; req: unknown }[] = []
   let releaseCreate: (() => void) | undefined
-  let emit: ((raw: unknown) => void) | undefined
+  const listeners=new Set<(raw:unknown)=>void>()
 
   const projects = [...(over.projects ?? [])]
   const runs = over.runs ?? []
@@ -155,6 +155,8 @@ function harness(
             }
       case "listSessions":
         return sessions
+      case "getRunOverview":
+        return {ownerSessionId:(req as {sessionId:string}).sessionId,source:'unsupported',runs:[]}
       case "listRuns":
         return runs
       case "getRun":
@@ -267,10 +269,8 @@ function harness(
   const client = createClient(
     invoke,
     (cb) => {
-      emit = cb
-      return () => {
-        emit = undefined
-      }
+      listeners.add(cb)
+      return () => {listeners.delete(cb)}
     },
     pickDirectory,
   )
@@ -279,7 +279,7 @@ function harness(
     client,
     calls,
     pickDirectory,
-    push: (e: unknown) => act(() => emit?.(e)),
+    push: (e: unknown) => act(() => {for(const emit of [...listeners])emit(e)}),
     /** 放行挂起的 createSession */
     releaseCreateSession: () => act(() => releaseCreate?.()),
   }
