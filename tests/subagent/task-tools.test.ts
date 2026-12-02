@@ -137,3 +137,10 @@ it('keeps task catalogs isolated and rejects IDs copied from another task',async
  expect(JSON.parse(response.content[0]!.text).evidenceCatalog.entries).toEqual([])
  expect(first.evidence()).toHaveLength(1);expect(second.evidence()).toEqual([])
 })
+
+it('protects the reserved raw-data tree through differently cased names without granting shell scope writes',async()=>{
+ const cwd=root();mkdirSync(join(cwd,'data/raw'),{recursive:true});writeFileSync(join(cwd,'data/raw/input.csv'),'preserve')
+ const settings=resolveTaskSettings(TaskContractSchema.parse({access:'workspace-exec',outputs:['DATA/RAW/input.csv']}),'allow-all',['write'])
+ const result=await createTaskTools(cwd,settings).tools[0]!.execute('raw-case',{path:'DATA/RAW/input.csv',content:'overwritten'})
+ expect(result.isError).toBe(true);expect((await import('node:fs')).readFileSync(join(cwd,'data/raw/input.csv'),'utf8')).toBe('preserve')
+})

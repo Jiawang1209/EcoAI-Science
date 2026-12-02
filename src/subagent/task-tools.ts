@@ -5,7 +5,7 @@ import {realpathSync,statSync} from 'node:fs'
 import {resolve,relative,isAbsolute,sep} from 'node:path'
 import {createReadToolDefinition,createWriteToolDefinition,createEditToolDefinition,createBashToolDefinition,createLocalBashOperations,createLsToolDefinition,createGrepToolDefinition,createFindToolDefinition} from '@earendil-works/pi-coding-agent'
 import {看风险,照这一档,type 权限档} from '../policy/permissions.js'
-import {canonicalOutputPaths} from '../bot/output-locks.js'
+import {canonicalOutputPaths,outputReservationKey} from '../bot/output-locks.js'
 import {不自己下载} from '../runtime/no-tool-download.js'
 import {TaskSettingsSchema,type TaskContract,type TaskSettings,type TaskScope} from '../orchestration/task-contract.js'
 import type {RouteToolEvidence} from '../runtime/analysis-route-evidence.js'
@@ -35,7 +35,7 @@ export function taskToolDenial(scope:TaskScope,cwd:string,name:string,params:Rec
   if(rel==='..'||rel.startsWith('..'+sep)||isAbsolute(rel))return '子任务路径超出工作目录或通过符号链接越界'
   if(name==='write'||name==='edit'){
    if(!path)return '写入缺少路径'
-   const normalized=rel.split(sep).join('/')
+   const normalized=outputReservationKey(rel.split(sep).join('/'))
    if(normalized==='data/raw'||normalized.startsWith('data/raw/'))return '原始数据 data/raw 不允许写入'
    if(scope.inputs.some(p=>{const input=canonical(cwd,p);if(input===target)return true;try{const a=statSync(input),b=statSync(target);return a.dev===b.dev&&a.ino===b.ino}catch{return false}}))return '任务输入文件不允许覆盖（包括文件别名）'
    if(scope.access==='workspace-write'&&!scope.outputs.some(p=>canonical(cwd,p)===target))return '写入目标未在任务 outputs 声明'

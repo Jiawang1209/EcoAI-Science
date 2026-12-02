@@ -55,3 +55,16 @@ it('rechecks physical paths after the controlled interpreter preparation awaits'
  const result=await tools.tools.find(t=>t.name==='bash')!.execute('prepared-alias',{command:'python3 -I analysis.py'})
  expect(result.isError).toBe(true);expect(readFileSync(join(root,'data/source.csv'),'utf8')).toBe('source')
 })
+
+it('rejects a case alias of another task external input even when realpath keeps the spelling',async()=>{
+ const{plan,freeze}=setup();plan.tasks[0]!.outputs=['DATA/source.csv'];plan.tasks[0]!.execution!.contract.outputs=['DATA/source.csv']
+ await expect(freeze()).rejects.toThrow(/别名|原始/)
+})
+it('protects raw-data paths with case aliases',async()=>{
+ const{plan,freeze}=setup();plan.tasks[0]!.outputs=['DATA/RAW/original.csv'];plan.tasks[0]!.execution!.contract.outputs=['DATA/RAW/original.csv']
+ await expect(freeze()).rejects.toThrow(/原始/)
+})
+it.each([['alias/source.csv','ALIAS/SOURCE.csv'],['résult.csv','re\u0301sult.csv']])('rejects future output aliases %s / %s',async(first,second)=>{
+ const{plan,freeze,task}=setup();plan.tasks[0]!.outputs=[first];plan.tasks[0]!.execution!.contract.outputs=[first];plan.tasks.push(task('second',['other.csv'],[second]))
+ await expect(freeze()).rejects.toThrow(/共用|别名/)
+})
