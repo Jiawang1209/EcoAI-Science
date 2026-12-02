@@ -24,7 +24,8 @@ for(const mode of ['write','read-only','execution','missing-input','review'] as 
   if(mode==='review'){expect(child.result.receipt.result).toMatchObject({verification:{state:'reviewed'},data:{kind:'review',verdict:'pass',reviewedPaths:['in.csv']}});expect(child.result.trace.records).toContainEqual(expect.objectContaining({name:'read',status:'done',path:'in.csv'}));expect(readFileSync(join(workspace,'in.csv'),'utf8')).toBe('x\n1\n2\n')}
   if(mode==='missing-input')expect(child.result.trace).toBeUndefined()
   const before=JSON.stringify(child.result)
-  await overview.locator('.task-receipt').scrollIntoViewIfNeeded()
+  await overview.locator('.collaboration-detail').scrollIntoViewIfNeeded()
+  await expect(overview.locator('.collaboration-detail')).toContainText(accepted?'宿主验收通过':'宿主验收阻塞')
   await page.screenshot({path:info.outputPath(`contract-${mode}.png`)})
   page=await dawn.重开();await page.getByRole('button',{name:/^验收当前任务契约/}).click();await 进坞(page,'团队')
   overview=page.getByRole('region',{name:'运行总览',exact:true});await expect(overview).toContainText(accepted?'宿主验收通过':'宿主验收阻塞')

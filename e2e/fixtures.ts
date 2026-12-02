@@ -626,10 +626,14 @@ export const test = base.extend<{ dawnOptions: DawnOptions; dawn: DawnFixture }>
     // 这里原先什么都没等——夹具全靠后面几个 `await` 碰巧腾出的时间赢下这个竞态，
     // 满负载时就不一定赢了（2026-09-11 `dev:mock` 上真崩过）
     await 发布源?.已就绪
+    const explicitToolCall=toolCallHook(dawnOptions.toolCall)
+    const pipelineScenario=dawnOptions.sciencePipeline?sciencePipelineScenario(dawnOptions.sciencePipeline):undefined
+    // Explicit fixture calls can inspect sources between real pipeline turns; unrelated pipeline requests retain the original scenario.
+    const composedPipeline=pipelineScenario&&explicitToolCall?{...pipelineScenario,toolCall:(body:请求体)=>explicitToolCall(body)??pipelineScenario.toolCall(body)}:pipelineScenario
     const server = await startMockInferenceServer({
-      toolCall: toolCallHook(dawnOptions.toolCall),
+      toolCall: explicitToolCall,
       ...(dawnOptions.scienceBatch?{scenario:scienceBatchScenario(typeof dawnOptions.scienceBatch==='string'?dawnOptions.scienceBatch:'pass')}:{}),
-      ...(dawnOptions.sciencePipeline?{scenario:sciencePipelineScenario(dawnOptions.sciencePipeline)}:{}),
+      ...(composedPipeline?{scenario:composedPipeline}:{}),
       ...(dawnOptions.reply !== undefined ? { reply: dawnOptions.reply } : {}),
       ...(dawnOptions.thinking ? { thinking: dawnOptions.thinking } : {}),
       ...(dawnOptions.thinkingHoldMs ? { thinkingHoldMs: dawnOptions.thinkingHoldMs } : {}),
