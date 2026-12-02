@@ -3,7 +3,7 @@ import { useStore } from '@nanostores/react'
 import type { ProjectSummary, SessionSummary, RemoteConnection } from '../protocol/index.js'
 import type { WorkbenchClient } from './client.js'
 import { Button } from './primitives.js'
-import { 文件夹图标, 返回图标, 对话描边图标, 服务器图标, 文件夹描边图标, 终端图标, 概览图标 } from './icons.js'
+import { 文件夹图标, 加号图标, 返回图标, 收藏图标, 设置图标, 对话描边图标, 服务器图标, 文件夹描边图标, 终端图标, 概览图标 } from './icons.js'
 import ecoaiIcon from '../../packaging/brand/ecoai-mark.png'
 import { 短路径, 多久之前 } from './format.js'
 import { $lang, t, tf } from './i18n/index.js'
@@ -21,10 +21,13 @@ export interface AppHomeProps {
   workspaceMode?: 'conversation' | 'terminal' | undefined
   onEnterMode: (mode: 'conversation' | 'terminal') => void | Promise<void>
   onEnterWorkbench: () => void
+  onCreateProject?: (() => void) | undefined
+  onEditProject?: ((project: ProjectSummary) => void) | undefined
+  onToggleFavorite?: ((project: ProjectSummary) => Promise<void>) | undefined
 }
 
 /** Backend summaries are not written into the active project's session store. */
-export function AppHome({ client, projects: knownProjects, connections = [], onProjectsLoaded, ready, onOpenProject, onOpenSession, onChooseProject, onNewChat, workspaceMode = 'conversation', onEnterMode, onEnterWorkbench }: AppHomeProps) {
+export function AppHome({ client, projects: knownProjects, connections = [], onProjectsLoaded, ready, onOpenProject, onOpenSession, onChooseProject, onNewChat, workspaceMode = 'conversation', onEnterMode, onEnterWorkbench, onCreateProject, onEditProject, onToggleFavorite }: AppHomeProps) {
   useStore($lang)
   const [projects, setProjects] = useState<readonly ProjectSummary[]>([])
   const [projectsLoaded, setProjectsLoaded] = useState(false)
@@ -81,7 +84,7 @@ export function AppHome({ client, projects: knownProjects, connections = [], onP
     catch (error) { setActionProblem(error instanceof Error ? error.message : String(error)) }
     finally { setBusy(false) }
   }
-  const formal = projects.filter(project => !project.temporary)
+  const formal = projects.filter(project => !project.temporary).sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite))
   const recent = allSessions
   const remoteGroups = new Map<string, { session: SessionSummary; count: number }>()
   for (const session of allSessions) {
@@ -103,6 +106,7 @@ export function AppHome({ client, projects: knownProjects, connections = [], onP
       <div className="app-home-actions">
         <Button variant="secondary" size="action" disabled={busy} onClick={() => void act(async () => onNewChat())}><对话描边图标 />{t("新建对话")}</Button>
         <Button variant="secondary" size="action" disabled={!ready || busy} onClick={() => void act(onChooseProject)}><文件夹描边图标 />{t("打开项目")}</Button>
+        {onCreateProject ? <Button variant="secondary" size="action" disabled={!ready || busy} onClick={onCreateProject}><加号图标 />{t("新建项目")}</Button> : null}
         <Button variant="secondary" size="action" disabled={!ready || busy} onClick={onEnterWorkbench}><概览图标 />{t("进入工作台")}</Button>
       </div>
       </div>
@@ -111,12 +115,20 @@ export function AppHome({ client, projects: knownProjects, connections = [], onP
     <div className="app-home-columns">
       <section aria-labelledby="app-home-projects">
         <h2 id="app-home-projects" className="app-home-section-heading"><span className="app-home-section-icon"><文件夹描边图标 /></span>{t("项目")}{projectsLoaded && !projectProblem ? <span className="app-home-count" aria-hidden="true">{formal.length + (!loading ? remoteGroups.size : 0)}</span> : null}</h2>
-        {projectProblem ? <div className="app-home-problem" role="alert"><p>{t("项目列表读取失败，请重试。")}</p><p className="hint">{projectProblem}</p><Button variant="text" size="inline" onClick={() => setRetry(value => value + 1)}>{t("重试")}</Button></div> : !ready || !projectsLoaded ? <p role="status" className="hint">{t("正在连接…")}</p> : formal.length ? <div className="app-home-list">{formal.map(project => <article key={project.projectId} className="app-home-project-card">
+        {projectProblem ? <div className="app-home-problem" role="alert"><p>{t("项目列表读取失败，请重试。")}</p><p className="hint">{projectProblem}</p><Button variant="text" size="inline" onClick={() => setRetry(value => value + 1)}>{t("重试")}</Button></div> : !ready || !projectsLoaded ? <p role="status" className="hint">{t("正在连接…")}</p> : formal.length ? <div className="app-home-list">{[true, false].map(favorite => {
+          const group = formal.filter(project => !!project.favorite === favorite)
+          if (!group.length) return null
+          const label = favorite ? t("已收藏 · 优先显示") : formal.some(project => project.favorite) ? t("其他项目") : t("本地项目")
+          return <div key={String(favorite)} role="group" aria-label={label} className="app-home-project-group"><h3>{label}</h3>{group.map(project => <article key={project.projectId} className="app-home-project-card" data-favorite={!!project.favorite}>
           <Button variant="ghost" size="inline" className="app-home-project" disabled={busy} onClick={() => void act(async () => onOpenProject(project))}>
-            <span className="app-home-folder"><文件夹图标 /></span><span className="app-home-details"><strong>{project.name}</strong><span className="app-home-path" title={project.workspace}>{短路径(project.workspace)}</span></span><span aria-hidden="true">›</span>
+            <span className="app-home-folder"><文件夹图标 /></span><span className="app-home-details"><strong>{project.name}</strong><span className="app-home-path" title={project.workspace}>{短路径(project.workspace)}</span>{project.description ? <span className="app-home-description" title={project.description}>{project.description}</span> : null}</span><span aria-hidden="true">›</span>
           </Button>
-          <div className="app-home-project-footer"><span className="hint">{tf("{0} 个会话", project.totalSessionCount)}</span></div>
-        </article>)}</div> : <p className="hint">{t("还没有项目，打开一个文件夹即可开始。")}</p>}
+          <div className="app-home-project-footer"><span className="hint">{tf("{0} 个会话", project.totalSessionCount)}</span><div>
+            {onToggleFavorite ? <Button variant="ghost" size="row-action" disabled={busy} aria-pressed={!!project.favorite} aria-label={project.favorite ? tf("取消收藏项目：{0}", project.name) : tf("收藏项目：{0}", project.name)} onClick={() => void act(() => onToggleFavorite(project))}><收藏图标 />{project.favorite ? <span className="app-home-favorite-label">{t("已收藏")}</span> : null}</Button> : null}
+            {onEditProject ? <Button variant="ghost" size="row-action" disabled={busy} aria-label={tf("项目设置：{0}", project.name)} onClick={() => onEditProject(project)}><设置图标 /></Button> : null}
+          </div></div>
+        </article>)}</div>
+        })}</div> : <p className="hint">{t("还没有项目，打开一个文件夹即可开始。")}</p>}
         {!loading && remoteGroups.size ? <div role="group" aria-label={t("远程工作区")} className="app-home-project-group app-home-remotes">
           <h3>{t("远程工作区")}</h3>
           {[...remoteGroups].map(([key, { session, count }]) => {

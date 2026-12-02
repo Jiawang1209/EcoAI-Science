@@ -16,7 +16,7 @@ it('升级 v18 保留没有快照的历史记录，并可重复迁移', () => {
     VALUES ('old','schedule',1,'old','manual','2026-08-22T00:00:00Z','queued','历史说明')`)
   migrate(db)
   migrate(db)
-  expect(SCHEMA_VERSION).toBe(19)
+  expect(SCHEMA_VERSION).toBe(20)
   expect(db.prepare('SELECT definition_snapshot FROM schedule_runs WHERE id=?').get('old')).toEqual({ definition_snapshot: null })
   expect(new ScheduleStore(db).getRun('old')).toMatchObject({ id: 'old', status: 'queued', prompt: '历史说明' })
   expect(new ScheduleStore(db).getRun('old')).not.toHaveProperty('definitionSnapshot')

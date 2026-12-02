@@ -992,7 +992,8 @@ describe("设计契约 · 只用形状表达含义是不够的", () => {
     // 单文件与目录下载必须保留清晰名称；相关 Electron 查询均用 exact。
     // 用户明确指定终端按钮提示为“返回会话”；它与设置页的“返回”分属不同输入面。
     // 终端用例限定 .dock 并使用 exact: true，保留指定措辞而不绕过扫描。
-    const 放行 = new Set(["设置|去设置", "文件|上传文件", "跳过|先跳过", "下载|下载文件夹", "上传文件|上传文件夹", "返回|返回会话"])
+    // 科研目录的取消添加只撤销选项，弹窗取消退出；相关表单查询均用 exact。
+    const 放行 = new Set(["取消|取消添加", "设置|去设置", "文件|上传文件", "跳过|先跳过", "下载|下载文件夹", "上传文件|上传文件夹", "返回|返回会话"])
     const 撞的: string[] = []
     for (const a of 名字) {
       for (const b of 名字) {
@@ -2157,4 +2158,13 @@ describe("设计契约 · 会话分析路线", () => {
     expect(step).toContain("tab==='files'")
     expect(read('views.tsx')).toContain('displayRouteMessage(item.text)')
   })
+})
+
+it("新建项目不收集自定义Agent Context，预览读取现有科研目录清单", () => {
+  const source=read('project-dialog.tsx')
+  expect(source).not.toContain('agentContext')
+  expect(source).not.toContain('project-context')
+  expect(source).toContain("import { 科研目录 } from '../policy/science-layout.js'")
+  expect(source).toContain('aria-pressed={scienceLayout}')
+  expect(source).toContain('aria-expanded={showScienceLayout}')
 })

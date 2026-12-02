@@ -10,7 +10,7 @@ test.describe('EcoAI homepage', () => {
     const { page } = dawn
     await expect(page.getByRole('heading', { name: 'EcoAI-Science', exact: true })).toBeVisible()
     await expect(page.locator('.app-home-project-card').first()).toBeVisible()
-    await expect(page.locator('.app-home-actions button')).toHaveCount(3)
+    await expect(page.locator('.app-home-actions button')).toHaveCount(4)
     const actions = await page.locator('.app-home-actions button').evaluateAll(nodes => nodes.map(node => ({ y: node.getBoundingClientRect().y, height: node.getBoundingClientRect().height })))
     expect(new Set(actions.map(a => a.y)).size).toBe(1)
     expect(actions.every(a => a.height >= 40)).toBe(true)
