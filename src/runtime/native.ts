@@ -184,6 +184,8 @@ export type ToolGate = (
 ) => import("../policy/permissions.js").门的决定
 
 export interface NativeRuntimeOptions {
+  /** Current choices applied per local command/child launch. */
+  localToolEnvironment?: (env: NodeJS.ProcessEnv) => NodeJS.ProcessEnv
   artifactCapture?: import('../artifacts/capture.js').ArtifactCapture
   terminals?: TerminalControl
   /**
@@ -1315,6 +1317,7 @@ export class NativeRuntime implements AgentRuntime {
       execute: async (toolCallId: string, ...args: unknown[]) => {
         const scoped = createBashToolDefinition(cwd, {
           exposeSessionEnvironment: false,
+          spawnHook: context => ({ ...context, env: this.opts.localToolEnvironment?.(context.env) ?? context.env }),
           operations: {
             exec: async (command, directory, options) => {
               const result = await localShell.exec(command, directory, {
@@ -1671,7 +1674,7 @@ export class NativeRuntime implements AgentRuntime {
         // Spike F：**不能写死 `"node"`**——打包之后用户机器上不一定有它
         command: process.execPath,
         args: [entry],
-        env: { [RUN_AS_NODE]: "1" },
+        env: { ...this.opts.localToolEnvironment?.(process.env), [RUN_AS_NODE]: "1" },
       }),
       context: {
         provider: native.provider,
@@ -1715,7 +1718,7 @@ export class NativeRuntime implements AgentRuntime {
       sessionDir: spec.sessionDir,
       定义,
       跑: {
-        childOf: () => ({ command: process.execPath, args: [entry], env: { [RUN_AS_NODE]: "1" } }),
+        childOf: () => ({ command: process.execPath, args: [entry], env: { ...this.opts.localToolEnvironment?.(process.env), [RUN_AS_NODE]: "1" } }),
         context: {
           provider: native.provider,
           model: native.model,

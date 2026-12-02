@@ -90,6 +90,10 @@ After onboarding, Home lists projects, recent conversations, and remote workspac
 
 New projects show the destination and optional research folder preview before creation. Existing folders are preserved and can be opened as projects. Home supports favorites, display names, and descriptions; descriptions stay out of AI context. Open project information from the workbench project menu to view its folder and recent conversations. Changing a display name does not rename the folder.
 
+在「设置 → 内核」或导航栏的环境页，可检测并明确选择 uv、pixi、Conda、Mamba、Node.js、npm 和 Git；检测不会自动保存或安装。工具用于 AI 本地命令与新开的本地终端，已有终端保留原环境。R/Python 解释器独立配置，不影响纯对话；Node.js 选择不替换应用内置运行时。
+
+Use Settings → Kernels or the navigation guide to detect and explicitly select uv, pixi, Conda, Mamba, Node.js, npm, and Git. Detection does not save choices or install tools. Choices apply to AI local commands and new local terminals; existing terminals retain their environment. R/Python interpreter choices are separate and optional for chat; selecting Node.js preserves the bundled application runtime.
+
 侧栏和右侧面板随窗口宽度协调变化，拖动或键盘调整的比例可在重载、重启后恢复；临时缩窄窗口不覆盖偏好。顶栏箭头返回首页并保留草稿，品牌按钮回到新任务入口。关闭页签保留会话与草稿；归档需要明确选择。
 
 The sidebar and right panel adapt together as the window changes. Drag or use the keyboard to save preferred proportions; temporary window constraints do not overwrite them. The header arrow returns Home with drafts preserved, while the brand opens the new task entry. Closing a tab keeps its conversation and draft; archiving remains an explicit action.

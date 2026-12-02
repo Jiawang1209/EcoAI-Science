@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import Database from "better-sqlite3"
 import { execFileSync } from "node:child_process"
-import { mkdtempSync, writeFileSync, existsSync, readFileSync, symlinkSync } from "node:fs"
+import { rmSync, mkdtempSync, writeFileSync, existsSync, readFileSync, symlinkSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { SessionTranscripts } from "../../src/workbench/events.js"
@@ -150,6 +150,47 @@ describe("真实后端 · 经服务端端到端", () => {
     ctx = make()
     repo = newRepo()
   })
+  it('persists each local tool independently, rejects invalid replacements and clears only the requested selection', async () => {
+    expect(await ctx.server.handle('getLocalTools', {})).toMatchObject({ ok: true, data: { paths: {} } })
+    expect(await ctx.server.handle('setLocalTool', { tool: 'node', path: process.execPath })).toMatchObject({ ok: true, data: { paths: { node: process.execPath } } })
+    expect(await ctx.server.handle('setLocalTool', { tool: 'git', path: process.execPath })).toMatchObject({ ok: true, data: { paths: { node: process.execPath, git: process.execPath } } })
+    for (const path of ['node', join(repo, 'missing'), repo]) {
+      expect(await ctx.server.handle('setLocalTool', { tool: 'node', path })).toMatchObject({ ok: false, error: { code: 'invalid_request' } })
+      expect((await ctx.backend.getLocalTools({}))).toEqual({ paths: { node: process.execPath, git: process.execPath } })
+    }
+    expect(new SettingsStore(ctx.db).localTools()).toEqual({ node: process.execPath, git: process.execPath })
+    expect(await ctx.server.handle('setLocalTool', { tool: 'node', path: '' })).toMatchObject({ ok: true, data: { paths: { git: process.execPath } } })
+    expect(new SettingsStore(ctx.db).interpreters()).toEqual({})
+    expect(await ctx.server.handle('setLocalTool', { tool: 'python', path: process.execPath })).toMatchObject({ ok: false })
+  })
+
+  it('does not claim a local tool save succeeded when persistence fails', async () => {
+    await ctx.backend.setLocalTool({ tool: 'node', path: process.execPath })
+    ctx.db.exec("CREATE TRIGGER fail_local_tools BEFORE INSERT ON settings WHEN NEW.key LIKE 'localTool.%' BEGIN SELECT RAISE(ABORT, 'test save failed'); END")
+    expect(await ctx.server.handle('setLocalTool', { tool: 'git', path: process.execPath })).toMatchObject({ ok: false })
+    expect(await ctx.backend.getLocalTools({})).toEqual({ paths: { node: process.execPath } })
+  })
+
+  it('rejects local executable changes on a readonly host while allowing the stored paths to be read', async () => {
+    const readonly = make(true)
+    try {
+      expect(await readonly.server.handle('setLocalTool', { tool: 'node', path: process.execPath })).toMatchObject({ ok: false })
+      expect(await readonly.server.handle('getLocalTools', {})).toMatchObject({ ok: true, data: { paths: {} } })
+      expect(new SettingsStore(readonly.db).localTools()).toEqual({})
+    } finally { readonly.db.close() }
+  })
+
+  it('rejects private executable aliases before saving to prevent recursive invocation', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'dawn-local-tool-shims-'))
+    try {
+      const alias = join(directory, 'uv'); symlinkSync(process.execPath, alias)
+      // A real alias file itself lives inside the private alias directory.
+      writeFileSync(join(directory, 'alias'), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
+      expect(await ctx.server.handle('setLocalTool', { tool: 'uv', path: join(directory, 'alias') })).toMatchObject({ ok: false })
+      expect(await ctx.backend.getLocalTools({})).toEqual({ paths: {} })
+    } finally { rmSync(directory, { recursive: true, force: true }) }
+  })
+
 
   it('creates and updates a project through the validated protocol without creating a session', async () => {
     const result = await ctx.server.handle('createProject', { parentDirectory: repo, name: 'New research', description: 'UI only', scienceLayout: true, agentContext: 'Use R.' })

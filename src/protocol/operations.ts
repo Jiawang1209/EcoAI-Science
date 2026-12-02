@@ -1,3 +1,4 @@
+import { localToolOperations } from './local-tools.js'
 import { validProjectFolderName } from './project-name.js'
 import { skillDiscoveryOperations } from "./skill-discovery.js"
 import { skillManagementOperations } from "./skill-management.js"
@@ -267,6 +268,7 @@ export const InterpreterCandidateSchema = z
 export type InterpreterCandidate = z.infer<typeof InterpreterCandidateSchema>
 
 export const OPERATIONS = {
+  ...localToolOperations,
   ...artifactHistoryOperations,
   listBots: {
     request: z.object({ includeArchived: z.boolean().optional() }).strict(),
