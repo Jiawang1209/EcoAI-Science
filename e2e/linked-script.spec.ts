@@ -1,3 +1,4 @@
+import { replaceEditorSource } from './code-editor-helpers.js'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Locator } from '@playwright/test'
@@ -20,7 +21,7 @@ test.describe('continuous script association', () => {
     await page.getByRole('button', { name: '在旁边编辑', exact: true }).click()
     const pane = page.getByRole('region', { name: '代码编辑区', exact: true })
     const editor = pane.getByRole('textbox', { name: '脚本代码编辑器', exact: true })
-    await editor.fill(original)
+    await replaceEditorSource(editor, original)
     await pane.getByRole('textbox', { name: '脚本保存路径', exact: true }).fill('linked.py')
     await pane.getByRole('button', { name: '保存脚本', exact: true }).click()
     const path = join(dawn.workspace, 'linked.py')
@@ -48,7 +49,7 @@ test.describe('continuous script association', () => {
 
     // Manual unsaved changes made after apply must be authoritative in the next plain chat turn.
     const manual = original.replace('value = 1', 'value = 2')
-    await editor.fill(manual)
+    await replaceEditorSource(editor, manual)
     await chat.fill('把 value 恢复为 1，并在输出时加一')
     await page.getByRole('button', { name: '发送', exact: true }).click()
     await expect(review).toHaveCount(1)
@@ -67,7 +68,7 @@ test.describe('continuous script association', () => {
     await chat.fill('继续优化脚本')
     await page.getByRole('button', { name: '发送', exact: true }).click()
     await expect(review).toHaveCount(1)
-    await editor.fill(manual)
+    await replaceEditorSource(editor, manual)
     await review.click()
     await expect(dialog.getByRole('alert')).toContainText('原脚本草稿已改变')
     await expect(dialog.getByRole('button', { name: '应用到原脚本', exact: true })).toBeDisabled()
@@ -90,7 +91,7 @@ test.describe('continuous script association', () => {
     await page.getByRole('button', { name: '在旁边编辑', exact: true }).click()
     const pane = page.getByRole('region', { name: '代码编辑区', exact: true })
     const editor = pane.getByRole('textbox', { name: '脚本代码编辑器', exact: true })
-    await editor.fill(original)
+    await replaceEditorSource(editor, original)
     await pane.getByRole('textbox', { name: '脚本保存路径', exact: true }).fill('first.py')
     await pane.getByRole('button', { name: '保存脚本', exact: true }).click()
     const badge = page.getByLabel('会话关联脚本', { exact: true })
@@ -129,7 +130,7 @@ test.describe('linked instruction recovery', () => {
     await page.getByRole('button', { name: '在旁边编辑', exact: true }).click()
     const pane = page.getByRole('region', { name: '代码编辑区', exact: true })
     const editor = pane.getByRole('textbox', { name: '脚本代码编辑器', exact: true })
-    await editor.fill(original)
+    await replaceEditorSource(editor, original)
     await chat.fill('LINKED_RECOVERY_BUSY 等待这一轮完成')
     await chat.press('Enter')
     await expect(page.getByRole('button', { name: '停止', exact: true })).toBeVisible()
@@ -141,7 +142,7 @@ test.describe('linked instruction recovery', () => {
     await expect(chat).toHaveValue('请把输出加一')
     await expect(queue).toHaveCount(0)
     const latest = original.replace('value = 1', 'value = 2')
-    await editor.fill(latest)
+    await replaceEditorSource(editor, latest)
     const instruction = '请将 value 恢复为 1，并把输出加一'
     await chat.fill(instruction)
     await chat.press('Enter')
@@ -156,7 +157,7 @@ test.describe('linked instruction recovery', () => {
     await dialog.getByRole('button', { name: '应用到原脚本', exact: true }).click()
     await expect.poll(() => source(editor)).toBe(revised)
     const historicalDraft = revised.replace('value = 1', 'value = 9')
-    await editor.fill(historicalDraft)
+    await replaceEditorSource(editor, historicalDraft)
     await userTurn.getByRole('button', { name: '修改', exact: true }).click()
     const edit = userTurn.getByRole('textbox', { name: '修改这段话', exact: true })
     await expect(edit).toHaveValue(instruction)

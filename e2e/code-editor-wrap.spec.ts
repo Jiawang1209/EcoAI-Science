@@ -1,3 +1,4 @@
+import { replaceEditorSource } from './code-editor-helpers.js'
 import { test, expect, 在项目里开会话 } from './fixtures.js'
 
 test.use({ dawnOptions: { reply: '```python\nprint(42)\n```' } })
@@ -12,7 +13,7 @@ test('word wrap fits long script lines and can be toggled without editing the sc
   const pane = page.getByRole('region', { name: '代码编辑区', exact: true })
   const editor = pane.getByRole('textbox', { name: '脚本代码编辑器', exact: true })
   const text = 'label = "' + 'a long scientific plot label '.repeat(15) + '"\nprint(label)'
-  await editor.fill(text)
+  await replaceEditorSource(editor, text)
   const toggle = pane.getByRole('button', { name: '自动换行', exact: true })
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
   const lineHeight = () => pane.locator('.cm-line').first().evaluate(el => el.getBoundingClientRect().height)
@@ -55,7 +56,7 @@ test('guide language changes retain the live source editor and its undo history'
  await page.getByRole('button',{name:'发送',exact:true}).click()
  await page.getByRole('button',{name:'在旁边编辑',exact:true}).click()
  let editor=page.getByRole('textbox',{name:'脚本代码编辑器',exact:true})
- await editor.fill('retained = 42')
+ await replaceEditorSource(editor, 'retained = 42')
  await page.locator('.statusbar').getByRole('button',{name:'导航栏',exact:true}).click()
  const guide=page.locator('.setup-wizard')
  await guide.getByRole('radio',{name:'English',exact:true}).click()
@@ -65,7 +66,7 @@ test('guide language changes retain the live source editor and its undo history'
  await expect(page.getByRole('button',{name:'Save script',exact:true})).toBeVisible()
  await editor.press(process.platform==='darwin'?'Meta+z':'Control+z')
  await expect(editor).toHaveText('print(42)')
- await editor.fill('reopened_draft = 9')
+ await replaceEditorSource(editor, 'reopened_draft = 9')
  await page.getByRole('button',{name:'Close source pane',exact:true}).click()
  await page.getByRole('button',{name:'Open beside chat',exact:true}).click()
  editor=page.getByRole('textbox',{name:'Script source editor',exact:true})

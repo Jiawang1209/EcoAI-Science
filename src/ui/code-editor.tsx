@@ -1,3 +1,5 @@
+import { KernelPlotGallery } from './kernel-plot-gallery.js'
+import { isKernelPlotOutput } from './kernel-plot-model.js'
 import { CodeEditorDiff } from "./code-editor-diff.js"
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useStore } from '@nanostores/react'
@@ -7,7 +9,7 @@ import { defaultKeymap, history, historyField, historyKeymap, indentWithTab, iso
 import { bracketMatching, foldGutter, foldKeymap, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language'
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
-import { codeHighlighting, codeLanguage, tidyCodeIndentation } from './code-editor-extensions.js'
+import { codeHighlighting, codeLanguage, tidyCodeIndentation, exactWholeDocumentInput } from './code-editor-extensions.js'
 import { codeCompletion } from './code-editor-completion.js'
 import { Button, EmptyState } from './primitives.js'
 import { 关闭图标 } from './icons.js'
@@ -41,6 +43,7 @@ function CodeInput({ document, store, wordWrap, onSave, onRun, editor }: {
         EditorState.lineSeparator.of(document.text.includes('\r\n') ? '\r\n' : '\n'),
         indentUnit.of(document.language === 'R' ? '  ' : '    '),
         EditorState.tabSize.of(document.language === 'R' ? 2 : 4),
+        exactWholeDocumentInput,
         lineNumbers(), history(), drawSelection(), highlightActiveLine(), highlightActiveLineGutter(),
         bracketMatching(), closeBrackets(), foldGutter(), indentOnInput(), highlightSelectionMatches(),
         syntaxHighlighting(codeHighlighting), language, codeCompletion(document.language),
@@ -180,7 +183,8 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
       <header>{doc.running && doc.lastRun && onInterrupt ? <Button size="sm" onClick={() => void onInterrupt(doc.lastRun!.language).catch(error => { if (currentId.current === doc.id) setLocalError(String(error)) })}>{t("中断")}</Button> : null}</header>
       {doc.running ? <p role="status">{t("正在当前会话内核中执行…")}</p> : null}
       {!doc.lastRun ? <p className="hint">{t("运行后在这里查看输出")}</p> : null}
-      {cell?.outputs.map(output => <KernelOutputRow key={output.id} item={output} interrupted={cell.interrupted === true} />)}
+      <KernelPlotGallery key={scopeKey} cells={cells} />
+      {cell?.outputs.filter(output => !isKernelPlotOutput(output)).map(output => <KernelOutputRow key={output.id} item={output} interrupted={cell.interrupted === true} />)}
       {cell?.status === 'error' ? <p className="field-error">{t("执行失败，请检查当前会话中的错误详情")}</p> : null}
       {cell?.interrupted ? <p>{t("（已中断）")}</p> : null}
       {cell?.status === 'ok' && !cell.outputs.length ? <p className="hint">{t("执行完成，无输出")}</p> : null}
