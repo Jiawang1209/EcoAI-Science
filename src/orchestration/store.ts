@@ -14,6 +14,7 @@ const ChildSchema = z.object({
   id: z.string(), kind: ChildKindSchema, address: z.array(z.string().min(1)).min(1).max(8),
   label: z.string().min(1), paused: z.boolean().optional(), state: RunStateSchema, epoch: z.number().int().nonnegative(),
   updatedAt: z.number().finite(), reason: z.string().optional(), result: OutcomeSchema.optional(),
+  handoffSha256: z.string().regex(/^[a-f0-9]{64}$/).nullable().optional(),
 }).strict()
 export type ChildRecord = z.infer<typeof ChildSchema>
 const MessageSchema = z.object({
@@ -23,14 +24,36 @@ const MessageSchema = z.object({
   outcome: OutcomeSchema.optional(), deliveredAt: z.number().finite().optional(),
 }).strict()
 export type ChildMessage = z.infer<typeof MessageSchema>
-const StateSchema = z.object({
+export const OrchestrationStateSchema = z.object({
   version: z.literal(1), ownerSessionId: z.string().min(1), children: z.array(ChildSchema), messages: z.array(MessageSchema).default([]),
 }).strict()
-type State = z.infer<typeof StateSchema>
+type State = z.infer<typeof OrchestrationStateSchema>
 
 /** Backend addresses are data, never filesystem paths supplied by a model. */
 export function childIdentity(kind: ChildKind, address: readonly string[], ownerSessionId: string): string {
   return `child-${createHash('sha256').update(JSON.stringify([ownerSessionId, kind, address])).digest('hex').slice(0, 32)}`
+}
+
+function messageIdentity(childId: string, requestId: string): string {
+  return `message-${createHash('sha256').update(JSON.stringify([childId, requestId])).digest('hex').slice(0, 32)}`
+}
+
+/** Shared strict parsing, without constructor recovery or filesystem writes. */
+export function parseOrchestrationState(value: unknown, ownerSessionId: string): State {
+  try {
+    const state = OrchestrationStateSchema.parse(value)
+    if (state.ownerSessionId !== ownerSessionId) throw new Error('owner mismatch')
+    const children = new Set<string>(), messages = new Set<string>()
+    for (const child of state.children) {
+      if (child.id !== childIdentity(child.kind, child.address, ownerSessionId) || children.has(child.id)) throw new Error('invalid or duplicate child identity')
+      children.add(child.id)
+    }
+    for (const message of state.messages) {
+      if (!children.has(message.childId) || messages.has(message.id) || message.id !== messageIdentity(message.childId, message.requestId)) throw new Error('invalid message identity')
+      messages.add(message.id)
+    }
+    return state
+  } catch (error) {throw new Error(`Cannot open orchestration state: ${error instanceof Error ? error.message : String(error)}`, {cause: error})}
 }
 
 export class OrchestrationStore {
@@ -42,24 +65,8 @@ export class OrchestrationStore {
     this.directory = join(sessionDir, 'orchestration')
     this.file = join(this.directory, 'state.json')
     try {
-      this.state = existsSync(this.file)
-        ? StateSchema.parse(JSON.parse(readFileSync(this.file, 'utf8')))
-        : StateSchema.parse({version: 1, ownerSessionId, children: []})
-      if (this.state.ownerSessionId !== ownerSessionId) throw new Error('owner mismatch')
-      const ids = new Set<string>()
-      for (const child of this.state.children) {
-        if (child.id !== childIdentity(child.kind, child.address, ownerSessionId) || ids.has(child.id)) throw new Error('invalid or duplicate child identity')
-        ids.add(child.id)
-      }
-    } catch (error) {
-      throw new Error(`Cannot open orchestration state: ${error instanceof Error ? error.message : String(error)}`, {cause: error})
-    }
-    const messageIds = new Set<string>()
-    for (const message of this.state.messages) {
-      const expected = this.messageIdentity(message.childId, message.requestId)
-      if (!this.get(message.childId) || messageIds.has(message.id) || expected !== message.id) throw new Error('Cannot open orchestration state: invalid message identity')
-      messageIds.add(message.id)
-    }
+      this.state = parseOrchestrationState(existsSync(this.file) ? JSON.parse(readFileSync(this.file, 'utf8')) : {version: 1, ownerSessionId, children: []}, ownerSessionId)
+    } catch (error) {throw new Error(`Cannot open orchestration state: ${error instanceof Error ? error.message : String(error)}`, {cause: error})}
     if (this.state.messages.some(message => message.status === 'running') || this.state.children.some(child => child.state === 'running' || child.state === 'queued')) {
       this.change(state => {
         for (const message of state.messages) if (message.status === 'running') {
@@ -105,6 +112,18 @@ export class OrchestrationStore {
   messages(): ChildMessage[] {return structuredClone(this.state.messages)}
   message(id: string): ChildMessage | undefined {return this.messages().find(message => message.id === id)}
 
+  bindHandoff(id: string, sha256: string | null): ChildRecord {
+    const child = this.get(id)
+    if (!child) throw new Error(`Unknown child in this parent session: ${id}`)
+    if (child.handoffSha256 !== undefined) {
+      if (child.handoffSha256 !== sha256) throw new Error('交接绑定与运行记录冲突')
+      return child
+    }
+    const next = ChildSchema.parse({...child, handoffSha256: sha256, updatedAt: Date.now()})
+    this.change(state => {state.children[state.children.findIndex(child => child.id === id)] = next})
+    return structuredClone(next)
+  }
+
   enqueue(childId: string, requestId: string, text: string, notify: boolean, mode: 'start' | 'continue' = 'continue', resumeChild = false): ChildMessage {
     if (!this.get(childId)) throw new Error(`Unknown child in this parent session: ${childId}`)
     const id = this.messageIdentity(childId, requestId)
@@ -137,13 +156,13 @@ export class OrchestrationStore {
   }
 
   private messageIdentity(childId: string, requestId: string): string {
-    return `message-${createHash('sha256').update(JSON.stringify([childId, requestId])).digest('hex').slice(0, 32)}`
+    return messageIdentity(childId, requestId)
   }
 
   private change(mutate: (state: State) => void): void {
     const next = structuredClone(this.state)
     mutate(next)
-    StateSchema.parse(next)
+    OrchestrationStateSchema.parse(next)
     mkdirSync(this.directory, {recursive: true})
     const temporary = join(this.directory, `.state-${process.pid}-${randomUUID()}.tmp`)
     writeFileSync(temporary, JSON.stringify(next, null, 2), {mode: 0o600})

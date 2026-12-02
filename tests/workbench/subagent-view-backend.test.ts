@@ -23,6 +23,8 @@ import { memoryCredentials } from "../helpers/credentials.js"
 import type { ProviderRegistry } from "../../src/config/schema.js"
 import { 子转录id } from "../../src/protocol/subagent-id.js"
 import { 子运行目录, 写元 } from "../../src/subagent/run-dir.js"
+import {OrchestrationStore} from '../../src/orchestration/store.js'
+import {captureHandoff, freezeHandoff} from '../../src/subagent/context-handoff.js'
 
 class 会续问的 extends FakeRuntime {
   readonly 问过: string[] = []
@@ -71,11 +73,13 @@ function make0() {
   const runStore = new RunStore(db)
   const sessions = new SessionManager({ store: sessionStore, registry, runtimes: { native: runtime, pty: runtime }, workspaceRoot: tmpdir() })
   const events = new SessionTranscripts({ terminalMaxChars: 10_000 })
+  const scratchRoot = mkdtempSync(join(tmpdir(), "dawn-scratch-"))
+  dirs.push(scratchRoot)
   const backend = createWorkbenchBackend({
     projects: new ProjectManager({ projects: projectStore, sessions: sessionStore, runs: runStore, registry }),
     projectStore, runs: runStore, sessions, credentials: memoryCredentials(), registry,
     events, tasks: new TaskStore(db),
-    scratchRoot: mkdtempSync(join(tmpdir(), "dawn-scratch-")),
+    scratchRoot,
     trashItem: async (p) => { rmSync(p, { recursive: true, force: true }) },
   })
   const repo = mkdtempSync(join(tmpdir(), "dawn-subview-"))
@@ -83,6 +87,39 @@ function make0() {
   const 开一段 = async () => ((await backend.createTask({ agentId: "ds-chat", workspace: repo })) as { sessionId: string }).sessionId
   return { backend, events, runtime, sessions, 开一段 }
 }
+
+it('run overview cold inspection validates frozen context and never rewrites or resumes a child', async () => {
+  const ctx = make0(), owner = await ctx.开一段()
+  const dir = ctx.sessions.get(owner)!.sessionDir
+  const store = new OrchestrationStore(dir, owner)
+  const child = store.register('subagent', ['call', '0'], 'reader')
+  const capsule = captureHandoff(owner, [{type: 'message', id: 'u', message: {role: 'user', content: 'original selected text'}}], 1)
+  const childDir = 子运行目录(dir, 'call', 0)
+  freezeHandoff(childDir, capsule); store.bindHandoff(child.id, capsule.sha256)
+  store.update(child.id, {state: 'running', epoch: 1})
+  const file = join(dir, 'orchestration', 'state.json'), before = readFileSync(file, 'utf8')
+  await expect(ctx.backend.getRunOverview({sessionId: owner})).resolves.toMatchObject({ownerSessionId: owner, source: 'disk', runs: [{phase: 'unknown', state: 'running', handoff: capsule}]})
+  expect(readFileSync(file, 'utf8')).toBe(before)
+  writeFileSync(join(childDir, 'handoff.json'), '{broken')
+  await expect(ctx.backend.getRunOverview({sessionId: owner})).resolves.toMatchObject({runs: [{handoffIssue: expect.any(String)}]})
+  expect(readFileSync(file, 'utf8')).toBe(before)
+  await expect(ctx.backend.getRunOverview({sessionId: 'foreign'})).rejects.toMatchObject({workbenchCode: 'not_found'})
+})
+
+it('rejects a live projection from another parent before returning selected context', async () => {
+  const ctx=make0(),owner=await ctx.开一段()
+  Object.assign(ctx.runtime,{runOverview:()=>({ownerSessionId:'another-parent',source:'live',runs:[]})})
+  await expect(ctx.backend.getRunOverview({sessionId:owner})).rejects.toMatchObject({workbenchCode:'internal_error'})
+})
+
+it('reports unsupported runtimes without inspecting a native orchestration file', async () => {
+  const ctx=make0(),owner=await ctx.开一段(),original=registry.agents['ds-chat']!
+  const stateDir=join(ctx.sessions.get(owner)!.sessionDir,'orchestration')
+  mkdirSync(stateDir,{recursive:true});writeFileSync(join(stateDir,'state.json'),'{not-native')
+  registry.agents['ds-chat']={kind:'pty',command:'fixture',args:[],capabilities:[]}
+  try {await expect(ctx.backend.getRunOverview({sessionId:owner})).resolves.toEqual({ownerSessionId:owner,source:'unsupported',runs:[]})}
+  finally {registry.agents['ds-chat']=original}
+})
 
 /** 在那段会话的目录里摆一个跑完的子 agent：meta + 一份 pi 会话文件 */
 function 摆一个(sessionDir: string, toolCallId: string, 带会话文件 = true, status: "ok" | "running" = "ok") {
