@@ -1206,7 +1206,11 @@ export class NativeRuntime implements AgentRuntime {
         })
       }
     }
-    for (const sink of [...(this.sinks.get(event.sessionId) ?? [])]) sink(event)
+    for (const sink of [...(this.sinks.get(event.sessionId) ?? [])]) {
+      if (event.kind === 'run_overview_changed') {
+        try { sink(event) } catch { /* A read observer must not prevent other deliveries. */ }
+      } else sink(event)
+    }
   }
   recordArtifactFiles(sessionId:SessionId,toolCallId:string,facts:{filesWritten:string[];filesCreated:string[];mayIncludeUserEdits:boolean}):void{
     this.emit({kind:'tool_files',sessionId,toolCallId,...facts,filesRead:[]})
@@ -2937,6 +2941,11 @@ export class NativeRuntime implements AgentRuntime {
     const target = set
     const added = !target.has(sink)
     target.add(sink)
+    const service = this.orchestrations.get(sessionId)
+    if (added && service) {
+      try { sink({kind:'run_overview_changed',sessionId,...service.observation}) }
+      catch { /* A newly attached read observer cannot break attachment. */ }
+    }
     // Desktop observers attach after start(); replay only this startup snapshot
     // to the new observer, not to existing observers or only the first watcher.
     if (added) for (const problem of this.sessions.get(sessionId)?.startupSkillProblems ?? []) {
