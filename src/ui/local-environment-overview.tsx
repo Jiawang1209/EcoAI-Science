@@ -67,7 +67,16 @@ export function LocalEnvironmentOverview({ client, interpreters, candidates, pro
   }, [client])
 
   const currentPath = (id: EnvironmentId) => id === "r" || id === "python" ? interpreters[id] : paths[id]
-  const foundFor = (id: EnvironmentId) => id === "r" || id === "python" ? candidates?.[id] : tools.find(tool => tool.id === id)?.candidates
+  const foundFor = (id: EnvironmentId) => {
+    if (id === "r" || id === "python") return candidates?.[id]
+    const found = tools.find(tool => tool.id === id)?.candidates
+    const current = paths[id]
+    // A probe can predate a save. Keep the actual selection visible without
+    // inventing a version or allowing that older result to replace it.
+    return current && !found?.some(candidate => candidate.path === current)
+      ? [{ path: current, source: "settings" as const }, ...(found ?? [])]
+      : found
+  }
   const close = () => { if (saveLock.current) return; ++editGeneration.current; restoreFocus.current = true; setSelected(undefined) }
   const open = (id: EnvironmentId) => {
     if (saveLock.current) return

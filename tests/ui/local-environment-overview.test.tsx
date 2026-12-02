@@ -82,4 +82,17 @@ describe("compact local environment overview",()=>{
   await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull())
   expect(document.activeElement).toBe(trigger)
  })
+ it("shows a newly saved path as current even while the earlier probe reports other candidates",async()=>{
+  const {props}=fixture();render(<LocalEnvironmentOverview {...props}/>);await screen.findByText("/saved/uv")
+  fireEvent.click(screen.getByRole("button",{name:"更换 uv 路径"}));fireEvent.click(screen.getByRole("button",{name:"粘贴路径…"}))
+  fireEvent.change(screen.getByRole("textbox",{name:"可执行文件的完整路径"}),{target:{value:"/new/uv"}})
+  fireEvent.click(screen.getByRole("button",{name:"用这个"}))
+  await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull())
+  fireEvent.click(screen.getByRole("button",{name:"更换 uv 路径"}))
+  const picker=within(screen.getByRole("dialog",{name:"选择 uv 环境"}))
+  expect(picker.getByText("/new/uv")).toBeTruthy()
+  expect(picker.getByText("当前选择")).toBeTruthy()
+  expect(picker.getByText("/other/uv")).toBeTruthy()
+ })
+
 })
