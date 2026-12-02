@@ -9791,3 +9791,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .run-budget input { min-width: 0; width: 100%; box-sizing: border-box; }
 .run-history { padding: var(--dawn-space-2) 0; overflow-wrap: anywhere; }
 .run-activity { padding-left: var(--dawn-space-2); border-left: var(--dawn-hairline) solid var(--dawn-stroke-4); }
+
+/* Historical task receipts fit the narrow dock and retain selectable exact hashes. */
+.task-receipt { min-width: 0; overflow-wrap: anywhere; }
+.task-receipt ul { padding-inline-start: 1.2rem; }
+.task-receipt code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.task-receipt details > div { margin-block: .6rem; }
+.task-version-hash { font-size: .85em; }

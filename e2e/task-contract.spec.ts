@@ -19,9 +19,10 @@ for(const mode of ['write','read-only','execution','missing-input'] as const)tes
   else expect(existsSync(join(workspace,'results/contract.txt'))).toBe(false)
   if(mode==='write')expect(child.settings.scope.tools).not.toContain('bash')
   if(mode==='execution')expect(child.result.trace.records.some((r:{name:string;execution:string})=>r.name==='bash'&&r.execution==='ran')).toBe(true)
-  if(mode==='read-only')expect(child.result.trace.records.some((r:{name:string;status:string})=>r.name==='write'&&r.status==='error')).toBe(true)
+  if(mode==='read-only'){expect(child.settings.scope.tools).not.toContain('write');expect(child.result.trace.records.some((r:{name:string;status:string})=>r.name==='write'&&r.status==='done')).toBe(false)}
   if(mode==='missing-input')expect(child.result.trace).toBeUndefined()
   const before=JSON.stringify(child.result)
+  await overview.locator('.task-receipt').scrollIntoViewIfNeeded()
   await page.screenshot({path:info.outputPath(`contract-${mode}.png`)})
   page=await dawn.重开();await page.getByRole('button',{name:/^验收当前任务契约/}).click();await 进坞(page,'团队')
   overview=page.getByRole('region',{name:'运行总览',exact:true});await expect(overview).toContainText(accepted?'宿主验收通过':'宿主验收阻塞')

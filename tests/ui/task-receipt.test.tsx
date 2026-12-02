@@ -5,9 +5,9 @@ import {setLang} from '../../src/ui/i18n/index.js'
 afterEach(()=>{cleanup();setLang('zh')})
 it('shows host checks, exact historical versions and truthful limits in both languages',()=>{
  setLang('zh')
- const receipt={version:1 as const,state:'accepted' as const,summary:'host file checks passed',deliverables:[{path:'out.csv',state:'exists' as const}],versions:{version:1 as const,inputs:[],outputs:[{path:'out.csv',sha256:'a'.repeat(64),bytes:12}]},acceptance:{version:1 as const,ruleVersion:1 as const,specHash:'b'.repeat(64),state:'passed' as const,numericChecked:true,files:[],checks:[{id:'metric:mean',state:'passed' as const,expected:'2 kg',actual:'2 kg'}]}}
+ const receipt={version:1 as const,state:'accepted' as const,summary:'host file checks passed',deliverables:[{stepId:'task',path:'out.csv',state:'exists' as const}],versions:{version:1 as const,inputs:[],outputs:[{path:'out.csv',sha256:'a'.repeat(64),bytes:12}]},acceptance:{version:1 as const,ruleVersion:1 as const,specHash:'b'.repeat(64),state:'passed' as const,numericChecked:true,files:[],checks:[{id:'metric:mean',state:'passed' as const,expected:'2 kg',actual:'2 kg'}]}}
  render(<TaskReceiptView receipt={receipt}/>)
- expect(screen.getByText('宿主验收通过')).toBeTruthy();expect(screen.getByText('out.csv')).toBeTruthy()
+ expect(screen.getByText('宿主验收通过')).toBeTruthy();expect(screen.getAllByText('out.csv')).toHaveLength(2)
  expect(screen.getByText('a'.repeat(64))).toBeTruthy();expect(screen.getByText(/2 kg/)).toBeTruthy()
  expect(screen.getByText(/历史结算/)).toBeTruthy()
  act(()=>setLang('en'))

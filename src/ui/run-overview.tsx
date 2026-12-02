@@ -1,3 +1,4 @@
+import {TaskReceiptView} from './task-receipt.js'
 import {RunBudgetPanel} from './run-budget.js'
 import {RunActivity,RunHistory,RunUsage} from './run-explanation.js'
 import {useEffect,useState} from 'react'
@@ -47,6 +48,7 @@ export function RunOverview({client,sessionId,onView}:{client:WorkbenchClient;se
    {current.source === 'unsupported' ? null : current.runs.length===0?<p className="hint">{t("这段会话暂无子任务运行记录")}</p>:current.runs.map(run=><article className="panel-body run-overview-row" key={run.id} data-run={run.id} data-phase={run.phase}>
     <strong data-authored="1">{run.label}</strong><p>{tf("类型 {0} · 执行代次 {1}",run.kind,run.epoch)}</p>
     <p>{status(run)}</p><RunActivity run={run} live={current.source==='live'}/><RunUsage run={run}/>{run.reason?<p data-authored="1">{run.reason}</p>:null}
+    {(run.contract||run.taskReceipt||run.trace)?<TaskReceiptView receipt={run.taskReceipt} trace={run.trace}/>:null}
     {run.handoff?<details className="run-handoff"><summary>{tf("已冻结交接：{0} 条正文 · {1} 字节",run.handoff.entries.length,run.handoff.bytes)}</summary>
       <p>{tf("来源会话：{0}",run.handoff.sourceSessionId)}</p><code>{run.handoff.sha256}</code>
       <p className="hint">{t("仅包含选中的正文；不含工具结果、思考、图片或额外权限")}</p>
