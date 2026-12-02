@@ -32,7 +32,7 @@ for(const mode of ['pass','revise','blocked'] as const)test.describe(mode,()=>{
   await page.screenshot({path:info.outputPath('pipeline.png'),fullPage:true})
   if(mode==='pass'){
    const bytes=readFileSync(join(sessionDir,'teams',team.id,'team.json'),'utf8'),requests=dawn.requests.length
-   const next=await dawn.重开();await 进坞(next,'团队')
+   const next=await dawn.重开();await next.getByRole('button',{name:/^科研流水线验收/}).click();await 进坞(next,'团队')
    await expect(next.locator('.science-pipeline-status').first()).toContainText('交付检查通过')
    expect(readFileSync(join(sessionDir,'teams',team.id,'team.json'),'utf8')).toBe(bytes)
    expect(dawn.requests).toHaveLength(requests)

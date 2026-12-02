@@ -2955,4 +2955,5 @@ export const EN: Readonly<Record<string, string>> = {
   "实际 {0}": "Actual {0}",
   "核对过的内容版本": "Verified content versions",
   "规则版本 {0} · 已核对 {1} 个文件的内容版本": "Rule version {0} · Content versions checked for {1} files",
+  "期望 {0}，实际 {1}": "Expected {0}, actual {1}",
 }

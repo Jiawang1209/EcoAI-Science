@@ -321,10 +321,10 @@ export function TeamPanel({client, onView}: {client?: WorkbenchClient; onView?: 
   return (
     <div className="team-panel" data-team={team.id} data-finished={team.finishedAt ? "1" : "0"}>
       {出处}
-      {overview}
       <SciencePipelineStatus batch={team.scienceBatch} pipeline={team.pipeline} tasks={team.tasks}/>
       <ScienceReuseStatus batch={team.scienceBatch}/>
       <ScienceAcceptanceStatus tasks={team.tasks}/>
+      {overview}
       {/* ① 标题行 */}
       <header className="team-head">
         <h2 className="team-name" data-authored="1">{team.name}</h2>
