@@ -255,7 +255,7 @@ describe("SetupWizard", () => {
     const onSetInterpreter = vi.fn()
     render(<SetupWizard initialStep="key" {...基本} configured={[]} onSaveKey={async () => {}} onProbe={onProbe} onSetInterpreter={onSetInterpreter} />)
     fireEvent.click(screen.getByRole("button", { name: "稍后配置" }))
-    await screen.findAllByRole("button", { name: "重新检测" })
+    await screen.findByText("/a/python")
     expect(onProbe).toHaveBeenCalledTimes(1)
     expect(screen.getByText("/a/python")).toBeTruthy()
     expect(screen.getByText("/usr/local/bin/R")).toBeTruthy()
