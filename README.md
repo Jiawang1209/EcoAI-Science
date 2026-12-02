@@ -94,6 +94,10 @@ New projects show the destination and optional research folder preview before cr
 
 Use Settings → Kernels or the navigation guide to detect and explicitly select uv, pixi, Conda, Mamba, Node.js, npm, and Git. Detection does not save choices or install tools. Choices apply to AI local commands and new local terminals; existing terminals retain their environment. R/Python interpreter choices are separate and optional for chat; selecting Node.js preserves the bundled application runtime.
 
+完整代码块可点「在旁边编辑」，脚本预览可点「编辑脚本」，在原对话旁修改代码。编辑区支持 Python/R 高亮、缩进、离线补全、查找、折叠与换行；全文或选区可在当前会话内核运行，运行不自动保存。保存已有文件时会检查外部修改；冲突保留草稿，明确重读后才替换。支持本地及 SSH 脚本，远端原子覆盖需服务器提供相应扩展。草稿在同一应用窗口内保留，不承诺重启恢复。
+
+Choose Edit beside from a complete code block or Edit script from a preview. The side editor supports Python/R highlighting, indentation, local completion, search, folding, and wrapping. Execute a full draft or selection in the current conversation kernel without saving automatically. Saves detect external changes and keep conflicting drafts until you explicitly reload. Local and SSH scripts are supported; atomic remote replacement requires the server extension. Drafts remain within the current application window and are not promised across restarts.
+
 侧栏和右侧面板随窗口宽度协调变化，拖动或键盘调整的比例可在重载、重启后恢复；临时缩窄窗口不覆盖偏好。顶栏箭头返回首页并保留草稿，品牌按钮回到新任务入口。关闭页签保留会话与草稿；归档需要明确选择。
 
 The sidebar and right panel adapt together as the window changes. Drag or use the keyboard to save preferred proportions; temporary window constraints do not overwrite them. The header arrow returns Home with drafts preserved, while the brand opens the new task entry. Closing a tab keeps its conversation and draft; archiving remains an explicit action.

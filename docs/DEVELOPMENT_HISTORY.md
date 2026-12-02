@@ -8,6 +8,13 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-12-02 — F07 侧边脚本编辑、保存与共享内核运行
+
+- **Type**: feat / fix / protocol / dependency / regression / perf
+- **What**: 分支 `codex/script-editor` 分步提交按需 CodeMirror 编辑器，Python/R 高亮、缩进、离线补全、换行与全文/选区运行；本地及 SSH 完整 UTF-8 文档读写、版本冲突保护、独占临时文件和原子提交。保留窗口内草稿/选区/撤销与原对话，修复语言刷新、远端 CLOSE 卡住及编辑上下文多余重画。
+- **Verification**: 最终 Node/UI 605 文件、6312 通过、10 条件跳过；26 个真实 Electron 场景与 14 项未更新基线的视觉检查通过。真实 `/usr/bin/python3` 和 `/usr/local/bin/R` 验证共享值、选区、错误、中断后继续；真实回环 SFTP 验证原子覆盖、权限、冲突和超时释放。独立审查三项均修复，另独立 54 条通过。性能 3 项通过，输入 p95 16.3ms、IPC 36225 bytes；main 重建与 403 条定向检查通过。见 [F07 验收](reviews/2026-12-02-catchup-f07-script-editor.md)。
+- **Impact**: 协议 8.42 → 8.43，schema 保持 20，九个 UI 直接依赖按需加载。正式 App 数据未作为材料；只本地合并，无推送或发布。F08 AI 差异审阅/连续脚本关联与 F09 图像浏览独立继续。
+
 ### 2026-12-02 — F06b 可选本地工具与引导导航
 
 - **Type**: feat / fix / protocol / regression

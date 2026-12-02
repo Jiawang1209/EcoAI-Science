@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript、Vitest、SQLite、React、Electron、Playwright。
 
-执行方式：当前会话按 executing-plans 执行和复核，不委派。每项至少分为计划/复现、实现/回归、验收记录几个提交；合并前检查差异与测试，合并后确认相同内容并运行定向检查。每个后续切片先记录具体设计、文件和判据。
+执行方式：实现由当前会话按 executing-plans 执行，合并前可按 requesting-code-review 做独立只读审查。每项至少分为计划/复现、实现/回归、验收记录几个提交；合并前检查差异与测试，合并后确认相同内容并运行定向检查。每个后续切片先记录具体设计、文件和判据。
 
 ## 顺序
 
@@ -20,7 +20,7 @@
 - [x] F05 项目元数据、收藏、信息页、创建及目录别名复用。
 - [x] F06a 自适应布局与顶栏导航。
 - [x] F06b 可选本地工具发现/配置/执行及引导导航。
-- [ ] F07 脚本编辑、保存及内核运行。
+- [x] F07 脚本编辑、保存及内核运行。
 - [ ] F08 AI 差异审阅和连续脚本上下文。
 - [ ] F09 图像放大、历史和原图导出。
 - [ ] F10 子任务生命周期与取消/恢复。
@@ -180,11 +180,15 @@ F06b 验收：598 文件、6217 Node/UI 通过、10 条件跳过；31 个不同 
 
 依赖：在 UI 层新增 @codemirror/state/view/commands/language/lang-python/legacy-modes/search/autocomplete 和 @lezer/highlight，编辑区 lazy 加载；复用既有内核、协议、文件和 SSH 层，放弃引入 LSP、远程编辑服务或另一内核。依赖使用 DAWN 当前明确版本范围和 lock 解析结果，worktree 拥有独立 node_modules，不修改 main 的依赖目录直到本轮合并。
 
-- [ ] 基线 file/remote/preview/dock 检查，新增文件/远端/状态/UI 与协议失败测试，确认缺失能力红灯后再实现。
-- [ ] files/code-document、remote/code-document 和 SSH 受控读写，新增 protocol/code-document 并补 backend、测试替身、版本与只读限制。保留 EcoAI 既有 SSH/终端清理，避免搬入 F14 尚未迁移的浏览器整体结构。
-- [ ] code-editor、extensions、completion、state、editing-context：采用 DAWN F07 阶段状态和 UI，再带入独立后续修复；按需入口、scope、草稿/选区/保存并发/迟到读取、运行归属与错误处理。
-- [ ] App/Markdown/ScriptPreview/RightDock 接线及双语样式，保留首页/引导缓存挂载与已有导航、宽度和输入稳定性；不加入 F08 或 F09 的未接线入口。
-- [ ] 定向 Node/UI、类型/完整构建；真实隔离 Electron 验证本地新建/保存/冲突重读/重开草稿、窄窗明暗/英文、缩进/补全/换行、选区运行与内核共享、实际 R/Python 错误/中断；真实回环 SSH 验证完整远端读写、权限与超时边界。
-- [ ] 完整 Node/UI 与相关现有运行/视觉回归，查看 actual/diff 后才更新必要基线，门限不变；自查、记录实际平台/内核/替身边界，分次提交合入本地 main 后构建和定向复验，清理本轮 worktree，不推送或发布。
+- [x] 基线 file/remote/preview/dock 检查，新增文件/远端/状态/UI 与协议失败测试，确认缺失能力红灯后再实现。
+- [x] files/code-document、remote/code-document 和 SSH 受控读写，新增 protocol/code-document 并补 backend、测试替身、版本与只读限制。保留 EcoAI 既有 SSH/终端清理，避免搬入 F14 尚未迁移的浏览器整体结构。
+- [x] code-editor、extensions、completion、state、editing-context：采用 DAWN F07 阶段状态和 UI，再带入独立后续修复；按需入口、scope、草稿/选区/保存并发/迟到读取、运行归属与错误处理。
+- [x] App/Markdown/ScriptPreview/RightDock 接线及双语样式，保留首页/引导缓存挂载与已有导航、宽度和输入稳定性；不加入 F08 或 F09 的未接线入口。
+- [x] 定向 Node/UI、类型/完整构建；真实隔离 Electron 验证本地新建/保存/冲突重读/重开草稿、窄窗明暗/英文、缩进/补全/换行、选区运行与内核共享、实际 R/Python 错误/中断；真实回环 SSH 验证完整远端读写、权限与超时边界。
+- [x] 完整 Node/UI 与相关现有运行/视觉回归，查看 actual/diff 后才更新必要基线，门限不变；自查、记录实际平台/内核/替身边界，分次提交合入本地 main 后构建和定向复验，清理本轮 worktree，不推送或发布。
 
 参考：`8877a6b1` 基础、`c7c18651` 语言缩进、`8071eae6` 补全、`f12fc2f4` 远端模式/超时、`f0767d04` 换行；`5928903c` 的输出标题简化可独立采用，F08 关联/差异模块不提前引入。
+
+F07 验收：605 文件、6312 Node/UI 通过、10 条件跳过；26 项实机、14 项未更新基线的视觉和 3 项性能通过。真实 Python/R、回环 SFTP 已验证保存/运行/冲突/中断/恢复，独立审查问题均修复。main 合并后重新构建、403 项定向通过，详见 [F07 验收](../../reviews/2026-12-02-catchup-f07-script-editor.md)。下一项 F08 AI 差异审阅与连续脚本关联。
+
+F08 迁移前注意：F07 已有 historyField 的窗口级撤销缓存、语言 Compartment、稳定且隔离 owner 的 useStableCodeEditing actions，以及明确订阅语言的缓存代码入口。不能整文件覆盖掉这些修复；新增 AI 状态与 actions 时显式接线/订阅，不能借反复重建 Context 来通知状态变化。F09 图片模块尚未移入。
