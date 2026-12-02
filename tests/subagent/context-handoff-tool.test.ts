@@ -162,3 +162,49 @@ it('legacy executed children without meta cannot gain new parent context after r
  prepareSubagentTask(opts,'legacy',0,{agent:'a'})
  expect(store.get(child.id)?.handoffSha256).toBeNull()
 })
+
+it('allows an empty never-admitted background registration to retry after capture fails', async () => {
+ const {root,opts,setSource}=setup(),service=new OrchestrationService(new OrchestrationStore(root,'p'),1)
+ const adapter=createSubagentOrchestration(opts,service,()=>{},()=>{})
+ try {
+  setSource('x'.repeat(17000))
+  expect(()=>adapter.start('a','task','retry-freeze',{recentMessages:1})).toThrow(/上限/)
+  expect(service.store.messages()).toHaveLength(0)
+  setSource('valid selected background')
+  const {message}=adapter.start('a','task','retry-freeze',{recentMessages:1})
+  await adapter.mailbox.settled()
+  expect(service.store.message(message.id)?.status).toBe('completed')
+  expect(service.store.messages()).toHaveLength(1)
+  expect(service.store.list()[0]?.epoch).toBe(1)
+ } finally {await adapter.mailbox.close()}
+})
+
+it('never treats a preexisting run folder as an empty retryable registration', async () => {
+ const {root,opts}=setup(),service=new OrchestrationService(new OrchestrationStore(root,'p'),1)
+ const adapter=createSubagentOrchestration(opts,service,()=>{},()=>{})
+ const child=service.register('subagent',['occupied','0'],'a')
+ mkdirSync(join(root,'occupied','0','transcript'),{recursive:true})
+ try {
+  expect(()=>adapter.start('a','task','occupied',{recentMessages:1})).toThrow(/不能覆盖/)
+  expect(service.store.get(child.id)?.epoch).toBe(0)
+  expect(service.store.messages()).toHaveLength(0)
+ } finally {await adapter.mailbox.close()}
+})
+
+it('rechecks frozen metadata against the durable binding immediately before a queued spawn', async () => {
+ const {root,opts}=setup(),service=new OrchestrationService(new OrchestrationStore(root,'p'),1)
+ opts.orchestration=service
+ const blocker=service.register('bot',['blocker'],'blocker');let release!:()=>void
+ const gate=new Promise<void>(r=>release=r),blocking=service.run(blocker.id,async()=>{await gate;return{ok:true,output:''}})
+ let spawned=0;const factory=opts.childOf;opts.childOf=spec=>{spawned++;return factory(spec)}
+ const pending=createSubagentTool(opts).execute('queued-metadata',{agent:'a',task:'task',handoff:{recentMessages:1}})
+ try {
+  const dir=join(root,'queued-metadata','0'),meta=读元(dir)!
+  写元(dir,{...meta,handoffSha256:null})
+  release();await blocking
+  const result=await pending
+  expect(result.isError).toBe(true)
+  expect(result.content[0]?.text).toContain('冲突')
+  expect(spawned).toBe(0)
+ } finally {release();await blocking;await pending;await service.close()}
+})

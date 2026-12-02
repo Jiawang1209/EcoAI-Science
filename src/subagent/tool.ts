@@ -168,6 +168,18 @@ export function prepareSubagentTask(opts: SubagentToolOptions, callId: string, i
   }
 }
 
+/** Verify an existing binding without capturing new text or repairing metadata. */
+function readBoundHandoff(opts: SubagentToolOptions, callId: string, index: number): ContextHandoff | undefined {
+  const handoff = readHandoff(目录于(opts, callId)(index), opts.sessionId)
+  const meta = 读元(目录于(opts, callId)(index))
+  const child = (opts.taskStore ?? opts.orchestration?.store)?.get(childIdentity('subagent', [子目录段(callId), String(index)], opts.sessionId))
+  const binding = child?.handoffSha256 !== undefined ? child.handoffSha256 : meta?.handoffSha256
+  if (child?.handoffSha256 !== undefined && meta?.handoffSha256 !== undefined && child.handoffSha256 !== meta.handoffSha256) throw new Error('交接绑定与运行记录冲突')
+  if (binding !== undefined && binding !== (handoff?.sha256 ?? null)) throw new Error('冻结交接快照缺失或与运行记录不匹配')
+  if (handoff && binding === undefined) throw new Error('交接快照缺少子任务绑定')
+  return handoff
+}
+
 export function createSubagentTool(opts: SubagentToolOptions) {
   const load = (): DefinitionLoad => 可用定义(opts)
 
@@ -197,7 +209,7 @@ export function createSubagentTool(opts: SubagentToolOptions) {
         childOf: opts.childOf,
         ...(opts.orchestration ? {orchestration: {service: opts.orchestration, addressOf: (i: number) => [子目录段(toolCallId), String(i)]}} : {}),
         // 运行目录按调用分（2026-09-27）：executor 只认 `agentDirOf(index)`，这里把 toolCallId 绑进去
-        context: { ...opts.context, agentDirOf: 目录, handoffOf: i => readHandoff(目录(i), opts.sessionId) },
+        context: { ...opts.context, agentDirOf: 目录, handoffOf: i => readBoundHandoff(opts, toolCallId, i) },
         onProgress: (p) => {
           // **账本靠这两条**。`toolCallId` 让它挂到发起它的那次工具调用下面
           if (p.type === "started") {
@@ -273,7 +285,7 @@ export function createSubagentFollowUp(opts: SubagentToolOptions) {
       prepareTask: (i, task) => prepareSubagentTask(opts, toolCallId, i, task),
       childOf: opts.childOf,
       ...(opts.orchestration ? {orchestration: {service: opts.orchestration, addressOf: (i: number) => [子目录段(toolCallId), String(i)]}} : {}),
-      context: { ...opts.context, agentDirOf: 目录于(opts, toolCallId), handoffOf: i => readHandoff(目录于(opts, toolCallId)(i), opts.sessionId) },
+      context: { ...opts.context, agentDirOf: 目录于(opts, toolCallId), handoffOf: i => readBoundHandoff(opts, toolCallId, i) },
       onProgress: (p) => {
         // 执行器的续问本来就不发 started / settled；这里再只认 event，两道门
         if (p.type === "event") opts.emit({ kind: "subagent_event", sessionId: opts.sessionId, toolCallId, index, event: p.event })

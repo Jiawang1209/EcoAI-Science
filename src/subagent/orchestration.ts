@@ -61,7 +61,12 @@ export function createSubagentOrchestration(opts: SubagentToolOptions, service: 
       if (!definitions.agents.some(definition => definition.name === agent && !definition.disabled)) throw new Error(`没有启用的子 agent：${agent}`)
       const call = 子目录段(requestId)
       const previous = service.store.list().find(child => child.kind === 'subagent' && child.address[0] === call && child.address[1] === '0')
-      if (previous && !service.store.messages().some(message => message.childId === previous.id && message.requestId === requestId && message.mode === 'start')) throw new Error('子任务运行地址已存在，不能覆盖旧会话')
+      const messages = service.store.messages()
+      const dir = opts.运行目录 ? opts.运行目录(call, 0) : opts.context.agentDirOf(0)
+      // A rejected capture may leave only an empty registration. Retry that
+      // never-admitted placeholder, while preserving every existing run folder.
+      const empty = previous?.state === 'idle' && previous.epoch === 0 && !previous.result && previous.handoffSha256 === undefined && !messages.some(message => message.childId === previous.id) && !existsSync(dir)
+      if (previous && !empty && !messages.some(message => message.childId === previous.id && message.requestId === requestId && message.mode === 'start')) throw new Error('子任务运行地址已存在，不能覆盖旧会话')
       const child = service.register('subagent', [call, '0'], agent)
       prepareSubagentTask(raw, call, 0, {agent, ...(handoff ? {handoff} : {})})
       return {child, message: mailbox.send(child.id, task, requestId, 'start')}

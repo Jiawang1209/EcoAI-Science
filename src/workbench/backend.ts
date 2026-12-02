@@ -2838,11 +2838,11 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
      */
     getRunOverview: async ({sessionId}) => {
       const record = sessions.get(sessionId)
-      if (!record) throw fault('not_found', '会话不存在：{0}', sessionId)
+      if (!record) throw fault("not_found", "会话不存在：{0}", sessionId)
       const kind = registry.agents[record.agentId]?.kind
       if (kind && kind !== 'native') return {ownerSessionId: sessionId, source: 'unsupported' as const, runs: []}
       const snapshot = sessions.runtimeOf(sessionId)?.runOverview?.(sessionId) ?? readRunOverview(record.sessionDir, sessionId)
-      if (snapshot.ownerSessionId !== sessionId) throw fault('internal_error', '运行记录的会话不匹配')
+      if (snapshot.ownerSessionId !== sessionId) throw fault("internal_error", "运行记录的会话不匹配")
       for (const run of snapshot.runs) if (run.kind === 'subagent' && run.address.length === 2 && /^\d+$/.test(run.address[1]!)) {
         const dir = 子运行目录(record.sessionDir, run.address[0]!, Number(run.address[1]))
         try {

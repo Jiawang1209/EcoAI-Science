@@ -6,6 +6,7 @@ import {join, resolve} from 'node:path'
 import {NativeRuntime} from '../../src/runtime/native.js'
 import type {OrchestrationService} from '../../src/orchestration/service.js'
 import type {OrchestrationMailbox} from '../../src/orchestration/mailbox.js'
+import {readHandoff} from '../../src/subagent/context-handoff.js'
 // @ts-expect-error -- shared deterministic development server is an mjs module.
 import {startMockInferenceServer, mockModelsJson, CANNED_REPLY} from '../../scripts/mock-inference-server.mjs'
 const roots: string[] = []
@@ -31,11 +32,16 @@ it('background start and a model-authored followup use one child transcript and 
     // Model tool calls normally follow a persisted assistant entry; reproduce that public Pi precondition.
     internal.sessions.get('p')!.sessionManager.appendMessage({role: 'assistant', content: [{type: 'text', text: 'fixture delegation'}], stopReason: 'stop', timestamp: Date.now()} as never)
     const session = internal.sessions.get('p')!.session, store = internal.orchestrations.get('p')!.store
-    const start = await session.getToolDefinition('start_subagent').execute('initial.call', {agent: 'scout', task: '用一句话回答初始检查。'})
+    const start = await session.getToolDefinition('start_subagent').execute('initial.call', {agent: 'scout', task: '用一句话回答初始检查。', handoff: {recentMessages: 1}})
     expect(start.isError).not.toBe(true)
     const receipt = JSON.parse(start.content[0]!.text) as {childId: string; messageId: string}
     await internal.orchestrationControls.get('p')!.mailbox.settled()
     await until(() => store.message(receipt.messageId)?.deliveredAt !== undefined && !runtime.terminalBusy('p'))
+    const runDir = join(sessionDir, 'subagents', 'initial_call', '0')
+    const capsule = readHandoff(runDir, 'p')!
+    expect(capsule.entries).toMatchObject([{role: 'assistant', text: 'fixture delegation'}])
+    expect(store.get(receipt.childId)?.handoffSha256).toBe(capsule.sha256)
+    const before = readFileSync(join(runDir, 'handoff.json'), 'utf8')
     const follow = await session.getToolDefinition('send_subagent_message').execute('followup.call', {childId: receipt.childId, message: '请继续补充一句。'})
     expect(follow.isError).not.toBe(true)
     const next = JSON.parse(follow.content[0]!.text) as {messageId: string}
@@ -48,6 +54,8 @@ it('background start and a model-authored followup use one child transcript and 
     expect(files).toHaveLength(1)
     const transcript = readFileSync(join(transcriptDir, files[0]!), 'utf8')
     expect(transcript).toContain(receipt.messageId); expect(transcript).toContain(next.messageId)
+    expect(transcript).toContain(capsule.sha256)
+    expect(readFileSync(join(runDir, 'handoff.json'), 'utf8')).toBe(before)
     expect(store.get(receipt.childId)?.epoch).toBe(2)
   } finally {await runtime.stop('p'); await server.close()}
 }, 30_000)

@@ -317,7 +317,9 @@ export class SubagentExecutor {
     try {this.prepareTask?.(index, task); prepared = this.context.handoffOf?.(index)}
     catch (error) {return fail(task, error instanceof Error ? error.message : String(error))}
     const execute = async (runSignal?: AbortSignal) => {
-      const handoff = this.context.handoffOf?.(index)
+      let handoff: ContextHandoff | undefined
+      try {handoff = this.context.handoffOf?.(index)}
+      catch (error) {throw new Error(`排队期间冻结交接快照发生变化；子进程未启动：${error instanceof Error ? error.message : String(error)}`)}
       if (handoff?.sha256 !== prepared?.sha256) throw new Error('排队期间冻结交接快照发生变化；子进程未启动')
       return this.spawnOne(definition, task, index, runSignal, resume, handoff)
     }
