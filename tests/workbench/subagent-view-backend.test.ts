@@ -27,6 +27,7 @@ import {OrchestrationStore} from '../../src/orchestration/store.js'
 import {captureHandoff, freezeHandoff} from '../../src/subagent/context-handoff.js'
 
 class 会续问的 extends FakeRuntime {
+  configureRunBudget?: import('../../src/runtime/types.js').AgentRuntime['configureRunBudget']
   readonly 问过: string[] = []
   readonly 停过: string[] = []
   坏了: string | undefined
@@ -332,4 +333,14 @@ describe("openSubagent / askSubagent（审查）", () => {
     expect(ctx.events.peek(晚)).toBeUndefined()
     expect(ctx.events.peek(早)?.subagent?.asking).toBe(true)
   })
+})
+
+it('budget changes require a live parent writer and never open an offline store', async () => {
+ const ctx=make0(),owner=await ctx.开一段()
+ await expect(ctx.backend.setRunBudget({sessionId:owner,expectedRevision:0,limits:{maxRuns:2}})).rejects.toThrow(/活动|预算|运行时/)
+ const calls: unknown[]=[]
+ ctx.runtime.configureRunBudget=(id,limits,revision)=>{calls.push({id,limits,revision});return{revision:1,limits,consumedRuns:0,legacyRuns:0,knownTokens:0,unknownRuns:0,inFlight:0,elapsedMs:0}}
+ await expect(ctx.backend.setRunBudget({sessionId:owner,expectedRevision:0,limits:{maxRuns:2}})).resolves.toMatchObject({revision:1,limits:{maxRuns:2}})
+ expect(calls).toEqual([{id:owner,limits:{maxRuns:2},revision:0}])
+ await expect(ctx.backend.setRunBudget({sessionId:'foreign',expectedRevision:0,limits:{}})).rejects.toMatchObject({workbenchCode:'not_found'})
 })
