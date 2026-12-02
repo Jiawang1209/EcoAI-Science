@@ -1,3 +1,4 @@
+import {readCurrentTeamSnapshot} from '../team/read-current-snapshot.js'
 import {createSciencePipelineTools} from '../team/science-pipeline-tools.js'
 import {SciencePipelineProjection,projectionKey} from './science-pipeline-projection.js'
 import type {TaskObservation} from '../protocol/task-observation.js'
@@ -4131,7 +4132,7 @@ ${描述}`
 
   runOverview(sessionId: SessionId) {
     const service = this.orchestrations.get(sessionId)
-    return service ? liveRunOverview(service) : undefined
+    return service ? {...liveRunOverview(service),...readCurrentTeamSnapshot(service.store.sessionDir,sessionId,this.botTeams.get(sessionId)?.current??{id:undefined},team=>this.botTeamSnapshot(sessionId,team))} : undefined
   }
 
   async askSubagent(sessionId: SessionId, toolCallId: string, index: number, agent: string, text: string): Promise<void> {

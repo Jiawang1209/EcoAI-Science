@@ -1,3 +1,4 @@
+import {TeamSnapshotSchema} from '../protocol/events.js'
 import {taskOutputReservation} from '../bot/output-locks.js'
 import {taskInputReceipt,acceptTaskResult} from '../orchestration/task-contract.js'
 import {versionInputReceipt,finalizeTaskVersions} from '../artifacts/task-versions.js'
@@ -2825,6 +2826,10 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
         try {
           if (没续上因为) throw new Error(没续上因为)
           queueMicrotask(() => { void (restoringBots ? recoverBotHistory(sessionId) : Promise.resolve()).then(() => botDelivery?.flush(sessionId)).catch(error => console.error("[Bot] 恢复送达失败", error)) })
+          // Startup can publish before 接上会话事件 attaches. Hydrate public host facts after attachment.
+          const overview=sessions.runtimeOf(sessionId)?.runOverview?.(sessionId)
+          if(overview&&(overview.ownerSessionId!==sessionId||overview.team&&overview.team.captainSessionId!==sessionId))throw new Error('运行团队的会话身份不匹配')
+          if(overview?.team)events.ingest(sessionId,{kind:'team_changed',sessionId,team:TeamSnapshotSchema.parse(overview.team)})
           const routeRead = sessions.getAnalysisRoute(sessionId)
           if (routeRead.route && events.peek(sessionId)?.analysisRoute?.revision !== routeRead.route.revision) {
             events.ingest(sessionId, { kind: 'analysis_route', sessionId, route: routeRead.route })

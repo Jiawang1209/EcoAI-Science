@@ -1,3 +1,4 @@
+import {readCurrentTeamSnapshot} from '../team/read-current-snapshot.js'
 import {publicTaskTrace} from '../protocol/task-trace.js'
 import {budgetView, initialBudget} from './budget.js'
 import {projectUsageTotals} from './agent-usage-totals.js'
@@ -23,8 +24,9 @@ export function liveRunOverview(service: OrchestrationService): RunOverview {
 }
 /** Inspect raw records only. Constructing the store here would perform recovery writes. */
 export function readRunOverview(sessionDir: string, ownerSessionId: string): RunOverview {
+  const team=readCurrentTeamSnapshot(sessionDir,ownerSessionId)
   const file = join(sessionDir, 'orchestration', 'state.json')
-  if (!existsSync(file)) return {ownerSessionId, source: 'disk', runs: []}
+  if (!existsSync(file)) return {ownerSessionId, source: 'disk', ...team, runs: []}
   const state = parseOrchestrationState(JSON.parse(readFileSync(file, 'utf8')), ownerSessionId)
-  return {ownerSessionId, source: 'disk', budget: budgetView(state.budget??initialBudget(state.children)), history: {events:state.events??[],truncated:state.historyTruncated??false}, runs: state.children.map(child => project(child, 'unknown'))}
+  return {ownerSessionId, source: 'disk', ...team, budget: budgetView(state.budget??initialBudget(state.children)), history: {events:state.events??[],truncated:state.historyTruncated??false}, runs: state.children.map(child => project(child, 'unknown'))}
 }
