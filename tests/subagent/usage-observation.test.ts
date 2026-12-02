@@ -11,7 +11,7 @@ import {OrchestrationService} from '../../src/orchestration/service.js'
 const roots:string[]=[]
 afterEach(()=>{for(const p of roots.splice(0))rmSync(p,{recursive:true,force:true})})
 const definition={name:'reader',description:'reader',systemPrompt:'read',filePath:'/unused'}
-const observation={elapsedMs:1,submissionAttempts:0,invalidSubmissions:0,usage:{input:10,output:2,cacheRead:1}}
+const observation={elapsedMs:1,submissionAttempts:0,invalidSubmissions:0,usage:{input:10,output:2,cacheRead:1,cacheWrite:0}}
 function root(){const p=mkdtempSync(join(tmpdir(),'ecoai-usage-adapter-'));roots.push(p);return p}
 it.each([false,true])('child final receipts retain usage on success or failure (%s)',async fails=>{
  const p=root()

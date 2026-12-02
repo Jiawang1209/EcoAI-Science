@@ -26,7 +26,7 @@ export function budgetView(record:BudgetRecord,now=Date.now()):RunBudget{
  return{revision,limits:structuredClone(limits),consumedRuns,legacyRuns,knownTokens,unknownRuns,inFlight:record.active.length,...(startedAt!==undefined?{startedAt}:{}),elapsedMs:startedAt===undefined?0:Math.max(0,now-startedAt),...(budgetBlock(record,now)?{blocked:budgetBlock(record,now)}:{})}
 }
 export function chargeObservation(record:BudgetRecord,observation?:TaskObservation):void{
- const usage=observation?.usage,fields=['input','output','cacheRead'] as const
+ const usage=observation?.usage,fields=['input','output','cacheRead','cacheWrite'] as const
  let unknown=!usage
  for(const field of fields){
   const value=usage?.[field]

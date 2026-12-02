@@ -9,12 +9,12 @@ import {sessionUsage} from '../../src/runtime/session-usage.js'
 const roots:string[]=[]
 afterEach(()=>{for(const root of roots.splice(0))rmSync(root,{recursive:true,force:true})})
 function setup(){const root=mkdtempSync(join(tmpdir(),'dawn-p14-d2-totals-'));roots.push(root);const store=new OrchestrationStore(root,'owner'),child=store.register('subagent',['call','0'],'reader');return{root,store,child,file:join(root,'orchestration/state.json')}}
-const observed=(usage:import('../../src/protocol/task-observation.js').TaskUsage)=>({ok:true,output:'done',observation:{elapsedMs:1,submissionAttempts:0,invalidSubmissions:0,usage}})
+const observed=(usage:import('../../src/protocol/task-observation.js').TaskUsage)=>({ok:true,output:'done',observation:{elapsedMs:1,submissionAttempts:0,invalidSubmissions:0,usage:{cacheWrite:0,...usage}}})
 const zero={source:'host-epoch-deltas',settledEpochs:0,unknownEpochs:0,partial:[]}
 it.each(['error','aborted'] as const)('durably settles mixed known usage plus a no-receipt %s as one incomplete epoch and one budget charge',stopReason=>{
  const{root,store,child}=setup();store.configureBudget({maxTokens:100},0)
  const epoch=store.beginRun(child.id),entry=(usage:object,reason='stop')=>({type:'message',message:{role:'assistant',stopReason:reason,usage}})
- const usage=sessionUsage([entry({input:10,output:2,cacheRead:1}),entry({input:0,output:0,cacheRead:0},stopReason)],true)
+ const usage=sessionUsage([entry({input:10,output:2,cacheRead:1,cacheWrite:0}),entry({input:0,output:0,cacheRead:0},stopReason)],true)
  const outcome={...observed(usage),ok:false,error:'second request has no provider usage receipt'}
  store.settleRun(child.id,epoch,outcome,stopReason==='aborted')
  const totals={...zero,input:10,output:2,cacheRead:1,settledEpochs:1,unknownEpochs:1,lastSettledEpoch:epoch,partial:['input','output','cacheRead']}

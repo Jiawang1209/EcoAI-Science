@@ -8,13 +8,13 @@ import {readRunOverview} from '../../src/orchestration/run-overview.js'
 const roots:string[]=[]
 afterEach(()=>{vi.useRealTimers();for(const root of roots.splice(0))rmSync(root,{recursive:true,force:true})})
 function setup(capacity=2){const root=mkdtempSync(join(tmpdir(),'ecoai-budget-'));roots.push(root);const store=new OrchestrationStore(root,'p'),service=new OrchestrationService(store,capacity),child=service.register('subagent',['call','0'],'reader');return{root,store,service,child}}
-const known={elapsedMs:1,submissionAttempts:0,invalidSubmissions:0,usage:{input:10,output:5,cacheRead:2}}
+const known={elapsedMs:1,submissionAttempts:0,invalidSubmissions:0,usage:{input:10,output:5,cacheRead:2,cacheWrite:0}}
 it('charges cache creation tokens and refuses to assume missing cache write coverage is zero',async()=>{
  const{service,child}=setup();service.configureBudget({maxTokens:100},0)
  await service.run(child.id,async()=>({ok:true,output:'done',observation:{...known,usage:{...known.usage,cacheWrite:1000}}}))
  expect(service.budgetSnapshot()).toMatchObject({knownTokens:1017,unknownRuns:0,blocked:{code:'tokens'}})
  await service.close()
- const other=setup();await other.service.run(other.child.id,async()=>({ok:true,output:'done',observation:known}))
+ const other=setup();await other.service.run(other.child.id,async()=>({ok:true,output:'done',observation:{...known,usage:{input:10,output:5,cacheRead:2}}}))
  expect(other.service.budgetSnapshot().unknownRuns).toBe(1);await other.service.close()
 })
 it('limits actual admissions across continuations and restarts without resetting consumption',async()=>{

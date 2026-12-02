@@ -12,17 +12,17 @@ it('local ordinary Bot usage is one scoped delta across reused sessions and team
   await runtime.start({sessionId:'bot',workspace:root,sessionDir:join(root,'bot'),native:{provider:'deepseek',model:'deepseek-flash'}})
   const session=(runtime as unknown as {sessions:Map<string,{session:import('@earendil-works/pi-coding-agent').AgentSession}>}).sessions.get('bot')!.session
   const tools=session.agent.state.tools,schemas=tools.map(tool=>tool.parameters)
-  const append=(input:number)=>{const model=session.model!;session.sessionManager.appendMessage({role:'assistant',provider:model.provider,model:model.id,api:model.api,stopReason:'stop',timestamp:Date.now(),content:[{type:'text',text:'done'}],usage:{input,output:2,cacheRead:1,cacheWrite:0,totalTokens:input+3,cost:{input:0,output:0,cacheRead:0,cacheWrite:0,total:0}}})}
+  const append=(input:number)=>{const model=session.model!;session.sessionManager.appendMessage({role:'assistant',provider:model.provider,model:model.id,api:model.api,stopReason:'stop',timestamp:Date.now(),content:[{type:'text',text:'done'}],usage:{input,output:2,cacheRead:1,cacheWrite:1,totalTokens:input+4,cost:{input:0,output:0,cacheRead:0,cacheWrite:0,total:0}}})}
   append(1000)
   const a=service.register('bot',['team-a','bot','g1'],'bot'),b=service.register('bot',['team-b','bot','g1'],'bot')
   for(const [child,input] of [[a,5],[a,7],[b,11]] as const){
    const result=await service.run(child.id,()=>runtime.runWithUsageObservation('bot',async()=>{append(input);return{ok:true,output:'done'}}))
-   expect(result.observation?.usage).toEqual({input,output:2,cacheRead:1})
+   expect(result.observation?.usage).toEqual({input,output:2,cacheRead:1,cacheWrite:1})
   }
   expect(store.get(a.id)?.usageTotals).toMatchObject({input:12,output:4,cacheRead:2,settledEpochs:2,unknownEpochs:0})
   expect(store.get(b.id)?.usageTotals).toMatchObject({input:11,output:2,cacheRead:1,settledEpochs:1,unknownEpochs:0})
   expect(runtime.sessionUsage('bot').input).toBe(1023)
-  expect(service.budgetSnapshot()).toMatchObject({knownTokens:32,consumedRuns:3,unknownRuns:0})
+  expect(service.budgetSnapshot()).toMatchObject({knownTokens:35,consumedRuns:3,unknownRuns:0})
   expect(session.agent.state.tools).toBe(tools);for(const [i,tool] of tools.entries())expect(tool.parameters).toBe(schemas[i])
   const empty=await runtime.runWithUsageObservation('bot',async()=>({ok:false,output:''}));expect(empty.observation.usage).toBeUndefined()
   const failure=new Error('same failure');await expect(runtime.runWithUsageObservation('bot',async()=>{throw failure})).rejects.toBe(failure)

@@ -1,6 +1,6 @@
-export type UsageField = 'input' | 'output' | 'cacheRead'
+export type UsageField = 'input' | 'output' | 'cacheRead' | 'cacheWrite'
 export type SessionUsage = Partial<Record<UsageField, number>> & { partial?: UsageField[] } & Partial<import('../shared/session-activity.js').SessionActivity>
-const fields: UsageField[] = ['input', 'output', 'cacheRead']
+const fields: UsageField[] = ['input', 'output', 'cacheRead', 'cacheWrite']
 /** Read the full current branch, including messages preceding compaction. Never add snapshots together. */
 export function sessionUsage(branch: readonly unknown[], zeroesUnverified = false): SessionUsage {
   const totals: SessionUsage = {}, missing = new Set<UsageField>()

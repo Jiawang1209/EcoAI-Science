@@ -18,7 +18,7 @@ export function RunBudgetPanel({client,sessionId,budget,live,onSaved}:{client:Wo
   }catch(e){if(alive.current)setError(e instanceof Error?e.message:String(e))}finally{if(alive.current)setBusy(false)}
  }
  return <section className="run-budget" aria-label={t("会话委派预算")}>
-  <strong>{t("会话委派预算")}</strong>
+  <strong>{t("会话委派预算")}</strong><p className="hint">{t("预算 token 包含输入、输出、缓存读取和缓存写入；缺失回执保持未知。")}</p>
   <p>{tf("已准入 {0} 轮 · 可核验 token {1} · 未知用量 {2} 轮 · 在途 {3} 轮",budget.consumedRuns,budget.knownTokens,budget.unknownRuns,budget.inFlight)}</p>
   <p>{tf("已历时 {0} 分钟（含暂停与离线）",(budget.elapsedMs/60000).toFixed(2))}</p>
   <p>{tf("当前限制：轮次 {0} · 总历时 {1} 分钟 · token {2}",budget.limits.maxRuns??t("不限"),budget.limits.maxElapsedMs===undefined?t("不限"):budget.limits.maxElapsedMs/60000,budget.limits.maxTokens??t("不限"))}</p>

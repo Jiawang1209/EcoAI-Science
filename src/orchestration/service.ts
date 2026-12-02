@@ -17,6 +17,7 @@ interface Entry {
 const cancelled = (): Outcome => ({ok: false, output: '', error: '执行已中止'})
 
 export class OrchestrationService {
+  private readonly persistenceErrors: unknown[] = []
   observationIssue: string | undefined
   private budgetTimer: ReturnType<typeof setTimeout> | undefined
   private queue: Entry[] = []
@@ -123,6 +124,7 @@ export class OrchestrationService {
     }
     this.changed()
     this.closing = Promise.all(active.map(entry => entry.finished)).then(() => {
+      errors.push(...this.persistenceErrors)
       if (errors.length) throw new AggregateError(errors, 'Orchestration close persistence failed')
     })
     return this.closing
@@ -172,7 +174,7 @@ export class OrchestrationService {
       this.store.settleRun(entry.id,epoch,outcome,entry.controller.signal.aborted)
       this.enforceBudget()
       entry.resolve(outcome)
-    } catch (error) {entry.reject(error)}
+    } catch (error) {this.persistenceErrors.push(error);entry.reject(error)}
     finally {
       entry.detach(); this.active.delete(entry.id); entry.finish(); this.changed(); this.drain();this.refreshBudgetTimer()
     }

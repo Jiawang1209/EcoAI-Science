@@ -4,7 +4,7 @@ import {test,expect,在项目里开会话,进坞} from './fixtures.js'
 import {collectTree} from '../src/runtime/process-tree.js'
 
 test.describe('persistent parent budget',()=>{
- test.use({dawnOptions:{gitInit:true,toolCall:{when:'演示预算准入',toolName:'subagent',args:{agent:'scout',task:'只读确认，用一句话回答。'}}}})
+ test.use({dawnOptions:{gitInit:true,toolCall:{when:'演示预算准入',toolName:'subagent',args:{agent:'scout',task:'只读确认，用一句话回答。'},once:false}}})
  test('admits two actual Pi children, refuses the third, and preserves accounting after restart',async({dawn},info)=>{
   let page=dawn.page;const {workspace}=dawn
   mkdirSync(join(workspace,'.dawn/agents'),{recursive:true})

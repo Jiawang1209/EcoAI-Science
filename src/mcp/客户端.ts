@@ -311,7 +311,7 @@ export class MCP池 {
 
     const client = new McpClient(transport, requestFetch)
     const signal = pending.controller.signal
-    const abort = () => { void client.close().catch(() => {}) }
+    const abort = () => { void this.closeClient(client).catch(() => {}) }
     signal.addEventListener('abort', abort, { once: true })
     // Attach before initialization: early process stderr is often the only diagnosis.
     const 子进程的 = transport instanceof StdioClientTransport ? transport : undefined
@@ -358,7 +358,7 @@ export class MCP池 {
       this.连着.set(k, connection)
       return { 服务器名: 名, 工具 }
     } catch (e) {
-      await 限时(client.close(), 5000, 'MCP 关闭超时').catch(() => {})
+      await this.closeClient(client).catch(() => {})
       const 原因 = e instanceof Error ? e.message : String(e)
       const 补 = 尾巴.length > 0 ? `\n它自己说：\n${尾巴.join("\n")}` : ""
       return { 服务器名: 名, 工具: [], 失败: `${原因}${补}` }
@@ -404,7 +404,7 @@ export class MCP池 {
       if (e instanceof McpConnectionError && 连 && this.连着.get(k) === 连) {
         this.连着.delete(k)
         this.失败过.set(k, e.message)
-        await 限时(连.client.close(), 5000, 'MCP 关闭超时').catch(() => {})
+        await this.closeClient(连.client).catch(() => {})
       }
       const 补 = !(e instanceof McpCallCancelled) && 连?.stderr尾巴.length ? `\n它自己说：\n${连.stderr尾巴.join("\n")}` : ""
       return { 文字: `${名}__${工具名} 调用失败：${e instanceof Error ? e.message : String(e)}${补}`, 出错了: true }
@@ -420,10 +420,12 @@ export class MCP池 {
     this.起着.delete(k)
     this.失败过.delete(k)
     pending?.controller.abort()
-    await Promise.all([
+    const work=Promise.all([
       ...(连 ? [this.closeClient(连.client).catch(() => {})] : []),
       ...(pending ? [pending.promise] : []),
-    ])
+    ]).then(()=>undefined).finally(()=>{this.closing.delete(work)})
+    this.closing.add(work)
+    await work
   }
 
   /** Configuration/credential changes and disable/remove affect every directory scope. */
