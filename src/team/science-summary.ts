@@ -24,5 +24,5 @@ export async function runScienceSummary(team:团队,settings:TaskSettings,worksp
  const result={summary:'固定宿主汇总已验收项；未生成新科学结论',blockers:[],deliverables:settings.scope.outputs.map(path=>({path})),execution:{state:'not_run' as const,note:'固定宿主复制已验收事实，无模型及分析执行'},verification:{state:'unreviewed' as const,note:'逐项审阅见原阶段回执；汇总仅复制事实'}}
  const submitted=await tools.submission!.submit(result,signal)
  if(submitted.isError)throw new Error(submitted.content.map(c=>c.text??'').join('\n'))
- return{ok:tools.submission!.receipt()?.state==='accepted',output:JSON.stringify(result),evidence:tools.evidence(),...(tools.submission!.receipt()!.versions?{versions:tools.submission!.receipt()!.versions!}:{}),observation:{...tools.submission!.observation(),elapsedMs:Date.now()-started}}
+ return{ok:tools.submission!.receipt()?.state==='accepted',output:JSON.stringify(result),evidence:tools.evidence(),...(tools.submission!.receipt()!.versions?{versions:tools.submission!.receipt()!.versions!}:{}),observation:{...tools.submission!.observation(),elapsedMs:Date.now()-started,usage:{input:0,output:0,cacheRead:0,cacheWrite:0}}}
 }
