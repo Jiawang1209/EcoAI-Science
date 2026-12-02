@@ -232,3 +232,16 @@ F09 补充编辑可靠性：完整回归揭示旧 SFTP 测试把短5ms沿用给�
 F09 最终验收：616 文件、6428 Node/UI 通过、10 既有跳过；42 个实机场景、14 项视觉、3 项原门限性能均通过。main 合并 `402df928` 后重建、40 文件554项定向检查通过，详见 [F09 验收](../../reviews/2026-12-02-catchup-f09-plot-gallery.md)。
 
 F10 迁移前注意：保留 F07/F08 的撤销缓存、locale Compartment、稳定 actions/editStatus 与单次不可变包；也要保留 F09 的 exactWholeDocumentInput + before 历史隔离、普通输出/图形分离和 locale 订阅。当前协议 8.43、schema 20，后续生命周期接线按本仓库增量迁移，不能整文件覆盖 UI 或身份实现。F10 独立分支继续，不推送/发布。
+
+## F10 实施计划：统一子任务生命周期与持久恢复
+
+分支 `codex/child-lifecycle`，worktree `/Users/liuyue/.codex/worktrees/ecoai-catchup/child-lifecycle`，基线 `b106906a`。执行沿用 writing-plans / executing-plans、隔离 worktree 和 TDD；设计见 `../specs/2026-12-03-ecoai-f10-child-lifecycle-design.md`。用户授权覆盖本切片及验收后本地 main 合并，不重复征询。
+
+- [x] 当前 subagent/executor、team/scheduler/state、真实子进程集成基线4文件55通过。参考8dc48839的源码/测试只读归档至外部f10证据目录，定位当前版本后续生命周期修复。
+- [ ] 新增 orchestration 的 store/service/mailbox/delivery/tools/adapters、Native组装和恢复测试（先迁参考8dc，再加EcoAI现有修复/协议兼容断言），运行 `npx vitest run --project node tests/orchestration tests/runtime/orchestration.test.ts tests/integration/orchestration.test.ts tests/team/recovery.test.ts` 记录缺能力红灯。
+- [ ] 新增 `src/orchestration/{store,service,mailbox,delivery,tools}.ts`、`src/runtime/orchestration-receipt.ts`、`src/subagent/orchestration.ts`、`src/team/recovery.ts`；严格owner/version原子状态、串行/共同准入、取消/epoch、持久排队及只读磁盘回执。状态不使用科学契约等未来字段冒充已验收。
+- [ ] `src/subagent/{executor,tool}.ts`、`src/team/{runner,scheduler,state,types}.ts` 接入现有后端，保留Bot DAG/attempt与锁、等待队友释放容量；取消结果等真实close再结算。`protocol/events.ts`可选orchestrationId及协议8.44，`policy/plan-mode.ts`/`execution-boundary.ts` 只放行读取工具。
+- [ ] `src/runtime/native.ts` 精确接线：父级服务/控制器、legacy索引恢复、成员代数、五工具和outbox；start/stop/abort/rewind/保存失败/暂停与旧内核/终端清理都保留，关闭排空后才dispose，父分支和磁盘回执双确认，不覆盖当前同ID新生命周期。
+- [ ] 定向测试转绿，补当前DAWN适用修复（含legacy索引两次写入中断的恢复）、EcoAI独有清理/身份回归；类型检查、完整构建、全部Node/UI。保存首次失败证据并先定位再修，不删或放宽断言。
+- [ ] `e2e/orchestration.spec.ts` 与现有 subagent/team/bot/subagent-view 验证后台回执、续问、取消/暂停、重开恢复、结果落盘去重、旧坞和Team/Bot；使用真实Pi/受控子进程/隔离本地模型，额外取消后的后代close与并发生命周期要有运行证据。回归 F07—F09 输入/图形、首页/引导，14项视觉和3项性能门限。
+- [ ] 按requesting-code-review做独立只读审查并修复；README、唯一DEVELOPMENT_HISTORY、差距快照追加、F10验收记录。分次提交后no-ff合入本地main，main构建和定向复验，再docs-only完成记录/移除本轮worktree。F11—F14目标保持完整，不推送/发布/替换正式App。
