@@ -169,3 +169,22 @@ F06a 验收：Node/UI 6170 通过、10 条件跳过；53 个不同交互场景�
 
 
 F06b 验收：598 文件、6217 Node/UI 通过、10 条件跳过；31 个不同 Electron 交互及 14 项视觉复验通过。main 合并后重新构建并定向 384 通过、1 条件跳过，详见 [F06b 验收](../../reviews/2026-12-02-catchup-f06b-local-tools.md)。下一项 F07 脚本编辑与内核运行，继续单独功能分支。
+
+## F07 实施计划：侧边脚本编辑、保存与内核运行
+
+分支 `codex/script-editor`；基线 `8150af72`。已有用户授权覆盖第三批脚本完整切片；本轮用 writing-plans / executing-plans、隔离 worktree 和 TDD 推进，不重复要求批准。F08 AI 差异审阅和连续绑定、F09 图像历史另开分支。
+
+设计：从完整对话代码块或脚本预览按需打开右侧 CodeMirror 6 编辑区，原对话不换屏；草稿、选区和撤销由编辑器拥有，窗口内按会话/项目/远端工作目录隔离，关闭或切换保留，重启不承诺保留。支持 Python/R 高亮、缩进/折叠/查找、离线补全和自动换行；全文/选区运行与快捷键复用当前原生会话内核，保存、运行互不隐式触发。选区可带回原输入框后明确发送，F07 不实现 AI 自动改脚本。
+
+存储：新增 readCodeDocument/saveCodeDocument，单一 owner（projectId/sessionId/connectionId），协议 8.42 → 8.43，UI 专用，不加入 AI 工具注册。完整 UTF-8、1 MiB 上限，SHA256 乐观并发校验，临时文件独占创建及提交；新本地脚本必须是工作区相对路径、父目录已存在。显式现有路径可读写，拒绝静默覆盖已变更文件、链接替换、非法编码与截断内容；冲突保留草稿，只有明确放弃并重读才覆盖草稿。远端走既有 SSH/SFTP，保留原权限、有限读和超时收尾，已有文件替换要求 posix-rename 扩展，无删除旧文件回退。无 schema 变化。
+
+依赖：在 UI 层新增 @codemirror/state/view/commands/language/lang-python/legacy-modes/search/autocomplete 和 @lezer/highlight，编辑区 lazy 加载；复用既有内核、协议、文件和 SSH 层，放弃引入 LSP、远程编辑服务或另一内核。依赖使用 DAWN 当前明确版本范围和 lock 解析结果，worktree 拥有独立 node_modules，不修改 main 的依赖目录直到本轮合并。
+
+- [ ] 基线 file/remote/preview/dock 检查，新增文件/远端/状态/UI 与协议失败测试，确认缺失能力红灯后再实现。
+- [ ] files/code-document、remote/code-document 和 SSH 受控读写，新增 protocol/code-document 并补 backend、测试替身、版本与只读限制。保留 EcoAI 既有 SSH/终端清理，避免搬入 F14 尚未迁移的浏览器整体结构。
+- [ ] code-editor、extensions、completion、state、editing-context：采用 DAWN F07 阶段状态和 UI，再带入独立后续修复；按需入口、scope、草稿/选区/保存并发/迟到读取、运行归属与错误处理。
+- [ ] App/Markdown/ScriptPreview/RightDock 接线及双语样式，保留首页/引导缓存挂载与已有导航、宽度和输入稳定性；不加入 F08 或 F09 的未接线入口。
+- [ ] 定向 Node/UI、类型/完整构建；真实隔离 Electron 验证本地新建/保存/冲突重读/重开草稿、窄窗明暗/英文、缩进/补全/换行、选区运行与内核共享、实际 R/Python 错误/中断；真实回环 SSH 验证完整远端读写、权限与超时边界。
+- [ ] 完整 Node/UI 与相关现有运行/视觉回归，查看 actual/diff 后才更新必要基线，门限不变；自查、记录实际平台/内核/替身边界，分次提交合入本地 main 后构建和定向复验，清理本轮 worktree，不推送或发布。
+
+参考：`8877a6b1` 基础、`c7c18651` 语言缩进、`8071eae6` 补全、`f12fc2f4` 远端模式/超时、`f0767d04` 换行；`5928903c` 的输出标题简化可独立采用，F08 关联/差异模块不提前引入。
