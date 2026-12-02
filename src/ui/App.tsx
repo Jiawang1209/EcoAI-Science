@@ -356,20 +356,9 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     window.addEventListener("resize", on)
     return () => window.removeEventListener("resize", on)
   }, [])
-  /**
-   * **换语言 = 整棵树重挂**（2026-08-13）。
-   *
-   * `t()` 是普通函数调用，不是 hook——它读的是 `$lang.get()`，
-   * 组件不会因为它变了而重渲染。给外壳一个 `key={lang}` 是最省事、
-   * 也最诚实的做法：**换语言那一刻整屏重画一次**。
-   *
-   * 代价说清楚：组件里的局部 state（展开了哪个菜单、光标在哪）会丢。
-   * 换语言是罕见动作，而**让每个组件各自 `useStore($lang)`** 的代价是
-   * 十几个文件里都要多一行、且漏一处就是「那一块没跟着换」——
-   * 那种漏法在界面上表现为半中半英，比丢一次菜单状态难查得多。
-   *
-   * 草稿不会丢：它住在 `$drafts` 这个 store 里，不在组件里。
-   * 首次设置期间保持外壳身份稳定：向导自身订阅语言，切换时保留步骤、Key 草稿与检测结果。
+  /** Language changes rerender the shell without rebuilding the workspace.
+   * Empty-conversation drafts and terminal views are local state too; a language key loses them.
+   * Memoized leaf views subscribe to language independently of streamed transcript changes.
    */
   const lang = useStore($lang)
   /** 搜索浮层的短期状态留在 App；关闭清空查询与模式，不影响侧栏分区。 */
@@ -5287,7 +5276,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         <Button variant="ghost" size="status" onClick={() => { showWorkbench(); 开设置栏('about') }}>{更新回执?.状态.当前 ? `v${更新回执.状态.当前.replace(/^v/, '')}` : '—'}</Button>
       </div></footer>
     </div> : null}
-    <div className="app-shell" key={lang} hidden={appPage === 'home'} inert={appPage === 'home' || 显示向导} aria-hidden={appPage === 'home' || 显示向导} data-sidebar-collapsed={sidebarCollapsed} style={{ "--dawn-sidebar-content-w": `${sidebarWidth}px` } as React.CSSProperties}>
+    <div className="app-shell" hidden={appPage === 'home'} inert={appPage === 'home' || 显示向导} aria-hidden={appPage === 'home' || 显示向导} data-sidebar-collapsed={sidebarCollapsed} style={{ "--dawn-sidebar-content-w": `${sidebarWidth}px` } as React.CSSProperties}>
       <div className="topbar">
         <div className="topbar-navigation">
         {/**

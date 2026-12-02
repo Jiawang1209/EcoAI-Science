@@ -1,3 +1,5 @@
+import { useStore } from "@nanostores/react"
+import { $lang } from "./i18n/index.js"
 import { memo, type ReactNode } from "react"
 
 /**
@@ -20,10 +22,15 @@ export function 同输入卡状态(a: ComposerInputFingerprint, b: ComposerInput
   })
 }
 
-export const ComposerInputSurface = memo(
-  function ComposerInputSurface({ fingerprint, children }: { fingerprint: ComposerInputFingerprint; children: ReactNode }) {
+const MemoComposerInputSurface = memo(
+  function MemoComposerInputSurface({ children }: { fingerprint: ComposerInputFingerprint; language: string; children: ReactNode }) {
     return <>{children}</>
   },
-  (a, b) => 同输入卡状态(a.fingerprint, b.fingerprint),
+  (a, b) => a.language === b.language && 同输入卡状态(a.fingerprint, b.fingerprint),
 )
-ComposerInputSurface.displayName = "ComposerInputSurface"
+
+/** Translate fresh children on locale changes while retaining the streaming memo boundary. */
+export function ComposerInputSurface(props: { fingerprint: ComposerInputFingerprint; children: ReactNode }) {
+  const language = useStore($lang)
+  return <MemoComposerInputSurface {...props} language={language} />
+}

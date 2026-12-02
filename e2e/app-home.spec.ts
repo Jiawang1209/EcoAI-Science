@@ -124,8 +124,9 @@ test.describe('Guide and homepage', () => {
     await page.getByRole('button', { name: '新建对话', exact: true }).click()
     await page.getByPlaceholder(/输入问题/).fill('引导前的空态草稿')
     await page.locator('.statusbar-setup').click()
-    await page.getByRole('button', { name: '先跳过', exact: true }).click()
-    await expect(page.getByPlaceholder(/输入问题/)).toHaveValue('引导前的空态草稿')
+    await page.getByRole('dialog', { name: '首次设置', exact: true }).getByRole('radio', { name: 'English', exact: true }).click()
+    await page.getByRole('button', { name: 'Skip for now', exact: true }).click()
+    await expect(page.locator('.main .composer textarea')).toHaveValue('引导前的空态草稿', { timeout: 1500 })
   })
 })
 
