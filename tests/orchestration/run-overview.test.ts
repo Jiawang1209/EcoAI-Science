@@ -47,3 +47,22 @@ it('cold reads validate message identity too and leave malformed records untouch
  expect(()=>readRunOverview(root,'p')).toThrow(/message identity/)
  expect(readFileSync(file,'utf8')).toBe(text)
 })
+
+it('publishes only current epoch receipts and bounded public traces, with pure cold reads',async()=>{
+ const {root,store,service}=setup(),child=service.register('subagent',['proof','0'],'reviewer')
+ const {resolveTaskSettings}=await import('../../src/subagent/task-tools.js'),{TaskContractSchema}=await import('../../src/protocol/task-contract.js')
+ store.bindTask(child.id,resolveTaskSettings(TaskContractSchema.parse({}),'deny-risky',['read']))
+ const receipt={version:1 as const,state:'accepted' as const,summary:'host checked',deliverables:[]}
+ await service.run(child.id,async()=>({ok:true,output:'private final output',receipt,trace:{records:[{toolCallId:'actual',name:'read',status:'done',execution:'not_observed',transcriptRef:{file:'private.jsonl',callEntry:'call',resultEntry:'result'}}],omitted:0}}))
+ const snapshot=liveRunOverview(service)
+ expect(snapshot.runs[0]).toMatchObject({contract:true,resultEpoch:1,taskReceipt:receipt,trace:{records:[{toolCallId:'actual'}]}})
+ expect(JSON.stringify(snapshot)).not.toContain('private.jsonl');expect(JSON.stringify(snapshot)).not.toContain('deny-risky')
+ const file=join(root,'orchestration/state.json'),before=readFileSync(file,'utf8')
+ expect(readRunOverview(root,'p').runs[0]?.taskReceipt).toEqual(receipt)
+ expect(readFileSync(file,'utf8')).toBe(before)
+ store.update(child.id,{state:'queued'})
+ expect(liveRunOverview(service).runs[0]?.taskReceipt).toBeUndefined()
+ expect(liveRunOverview(service).runs[0]?.trace).toBeUndefined()
+ expect(store.get(child.id)?.result?.receipt).toEqual(receipt)
+ await service.close()
+})

@@ -13,6 +13,11 @@ export type 任务状态 = "pending" | "claimed" | "in_progress" | "completed" |
 export const 终态: readonly 任务状态[] = ["completed", "failed", "cancelled"]
 
 export interface 任务 {
+  trace?:import('../protocol/task-trace.js').TaskTrace
+  observation?:import('../protocol/task-observation.js').TaskObservation
+  contract?:import('../protocol/task-contract.js').TaskContract
+  settings?:import('../protocol/task-contract.js').TaskSettings
+  receipt?:import('../protocol/task-contract.js').TaskReceipt
   /** `t1`、`t2`…… 在团队里稳定 */
   id: string
   subject: string
@@ -41,6 +46,7 @@ export interface 任务 {
 export type 成员状态 = "idle" | "working" | "removed"
 
 export interface 成员 {
+  taskSettings?:import('../protocol/task-contract.js').TaskSettings
   /** Stable incarnation; reusing a display name never resumes a removed member. */
   orchestrationId?: string
   botScopeKey?: string | undefined
@@ -142,6 +148,10 @@ export interface 团队 {
 
 /** 一轮成员执行的结果（子进程回来的） */
 export interface 成员轮结果 {
+  versions?:import('../protocol/file-versions.js').TaskVersions
+  trace?:import('../protocol/task-trace.js').TaskTrace
+  receipt?:import('../protocol/task-contract.js').TaskReceipt
+  evidence?:import('../runtime/analysis-route-evidence.js').RouteToolEvidence[]
   observation?: import("../protocol/task-observation.js").TaskObservation
   ok: boolean
   output: string

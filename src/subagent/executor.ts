@@ -1,3 +1,12 @@
+import {childDiagnostics} from './diagnostics.js'
+import {TaskTraceSchema,type TaskTrace} from '../protocol/task-trace.js'
+import {scienceReadinessIssue} from '../protocol/science-acceptance.js'
+import {taskTrace} from '../orchestration/task-trace.js'
+import {TaskVersionsSchema,type TaskVersions} from '../protocol/file-versions.js'
+import {versionInputReceipt,finalizeTaskVersions} from '../artifacts/task-versions.js'
+import {taskOutputReservation} from '../bot/output-locks.js'
+import {acceptTaskResult,taskInputReceipt,taskPrompt,TaskEvidenceSchema,type TaskSettings,type TaskContract,type TaskReceipt} from '../orchestration/task-contract.js'
+import type {RouteToolEvidence} from '../runtime/analysis-route-evidence.js'
 import {killOwnedProcessTree} from "../runtime/process-tree.js"
 /**
  * 子 agent 执行器（①-B″ · S1）。
@@ -56,17 +65,22 @@ export function 杀掉后代(child: ChildProcessWithoutNullStreams): void {
 }
 
 export interface SubagentTask {
+  contract?: TaskContract
   handoff?: HandoffSelection
   agent: string
   task: string
 }
 
 export type SubagentRequest =
-  | { mode: "single"; agent: string; task: string; handoff?: HandoffSelection }
+  | { mode: "single"; agent: string; task: string; contract?: TaskContract; handoff?: HandoffSelection }
   | { mode: "parallel"; tasks: SubagentTask[] }
   | { mode: "chain"; chain: SubagentTask[] }
 
 export interface SubagentResult {
+  trace?:TaskTrace
+  versions?:TaskVersions
+  receipt?:TaskReceipt
+  evidence?:RouteToolEvidence[]
   observation?: TaskObservation
   agent: string
   /** 实际交给子 agent 的任务文本（chain 模式下 `{previous}` 已经替换过） */
@@ -144,6 +158,9 @@ export type ChildFactory = (spec: {
  * 而失败方式是「每个子 agent 都说模型不存在」——要跨进程才查得出来。
  */
 export interface SubagentContext {
+  taskSettingsOf?: (index:number)=>TaskSettings|undefined
+  recordReceipt?: (receipt:TaskReceipt)=>TaskReceipt
+  authorize?: (name:string,params:Record<string,unknown>,signal?:AbortSignal)=>string|undefined|Promise<string|undefined>
   handoffOf?: (index: number) => ContextHandoff | undefined
   provider: string
   /** 默认模型。**定义里写了 `model` 的以定义为准** */
@@ -162,7 +179,7 @@ export interface SubagentContext {
 }
 
 export interface SubagentExecutorOptions {
-  prepareTask?: (index: number, task: SubagentTask) => void
+  prepareTask?: (index: number, task: SubagentTask, definition:SubagentDefinition) => TaskSettings | void
   orchestration?: { service: OrchestrationService; addressOf: (index: number) => string[] } | undefined
   childOf: ChildFactory
   context: SubagentContext
@@ -248,7 +265,7 @@ export class SubagentExecutor {
     for (const [i, step] of steps.entries()) {
       // **第一步也要替换**，替成空串——留着 `{previous}` 字面量传给模型更糟
       const task = step.task.split(PREVIOUS).join(previous)
-      const r = await this.one(i, { agent: step.agent, task, ...(step.handoff ? {handoff: step.handoff} : {}) }, definitions, signal)
+      const r = await this.one(i, { agent: step.agent, task, ...(step.contract?{contract:step.contract}:{}), ...(step.handoff ? {handoff: step.handoff} : {}) }, definitions, signal)
       results.push(r)
       if (!r.ok) {
         // **停下。** 拿失败的结果当 `{previous}` 往下传就是编造——
@@ -303,30 +320,52 @@ export class SubagentExecutor {
   }
 
   private async runChild(definition: SubagentDefinition, task: SubagentTask, index: number, signal?: AbortSignal, resume = false): Promise<SubagentResult> {
-    let prepared: ContextHandoff | undefined
-    try {this.prepareTask?.(index, task); prepared = this.context.handoffOf?.(index)}
-    catch (error) {return fail(task, error instanceof Error ? error.message : String(error))}
-    const execute = async (runSignal?: AbortSignal) => {
-      reportExecutionStage("preflight")
-      let handoff: ContextHandoff | undefined
-      try {handoff = this.context.handoffOf?.(index)}
-      catch (error) {throw new Error(`排队期间冻结交接快照发生变化；子进程未启动：${error instanceof Error ? error.message : String(error)}`)}
-      if (handoff?.sha256 !== prepared?.sha256) throw new Error('排队期间冻结交接快照发生变化；子进程未启动')
-      reportExecutionStage("execution")
-      return this.spawnOne(definition, task, index, runSignal, resume, handoff)
+    let settings:TaskSettings|undefined
+    let preparedHandoff:ContextHandoff|undefined
+    try {settings=this.prepareTask?.(index,task,definition)||this.context.taskSettingsOf?.(index);if(settings)settings=structuredClone(settings);preparedHandoff=this.context.handoffOf?.(index)} catch(error){return fail(task,message(error))}
+    const execute=async (runSignal:AbortSignal):Promise<SubagentResult>=>{
+      if(runSignal.aborted)return fail(task,'已中止')
+      if(settings?.contract&&scienceReadinessIssue(settings.contract.acceptance)){
+        reportExecutionStage('preflight')
+        const receipt=taskInputReceipt(settings.contract,this.context.cwd)!
+        return{...fail(task,receipt.reason??receipt.summary),receipt}
+      }
+      const release=settings?await taskOutputReservation(this.context.cwd,settings,runSignal):()=>{}
+      let diagnostics:ReturnType<typeof childDiagnostics>={}
+      try {
+        reportExecutionStage('preflight')
+        if(runSignal.aborted)return fail(task,"已中止")
+        const inputProblem=settings?.contract?taskInputReceipt(settings.contract,this.context.cwd):undefined
+        if(inputProblem)return{...fail(task,inputProblem.reason??inputProblem.summary),receipt:inputProblem}
+        const versionProblem=await versionInputReceipt(settings,this.context.cwd,runSignal)
+        if(versionProblem)return{...fail(task,versionProblem.reason??versionProblem.summary),receipt:versionProblem}
+        const currentSettings=this.context.taskSettingsOf?.(index)
+        if(this.context.taskSettingsOf&&JSON.stringify(currentSettings)!==JSON.stringify(settings))throw new Error('Frozen task settings changed while queued')
+        let handoff:ContextHandoff|undefined
+        try{handoff=this.context.handoffOf?.(index)}catch(error){throw new Error(`排队期间冻结交接快照发生变化；子进程未启动：${message(error)}`)}
+        if(handoff?.sha256!==preparedHandoff?.sha256)throw new Error('排队期间冻结交接快照发生变化；子进程未启动')
+        reportExecutionStage('execution')
+        const result=await this.spawnOne(definition,task,index,runSignal,resume,settings,handoff)
+        diagnostics=childDiagnostics(result)
+        if(result.ok&&settings?.contract){
+          reportExecutionStage('acceptance')
+          const verified=await finalizeTaskVersions(settings,acceptTaskResult(settings.contract,result.output,result.evidence??[],this.context.cwd),this.context.cwd,runSignal,{required:settings.contract.submission==='tool',submitted:result.versions,evidence:result.evidence??[]})
+          const receipt=verified.versions&&this.context.recordReceipt?this.context.recordReceipt(verified):verified
+          return {...result,receipt,ok:receipt.state==='accepted',...(receipt.state!=='accepted'?{error:receipt.reason??receipt.result?.blockers.join('；')??'任务未通过验收'}:{})}
+        }
+        return result
+      }catch(error){return {...fail(task,message(error)),...diagnostics}}finally{release()}
     }
-    if (!this.orchestration) {
-      try {return await execute(signal)} catch (error) {return fail(task, error instanceof Error ? error.message : String(error))}
-    }
-    const {service, addressOf} = this.orchestration
-    if (signal?.aborted || service.isClosed) return fail(task, "父会话已停止，子任务未执行")
-    const child = service.register("subagent", addressOf(index), task.agent)
-    let result: SubagentResult | undefined
-    const outcome = await service.run(child.id, async childSignal => {
-      result = await execute(childSignal)
-      return {ok: result.ok, output: result.output, ...(result.error ? {error: result.error} : {}), ...(result.observation ? {observation: result.observation} : {})}
-    }, signal)
-    return result && result.ok === outcome.ok ? result : fail(task, outcome.error ?? "子任务未执行")
+    if(!this.orchestration)return execute(signal??new AbortController().signal).catch(error=>fail(task,message(error)))
+    const {service,addressOf}=this.orchestration
+    if(signal?.aborted||service.isClosed)return fail(task,"父会话已停止，子任务未执行")
+    const child=service.register("subagent",addressOf(index),task.agent)
+    let result:SubagentResult|undefined
+    const outcome=await service.run(child.id,async childSignal=>{
+      result=await execute(childSignal)
+      return{...(result.evidence?{trace:taskTrace(result.evidence)}:result.trace?{trace:result.trace}:{}),ok:result.ok,output:result.output,...(result.error?{error:result.error}:{}),...(result.receipt?{receipt:result.receipt}:{}),...(result.observation?{observation:result.observation}:{})}
+    },signal)
+    return result&&result.ok===outcome.ok?result:{...fail(task,outcome.error??"子任务未执行"),...childDiagnostics(outcome)}
   }
 
   private spawnOne(
@@ -336,6 +375,7 @@ export class SubagentExecutor {
     signal?: AbortSignal,
     /** 续问（2026-09-27）：续这个运行目录里那份会话，而不是新开一份 */
     续 = false,
+    settings?: TaskSettings,
     handoff?: ContextHandoff,
   ): Promise<SubagentResult> {
     const cmd = this.childOf({ definition, agent: task.agent, task: task.task })
@@ -374,7 +414,7 @@ export class SubagentExecutor {
       let 最后done: DoneLine | undefined
       let forced: SubagentResult | undefined
       const 收一行 = (line: string) => {
-        if (forced || settled) return
+        if (settled) return
         const s = line.trim()
         if (!s.startsWith("{")) return
         let v: { type?: string; event?: 子事件; id?: string; name?: string; params?: unknown }
@@ -383,15 +423,21 @@ export class SubagentExecutor {
         } catch {
           return
         }
+        if(forced){if(v.type==='done')最后done=v as DoneLine;return}
         if (v.type === "done") 最后done = v as DoneLine
-        else if (v.type === "call" && resources && typeof v.id === "string" && !settled) {
+        else if (v.type === "call" && (resources || this.context.authorize) && typeof v.id === "string" && !settled && !signal?.aborted) {
           const id = v.id
           const reply = (ok: boolean, result: string) => {
             if (settled) return
             try { child?.stdin.write(`${JSON.stringify({type: "reply", id, ok, result})}\n`) } catch { /* 子进程已退出，主失败由 close 报告 */ }
           }
-          if (v.name !== "resource_search" && v.name !== "resource_read") reply(false, "子任务只允许只读资源方法")
-          else void resources.call(v.name, v.params).then(result => reply(true, result), error => reply(false, message(error)))
+          if(v.name==='task_authorize'&&this.context.authorize&&v.params&&typeof v.params==='object'){
+            const request=v.params as {name?:unknown;params?:unknown}
+            if(typeof request.name!=='string'||!request.params||typeof request.params!=='object')reply(false,'Invalid authorization request')
+            else void Promise.resolve(this.context.authorize(request.name,request.params as Record<string,unknown>,signal)).then(reason=>reply(true,reason??''),error=>reply(false,message(error)))
+          }
+          else if (v.name !== "resource_search" && v.name !== "resource_read") reply(false, "子任务只允许只读资源方法")
+          else if(resources) void resources.call(v.name, v.params).then(result => reply(true, result), error => reply(false, message(error)))
         }
         // 已收尾（中止 / 超时）之后到的过程不再转：chip 已经 settled，再来一行只会让界面以为它还活着
         else if (v.type === "event" && v.event && !settled) {
@@ -459,12 +505,10 @@ export class SubagentExecutor {
       child.on("error", (e) => done(fail(task, `子进程起不来：${e.message}`)))
 
       child.on("close", (code) => {
-        const measured=最后done?.observation===undefined?undefined:TaskObservationSchema.safeParse(最后done.observation)
-        const observation=measured?.success?{observation:measured.data}:{}
-        if (forced) return done({...forced,...observation})
         if (!丢弃中 && 行缓冲.trim()) 收一行(行缓冲)
         行缓冲 = ""
         const report = 最后done
+        if(forced)return done({...forced,...childDiagnostics(report)})
 
         if (!report) {
           // 两种都在这里落地，措辞不同：非 0 退出有码可报；
@@ -482,10 +526,19 @@ export class SubagentExecutor {
           )
         }
 
+        const measured=report.observation===undefined?undefined:TaskObservationSchema.safeParse(report.observation)
+        const observation=measured?.success?{observation:measured.data}:{}
+        const versions=report.versions===undefined?undefined:TaskVersionsSchema.safeParse(report.versions)
+        if(versions&&!versions.success)return done(fail(task,'子进程内容版本格式无效'))
+        const trace=report.trace===undefined?undefined:TaskTraceSchema.safeParse(report.trace)
+        if(trace&&!trace.success)return done(fail(task,'Invalid child diagnostic trace'))
         if (!report.ok) {
-          return done({...fail(task, report.error ?? "子 agent 报告失败，但没有说原因"),...observation})
+          return done({...fail(task, report.error ?? "子 agent 报告失败，但没有说原因"),...observation,...(trace?.success?{trace:trace.data}:{})})
         }
 
+        if(settings?.contract?.submission==='tool'&&report.submitted!==true)return done({...fail(task,'缺少宿主提交标记，不能用文本完成工具契约'),...observation})
+        let evidence:RouteToolEvidence[]|undefined
+        if(report.evidence!==undefined){const parsed=TaskEvidenceSchema.safeParse(report.evidence);if(!parsed.success)return done(fail(task,'子进程证据格式无效'));evidence=parsed.data.map(({filesWritten,stepId,execution,...rest})=>({...rest,...(filesWritten?{filesWritten}:{}),...(stepId?{stepId}:{}),...(execution?{execution}:{})}))}
         const full = report.output ?? ""
         const bytes = Buffer.byteLength(full, "utf8")
         const truncated = bytes > this.limits.maxOutputBytes
@@ -496,6 +549,9 @@ export class SubagentExecutor {
           // 截断按字节算，但切在字符边界上——按字节切会把 UTF-8 切成半个汉字
           output: truncated ? 按字节截(full, this.limits.maxOutputBytes) : full,
           ...observation,
+          ...(evidence?{evidence,trace:taskTrace(evidence)}:{}),
+          ...(trace?.success?{trace:trace.data}:{}),
+          ...(versions?.success?{versions:versions.data}:{}),
           outputTruncated: truncated,
           outputBytes: bytes,
         })
@@ -520,7 +576,9 @@ export class SubagentExecutor {
       const agentDir = ctx.agentDirOf(index)
       const spec: SubagentChildSpec = {
         agent: task.agent,
-        task: handoff ? handoffPrompt(task.task, handoff) : task.task,
+        task: taskPrompt(!续&&handoff ? handoffPrompt(task.task, handoff) : task.task,settings?.contract),
+        ...(settings?{taskSettings:settings}:{}),
+        ...(ctx.authorize?{authorize:true as const}:{}),
         systemPrompt: definition.systemPrompt,
         provider: ctx.provider,
         // **定义里写了 model 就以定义为准**——子 agent 挑一个便宜模型是常见用法
@@ -534,18 +592,22 @@ export class SubagentExecutor {
         ...(ctx.credentials ? { credentials: ctx.credentials } : {}),
         ...(resources ? {resources: true as const} : {}),
       }
-      if (resources) child.stdin.write(`${JSON.stringify(spec)}\n`)
+      if (resources || ctx.authorize) child.stdin.write(`${JSON.stringify(spec)}\n`)
       else child.stdin.end(JSON.stringify(spec))
     })
   }
 }
 
 function toTasks(req: SubagentRequest): SubagentTask[] {
-  if (req.mode === "single") return [{ agent: req.agent, task: req.task, ...(req.handoff ? {handoff: req.handoff} : {}) }]
+  if (req.mode === "single") return [{ agent: req.agent, task: req.task, ...(req.contract?{contract:req.contract}:{}), ...(req.handoff ? {handoff: req.handoff} : {}) }]
   return req.mode === "parallel" ? [...req.tasks] : [...req.chain]
 }
 
 interface DoneLine {
+  trace?:unknown
+  versions?:unknown
+  submitted?:unknown
+  evidence?:unknown
   observation?: unknown
   type: "done"
   ok: boolean

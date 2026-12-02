@@ -1,3 +1,4 @@
+import {taskContractMockTool} from './mock-task-contract.mjs'
 import { skillRetrievalMockTool } from './mock-skills.mjs'
 import { scienceMockTool, scienceMockReply } from './mock-science.mjs'
 import { MATH_REPLY } from "./mock-markdown-math.mjs"
@@ -635,7 +636,7 @@ export function startMockInferenceServer(opts = {}) {
                 ? 案例卡片回复
                 : 默认回复)
 
-      const tool = 摘要 || 是标题 ? undefined : opts.scenario ? opts.scenario.toolCall(body) : (opts.toolCall?.(body) ?? skillRetrievalMockTool(body) ?? scienceMockTool(body) ?? reviewMockTool(body) ?? literatureMockTool(body) ?? terminalAssistanceTool(body) ?? toolSelectionDemoTool(body) ?? deliveryDemoTool(body) ?? analysisRouteMockTool(body) ?? childResourceTool(body) ?? botCollaborationTool(body) ?? botAcceptanceTool(body) ?? 澄清工具(body) ?? 慢跑工具(body) ?? 改文件工具(body) ?? 子agent工具(body) ?? 演示工具(body) ?? 跑Cox工具(body) ?? 方案工具(body))
+      const tool = 摘要 || 是标题 ? undefined : opts.scenario ? opts.scenario.toolCall(body) : (opts.toolCall?.(body) ?? taskContractMockTool(body) ?? skillRetrievalMockTool(body) ?? scienceMockTool(body) ?? reviewMockTool(body) ?? literatureMockTool(body) ?? terminalAssistanceTool(body) ?? toolSelectionDemoTool(body) ?? deliveryDemoTool(body) ?? analysisRouteMockTool(body) ?? childResourceTool(body) ?? botCollaborationTool(body) ?? botAcceptanceTool(body) ?? 澄清工具(body) ?? 慢跑工具(body) ?? 改文件工具(body) ?? 子agent工具(body) ?? 演示工具(body) ?? 跑Cox工具(body) ?? 方案工具(body))
       const 用量 = !摘要 && !是标题 && 最后一句.includes("塞满上下文") ? 塞满用量 : 默认用量
       const stream = body.stream !== false
       const finishReason = !摘要 && !是标题 && 最后一句.includes("演一次截断") ? "length" : "stop"
@@ -700,6 +701,15 @@ export function startMockInferenceServer(opts = {}) {
        * 用例只能软断言，等于没验。
        */
       if (opts.firstChunkDelayMs) await new Promise((r) => setTimeout(r, opts.firstChunkDelayMs))
+      // A marked local fixture may keep child requests in flight; disconnect drains the hold.
+      if(Number.isFinite(tool?.responseDelayMs)&&tool.responseDelayMs>0){
+        await new Promise(resolve=>{
+          const done=()=>{clearTimeout(timer);res.off('close',done);resolve()}
+          const timer=setTimeout(done,Math.min(30000,tool.responseDelayMs))
+          res.once('close',done)
+        })
+        if(res.destroyed)return
+      }
       const 慢 = !摘要 && !tool && 最后一句.includes("慢慢说")
       for (const chunk of streamChunks(reply, tool, opts.thinking, 慢 ? 慢速.每段字数 : undefined, 用量, finishReason)) {
         res.write(`data: ${JSON.stringify(chunk)}\n\n`)
@@ -785,7 +795,7 @@ function streamChunks(reply, tool, thinking, 每段字数, 用量 = 默认用量
           finish_reason: null,
         }],
       },
-      { id, object: "chat.completion.chunk", model: MODEL_ID, choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }] },
+      { id, object: "chat.completion.chunk", model: MODEL_ID, choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }], ...(tool.usage ? {usage:tool.usage} : {}) },
     ]
   }
 

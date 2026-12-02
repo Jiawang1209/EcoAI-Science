@@ -1,3 +1,4 @@
+import {TaskReceiptView} from './task-receipt.js'
 /**
  * 坞里的「团队」格（team-board，2026-08-22；**2026-08-23 照 dsh-agent-teams 的活动面板重画**——作者拿着它的截图说「我也要有这个类似的 team 页面」）。
  *
@@ -272,6 +273,7 @@ export function TeamPanel({client, onView}: {client?: WorkbenchClient; onView?: 
             {open ? (
               <div className="team-task-body">
                 {x.description ? <p className="team-task-desc" data-authored="1">{x.description}</p> : null}
+                {(x.contract||x.receipt||x.trace)?<TaskReceiptView receipt={['completed','failed','cancelled'].includes(x.status)?x.receipt:undefined} trace={x.trace}/>:null}
                 {x.output ? <pre className="team-task-output" data-authored="1">{x.output}</pre> : <p className="hint">{t("还没有结果")}</p>}
               </div>
             ) : null}

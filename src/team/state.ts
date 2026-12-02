@@ -1,3 +1,6 @@
+import {TaskTraceSchema} from '../protocol/task-trace.js'
+import {TaskObservationSchema} from '../protocol/task-observation.js'
+import {TaskContractSchema,TaskSettingsSchema,TaskReceiptSchema,type TaskContract,type TaskReceipt} from '../protocol/task-contract.js'
 /**
  * 团队状态机（team-board，2026-08-22）。**纯函数 + 一份落盘**：每个变更都是「读 → 变 → 原子写」。
  *
@@ -38,6 +41,14 @@ export function 读团队(dir: string): 团队 | undefined {
   const f = join(dir, "team.json")
   if (!existsSync(f)) return undefined
   const team = JSON.parse(readFileSync(f, "utf8")) as 团队
+  for(const task of team.tasks){
+    if(task.contract)task.contract=TaskContractSchema.parse(task.contract)
+    if(task.settings)task.settings=TaskSettingsSchema.parse(task.settings)
+    if(task.receipt)task.receipt=TaskReceiptSchema.parse(task.receipt)
+    if(task.trace)task.trace=TaskTraceSchema.parse(task.trace)
+    if(task.observation)task.observation=TaskObservationSchema.parse(task.observation)
+  }
+  for(const member of team.members)if(member.taskSettings)member.taskSettings=TaskSettingsSchema.parse(member.taskSettings)
   const origin = botTeamOriginScope(team)
   if (!team.botOriginScopeKey && origin) { team.botOriginScopeKey = origin; 写团队(dir, team) }
   return team
@@ -115,7 +126,7 @@ export function 找成员(team: 团队, name: string): 成员 | undefined {
 
 export function 加任务(
   team: 团队,
-  t: { id?: string | undefined; subject: string; description?: string | undefined; assignee?: string | undefined; outputs?: readonly string[] | undefined; dependencies?: readonly string[] | undefined },
+  t: { contract?:TaskContract; id?: string | undefined; subject: string; description?: string | undefined; assignee?: string | undefined; outputs?: readonly string[] | undefined; dependencies?: readonly string[] | undefined },
   now = Date.now(),
 ): 任务 {
   if (team.tasks.filter(task => !终态.includes(task.status)).length >= 团队上限.maxTasks) throw new 团队错误(`一支团队最多 ${团队上限.maxTasks} 个活动任务。`)
@@ -139,14 +150,18 @@ export function 加任务(
   }
   const assignee = t.assignee?.trim()
   if (assignee && assignee !== "captain" && !找成员(team, assignee)) throw new 团队错误(`任务「${id}」指派给了不存在的成员「${assignee}」。`)
+  const contract=t.contract!==undefined?TaskContractSchema.parse(t.contract):undefined
+  if(contract&&assignee==='captain')throw new 团队错误('严格契约任务须由成员执行并经宿主验收；队长文本结算不支持此能力。')
+  if(contract&&t.outputs&&JSON.stringify([...new Set(t.outputs)].sort())!==JSON.stringify([...contract.outputs].sort()))throw new 团队错误('任务 outputs 与契约不一致')
   const 任务: 任务 = {
+    ...(contract?{contract}:{}),
     id,
     subject,
     ...(t.description?.trim() ? { description: t.description.trim() } : {}),
     status: "pending",
     ...(assignee ? { assignee } : {}),
     dependencies: deps,
-    ...(t.outputs ? {outputs: [...new Set(t.outputs)]} : {}),
+    ...(contract?{outputs:[...contract.outputs]}:t.outputs ? {outputs: [...new Set(t.outputs)]} : {}),
     attempt: 0,
     createdAt: now,
     updatedAt: now,
@@ -209,10 +224,15 @@ export function 开始做(team: 团队, taskId: string, attemptId: string, now =
 }
 
 /** 结算：必须出示当前令牌；终态不可覆盖 */
-export function 结算(team: 团队, taskId: string, attemptId: string, 结果: { ok: boolean; output: string }, now = Date.now()): 任务 {
+export function 结算(team: 团队, taskId: string, attemptId: string, 结果: { ok: boolean; output: string; receipt?: TaskReceipt;trace?:import('../protocol/task-trace.js').TaskTrace;observation?:import('../protocol/task-observation.js').TaskObservation }, now = Date.now()): 任务 {
   const t = 验令牌(team, taskId, attemptId)
+  const receipt=结果.receipt?TaskReceiptSchema.parse(结果.receipt):undefined
+  if(t.contract&&结果.ok&&receipt?.state!=='accepted')throw new 团队错误('严格契约任务缺少宿主验收回执，不能凭文本标为完成；请交由成员执行并验收。')
   t.status = 结果.ok ? "completed" : "failed"
   t.output = 结果.output
+  if(receipt)t.receipt=receipt
+  if(结果.trace)t.trace=TaskTraceSchema.parse(结果.trace);else delete t.trace
+  if(结果.observation)t.observation=结果.observation
   t.updatedAt = now
   return t
 }
@@ -236,6 +256,7 @@ export function 转派(team: 团队, taskId: string, to: string | undefined, now
   if (!t) throw new 团队错误(`没有任务「${taskId}」。`)
   if (终态.includes(t.status)) throw new 团队错误(`任务「${taskId}」已经是 ${t.status}，终态不能转派。`)
   const 新 = to?.trim()
+  if(t.contract&&新==='captain')throw new 团队错误('严格契约任务不能转为队长文本结算；请转派给可执行并验收的成员。')
   if (新 && 新 !== "captain" && !找成员(team, 新)) throw new 团队错误(`没有叫「${新}」的成员。`)
   if (新 && 新 !== "captain" && 成员手上的任务(team, 新)) throw new 团队错误(`「${新}」手上还有没做完的任务。`)
   t.status = "pending"

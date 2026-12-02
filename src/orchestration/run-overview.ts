@@ -1,3 +1,4 @@
+import {publicTaskTrace} from '../protocol/task-trace.js'
 import {budgetView, initialBudget} from './budget.js'
 import {projectUsageTotals} from './agent-usage-totals.js'
 import {existsSync, readFileSync} from 'node:fs'
@@ -7,7 +8,12 @@ import type {OrchestrationService} from './service.js'
 import type {RunOverview} from '../protocol/run-overview.js'
 
 function project(child: ChildRecord, phase: RunOverview['runs'][number]['phase']): RunOverview['runs'][number] {
-  return {id: child.id, kind: child.kind, label: child.label, address: child.address, state: child.state,
+  const settled=(child.state==='completed'||child.state==='failed')&&child.resultEpoch===child.epoch&&!['queued','running','stopping'].includes(phase)
+  const diagnostic=settled||child.state==='cancelled'&&child.resultEpoch===child.epoch&&!['queued','running','stopping'].includes(phase)
+  return {contract:!!child.settings?.contract,...(child.resultEpoch!==undefined?{resultEpoch:child.resultEpoch}:{}),
+    ...(settled&&child.result?.receipt?{taskReceipt:child.result.receipt}:{}),
+    ...(diagnostic&&child.result?.trace?{trace:publicTaskTrace(child.result.trace)}:{}),
+    ...(diagnostic&&child.result?.observation?{observation:child.result.observation}:{}),id: child.id, kind: child.kind, label: child.label, address: child.address, state: child.state,
     usageTotals: projectUsageTotals(child.usageTotals), ...(child.activity?{activity:child.activity}:{}), ...(child.timing?{timing:child.timing}:{}),
     epoch: child.epoch, updatedAt: child.updatedAt, phase, ...(child.reason ? {reason: child.reason} : {}),
     ...(child.handoffSha256 !== undefined ? {handoffSha256: child.handoffSha256} : {})}

@@ -80,3 +80,12 @@ export function localTaskOutputReservation(workspace:string,paths:readonly strin
  const references=paths?[...paths]:undefined,resolvePaths=()=>localOutputReservationPaths(references,workspace)
  return sharedTaskOutputLocks.acquire(outputLockScope(workspace),resolvePaths(),signal,resolvePaths)
 }
+
+export async function taskOutputReservation(workspace:string,settings:import('../orchestration/task-contract.js').TaskSettings,signal:AbortSignal):Promise<()=>void> {
+ const {scope}=settings
+ // Scientific checks/reviews hold the existing reservation pool through host acceptance.
+ if(scope.access==='read-only'&&(settings.contract?.resultType||settings.versions)&&scope.inputs.length)return localTaskOutputReservation(workspace,scope.inputs,signal)
+ if(scope.access==='read-only'||(!settings.versions&&!scope.tools.includes('*')&&scope.tools.every(name=>['read','ls','grep','find','resource_search','resource_read','team_send','team_status'].includes(name))))return()=>{}
+ const outputs=scope.access==='workspace-write'?(settings.versions?[...scope.inputs,...scope.outputs]:scope.outputs):undefined
+ return localTaskOutputReservation(workspace,outputs,signal)
+}

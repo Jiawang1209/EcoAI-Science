@@ -1,3 +1,6 @@
+import {TaskReceiptSchema} from './task-contract.js'
+import {TaskTraceSummarySchema} from './task-trace.js'
+import {TaskObservationSchema} from './task-observation.js'
 /** Read-only projection of parent-owned execution facts. */
 import {z} from 'zod'
 import {RunBudgetSchema} from './run-budget.js'
@@ -12,6 +15,8 @@ export const RunOverviewSchema = z.object({
   runs: z.array(z.object({
     id: z.string(), kind: z.enum(['subagent', 'team', 'bot']), label: z.string(), address: z.array(z.string()),
     state: z.enum(['idle', 'queued', 'running', 'completed', 'failed', 'cancelled', 'interrupted']),
+    contract:z.boolean().optional(),resultEpoch:z.number().int().nonnegative().optional(),
+    taskReceipt:TaskReceiptSchema.optional(),trace:TaskTraceSummarySchema.optional(),observation:TaskObservationSchema.optional(),
     epoch: z.number().int().nonnegative(), updatedAt: z.number().finite(),
     phase: z.enum(['idle', 'queued', 'running', 'stopping', 'drained', 'unknown']),
     activity: RunActivitySchema.optional(), timing: RunTimingSchema.optional(), usageTotals: AgentUsageTotalsSchema.optional(),

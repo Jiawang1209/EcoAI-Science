@@ -1,3 +1,9 @@
+import {taskTrace} from '../orchestration/task-trace.js'
+import {childDiagnostics} from '../subagent/diagnostics.js'
+import {versionInputReceipt,finalizeTaskVersions,validateVersionReceipt} from '../artifacts/task-versions.js'
+import {acceptTaskResult,taskInputReceipt,taskPrompt,TaskSettingsSchema,type TaskSettings} from '../orchestration/task-contract.js'
+import {taskOutputReservation} from '../bot/output-locks.js'
+import {reportExecutionStage} from '../orchestration/execution-context.js'
 /**
  * 团队调度器（team-board，2026-08-22，学自 dsh-agent-teams `scheduler.ts`）。
  *
@@ -19,6 +25,7 @@ import { 团队上限, type 团队, type 成员, type BotExchange, type BotTeamM
 import { enqueueBotExchange, reconcileBotExchanges, sourceIsCurrent, botRequestPrompt, botReplyPrompt, type BotRequestInput, type BotMessageInput, appendBotMessage, appendBotEvent, validateBotMessage, botRoomPrompt } from "../bot/collaboration.js"
 
 export interface BotMemberRun {
+  settings?:TaskSettings
   team: 团队
   member: 成员
   taskId?: string | undefined
@@ -30,8 +37,10 @@ export interface BotMemberRun {
 }
 
 export interface 调度器选项 {
+  recordReceipt?:(receipt:import('../protocol/task-contract.js').TaskReceipt)=>import('../protocol/task-contract.js').TaskReceipt
+  prepareTask?:(member:成员,task:import('./types.js').任务|undefined)=>TaskSettings|undefined
   orchestration?: import("../orchestration/service.js").OrchestrationService | undefined
-  memberRunner?: (request: BotMemberRun) => Promise<{ ok: boolean; output: string; error?: string }>
+  memberRunner?: (request: BotMemberRun) => Promise<成员轮结果>
   onResult?: (event: { team: 团队; member: 成员; taskId: string; attemptId: string; result: { ok: boolean; output: string; error?: string } }) => void | Promise<void>
   sessionDir: string
   /** 名册：按名字找定义（每轮重读，改了定义不用重启） */
@@ -319,17 +328,22 @@ export class 团队调度器 {
       })
       snapshot = team
       const m = 找成员(team, member)!
+      const assignment=任务?team.tasks.find(t=>t.id===任务.taskId):undefined
+      const candidate=assignment?.settings??(!任务?m.taskSettings:undefined)??this.opts.prepareTask?.(m,assignment)
+      const settings=candidate?TaskSettingsSchema.parse(candidate):undefined
+      if(assignment?.contract&&!settings)throw new Error('Strict task requires a frozen execution scope')
+      if(settings)team=this.改(teamId,t=>{const active=找成员(t,member)!;active.taskSettings=settings;if(任务)t.tasks.find(x=>x.id===任务.taskId)!.settings??=settings})
       const child = collaboration?.phase === "reply" ? team.collaboration?.find(x => x.id === collaboration.exchangeId) : undefined
       const handlingExchangeId = collaboration?.phase === "request" ? collaboration.exchangeId : child?.parentExchangeId
       const botTurn = m.botId ? { task: 任务, collaboration, conversation, handlingExchangeId, requested: new Set<string>(), botId: m.botId, scope: m.botScopeKey, sessionId: m.sessionId } : undefined
       if (botTurn) this.botTurns.set(key, botTurn)
       const def = this.opts.定义().find((d) => d.name === m.agent)
       this.opts.onTurn?.({ runId, team, member, taskId: 任务?.taskId, phase: "start" })
-      let 结果: { ok: boolean; output: string; error?: string }
-      const execute = async (runSignal: AbortSignal): Promise<成员轮结果> => {
+      let 结果: 成员轮结果
+      const backend = async (runSignal: AbortSignal): Promise<成员轮结果> => {
         if (m.botId && this.opts.memberRunner) {
           try {
-            return await this.opts.memberRunner({ team, member: m, taskId: 任务?.taskId, collaboration, conversation, prompt: prompt + botRoomPrompt(team), signal: runSignal, onSession: (sessionId) => {
+            return await this.opts.memberRunner({ team, member: m, ...(settings?{settings}:{}), taskId: 任务?.taskId, collaboration, conversation, prompt: taskPrompt(prompt,settings?.contract) + botRoomPrompt(team), signal: runSignal, onSession: (sessionId) => {
               if (this.跑着.get(key) !== ctrl || runSignal.aborted) return
               if (botTurn) botTurn.sessionId = sessionId
               this.改(teamId, t => { const member = 找成员(t, m.name); if (member && memberGeneration(member) === memberGeneration(m)) member.sessionId = sessionId })
@@ -343,6 +357,7 @@ export class 团队调度器 {
           const 成员目录 = join(this.dir(teamId), m.sessionDir)
           return await 跑一轮(
             {
+              ...(settings?{settings}:{}),
               definition: def,
               memberName: member,
               teamId,
@@ -363,11 +378,36 @@ export class 团队调度器 {
           )
         }
       }
+      const execute=async(runSignal:AbortSignal):Promise<成员轮结果>=>{
+        const record=(result:成员轮结果):成员轮结果=>({...result,...(result.evidence?{trace:taskTrace(result.evidence)}:{}),...(result.receipt?.versions&&this.opts.recordReceipt?{receipt:this.opts.recordReceipt(result.receipt)}:{})})
+        const release=settings&&!m.botId?await taskOutputReservation(this.opts.跑.context.cwd,settings,runSignal):()=>{}
+        let diagnostics:ReturnType<typeof childDiagnostics>={}
+        try {
+          reportExecutionStage('preflight')
+          if(runSignal.aborted)return{ok:false,output:'',error:'已中止'}
+          const inputProblem=settings?.contract?taskInputReceipt(settings.contract,this.opts.跑.context.cwd):undefined
+          if(inputProblem)return{ok:false,output:'',error:inputProblem.reason??inputProblem.summary,receipt:inputProblem}
+          const versionProblem=!m.botId?await versionInputReceipt(settings,this.opts.跑.context.cwd,runSignal):undefined
+          if(versionProblem)return{ok:false,output:'',error:versionProblem.reason??versionProblem.summary,receipt:versionProblem}
+          reportExecutionStage('execution')
+          const result=await backend(runSignal)
+          diagnostics=childDiagnostics(result)
+          if(result.ok&&settings?.contract&&!result.receipt){
+            reportExecutionStage('acceptance')
+            const receipt=await finalizeTaskVersions(settings,acceptTaskResult(settings.contract,result.output,result.evidence??[],this.opts.跑.context.cwd),this.opts.跑.context.cwd,runSignal,{required:settings.contract.submission==='tool',submitted:result.versions,evidence:result.evidence??[]});return record({...result,receipt,ok:receipt.state==='accepted',...(receipt.state!=='accepted'?{error:receipt.reason??receipt.result?.blockers.join('；')??'未通过契约验收'}:{})})
+          }
+          if(result.receipt&&settings&&(settings.versions||settings.contract?.acceptance)){
+            reportExecutionStage('acceptance')
+            const receipt=validateVersionReceipt(settings,result.receipt);return record({...result,receipt,ok:result.ok&&receipt.state==='accepted',...(receipt.state!=='accepted'?{error:receipt.reason??receipt.summary}:{})})
+          }
+          return record(result)
+        }catch(error){return{ok:false,output:'',error:error instanceof Error?error.message:String(error),...diagnostics}}finally{release()}
+      }
       try {
         const coordinator = this.opts.orchestration
         if (coordinator) {
           const child = coordinator.register(m.botId ? "bot" : "team", [teamId, member, memberGeneration(m)], m.agent)
-          结果 = await coordinator.run(child.id, execute, ctrl.signal)
+          结果 = await coordinator.run(child.id, async signal=>{const {evidence:_evidence,versions:_versions,...outcome}=await execute(signal);return {...outcome,...(_evidence?{trace:taskTrace(_evidence)}:{})}}, ctrl.signal)
         } else 结果 = await execute(ctrl.signal)
       } catch (error) {
         结果 = {ok: false, output: "", error: error instanceof Error ? error.message : String(error)}
@@ -378,7 +418,7 @@ export class 团队调度器 {
         if (bytes > limit) 结果 = {ok: false, output: "", error: `Bot 最终回复 ${bytes} 字节，超过 ${limit === 团队上限.maxOutputBytes ? "64 KiB" : "16 KiB"} 上限；省略全部 ${bytes} 字节，未接收截断的回复或产物列表。请提供更短摘要与完整产物列表。`}
         if (结果.error && Buffer.byteLength(结果.error, "utf8") > 16 * 1024) 结果 = {ok: false, output: "", error: `Bot 错误报告 ${Buffer.byteLength(结果.error, "utf8")} 字节，超过 16 KiB 上限；省略全部错误原文，未接收截断的结果。`}
       }
-      if (m.botId && ctrl.signal.aborted) 结果 = { ok: false, output: "", error: "Bot 执行已停止。" }
+      if (ctrl.signal.aborted) 结果 = { ...childDiagnostics(结果), ok: false, output: "", error: m.botId?"Bot 执行已停止。":"已中止，未采用迟到结果。" }
       this.跑着.delete(key)
       this.botTurns.delete(key)
       // 结算：令牌对不上就丢掉并出声（转派 / 接管 / 取消都会让它对不上）
@@ -415,7 +455,7 @@ export class 团队调度器 {
           yielded = !ctrl.signal.aborted && !!outstanding
           if (yielded) return
           try {
-            结算(t, 任务.taskId, 任务.attemptId, { ok: 结果.ok, output: 结果.ok ? 结果.output : 结果.error ?? "失败，没有说原因" }, this.now())
+            结算(t, 任务.taskId, 任务.attemptId, { ok: 结果.ok, output: 结果.ok ? 结果.output : 结果.error ?? "失败，没有说原因",...(结果.receipt?{receipt:结果.receipt}:{}),...(结果.trace?{trace:结果.trace}:{}),...(结果.observation?{observation:结果.observation}:{}) }, this.now())
             if (m.botId) appendBotEvent(t, {id: `result:${任务.taskId}:${任务.attemptId}`, role: 结果.ok ? "bot" : "system", from: 结果.ok ? member : "system", botId: m.botId, content: 结果.ok ? 结果.output : 结果.error ?? "失败，没有说原因", createdAt: this.now(), kind: 结果.ok ? "result" : "status"})
           } catch (e) {
             丢了 = e instanceof Error ? e.message : String(e)

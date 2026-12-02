@@ -1,3 +1,4 @@
+import {TaskContractParameters} from '../orchestration/task-contract.js'
 /**
  * 队长的工具（team-board，2026-08-22，学自 dsh-agent-teams 的 10 个 `agent_teams_*`，合成 7 个）。
  * 坐在 `subagent` 工具同一层（pi 的 `customTools`），一个会话一份调度器。
@@ -38,6 +39,7 @@ const 成员项 = Type.Object({
   model: Type.Optional(Type.String({ description: "可选，写成 provider/model（如 deepseek/deepseek-flash）。**缺省跟你当前的模型**；只在人明确要求不同分工用不同模型时才给" })),
 })
 const 任务项 = Type.Object({
+  contract:Type.Optional(TaskContractParameters),
   id: Type.Optional(Type.String({ description: "可选；不给就 t1、t2…。给了就能在后面的任务里引用" })),
   subject: Type.String({ description: "一句标题" }),
   description: Type.Optional(Type.String({ description: "要做什么、产物放哪。可以写 {t1} 引上游任务的结果" })),

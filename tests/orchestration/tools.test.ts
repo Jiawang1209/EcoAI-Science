@@ -34,3 +34,17 @@ it('exposes durable background start, messages, discovery and parent-scoped cont
     expect(listing.children[0]).toMatchObject({id: receipt.childId, capabilities: {queue: true, steer: false}})
   } finally {release(); await mailbox.settled(); await mailbox.close()}
 })
+
+it('validates a background contract and forwards it without changing existing handoff arguments',async()=>{
+ const root=mkdtempSync(join(tmpdir(),'ecoai-contract-control-'));roots.push(root)
+ const service=new OrchestrationService(new OrchestrationStore(root,'p'))
+ const mailbox=new OrchestrationMailbox(service,async()=>({ok:true,output:''}))
+ let received:unknown
+ const tools=createOrchestrationTools({service,mailbox,start:(agent,text,id,handoff,contract)=>{received={handoff,contract};const child=service.register('subagent',[id,'0'],agent);return{child,message:mailbox.send(child.id,text,id,'start')}}})
+ try{
+  const tool=tools.find(t=>t.name==='start_subagent')!
+  expect((await tool.execute('strict',{agent:'a',task:'check',contract:{submission:'tool'}})).isError).not.toBe(true)
+  expect(received).toMatchObject({contract:{version:1,submission:'tool',access:'read-only'}})
+  expect((await tool.execute('invalid',{agent:'a',task:'check',contract:{access:'read-only',outputs:['bad.txt']}})).isError).toBe(true)
+ }finally{await mailbox.close()}
+})

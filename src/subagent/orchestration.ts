@@ -1,3 +1,5 @@
+import {TaskSettingsSchema,TaskReceiptSchema,type TaskContract} from '../orchestration/task-contract.js'
+import {TaskTraceSchema} from '../protocol/task-trace.js'
 import {TaskObservationSchema} from "../protocol/task-observation.js"
 /** Adapts ordinary Pi subprocess delegations to the shared durable controls. */
 import {existsSync, readdirSync} from 'node:fs'
@@ -21,14 +23,20 @@ export function createSubagentOrchestration(opts: SubagentToolOptions, service: 
       for (const index of readdirSync(callRoot, {withFileTypes: true})) if (index.isDirectory() && /^\d+$/.test(index.name)) {
         const meta = 读元(join(callRoot, index.name))
         if (!meta) continue
+        const settings=meta.settings?TaskSettingsSchema.parse(meta.settings):undefined
+        const receipt=meta.status!=='running'&&meta.receipt?TaskReceiptSchema.parse(meta.receipt):undefined
+        const trace=meta.trace?TaskTraceSchema.parse(meta.trace):undefined
+        const observation=meta.observation?TaskObservationSchema.parse(meta.observation):undefined
         const known = service.store.list().find(child => child.kind === 'subagent' && child.address[0] === call.name && child.address[1] === index.name)
         const child = known ?? service.register('subagent', [call.name, index.name], meta.agent)
         // A crash may leave only the first registration write. Repair that empty
         // index without replacing any admitted message or newer execution fact.
         if (known && (known.epoch > 0 || known.state !== 'idle' || known.result || service.store.messages().some(message => message.childId === known.id))) continue
+        if(!known||known.epoch===0&&!known.usageTotals?.settledEpochs)service.store.markUsageHistoryLegacy(child.id)
+        if(settings)service.store.bindTask(child.id,settings)
         service.store.update(child.id, {state: meta.status === 'ok' ? 'completed' : meta.status === 'running' ? 'interrupted' : 'failed',
           ...(meta.status === 'running' ? {paused: true, reason: '上次退出时仍在执行，请核对已有产物后继续'} : {}),
-          ...(meta.status !== 'running' && (meta.result || meta.error) ? {result: {ok: meta.status === 'ok', output: meta.result?.text ?? '', ...(meta.error ? {error: meta.error} : {})}} : {})})
+          ...(meta.status !== 'running' && (meta.result || meta.error || receipt) ? {result: {ok: meta.status === 'ok', output: meta.result?.text ?? '', ...(meta.error ? {error: meta.error} : {}),...(receipt?{receipt}:{}),...(trace?{trace}:{}),...(observation?{observation}:{})}} : {})})
       }
     }
   }
@@ -46,19 +54,20 @@ export function createSubagentOrchestration(opts: SubagentToolOptions, service: 
       const result = await startTool.execute(message.requestId, {agent: child.label, task: prompt}, signal)
       const meta = 读元(dir)
       const measured=TaskObservationSchema.safeParse(meta?.observation),observation=measured.success?{observation:measured.data}:{}
-      if (result.isError || !meta?.result) return {ok: false, output: '', error: meta?.error ?? result.content.map(item => item.text).join('\n'),...observation}
-      return {ok: true, output: meta.result.text,...observation}
+      const receipt=meta?.receipt?{receipt:TaskReceiptSchema.parse(meta.receipt)}:{}, trace=meta?.trace?{trace:TaskTraceSchema.parse(meta.trace)}:{}
+      if (result.isError || !meta?.result) return {ok: false, output: '', error: meta?.error ?? result.content.map(item => item.text).join('\n'),...observation,...receipt,...trace}
+      return {ok: true, output: meta.result.text,...observation,...receipt,...trace}
     }
     if (!会话文件(dir)) {
       // Ordinary children always have a transcript subdirectory. Never silently create a fresh conversation.
       throw new Error('子 agent 未留下可续接转录；请核对已有产物后启动新任务')
     }
     const result = await followUp(toolCallId, index, child.label, prompt, signal)
-    return {ok: result.ok, output: result.output, ...(result.error ? {error: result.error} : {}),...(result.observation?{observation:result.observation}:{})}
+    return {ok: result.ok, output: result.output, ...(result.error ? {error: result.error} : {}),...(result.observation?{observation:result.observation}:{}),...(result.receipt?{receipt:result.receipt}:{}),...(result.trace?{trace:result.trace}:{})}
   }, onResult, onError)
   return {
     mailbox,
-    start(agent: string, task: string, requestId: string, handoff?: HandoffSelection) {
+    start(agent: string, task: string, requestId: string, handoff?: HandoffSelection, contract?:TaskContract) {
       const definitions = opts.dirs ? loadSubagentsFrom(opts.dirs, {自带停用: opts.自带停用}) : loadSubagentDefinitions(opts.projectRoot)
       if (!definitions.agents.some(definition => definition.name === agent && !definition.disabled)) throw new Error(`没有启用的子 agent：${agent}`)
       const call = 子目录段(requestId)
@@ -70,7 +79,7 @@ export function createSubagentOrchestration(opts: SubagentToolOptions, service: 
       const empty = previous?.state === 'idle' && previous.epoch === 0 && !previous.result && previous.handoffSha256 === undefined && !messages.some(message => message.childId === previous.id) && !existsSync(dir)
       if (previous && !empty && !messages.some(message => message.childId === previous.id && message.requestId === requestId && message.mode === 'start')) throw new Error('子任务运行地址已存在，不能覆盖旧会话')
       const child = service.register('subagent', [call, '0'], agent)
-      prepareSubagentTask(raw, call, 0, {agent, ...(handoff ? {handoff} : {})})
+      prepareSubagentTask(raw, call, 0, {agent, ...(handoff ? {handoff} : {}),...(contract?{contract}:{})},definitions.agents.find(d=>d.name===agent)?.tools)
       return {child, message: mailbox.send(child.id, task, requestId, 'start')}
     },
   }
