@@ -335,3 +335,68 @@ describe("空态", () => {
     expect(screen.getAllByText(/这个 agent 不归 EcoAI 管工具，先出方案用不了/)).toHaveLength(2)
   })
 })
+
+describe("冻结方案执行",()=>{
+  it('uses the bound execute action and never asks the model to reinterpret an approved arrangement',async()=>{
+    const onSend=vi.fn(),answer=vi.fn(async()=>({savedPath:'analysis/plans/bound.md',executionTeamId:'plan_fixture'}))
+    render(<ConversationView session={会话} items={[卡]} onSend={onSend} onAnswerPlan={answer}/>)
+    fireEvent.click(screen.getByRole('button',{name:'照这个做'}))
+    await waitFor(()=>expect(answer).toHaveBeenLastCalledWith(卡.planId,'execute'))
+    expect(answer).toHaveBeenCalledTimes(2);expect(onSend).not.toHaveBeenCalled()
+  })
+  it('switching conversations while approval is pending never auto-starts the previous arrangement',async()=>{
+    let finish!:(r:{savedPath:string;executionTeamId:string})=>void
+    const answer=vi.fn(()=>new Promise<{savedPath:string;executionTeamId:string}>(r=>finish=r)),onSend=vi.fn()
+    const view=render(<ConversationView session={会话} items={[卡]} onSend={onSend} onAnswerPlan={answer}/>)
+    fireEvent.click(screen.getByRole('button',{name:'照这个做'}))
+    view.rerender(<ConversationView session={{...会话,sessionId:'another'}} items={[]} onSend={onSend} onAnswerPlan={answer}/>)
+    await act(async()=>finish({savedPath:'analysis/plans/bound.md',executionTeamId:'plan_fixture'}))
+    expect(answer).toHaveBeenCalledTimes(1);expect(onSend).not.toHaveBeenCalled()
+  })
+
+  it("只打 /plan：只开开关，不发", async () => {
+    const onSetPlan = vi.fn(async () => {})
+    const onSend = vi.fn(async () => {})
+    render(<ConversationView session={会话} items={[]} onSend={onSend} 会话开关们={方案开关("")} onSetPlan={onSetPlan} />)
+    const 框 = screen.getByPlaceholderText(/输入问题/) as HTMLTextAreaElement
+    fireEvent.change(框, { target: { value: "/plan" } })
+    await act(async () => {
+      fireEvent.keyDown(框, { key: "Enter" })
+    })
+    expect(onSetPlan).toHaveBeenCalledWith(true)
+    expect(onSend).not.toHaveBeenCalled()
+  })
+
+  it("/plan 问题：先切开关、再发余下那句；/plan 本身不发", async () => {
+    const 次序: string[] = []
+    const onSetPlan = vi.fn(async (on: boolean) => { 次序.push(`plan:${on}`) })
+    const onSend = vi.fn(async (text: string) => { 次序.push(`send:${text}`) })
+    render(<ConversationView session={会话} items={[]} onSend={onSend} 会话开关们={方案开关("")} onSetPlan={onSetPlan} />)
+    const 框 = screen.getByPlaceholderText(/输入问题/) as HTMLTextAreaElement
+    fireEvent.change(框, { target: { value: "/plan 分析一下" } })
+    await act(async () => {
+      fireEvent.keyDown(框, { key: "Enter" })
+    })
+    await waitFor(() => expect(次序).toEqual(["plan:true", "send:分析一下"]))
+  })
+
+  it("批准：answerPlan 之后替人发执行那句", async () => {
+    const onSend = vi.fn(async () => {})
+    const onAnswerPlan = vi.fn(async () => ({ savedPath: "analysis/plans/x.md" }))
+    render(<ConversationView session={会话} items={[卡]} onSend={onSend} 会话开关们={方案开关("1")} onSetPlan={async () => {}} onAnswerPlan={onAnswerPlan} />)
+    fireEvent.click(screen.getByRole("button", { name: "照这个做" }))
+    await waitFor(() => expect(onAnswerPlan).toHaveBeenCalledWith("c1", "approve", undefined))
+    await waitFor(() => expect(onSend).toHaveBeenCalledWith(expect.stringContaining("analysis/plans/x.md")))
+  })
+})
+
+it('recomputes task counts from an edited proposal rather than retaining a stored number',async()=>{
+ const {serializeTaskArrangement}=await import('../../src/protocol/task-arrangement.js')
+ const task={id:'one',title:'统计一份数据',goal:'统计',role:'执行者',inputs:['in.csv'],outputs:['out.csv'],dependencies:[],acceptance:'可核对',review:false}
+ const one={mode:'single' as const,rationale:'小任务',independentReview:false,tasks:[task],questions:[]}
+ const two={...one,mode:'parallel' as const,tasks:[task,{...task,id:'two',title:'另一份数据',outputs:['second.csv']}]}
+ render(<方案卡 item={{...卡,markdown:假方案.plan+'\n\n'+serializeTaskArrangement(two)}} 能答 onAnswer={vi.fn(async()=>{})}/>);
+ expect(screen.getByText('2 个任务块')).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'改一改'}))
+ fireEvent.change(screen.getByRole('textbox',{name:'方案原文'}),{target:{value:假方案.plan+'\n\n'+serializeTaskArrangement(one)}})
+ expect(screen.getByText('1 个任务块')).toBeTruthy();expect(screen.queryByText('2 个任务块')).toBeNull()
+})

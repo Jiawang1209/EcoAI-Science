@@ -9810,3 +9810,50 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .science-acceptance-item ul { margin: var(--dawn-space-2) 0; padding-left: 1.25rem; line-height: 1.7; }
 .science-reuse-status > ul { padding-left: var(--dawn-space-4); margin: var(--dawn-space-2) 0; }
 .science-reuse-status li > p { margin: var(--dawn-space-1) 0; }
+
+/* F13b: confirmed planning and bound execution. */
+.approved-plan-progress { min-width: 0; border: 1px solid var(--dawn-stroke-4); border-radius: var(--dawn-radius-lg); padding: 12px; margin-bottom: 14px; }
+.approved-plan-progress > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.approved-plan-progress > header > span { font-size: var(--dawn-fs-meta); color: var(--dawn-text-3); }
+.approved-plan-progress ol { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.approved-plan-progress li { min-width: 0; border-top: 1px solid var(--dawn-stroke-4); padding-top: 6px; }
+.approved-plan-progress li button { width: 100%; display: flex; align-items: start; justify-content: space-between; gap: 12px; white-space: normal; text-align: start; }
+.approved-plan-progress li button > span:first-child { display: grid; gap: 4px; min-width: 0; }
+.approved-plan-progress li small { font-size: var(--dawn-fs-meta); color: var(--dawn-text-3); overflow-wrap: anywhere; }
+.approved-plan-progress li button > span:last-child { font-size: var(--dawn-fs-meta); max-width: 50%; overflow-wrap: anywhere; }
+.approved-plan-progress li > p { max-height: 4.5em; overflow: auto; white-space: pre-wrap; }
+
+.orchestration-advisor { display: grid; gap: var(--dawn-space-3); }
+.orchestration-advisor label { display: grid; gap: var(--dawn-space-2); }
+.orchestration-advisor-actions { display: flex; flex-wrap: wrap; gap: var(--dawn-space-2); }
+.task-arrangement-result { display: grid; gap: var(--dawn-space-2); min-width: 0; }
+.task-arrangement-result header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--dawn-space-2); }
+.task-arrangement-result > ol { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr)); gap: var(--dawn-space-3); padding: 0; margin: 0; list-style: none; }
+.task-arrangement-result > ol > li { display: grid; align-content: start; gap: var(--dawn-space-2); padding: var(--dawn-space-3); border: var(--dawn-hairline) solid var(--dawn-stroke-2); border-radius: var(--dawn-radius-md); background: var(--dawn-surface-input); }
+.task-arrangement-state { border-inline-start: 2px solid var(--dawn-stroke-accent); padding-inline-start: var(--dawn-space-3); }
+.task-arrangement-result li { min-width: 0; overflow-wrap: anywhere; }
+.task-arrangement-result dl { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: var(--dawn-space-2); }
+.task-arrangement-result dd { margin: 0; }
+.task-arrangement-result dt { color: var(--dawn-text-3); }
+
+.orchestration-advisor h4, .orchestration-advisor p, .task-arrangement-result p { margin: 0; }
+.auto-arrangement-form { display: grid; gap: var(--dawn-space-3); }
+
+/* Plan questions share the existing owner-scoped proposal lifecycle. */
+.plan-clarification{border:1px solid var(--dawn-accent);border-radius:var(--dawn-radius-md);padding:var(--dawn-space-3);display:grid;gap:var(--dawn-space-3);margin-block:var(--dawn-space-3)}
+.plan-clarification header{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.plan-clarification label{display:grid;gap:6px;min-width:0}
+.plan-clarification textarea{width:100%;resize:vertical}
+
+/* Confirmed planning context shares the advisor surface and remains usable in narrow windows. */
+.planning-contract-source { margin: 12px 0; padding: 12px; border: 1px solid var(--dawn-stroke-3); border-radius: var(--dawn-radius-md); }
+.planning-contract-source summary { cursor: pointer; font-weight: var(--dawn-weight-semibold); }
+.planning-contract-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); gap: 10px; margin: 12px 0; }
+.planning-contract-grid label { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.planning-contract-grid .control { width: 100%; box-sizing: border-box; }
+.planning-contract-options { display:flex; flex-wrap:wrap; gap:12px; margin:12px 0; }
+.planning-contract-source p { overflow-wrap:anywhere; }
+.planning-contract-source > label, .planning-contract-options label { display:inline-flex; align-items:center; gap:6px; }
+.planning-contract-source input[type="checkbox"] { width:auto; flex:none; margin:0; }
+
+.orchestration-advisor .control {width:100%;min-width:0;box-sizing:border-box}

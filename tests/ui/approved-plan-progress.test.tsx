@@ -13,3 +13,10 @@ it('shows the approved mapping, actual starts and upstream blocker without claim
 it('never borrows a plan mapping from another owner or team identity',()=>{
  const{container}=render(<ApprovedPlanProgress owner="other" team={team}/>);expect(container.textContent).toBe('')
 })
+
+it('allows a completed frozen arrangement to be ended from its own controls',async()=>{
+ const finish=vi.fn(async()=>{}),completed={...team,tasks:team.tasks.map(t=>({...t,status:'completed' as const}))}
+ render(<ApprovedPlanProgress owner="owner" team={completed} onFinish={finish}/>)
+ fireEvent.click(screen.getByRole('button',{name:'结束此安排'}))
+ expect(finish).toHaveBeenCalledWith('p')
+})
