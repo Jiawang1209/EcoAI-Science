@@ -28,7 +28,7 @@ it('applies the existing host decision before any controlled scientific executio
 })
 it('rechecks the physical scoped output after the existing asynchronous approval finishes',async()=>{
  const root=mkdtempSync(join(tmpdir(),'ecoai-delayed-policy-')),other=mkdtempSync(join(tmpdir(),'ecoai-owned-preserve-'))
- const runtime=new NativeRuntime({credentials,checkpoints:false,provenance:false,gate:name=>name==='write'?{kind:'ask',reason:'fixture approval wait'}:{kind:'allow'}})
+ const runtime=new NativeRuntime({credentials,checkpoints:false,provenance:false,gate:name=>name==='write'?{kind:'ask',reason:'fixture approval wait',类别:'工作区之外'}:{kind:'allow'}})
  let allow!:()=>void,entered!:()=>void
  const decision=new Promise<void>(r=>{allow=r}),waiting=new Promise<void>(r=>{entered=r})
  try{
@@ -42,4 +42,21 @@ it('rechecks the physical scoped output after the existing asynchronous approval
    return{ok:false,output:'path changed'}
   })
  }finally{allow();await runtime.stop('s');rmSync(root,{recursive:true,force:true});rmSync(other,{recursive:true,force:true})}
+})
+
+it('retains actual controlled script proof after the ordinary host gate allows execution',async()=>{
+ const root=mkdtempSync(join(tmpdir(),'ecoai-science-authorized-'));let decisions=0
+ const runtime=new NativeRuntime({credentials,checkpoints:false,provenance:false,gate:()=>{decisions++;return{kind:'allow'}}})
+ try{
+  writeFileSync(join(root,'analysis.py'),"from pathlib import Path\nPath('report.md').write_text('actual controlled execution')\n")
+  const environment=await probeScienceEnvironment('python',root)
+  const contract=TaskContractSchema.parse({access:'workspace-exec',outputs:['analysis.py','result.json','report.md'],acceptance:{version:1,kind:'tabular-ecology',scriptPath:'analysis.py',resultPath:'result.json',reportPath:'report.md',environment}})
+  await runtime.start({sessionId:'s',workspace:root,sessionDir:join(root,'session'),native:{provider:'deepseek',model:'deepseek-flash'}})
+  const result=await runtime.runWithTaskScope('s',resolveTaskSettings(contract,'allow-all',['bash']),async()=>{
+   const response=await session(runtime).getToolDefinition('bash').execute('run',{command:'python3 -I analysis.py'})
+   expect(response.isError).not.toBe(true);return{ok:false,output:'execution proof only'}
+  })
+  expect(decisions).toBe(1);expect(readFileSync(join(root,'report.md'),'utf8')).toBe('actual controlled execution')
+  expect(result.evidence).toMatchObject([{toolCallId:'run',execution:'ran',scienceExecution:{script:{path:'analysis.py'},environmentFingerprint:environment.fingerprint,dependencyBound:true}}])
+ }finally{await runtime.stop('s');rmSync(root,{recursive:true,force:true})}
 })

@@ -1279,6 +1279,7 @@ export class NativeRuntime implements AgentRuntime {
     const 产物 = this.产物登记(sessionId)
     const 问 = (title: string, reason: string, signal: AbortSignal | undefined) => this.问权限(sessionId, title, reason, signal)
     const observed = (id: string) => this.observeRouteExecution(sessionId, id)
+    const taskScope=()=>this.taskScopes.get(sessionId)
     const wrap = (definition: Record<string, unknown>) => {
       const original = (definition.execute as (...a: unknown[]) => Promise<unknown>).bind(definition)
       const name = String(definition.name)
@@ -1322,6 +1323,9 @@ export class NativeRuntime implements AgentRuntime {
           try { if(!remote) source=await thisCapture?.begin(sessionId,{tool:name,toolCallId,code:JSON.stringify(params),reading:name==='read',inputPaths:name==='read'&&typeof params.path==='string'?[params.path]:[],direct:['write','edit','multiedit','apply_patch'].includes(name)}) }
           catch(e){console.error('[产物来源] 工具前置采集失败',e instanceof Error?e.message:String(e))}
           try {
+            const frozen=taskScope()
+            const denial=frozen?taskToolDenial(frozen.settings.scope,cwd,name,params):undefined
+            if(signal?.aborted||denial)return{content:[{type:'text',text:denial??'Task call cancelled before dispatch'}],isError:true,details:undefined}
             source?.dispatched()
             const r = await original(toolCallId, params, signal, onUpdate, ctx)
             failed=Boolean((r as {isError?:boolean}|undefined)?.isError)
@@ -1374,6 +1378,11 @@ export class NativeRuntime implements AgentRuntime {
     const observedBash = {
       ...bashDefinition,
       execute: async (toolCallId: string, ...args: unknown[]) => {
+        const [params,signal]=args as [Record<string,unknown>,AbortSignal|undefined]
+        const frozen=taskScope()
+        // This adapter is reached only after ordinary policy, approval and source capture.
+        const controlled=!remote?await runControlledScience(frozen?.settings.contract?.acceptance,cwd,params,signal,frozen?[...frozen.settings.scope.inputs,...frozen.settings.scope.outputs]:[]):undefined
+        if(controlled){observed(toolCallId);return controlled}
         const scoped = createBashToolDefinition(cwd, {
           exposeSessionEnvironment: false,
           spawnHook: context => ({ ...context, env: this.opts.localToolEnvironment?.(context.env) ?? context.env }),
@@ -4491,21 +4500,20 @@ ${描述}`
         if(lateDenial)return denied(lateDenial)
         const currentStep = parseRouteActionMessage(latestRouteUserText(branch))?.stepId
         let result: unknown
-        let controlled:Awaited<ReturnType<typeof runControlledScience>>
         try {
-          controlled=name==='bash'?await runControlledScience(frozenTask?.settings.contract?.acceptance,spec.workspace,params??{},signal,frozenTask?[...frozenTask.settings.scope.inputs,...frozenTask.settings.scope.outputs]:[]):undefined
-          result = controlled??await original(toolCallId, params, signal, onUpdate, ctx)
+          result = await original(toolCallId, params, signal, onUpdate, ctx)
         } catch (error) {
           result = { content: [{ type: 'text', text: error instanceof Error ? error.message : String(error) }], isError: true }
         }
-        const response = result as { isError?: boolean; content?: { text?: string }[]; details?: Record<string, unknown> }
+        const response = result as { isError?: boolean; content?: { text?: string }[]; details?: Record<string, unknown>;scienceExecution?:RouteToolEvidence['scienceExecution'] }
         const tools = this.routeBooks.get(spec.sessionId)?.tools
         const old = tools?.get(toolCallId)
         const output = (response.content ?? []).map(block => block.text ?? '').join('')
         const failed = response.isError || /内核]（代码报错）|内核]（已中断）/.test(output)
-        const execution = controlled||old?.execution ? (failed ? 'failed' as const : 'ran' as const) : 'not_observed' as const
+        const scienceExecution=name==='bash'?response.scienceExecution:undefined
+        const execution = scienceExecution||old?.execution ? (failed ? 'failed' as const : 'ran' as const) : 'not_observed' as const
         const observation = {
-          execution,...(controlled?.scienceExecution?{scienceExecution:controlled.scienceExecution}:{}),
+          execution,...(scienceExecution?{scienceExecution}:{}),
           ...(currentStep ? { stepId: currentStep } : {}),
           ...(old?.filesWritten ? { filesWritten: old.filesWritten } : {}),
         }
