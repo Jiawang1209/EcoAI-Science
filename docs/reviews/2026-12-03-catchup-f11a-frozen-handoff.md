@@ -1,6 +1,6 @@
 # F11a 冻结正文交接与只读运行总览验收
 
-分支 `codex/frozen-handoff`，基线 `169090c2`；参考 DAWN `d47e5bca`，冻结比较点仍为 `f8f0caab`。完整分支验收已通过，随后按用户授权合入本地 main 并复验。
+分支 `codex/frozen-handoff`，基线 `169090c2`；参考 DAWN `d47e5bca`，冻结比较点仍为 `f8f0caab`。完整分支验收后已按用户授权合入本地 main 并完成复验。
 
 ## 已实现功能与边界
 
@@ -24,6 +24,8 @@
 - 冷历史unknown说明、unsupported不伪称空历史、卸载后计时器不再轮询，以及后端跨父投影拒绝/不支持运行时不读Native状态，补充UI/后端2文件26项通过。既有测试夹具新建的scratchRoot也纳入本次afterEach拥有路径清理，不扫描或清理其他运行留下的同名前缀目录。
 - mock对称：IPC和server的完整模拟后端显式增加getRunOverview响应并保持操作注册表精确枚举；`dev:mock`与Electron夹具均走实际Workbench backend，该只读IPC自动使用同一实现。推理选择沿共用mock服务的既有toolCall参数路径，专项用例传入handoff，未创建另一套产品后端或推理分支。
 - 补充边界测试后的最终全量630文件6511通过、10既有条件跳过（162.03秒）；最新类型检查通过。3项性能全部通过（1.6分钟）：输入p95为30.8ms、事件IPC40662bytes、六组输入表面重画均3次；150ms/1MB/7次原门限不变，帧时间仅作诊断。原始JSON已存外部performance-results。
+
+本地 main 通过no-ff合并`ed82b34c`。src/tests/e2e/package/lock与已验收分支比较一致；main完整重建通过，49文件605项Node/UI定向复验全部通过（5.49秒），包括实际Pi后台交接/续问、绑定/恢复/冷读、权限/协议/IPC、内核清理及总览/团队/i18n/设计约束。随后仅补docs完成记录；本轮worktree移除，分支和外部证据保留。F11总项及总追平目标保持未完成，下一项F11b。
 
 ## 证据与回放
 
