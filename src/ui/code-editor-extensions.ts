@@ -19,7 +19,7 @@ export const exactWholeDocumentInput = EditorView.domEventHandlers({
     const text = Text.of(input.data.replace(/\r\n?/g, '\n').split('\n'))
     input.preventDefault()
     view.dispatch({ ...state.replaceSelection(text), scrollIntoView: true,
-      annotations: isolateHistory.of('full'), userEvent: 'input.type' })
+      annotations: isolateHistory.of('before'), userEvent: 'input.type' })
     return true
   },
 })

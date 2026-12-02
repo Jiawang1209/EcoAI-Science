@@ -157,8 +157,8 @@ test('editor colors follow the theme and indentation, brackets, folding and undo
   // A physical first key over a complete multiline selection must not retain a terminal block.
   await editor.focus()
   await editor.press(`${modifier}+a`)
-  await page.keyboard.type('p')
-  await expect.poll(lines).toEqual(['p'])
+  await page.keyboard.type('print')
+  await expect.poll(lines).toEqual(['print'])
   await editor.press(`${modifier}+z`)
   await expect.poll(lines).toEqual(['if True:', '    print("sample", 42) # note'])
   await replaceEditorSource(editor, 'print')
