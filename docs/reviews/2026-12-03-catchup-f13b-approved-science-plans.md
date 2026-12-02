@@ -1,0 +1,43 @@
+# F13b 科研方案来源、批准派单与就绪验收
+
+状态：分支实现和独立审查修复完成，完整回归进行中；尚未合main。
+
+- 目标：EcoAI-Science，main基线`26eb9447`，独立`codex/approved-science-plans`。
+- 只读参考：DAWN `f8f0caab`，核对方案来源/批准派单与就绪能力；保留EcoAI品牌与兼容身份。
+- [设计](../superpowers/specs/2026-12-03-approved-science-plans-design.md)、[计划](../superpowers/plans/2026-12-03-approved-science-plans.md)、[总台账](../superpowers/plans/2026-12-02-ecoai-dawn-catchup.md)。
+- 外部证据：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f13b/`。
+
+## 实现和边界
+
+人确认的本地Python表格科研条件以owner/revision/fingerprint CAS保存在PlanBook，宿主只读目录提供contractRef；方法、单位、缺失值、数值核验和独立审阅要求不能被模型/改稿降低。确认元数据不启动模型或分析。真实缺失信息进入questions，未补齐不能批准；来源变更影响新方案，已批准版本保留冻结快照。
+
+安排支持1—12只读任务块，实际可执行最多8成员，数量取决于任务和依赖。批准冻结确切正文/版本、角色定义、模型、工具权限、外部输入内容和全DAG物理路径，再使用既有Team/协调器/原子预算及回执。通用团队/Bot/邮箱入口不能改变批准分工。停止请求中止并排空，重开保持暂停；只有尚未执行且前置输出/文件/模型/当前团队核验通过的任务可显式继续；未知副作用不重放，专用结束保留记录。
+
+旧五节方案与普通批准保留原路，远端严格执行明确不支持。公开方案和Team不暴露私有快照/TaskSettings/角色正文，Bot既有公开字段保留。当前科研条件表单和进度挂在原Team面板，完整协作网络/统一产物与成员导航留给后续F11c，不能冒充完成。
+
+协议8.49、SQLite schema20、包0.0.7，无新增依赖。F12受控Python仍在原授权/来源链内部；四字段token预算、F13a排空及所有权CAS不降级。冻结物理路径与工具派发检查不等于任意shell的文件系统沙箱。
+
+## 已验证事实与失败记录
+
+| 层次 | 实际证据 |
+|---|---|
+| 核心 | `core-red.log`缺能力红灯；`core-sixteen-green.log`16文件109通过；模型可用性先红，运行时29通过 |
+| 界面 | 来源/草稿/澄清/安排43通过，挂载相关74通过，双语/设计/边界128通过 |
+| 原始桌面失败 | 首轮重复React key导致重复面板；第二轮backend遗漏executionTeamId导致旧执行路径，均有截图/trace和回归 |
+| 已通过桌面 | `desktop-planning-third.log`7通过43.1秒；`desktop-approved-first.log`2通过20.2秒；真实Python为n3/mean2/unit m，输入字节保留，无重放请求 |
+| 完整首轮 | 711文件7083通过，2旧名单/版本固定期望失败、10既有条件跳过，257.03秒；修复后完整复跑进行中 |
+
+已查看`desktop/source/confirmed-narrow.png`和`desktop/readiness/new-confirmed-proposal-accepted.png`：EcoAI品牌、900px窄窗条件表单可滚动，实际两个阶段均显示宿主验收通过。确定性localhost模型只验证软件接线，不证明真实模型的科研推理质量。正式App配置/凭据/数据库/科研数据不作为材料，无推送/发布/安装版替换。
+
+## 独立审查与修复
+
+审查`26eb9447..3714954a`及后续修复，发现一项P1：硬链接未被realpath统一，批准后目录被换成symlink也可使一任务输出覆盖另一任务外部输入。审查者用隔离真实write复现，原始文件变成overwritten；根代理`physical-red.log`5项全部失败，再补解释器准备await后替换目录的`physical-preparation-red.log`失败。
+
+`d7cb63dd`保存全DAG私有pathBindings，冻结/执行/版本预检/实际写门/验收前后复核，拒绝既存多硬链接产物。受控解释器probe和脚本采集之后、spawn紧前再核对当前scope/路径及取消；仍经原授权门。定向6文件60通过，类型通过。独立复核6文件65通过，并实际确认硬链接/symlink写入被拒、原文件不变、目录输出拒绝、普通不存在文件输出成功、私有scope经JSON→child→工具门保留；P1关闭，无新增确定P1/P2。审查未运行内核/Electron。
+
+完整内核、主路径、14视觉、3原性能及本地main集成待完成；F13总项、F11c与F14和总goal保持未完成。
+
+
+补充物理别名复核：本机实测realpath保留大小写拼写，即使两个名字指向同一nlink=1文件。新增跨任务大小写输入、保留raw目录大小写和未来输出大小写/Unicode四反例，`physical-case-red.log`原4项失败；`dc1cbbe3`沿用已有输出锁的NFD+lowercase口径，避免新安排共写及跨任务输入别名。额外真实`DATA/RAW/input.csv`写入拒绝。定向5文件60通过、类型通过，独立5文件66通过；原P1继续关闭。
+
+物理路径首轮修复后的完整Node/UI为712文件7093通过、10既有条件跳过，269.91秒。含大小写/Unicode补充修复的最终完整复跑进行中。110项真实桌面主路径也在进行中，与后续串行内核/性能分别记录。
