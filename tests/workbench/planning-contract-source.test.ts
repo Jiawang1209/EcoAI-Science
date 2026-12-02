@@ -54,3 +54,12 @@ it('reports unsupported runtimes rather than making an empty usable catalog',asy
  const{backend,root}=setup(new FakeRuntime()),task=await backend.createTask({agentId:'a',workspace:root}) as {sessionId:string}
  await expect(backend.getPlanningContractSource({sessionId:task.sessionId})).rejects.toThrow(/不支持/)
 })
+
+it('preserves the approved execution identity through the backend response',async()=>{
+ class BoundRuntime extends PlanningRuntime{
+  async answerPlan(){return{savedPath:'analysis/plans/bound.md',executionTeamId:'plan_'+'a'.repeat(24)}}
+ }
+ const{backend,root}=setup(new BoundRuntime()),task=await backend.createTask({agentId:'a',workspace:root}) as {sessionId:string}
+ await backend.acquireLease({sessionId:task.sessionId,holder:'user'})
+ expect(await backend.answerPlan({sessionId:task.sessionId,planId:'p',action:'approve'})).toEqual({savedPath:'analysis/plans/bound.md',executionTeamId:'plan_'+'a'.repeat(24)})
+})
