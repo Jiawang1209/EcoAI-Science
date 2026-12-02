@@ -1,3 +1,6 @@
+import {TaskObservationSchema} from './task-observation.js'
+import {TaskContractSchema,TaskReceiptSchema} from './task-contract.js'
+import {TaskTraceSummarySchema} from './task-trace.js'
 import { SkillReadSchema } from "./skill-reads.js"
 import { AnalysisRouteSchema } from './analysis-route.js'
 /**
@@ -488,6 +491,10 @@ export const TeamSnapshotSchema = z
       z
         .object({
           id: z.string(),
+          contract:TaskContractSchema.optional(),
+          receipt:TaskReceiptSchema.optional(),
+          trace:TaskTraceSummarySchema.optional(),
+          observation:TaskObservationSchema.optional(),
           subject: z.string(),
           description: z.string().optional(),
           status: z.enum(["pending", "claimed", "in_progress", "completed", "failed", "cancelled"]),

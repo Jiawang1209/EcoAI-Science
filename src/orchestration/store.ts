@@ -102,7 +102,7 @@ export class OrchestrationStore {
   private readonly directory: string
   private readonly file: string
 
-  constructor(sessionDir: string, readonly ownerSessionId: string) {
+  constructor(readonly sessionDir: string, readonly ownerSessionId: string) {
     this.directory = join(sessionDir, 'orchestration')
     this.file = join(this.directory, 'state.json')
     try {

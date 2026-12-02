@@ -146,7 +146,7 @@ function 交回的(r: SubagentResult): NonNullable<子运行元["result"]> {
 }
 
 /** Freeze the selected background, including explicit absence, before admission. */
-export function prepareSubagentTask(opts:SubagentToolOptions,callId:string,index:number,task:{agent:string;contract?:TaskContract;handoff?:HandoffSelection},tools?:readonly string[]):TaskSettings|undefined {
+export function prepareSubagentTask(opts:SubagentToolOptions,callId:string,index:number,task:{agent:string;task?:string;contract?:TaskContract;handoff?:HandoffSelection},tools?:readonly string[]):TaskSettings|undefined {
   if(opts.remote&&task.contract)throw new Error('远端任务尚不支持严格子任务契约验收')
   const store=opts.taskStore??opts.orchestration?.store
   const child=store?.register('subagent',[子目录段(callId),String(index)],task.agent)
@@ -184,6 +184,10 @@ export function prepareSubagentTask(opts:SubagentToolOptions,callId:string,index
   if(meta){
     if(meta.settings&&JSON.stringify(TaskSettingsSchema.parse(meta.settings))!==JSON.stringify(bound))throw new Error('转录任务权限与编排状态冲突')
     if(!meta.settings){const error=写元(dir,{...meta,settings:bound});if(error)throw new Error(`冻结任务权限未能保存：${error}`)}
+  }
+  if(!meta&&task.task!==undefined){
+    const error=写元(dir,{agent:task.agent,task:task.task??'',status:'running',startedAt:Date.now(),handoffSha256:binding,settings:bound})
+    if(error)throw new Error(`Frozen task settings could not be persisted: ${error}`)
   }
   return bound
 }

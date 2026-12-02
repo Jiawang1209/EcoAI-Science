@@ -1,3 +1,7 @@
+import {taskOutputReservation} from '../bot/output-locks.js'
+import {taskInputReceipt,acceptTaskResult} from '../orchestration/task-contract.js'
+import {versionInputReceipt,finalizeTaskVersions} from '../artifacts/task-versions.js'
+import {childDiagnostics} from '../subagent/diagnostics.js'
 import {reportExecutionStage} from "../orchestration/execution-context.js"
 import { CodeDocumentConflict, readLocalCodeDocument, saveLocalCodeDocument } from '../files/code-document.js'
 import { readRemoteCodeDocument, saveRemoteCodeDocument } from '../remote/code-document.js'
@@ -2316,6 +2320,7 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
     run: async (ownerId, request) => {
       const service = requireBots(), {owner, key} = service.scope(ownerId)
       if (request.member.botScopeKey && request.member.botScopeKey !== key) throw new Error("主会话的工作目录已变化，请在当前目录重新派单")
+      if(owner.connectionId&&request.settings?.contract)throw new Error('Remote strict task acceptance is unavailable')
       const profile = service.profile(request.member.botId!)
       const declared = request.team.tasks.find(t => t.id === request.taskId)?.outputs
       let outputs: string[] | undefined
@@ -2327,8 +2332,13 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
         // Unknown canonicalization is exclusive, never a silent local fallback.
         if (resolved.code === 0 && canonical.length === declared.length && canonical.every(p => p.startsWith("/"))) outputs = canonical
       } else if (!owner.connectionId) outputs = localOutputReservationPaths(declared, owner.workspace)
-      const release = await botOutputLocks.acquire(owner.connectionId?key:outputLockScope(owner.workspace), outputs, request.signal, owner.connectionId?undefined:()=>localOutputReservationPaths(declared,owner.workspace))
+      const release = !owner.connectionId&&request.settings?await taskOutputReservation(owner.workspace,request.settings,request.signal):await botOutputLocks.acquire(owner.connectionId?key:outputLockScope(owner.workspace), outputs, request.signal, owner.connectionId?undefined:()=>localOutputReservationPaths(declared,owner.workspace))
       try {
+      reportExecutionStage('preflight')
+      const inputProblem=request.settings?.contract?taskInputReceipt(request.settings.contract,owner.workspace):undefined
+      if(inputProblem)return{ok:false,output:'',error:inputProblem.reason??inputProblem.summary,receipt:inputProblem}
+      const versionProblem=await versionInputReceipt(request.settings,owner.workspace,request.signal)
+      if(versionProblem)return{ok:false,output:'',error:versionProblem.reason??versionProblem.summary,receipt:versionProblem}
       // Active team members keep the configuration snapshot recorded at team creation.
       const frozen = {...profile, instructions: request.member.botInstructions ?? botInstructions(profile),
         ...(request.member.provider && request.member.model ? {model: {provider: request.member.provider, model: request.member.model}} : {})}
@@ -2340,13 +2350,23 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
         opts.bots!.setBinding(binding)
       }
       request.onSession(session.sessionId)
-      reportExecutionStage("execution")
       const sid = session.sessionId
-      return await botRuntime(sid).runWithUsageObservation(sid,()=>runBotTurn({sessionId: sid, signal: request.signal, attach: sink => sessions.attach(sid, sink), abort: async () => {await sessions.abort(sid);await botRuntime(sid).waitForIdle(sid)}, write: () => {
+      const run=()=>runBotTurn({sessionId: sid, signal: request.signal, ...(request.settings?.contract?{finalText:()=>botRuntime(sid).taskFinalText(sid)}:{}), attach: sink => sessions.attach(sid, sink), abort: async () => {await sessions.abort(sid);await botRuntime(sid).waitForIdle(sid)}, write: () => {
         const holder = sessions.leases.current(sid)?.holder ?? "engine"
         if (!sessions.leases.current(sid)) sessions.leases.acquire(sid, holder)
         sessions.write(sid, request.prompt, holder)
-      }}))
+      }})
+      reportExecutionStage('execution')
+      const result:import("../team/types.js").成员轮结果=owner.connectionId?await run():request.settings?await botRuntime(sid).runWithTaskScope(sid,request.settings,run):await botRuntime(sid).runWithUsageObservation(sid,run)
+      try{
+      if(result.ok&&request.settings?.contract){
+        reportExecutionStage('acceptance')
+        const evidence=result.evidence??[]
+        const receipt=await finalizeTaskVersions(request.settings,acceptTaskResult(request.settings.contract,result.output,evidence,owner.workspace,!!owner.connectionId),owner.workspace,request.signal,{required:request.settings.contract.submission==='tool',submitted:result.versions,evidence:evidence})
+        return {...result,receipt,ok:receipt.state==='accepted',...(receipt.state!=='accepted'?{error:receipt.reason??'未通过契约验收'}:{})}
+      }
+      return result
+      }catch(error){return{ok:false,output:'',error:error instanceof Error?error.message:String(error),...childDiagnostics(result)}}
       } finally {release()}
     },
     result: async (owner, event) => {

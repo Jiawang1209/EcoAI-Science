@@ -1,3 +1,9 @@
+import type {TaskObservation} from '../protocol/task-observation.js'
+import {resolveTaskSettings,taskToolDenial} from '../subagent/task-tools.js'
+import {TaskResultParameters,TaskSettingsSchema,taskResultParameters,type TaskSettings} from '../orchestration/task-contract.js'
+import {TaskSubmission,appendTaskEvidence} from '../orchestration/task-submission.js'
+import {runControlledScience} from '../team/science-execution.js'
+import {taskTeamSnapshot} from '../team/task-snapshot.js'
 import type { ResponseOf } from "../protocol/index.js"
 import { geoTools, sraTools, uniprotTools, type ScienceFlags } from "../science/tools.js"
 import type { ScienceClient } from "../science/model.js"
@@ -616,6 +622,7 @@ function 最后一次真回复(messages: readonly unknown[]): number | undefined
 }
 
 export class NativeRuntime implements AgentRuntime {
+  private readonly taskScopes=new Map<string,{settings:TaskSettings;evidence:RouteToolEvidence[];submission?:TaskSubmission}>()
   /** Usage capture adds no tool permissions. The caller retains its existing session lock. */
   async runWithUsageObservation<T extends {ok:boolean;output:string}>(sessionId:string,work:()=>Promise<T>):Promise<T&{observation:import('../protocol/task-observation.js').TaskObservation}>{
     const started=Date.now(),before=new Set(this.sessions.get(sessionId)?.sessionManager.getBranch().map(entry=>entry.id)??[])
@@ -624,6 +631,26 @@ export class NativeRuntime implements AgentRuntime {
     return{...result,observation:taskObservation(started,undefined,usage)}
   }
 
+  async runWithTaskScope<T extends {ok:boolean;output:string}>(sessionId:string,settings:TaskSettings,work:()=>Promise<T>):Promise<T&{evidence:RouteToolEvidence[];observation:TaskObservation;versions?:import('../protocol/file-versions.js').TaskVersions}> {
+    if(this.taskScopes.has(sessionId))throw new Error('子任务会话已有冻结的执行范围')
+    const bound=TaskSettingsSchema.parse(settings),evidence:RouteToolEvidence[]=[],started=Date.now()
+    const before=new Set(this.sessions.get(sessionId)?.sessionManager.getBranch().map(entry=>entry.id)??[])
+    const scope={settings:bound,evidence,...(bound.contract?{submission:new TaskSubmission(bound.contract,this.routeBooks.get(sessionId)?.spec.workspace??'',()=>evidence,bound.versions)}:{})}
+    const session=this.sessions.get(sessionId)?.session
+    // Pi keeps a declaration and a wrapped AgentTool, and caches validators by schema identity.
+    // Publish one fresh schema to both for this scope; never mutate the shared generic schema.
+    const tools=new Set([session?.getToolDefinition('submit_task_result'),...session?.agent.state.tools.filter(tool=>tool.name==='submit_task_result')??[]].filter(tool=>tool!==undefined))
+    const schemas=[...tools].map(tool=>({tool,parameters:tool.parameters}))
+    this.taskScopes.set(sessionId,scope)
+    try{
+      if(bound.contract){const parameters=taskResultParameters(bound.contract);for(const {tool} of schemas)tool.parameters=parameters as typeof tool.parameters}
+      const result=await work(),submitted=scope.submission?.result()
+      const usage=sessionUsage(this.sessions.get(sessionId)?.sessionManager.getBranch().filter(entry=>!before.has(entry.id))??[],true)
+      const observation=taskObservation(started,scope.submission?.observation(),usage)
+      const missing=result.ok&&bound.contract?.submission==='tool'&&!submitted
+      return{...result,...(submitted&&result.ok?{output:JSON.stringify(submitted)}:{}),...(missing?{ok:false,output:'',error:'任务要求 submit_task_result，未收到宿主接受的提交'}:{}),evidence:scope.submission?.sealedEvidence()??structuredClone(scope.evidence),observation,...(scope.submission?.receipt()?.versions?{versions:scope.submission.receipt()!.versions!}:{})}
+    }finally{for(const {tool,parameters} of schemas)tool.parameters=parameters;if(this.taskScopes.get(sessionId)===scope)this.taskScopes.delete(sessionId)}
+  }
   private botBridge: BotRuntimeBridge | undefined
   private readonly botTeams = new Map<string, { scheduler: 团队调度器; current: { id: string | undefined }; create: (botId: string) => Promise<void> }>()
   configureBots(bridge: BotRuntimeBridge): void { this.botBridge = bridge }
@@ -710,11 +737,21 @@ export class NativeRuntime implements AgentRuntime {
     if (team.captainSessionId !== owner || team.finishedAt) throw new UserFacingError("团队已经结束或不属于当前主会话")
     return team
   }
+  /** Structured tasks consume only the last assistant answer in this user turn. */
+  taskFinalText(sessionId: SessionId): string | undefined {
+    const messages=this.sessions.get(sessionId)?.session.messages??[]
+    for(let i=messages.length-1;i>=0;i--){
+      const message=messages[i]!
+      if(message.role==='user')return undefined
+      if(message.role==='assistant')return message.content.filter(block=>block.type==='text').map(block=>block.text).join('\n')
+    }
+    return undefined
+  }
   private botTeamSnapshot(owner: string, team: import("../team/types.js").团队) {
     const origin = botTeamOriginScope(team)
     // Never retain a stamped live owner identity from a historical or imported snapshot.
     const {botOwnerContext: _previous, ...stored} = team as typeof team & {botOwnerContext?: unknown}
-    const snapshot = {...stored, ...(origin ? {botOriginScopeKey: origin} : {})}
+    const snapshot = {...taskTeamSnapshot(stored), ...(origin ? {botOriginScopeKey: origin} : {})}
     try {
       const botOwnerContext = this.botBridge?.ownerContext?.(owner)
       return {...snapshot, ...(origin && botOwnerContext?.key === origin ? {botOwnerContext} : {})}
@@ -1684,13 +1721,19 @@ export class NativeRuntime implements AgentRuntime {
           return {content: [{type: "text" as const, text: JSON.stringify({exchangeId: exchange.id, status: exchange.status, notice: "请求已记录。结束本轮等待；队友的实际回应会自动返回，再继续原任务。"})}], details: undefined}
         }},
       ] : []
-      return [...(base ?? []), ...观察过的外部, ...memberTools]
+      const submissionTools=bot?.member?[{name:'submit_task_result',label:'submit_task_result',description:'正式提交当前任务契约结果；错误可当轮修正，成功（含 blocked）后冻结后续工具。',parameters:TaskResultParameters,execute:async(_id:string,args:unknown,signal?:AbortSignal)=>{
+        const submission=this.taskScopes.get(spec.sessionId)?.submission
+        return submission?submission.submit(args,signal):{content:[{type:'text' as const,text:'当前轮次没有可提交的任务契约'}],isError:true,details:undefined}
+      }}]:[]
+      return [...(base ?? []), ...观察过的外部, ...memberTools,...submissionTools]
     }
 
     const orchestration = new OrchestrationService(new OrchestrationStore(spec.sessionDir, spec.sessionId), this.opts.orchestrationMaxConcurrent ?? 4)
     this.orchestrations.set(spec.sessionId, orchestration)
     const 子任务资源 = childResourceFactory(this.opts, spec)
     const 子agent选项: Parameters<typeof createSubagentTool>[0] = {
+      remote:Boolean(spec.remote),
+      taskPolicy:()=>this.opts.permissionTier?.取(spec.sessionId)??this.opts.permissionTier?.全局()??'ask-risky',
       orchestration,
       captureHandoff: selection => captureHandoff(spec.sessionId, this.sessions.get(spec.sessionId)?.sessionManager.getBranch() ?? [], selection.recentMessages),
       sessionId: spec.sessionId,
@@ -1705,6 +1748,8 @@ export class NativeRuntime implements AgentRuntime {
         env: { ...this.opts.localToolEnvironment?.(process.env), [RUN_AS_NODE]: "1" },
       }),
       context: {
+        recordReceipt:receipt=>receipt.versions&&this.opts.artifactCapture?{...receipt,versions:this.opts.artifactCapture.recordTaskVersions(spec.sessionId,receipt.versions)}:receipt,
+        authorize:(name,params)=>{const decision=this.opts.gate?.(name,params,{workspace:spec.workspace,sessionId:spec.sessionId});return decision&&decision.kind!=='allow'?decision.reason:undefined},
         provider: native.provider,
         model: native.model,
         cwd: spec.workspace,
@@ -1769,12 +1814,18 @@ export class NativeRuntime implements AgentRuntime {
     let 团队轮序 = 0
     const 团队轮标识 = new Map<string, number>()
     const 调度器 = new 团队调度器({
+      recordReceipt:receipt=>receipt.versions&&this.opts.artifactCapture?{...receipt,versions:this.opts.artifactCapture.recordTaskVersions(spec.sessionId,receipt.versions)}:receipt,
+      prepareTask:(member,task)=>{
+        if(spec.remote&&task?.contract)throw new Error('Remote strict task acceptance is unavailable')
+        return resolveTaskSettings(task?.contract,this.opts.permissionTier?.取(spec.sessionId)??this.opts.permissionTier?.全局()??'ask-risky',member.botId?undefined:定义().find(d=>d.name===member.agent)?.tools)
+      },
       orchestration,
       sessionDir: spec.sessionDir,
       定义,
       跑: {
         childOf: () => ({ command: process.execPath, args: [entry], env: { ...this.opts.localToolEnvironment?.(process.env), [RUN_AS_NODE]: "1" } }),
         context: {
+          authorize:(name,params)=>{const decision=this.opts.gate?.(name,params,{workspace:spec.workspace,sessionId:spec.sessionId});return decision&&decision.kind!=='allow'?decision.reason:undefined},
           provider: native.provider,
           model: native.model,
           cwd: spec.workspace,
@@ -2305,6 +2356,8 @@ export class NativeRuntime implements AgentRuntime {
       if (!result && isError === context.isError) return undefined
       return { ...result, isError: result?.isError ?? isError }
     }
+    const oldStopAfterTurn=session.agent.shouldStopAfterTurn
+    session.agent.shouldStopAfterTurn=async(...args)=>Boolean(this.taskScopes.get(spec.sessionId)?.submission?.result())||Boolean(await oldStopAfterTurn?.(...args))
     session.agent.transformContext = async (messages, signal) => {
       const transformed = originalTransform ? await originalTransform(messages, signal) : messages
       if (!terminalReply) return transformed
@@ -4395,20 +4448,32 @@ ${描述}`
     return {
       ...def,
       execute: async (toolCallId: string, params: Record<string, unknown>, signal: AbortSignal | undefined, onUpdate: unknown, ctx: unknown) => {
+        params=structuredClone(params)
+        const frozenTask=this.taskScopes.get(spec.sessionId)
+        const denied=(text:string,details?:Record<string,unknown>,observe=true)=>{
+          const response={content:[{type:'text',text}],isError:true,details}
+          const record:RouteToolEvidence={toolCallId,name,status:'error',execution:'not_observed',input:params,result:text}
+          if(observe){this.routeBooks.get(spec.sessionId)?.tools.delete(toolCallId);if(name!=='submit_task_result')frozenTask?.evidence.push(record)}
+          return frozenTask?.settings.contract&&name!=='submit_task_result'?appendTaskEvidence(response,record):response
+        }
+        const sealed=frozenTask?.submission?.denial()
+        if(sealed&&name!=='submit_task_result')return denied(sealed,undefined,false)
+        const taskDenial=frozenTask?taskToolDenial(frozenTask.settings.scope,spec.workspace,name,params):undefined
+        if(taskDenial)return denied(taskDenial)
         if (terminalRequestTarget(this.sessions.get(spec.sessionId)?.session.messages ?? []) &&
             ['bash', 'run_code'].includes(name) && !本轮内核语言(this.sessions.get(spec.sessionId)?.session.messages ?? [])) {
-          return { content: [{ type: 'text', text: '本轮从终端输入，请使用所选终端工具执行，不能改走其他执行入口。' }], isError: true, details: undefined }
+          return denied('本轮从终端输入，请使用所选终端工具执行，不能改走其他执行入口。')
         }
         // A model may reuse an ID. Never let an earlier successful call's
         // execution/files observation survive into a newly denied invocation.
         this.routeBooks.get(spec.sessionId)?.tools.delete(toolCallId)
         const branch = this.sessions.get(spec.sessionId)?.sessionManager.getBranch() ?? []
         const routeDenial = routeTurnDenial(name, branch, mcp只读)
-        if (routeDenial) return { content: [{ type: 'text', text: routeDenial }], isError: true, details: undefined }
+        if (routeDenial) return denied(routeDenial)
         const 讨论理由 = 讨论拒绝理由(name, this.sessions.get(spec.sessionId)?.sessionManager.getBranch() ?? [], mcp只读)
-        if (讨论理由) return { content: [{ type: "text", text: 讨论理由 }], isError: true, details: undefined }
+        if (讨论理由) return denied(讨论理由)
         const 内核理由 = 内核调用拒绝理由(name, branch)
-        if (内核理由) return { content: [{ type: "text", text: 内核理由 }], isError: true, details: undefined }
+        if (内核理由) return denied(内核理由)
         const 簿 = this.方案簿(spec.sessionId)
         const 决定 = 方案期判(name, params ?? {}, {
           方案期: 簿.阶段 === "planning",
@@ -4416,12 +4481,20 @@ ${描述}`
           workspace: spec.workspace,
           ...(mcp只读 ? { mcp只读: true } : {}),
         })
-        if (决定.kind === "deny") return { content: [{ type: "text", text: 决定.reason }], isError: true, details: undefined }
+        if (决定.kind === "deny") return denied(决定.reason)
+        let release=()=>{}
+        try{
+        if(frozenTask?.submission&&name!=='submit_task_result')release=frozenTask.submission.enter()
         await this.记轮基线(spec.sessionId)
+        if(signal?.aborted)return denied('调用已中止，未进入工具执行',{analysisRouteEvidence:{execution:'not_observed'}})
+        const lateDenial=frozenTask?taskToolDenial(frozenTask.settings.scope,spec.workspace,name,params):undefined
+        if(lateDenial)return denied(lateDenial)
         const currentStep = parseRouteActionMessage(latestRouteUserText(branch))?.stepId
         let result: unknown
+        let controlled:Awaited<ReturnType<typeof runControlledScience>>
         try {
-          result = await original(toolCallId, params, signal, onUpdate, ctx)
+          controlled=name==='bash'?await runControlledScience(frozenTask?.settings.contract?.acceptance,spec.workspace,params??{},signal,frozenTask?[...frozenTask.settings.scope.inputs,...frozenTask.settings.scope.outputs]:[]):undefined
+          result = controlled??await original(toolCallId, params, signal, onUpdate, ctx)
         } catch (error) {
           result = { content: [{ type: 'text', text: error instanceof Error ? error.message : String(error) }], isError: true }
         }
@@ -4430,18 +4503,22 @@ ${描述}`
         const old = tools?.get(toolCallId)
         const output = (response.content ?? []).map(block => block.text ?? '').join('')
         const failed = response.isError || /内核]（代码报错）|内核]（已中断）/.test(output)
-        const execution = old?.execution ? (failed ? 'failed' as const : 'ran' as const) : 'not_observed' as const
+        const execution = controlled||old?.execution ? (failed ? 'failed' as const : 'ran' as const) : 'not_observed' as const
         const observation = {
-          execution,
+          execution,...(controlled?.scienceExecution?{scienceExecution:controlled.scienceExecution}:{}),
           ...(currentStep ? { stepId: currentStep } : {}),
           ...(old?.filesWritten ? { filesWritten: old.filesWritten } : {}),
         }
-        tools?.set(toolCallId, {
+        const record:RouteToolEvidence={
           toolCallId, name, status: response.isError ? 'error' : 'done', result: output, input: params, ...observation,
-        })
+        }
+        tools?.set(toolCallId,record)
+        frozenTask?.evidence.push(record)
         // Persist app observations in the actual tool result. Models cannot supply
         // these details; a denied outer gate returns before this point.
-        return { ...response, details: { ...response.details, analysisRouteEvidence: observation } }
+        const visible={ ...response, details: { ...response.details, analysisRouteEvidence: observation } }
+        return frozenTask?.settings.contract&&name!=='submit_task_result'?appendTaskEvidence(visible,record):visible
+        }finally{release()}
       },
     }
   }
