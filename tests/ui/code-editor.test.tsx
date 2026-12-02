@@ -25,6 +25,36 @@ function setup() {
 }
 
 describe('chat-first editor', () => {
+  it('retains undo and selection after closing and reopening the same draft', () => {
+    const {store}=setup()
+    const first=render(<CodeEditorPanel store={store} scopeKey="s" cells={[]} onClose={()=>{}} />)
+    const view=EditorView.findFromDOM(screen.getByRole('textbox',{name:'脚本代码编辑器'}))!
+    act(()=>view.dispatch({changes:{from:0,to:view.state.doc.length,insert:'retained = 42'},selection:{anchor:3}}))
+    first.unmount()
+    render(<CodeEditorPanel store={store} scopeKey="s" cells={[]} onClose={()=>{}} />)
+    const reopened=EditorView.findFromDOM(screen.getByRole('textbox',{name:'脚本代码编辑器'}))!
+    expect(reopened.state.sliceDoc()).toBe('retained = 42')
+    expect(reopened.state.selection.main.anchor).toBe(3)
+    act(()=>undo(reopened))
+    expect(store.current('s')?.text).toBe('x = 1\nprint(x)')
+  })
+
+  it('keeps independent undo histories while switching documents', () => {
+    const {store}=setup()
+    render(<CodeEditorPanel store={store} scopeKey="s" cells={[]} onClose={()=>{}} />)
+    const current=()=>EditorView.findFromDOM(screen.getByRole('textbox',{name:'脚本代码编辑器'}))!
+    act(()=>current().dispatch({changes:{from:0,to:current().state.doc.length,insert:'first modified'}}))
+    act(()=>store.openSource(scope,'second','second original','python'))
+    act(()=>current().dispatch({changes:{from:0,to:current().state.doc.length,insert:'second modified'}}))
+    act(()=>store.openSource(scope,'source','ignored','python'))
+    expect(current().state.sliceDoc()).toBe('first modified')
+    act(()=>undo(current()))
+    expect(current().state.sliceDoc()).toBe('x = 1\nprint(x)')
+    act(()=>store.openSource(scope,'second','ignored','python'))
+    act(()=>undo(current()))
+    expect(current().state.sliceDoc()).toBe('second original')
+  })
+
   it('changes the editor accessible language without replacing its draft, selection or undo history', () => {
     const {store,id}=setup()
     render(<CodeEditorPanel store={store} scopeKey="s" cells={[]} onClose={()=>{}} />)

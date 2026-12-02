@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useStore } from '@nanostores/react'
 import { Compartment, EditorSelection, EditorState } from '@codemirror/state'
 import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
-import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
+import { defaultKeymap, history, historyField, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { bracketMatching, foldGutter, foldKeymap, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language'
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
@@ -14,6 +14,10 @@ import { KernelOutputRow } from './views.js'
 import { t, tf, $lang } from './i18n/index.js'
 import type { Cell } from '../protocol/notebook-cells.js'
 import type { CodeDocument, CodeEditorStore } from './state/code-editor.js'
+
+// Keep only history data while this window owns the store, never old views or
+// keymap callbacks. Explicit reloads and changed text invalidate the snapshot.
+const draftHistories = new WeakMap<CodeEditorStore, Map<string, {text:string; reloadRevision:number | undefined; history:unknown}>>()
 
 function CodeInput({ document, store, wordWrap, onSave, onRun, editor }: {
   document: CodeDocument; store: CodeEditorStore; wordWrap: boolean; onSave: () => void; onRun: () => void; editor: RefObject<EditorView | null>
@@ -28,7 +32,7 @@ function CodeInput({ document, store, wordWrap, onSave, onRun, editor }: {
     if (!host.current) return
     const language = codeLanguage(document.language)
     const selection = document.selection
-    const view = new EditorView({ parent: host.current, state: EditorState.create({
+    const configuration = {
       doc: document.text,
       ...(selection ? { selection: EditorSelection.range(selection.from, selection.to) } : {}),
       extensions: [
@@ -54,9 +58,20 @@ function CodeInput({ document, store, wordWrap, onSave, onRun, editor }: {
           }
         }),
       ],
-    }) })
+    }
+    const initial = EditorState.create(configuration)
+    const retained = draftHistories.get(store)?.get(document.id)
+    const state = retained?.text === document.text && retained.reloadRevision === document.reloadRevision
+      ? EditorState.fromJSON({...initial.toJSON(), history:retained.history}, configuration, {history:historyField})
+      : initial
+    const view = new EditorView({parent:host.current,state})
     editor.current = view
-    return () => { editor.current = null; view.destroy() }
+    return () => {
+      const histories = draftHistories.get(store) ?? new Map()
+      draftHistories.set(store,histories)
+      histories.set(document.id,{text:view.state.sliceDoc(),reloadRevision:document.reloadRevision,history:view.state.toJSON({history:historyField}).history})
+      editor.current = null; view.destroy()
+    }
     // The view owns its draft while mounted. Wrapping is reconfigured separately below;
     // changing a display preference must not reset undo or selection.
   }, [document.id, document.language, document.reloadRevision, store, editor])
