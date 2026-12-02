@@ -26,7 +26,7 @@ describe("操作注册表", () => {
         "listInstalledSkillFiles", "readInstalledSkillFile", "refreshSessionSkills", "setSkillTags", "setSkillsInvocation",
         "searchSkillCatalog", "inspectGithubSkills", "previewGithubSkill", "readSkillPreviewFile", "discardSkillPreview", "installGithubSkill", "getSkillOrigin",
         "getArtifactHistory", "getArtifactSource", "checkArtifactCurrent", "retainArtifactResults", "captureAndRetainCurrent", "listRetainedResults", "readRetainedArtifact", "deleteRetainedResult", "cancelArtifactRetention",
-        "getTerminalAgentAttachments", "updateTerminalAgentAttachments", "getTerminalAgentImage", "getTerminalAgentMode", "listTerminalAgentHistory", "setTerminalAgentMode", "getTerminalControl", "setTerminalControl", "resizeTerminal", "interruptTerminal", "sendTerminalPrompt",
+        "getTerminalAgentAttachments", "updateTerminalAgentAttachments", "getTerminalAgentImage", "getTerminalAgentMode", "listTerminalAgentHistory", "setTerminalAgentMode", "selectTerminal", "getTerminalControl", "setTerminalControl", "resizeTerminal", "interruptTerminal", "sendTerminalPrompt",
         "listBots",
         "createBot",
         "updateBot",

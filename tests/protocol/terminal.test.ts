@@ -21,7 +21,7 @@ describe('terminal control protocol', () => {
   it('shares the exact UI operation list with the deterministic model scenario', async () => {
     // @ts-expect-error shared JavaScript model fixture
     const { TERMINAL_CONTROL_OPERATIONS } = await import('../../scripts/mock-terminal-assistance.mjs')
-    expect(TERMINAL_CONTROL_OPERATIONS).toEqual(['getTerminalAgentAttachments', 'updateTerminalAgentAttachments', 'getTerminalAgentImage', 'getTerminalAgentMode', 'listTerminalAgentHistory', 'setTerminalAgentMode', 'getTerminalControl', 'setTerminalControl', 'resizeTerminal', 'interruptTerminal', 'sendTerminalPrompt'])
+    expect(TERMINAL_CONTROL_OPERATIONS).toEqual(['getTerminalAgentAttachments', 'updateTerminalAgentAttachments', 'getTerminalAgentImage', 'getTerminalAgentMode', 'listTerminalAgentHistory', 'setTerminalAgentMode', 'selectTerminal', 'getTerminalControl', 'setTerminalControl', 'resizeTerminal', 'interruptTerminal', 'sendTerminalPrompt'])
     for (const operation of TERMINAL_CONTROL_OPERATIONS as (keyof typeof OPERATIONS)[]) expect(OPERATIONS[operation]).toBeDefined()
   })
 })
@@ -32,4 +32,9 @@ it('keeps the CLI target and current selection in the read-only terminal state',
   expect(schema.safeParse({ mode: 'normal' }).success).toBe(true)
   expect(schema.safeParse({ mode: 'dawn', sessionId: '' }).success).toBe(false)
   expect(schema.safeParse({ mode: 'dawn', sessionId: 123 }).success).toBe(false)
+})
+
+
+it('preserves remote terminal location and transport identity', () => {
+  expect(OPERATIONS.getTerminalAgentMode.response.parse({mode:'normal',remote:{connectionId:'ssh-a',label:'test server',cwd:'/tmp/中文'}})).toMatchObject({remote:{connectionId:'ssh-a',cwd:'/tmp/中文'}})
 })

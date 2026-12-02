@@ -16,7 +16,7 @@
 - [x] F02 定时运行定义快照与旧记录兼容。
 - [x] F03 Notebook 导出：围栏、JSON 和 SVG。
 - [x] F04 首页与会话/终端工作区导航。
-- [ ] F04b 远端共享终端及会话返回：核对 DAWN remote-terminals、协议和宿主接线，独立分支补齐。
+- [x] F04b 远端共享终端及会话返回：核对 DAWN remote-terminals、协议和宿主接线，独立分支补齐。
 - [ ] F05 项目元数据、收藏、信息页、创建及目录别名复用。
 - [ ] F06 自适应布局、导航及可选工具入口。
 - [ ] F07 脚本编辑、保存及内核运行。
@@ -96,3 +96,21 @@ F04 依赖核实：EcoAI 当前 TerminalAgentState 没有 remote 信息，宿主
 F04 追加复核：真实键盘复现新建对话未聚焦，已通过工作目录意图在可见后聚焦修复；真实语言切换复现根节点 key 导致空态草稿丢失，改为稳定工作台并让缓存视图响应语言。输入卡仍使用原 memo，只将 language 作为比较条件，保持流式重画边界。技能标签属于作者内容，补 data-authored 标记，不翻译标签原文。
 
 F04b 代码入口：DAWN `src/runtime/remote-terminal.ts`、`src/electron/wiring.ts`、`src/protocol/terminal.ts`，对应 `tests/runtime/remote-terminal.test.ts`、`tests/electron/remote-terminal.test.ts` 和 `e2e/remote-terminal.spec.ts`。仅迁移必要宿主接线，不能整文件覆盖 EcoAI wiring。
+
+## F04b 实施计划：远端共享终端
+
+分支 `codex/remote-terminal`，基线 `0aa2ae04`；沿用独立 worktree 与隔离夹具。
+
+设计：从远端原生会话打开 PTY，复用现有 SSH transport 的独立 channel。远端 Shell 是执行权威；本地 CLI 只呈现同一会话，不新建/终止原会话。手工 cd/export 与 bash 工具共享环境，绑定明确的 owner/terminal 实例；断线、关闭、忙碌或草稿输入时拒绝错发，不回退到本地或其他终端。中文 UTF-8 初始化、短分块 ACK、提示符私有标记沿用 DAWN 最新实现；不写远端 rc 文件。既有 dawn 命令兼容保留，同时提供 EcoAI 命令及界面品牌。
+
+- [x] 隔离基线终端/SSH/工具测试；移植 DAWN 回环真实 SSH 和运行时/宿主/CLI/协议断言，先看到缺失能力失败。
+- [x] `remote/ssh.ts` 交互 channel、UTF-8 分片、关闭/断线；`runtime/remote-terminal.ts` 同 Shell 命令、独立归属、取消超时、有限输出、CLI 呈现和清理。保留 EcoAI 其余 SSH/内核修复。
+- [x] 协议增加可选 connectionId/remote 与 selectTerminal；operations、mock 和契约测试同步。`session/manager.ts` 按 remote 选运行时，`remote/tools.ts` 使用选中的持久 Shell，`native.ts` 提供远端上下文。
+- [x] backend/wiring 明确 owner 绑定、终端选择、输入/附件准备锁、CLI 共享上下文及退出 drain；不整文件覆盖宿主。CLI 退出只 detach 共享呈现。
+- [x] App 从远端会话打开远端终端、选择调用 selectTerminal，dock 显示服务器/目录，返回会话解除呈现但继续任务；保留 F04 导航 revision 与工作台状态。
+- [x] 真实回环 SSH + Electron 验证中文 cwd/export 与自然语言 bash 工具共享、原历史保留、只有一个 SSH transport、返回时长任务继续、旧本地终端回归；查看截图。
+- [x] 类型/构建、相关 Node/UI 和全量 Node/UI；自查、验收记录、多次提交、合入本地 main 后定向复验。真实互联网 SSH/供应商、跨平台仍另记边界。
+
+参考源：DAWN `4130db9a` 功能、`774e55cb` 延迟设备回复过滤、`1e4ab252` 原生终端退出 drain；按路径/必要补丁迁移，保留 EcoAI 独有变更。
+
+F04b 最终验收：Node/UI 6106 通过、10 条件跳过；Electron 三组 22 + 7 + 10 条通过，独立证据目录复验远端两条通过。类型/完整构建通过。详见 [F04b 验收](../../reviews/2026-12-02-catchup-f04b-remote-terminal.md)。下一项 F05 项目管理。
