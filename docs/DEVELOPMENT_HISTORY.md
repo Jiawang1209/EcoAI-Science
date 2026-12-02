@@ -8,6 +8,13 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-12-02 — F04 首页与保留工作台的导航
+
+- **Type**: feat / fix / regression / perf
+- **What**: 分支 `codex/app-home` 分步提交：首页展示项目、全部最近会话和远端工作区，会话/本地终端入口保留草稿及目录；首页返回、引导重开与语言切换不重挂载工作台。补齐导航竞态、新建对话聚焦及缓存视图语言刷新。
+- **Verification**: 最终 Node/UI 6018 通过、10 条件跳过；Electron 57 条及类型/构建通过，视觉基线 14 条未修改。性能 3 条通过，输入 p95 16.6ms、IPC 36531 bytes。详见 [F04 验收](reviews/2026-12-02-catchup-f04-home-navigation.md)。
+- **Impact**: 保留 EcoAI 品牌、历史身份与正式数据；只合入本地 main，不推送或发布。远端共享终端运行时另列 F04b，紧接补齐；追平总目标继续。
+
 ### 2026-12-02 — F03 保留 Notebook JSON、SVG 与代码围栏
 
 - **Type**: fix / regression / docs
