@@ -11,13 +11,16 @@ import { codeCompletion } from './code-editor-completion.js'
 import { Button, EmptyState } from './primitives.js'
 import { 关闭图标 } from './icons.js'
 import { KernelOutputRow } from './views.js'
-import { t, tf } from './i18n/index.js'
+import { t, tf, $lang } from './i18n/index.js'
 import type { Cell } from '../protocol/notebook-cells.js'
 import type { CodeDocument, CodeEditorStore } from './state/code-editor.js'
 
 function CodeInput({ document, store, wordWrap, onSave, onRun, editor }: {
   document: CodeDocument; store: CodeEditorStore; wordWrap: boolean; onSave: () => void; onRun: () => void; editor: RefObject<EditorView | null>
 }) {
+  const locale = useStore($lang)
+  const accessibility = useRef(new Compartment())
+  const attributes = () => EditorView.contentAttributes.of({role: "textbox", "aria-label": t("脚本代码编辑器"), "aria-multiline": "true", spellcheck: "false"})
   const host = useRef<HTMLDivElement>(null)
   const wrapping = useRef(new Compartment())
   const callbacks = useRef({ onSave, onRun }); callbacks.current = { onSave, onRun }
@@ -36,7 +39,7 @@ function CodeInput({ document, store, wordWrap, onSave, onRun, editor }: {
         lineNumbers(), history(), drawSelection(), highlightActiveLine(), highlightActiveLineGutter(),
         bracketMatching(), closeBrackets(), foldGutter(), indentOnInput(), highlightSelectionMatches(),
         syntaxHighlighting(codeHighlighting), language, codeCompletion(document.language),
-        EditorView.contentAttributes.of({ role: 'textbox', 'aria-label': t("脚本代码编辑器"), 'aria-multiline': 'true', spellcheck: 'false' }),
+        accessibility.current.of(attributes()),
         keymap.of([
           { key: 'Mod-s', run: () => { if (!view.composing) callbacks.current.onSave(); return true } },
           { key: 'Mod-Enter', run: () => { if (!view.composing) callbacks.current.onRun(); return true } },
@@ -60,6 +63,9 @@ function CodeInput({ document, store, wordWrap, onSave, onRun, editor }: {
   useEffect(() => {
     editor.current?.dispatch({ effects: wrapping.current.reconfigure(wordWrap ? EditorView.lineWrapping : []) })
   }, [wordWrap, editor])
+  useEffect(() => {
+    editor.current?.dispatch({effects: accessibility.current.reconfigure(attributes())})
+  }, [locale, editor])
   return <div className="code-editor-code" ref={host} />
 }
 
@@ -71,6 +77,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   onAsk?: ((text: string) => void) | undefined
   onInterrupt?: ((language: 'python' | 'R') => Promise<unknown>) | undefined
 }) {
+  useStore($lang)
   const docs = useStore(store.$documents), active = useStore(store.$active)
   const wordWrap = useStore(store.$wordWrap)
   const doc = docs[active[scopeKey] ?? '']
