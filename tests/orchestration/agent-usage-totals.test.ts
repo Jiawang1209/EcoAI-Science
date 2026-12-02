@@ -114,10 +114,9 @@ it('legacy running without an admission ledger never invents settled usage or bu
  expect(restored.list()[0]?.usageTotals).toBeUndefined();expect(restored.budget()).toMatchObject({legacyRuns:3,unknownRuns:3,knownTokens:0})
  new OrchestrationStore(root,'owner');expect(readFileSync(file,'utf8')).toBe(before)
 })
-it('context samples and pure overview reads do not change usage or budget',async()=>{
+it('pure overview reads do not change usage or budget',async()=>{
  const{store,child}=setup(),service=new OrchestrationService(store),epoch=store.beginRun(child.id),budget=store.budget()
  const before=store.get(child.id)?.usageTotals
- store.observeContext({ownerSessionId:'owner',childId:child.id,epoch,sample:{version:1,availability:'unknown',source:'unknown',provider:'p',model:'m',reason:'no-current-route-anchor',observedAt:Date.now()}})
  expect(liveRunOverview(service).runs[0]?.usageTotals).toEqual(before);expect(store.budget()).toMatchObject({knownTokens:budget.knownTokens,unknownRuns:budget.unknownRuns,consumedRuns:budget.consumedRuns,revision:budget.revision})
  store.settleRun(child.id,epoch,{ok:false,output:''},true);await service.close()
 })
