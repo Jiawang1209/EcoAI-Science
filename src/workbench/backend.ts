@@ -1,3 +1,4 @@
+import {reportExecutionStage} from "../orchestration/execution-context.js"
 import { CodeDocumentConflict, readLocalCodeDocument, saveLocalCodeDocument } from '../files/code-document.js'
 import { readRemoteCodeDocument, saveRemoteCodeDocument } from '../remote/code-document.js'
 import { readAcpSkillHistory } from "../acp/skill-read-history.js"
@@ -12,7 +13,7 @@ import { TransferBatches } from "../remote/transfer-batches.js"
 import { missingFile } from "../remote/transfer-io.js"
 import {DeliveryService, type DeliveryOptions} from '../delivery/service.js'
 import { withSessionContext } from './session-input-context.js'
-import { BotOutputLocks, canonicalOutputPaths } from "../bot/output-locks.js"
+import { sharedTaskOutputLocks, outputLockScope, localOutputReservationPaths } from "../bot/output-locks.js"
 import { verifiedArtifacts } from "../bot/context.js"
 /**
  * Workbench 的真实后端（补 Part 1 的收口）。
@@ -772,7 +773,7 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
   })
   const 会话事件接线 = new Map<string, () => void>()
   const pausedBotOwners = new Set<string>()
-  const botOutputLocks = new BotOutputLocks()
+  const botOutputLocks = sharedTaskOutputLocks
   const directBotTurns = new Map<string, Set<AbortController>>()
 
   /** 创建、恢复与工作目录迁移共用；收摊等 exited 再退订，保留停止期间的最后一笔账。 */
@@ -2325,8 +2326,8 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
         const canonical = resolved.stdout.trim().split("\n")
         // Unknown canonicalization is exclusive, never a silent local fallback.
         if (resolved.code === 0 && canonical.length === declared.length && canonical.every(p => p.startsWith("/"))) outputs = canonical
-      } else if (!owner.connectionId) outputs = canonicalOutputPaths(declared, owner.workspace)
-      const release = await botOutputLocks.acquire(key, outputs, request.signal)
+      } else if (!owner.connectionId) outputs = localOutputReservationPaths(declared, owner.workspace)
+      const release = await botOutputLocks.acquire(owner.connectionId?key:outputLockScope(owner.workspace), outputs, request.signal, owner.connectionId?undefined:()=>localOutputReservationPaths(declared,owner.workspace))
       try {
       // Active team members keep the configuration snapshot recorded at team creation.
       const frozen = {...profile, instructions: request.member.botInstructions ?? botInstructions(profile),
@@ -2339,12 +2340,13 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
         opts.bots!.setBinding(binding)
       }
       request.onSession(session.sessionId)
+      reportExecutionStage("execution")
       const sid = session.sessionId
-      return await runBotTurn({sessionId: sid, signal: request.signal, attach: sink => sessions.attach(sid, sink), abort: async () => {await sessions.abort(sid);await botRuntime(sid).waitForIdle(sid)}, write: () => {
+      return await botRuntime(sid).runWithUsageObservation(sid,()=>runBotTurn({sessionId: sid, signal: request.signal, attach: sink => sessions.attach(sid, sink), abort: async () => {await sessions.abort(sid);await botRuntime(sid).waitForIdle(sid)}, write: () => {
         const holder = sessions.leases.current(sid)?.holder ?? "engine"
         if (!sessions.leases.current(sid)) sessions.leases.acquire(sid, holder)
         sessions.write(sid, request.prompt, holder)
-      }})
+      }}))
       } finally {release()}
     },
     result: async (owner, event) => {
@@ -2855,6 +2857,12 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
         } catch (error) {run.handoffIssue = error instanceof Error ? error.message : String(error)}
       }
       return snapshot
+    },
+    setRunBudget: async ({sessionId,limits,expectedRevision}) => {
+      if(!sessions.get(sessionId))throw fault("not_found", "会话不存在：{0}", sessionId)
+      const runtime=sessions.runtimeOf(sessionId)
+      if(!runtime?.configureRunBudget)throw fault("invalid_request", "当前运行时不支持修改会话委派预算；离线记录仅可查看")
+      return runtime.configureRunBudget(sessionId,limits,expectedRevision)
     },
     openSubagent: async ({ transcriptId }) => {
       const 拆 = 拆子转录id(transcriptId)

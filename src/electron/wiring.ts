@@ -291,7 +291,7 @@ export interface Workbench {
   reconciled: number
   close(): void
   /** 退出前的收摊：**先停会话再关库**（否则 zeromq 的析构会让进程 SIGABRT） */
-  closeAsync(timeoutMs?: number): Promise<void>
+  closeAsync(timeoutMs?: number, observe?: (state:'drained'|'deadline'|'failed')=>void): Promise<void>
   /** 活跃内核或目录传输需要有界等待收尾。 */
   needsGracefulShutdown(): boolean
 }
@@ -1952,7 +1952,7 @@ export function createWorkbench(opts: CreateWorkbenchOptions): Workbench {
       // 而 exited 的 attach 回调要写库。此前 `db.close()` 紧跟在 fire-and-forget 的 stopAll 后同步执行,
       // stopAll 稍后发的 exited 撞上已关的库 → 「database not open」在一个没人接的异步回调里抛 → 主进程崩。
       // 把关库延到这些收尾都 settle 之后;远端连接/网关是同步的,照旧立刻断。
-      const 会话done = sessions.stopAll().catch(() => undefined)
+      const 会话done = sessions.stopAll({closeAdmission:true}).catch(() => undefined)
       void 会话done.finally(() => terminalControl.dispose())
       // 对话内核也要收（审查 debug H1）：run_code 用过的内核不在 SessionManager 里,
       // 同步 close 分支此前完全漏掉它——zeromq socket 不关会 SIGABRT
@@ -1994,23 +1994,26 @@ export function createWorkbench(opts: CreateWorkbenchOptions): Workbench {
      */
     /** 本地 PTY、内核或目录传输仍活跃时，有界等待收尾；空闲退出不增加等待。 */
     needsGracefulShutdown() {
-      return terminalControl.hasLiveLocalTerminals() || sessions.hasLiveKernelSessions() || 对话的内核.有活内核() || 退出等待们.some(check => check())
+      return sessions.hasPendingStarts() || nativeRuntime.hasPendingWork() || mcp池.hasPendingWork() || terminalControl.hasLiveLocalTerminals() || sessions.hasLiveKernelSessions() || 对话的内核.有活内核() || 退出等待们.some(check => check())
     },
 
-    async closeAsync(timeoutMs = 1500) {
+    async closeAsync(timeoutMs = 1500, observe?: (state:'drained'|'deadline'|'failed')=>void) {
       if (closed) return
       let timeout: ReturnType<typeof setTimeout> | undefined
-      try { await Promise.race([
+      let state:'drained'|'deadline'|'failed'='deadline'
+      try { state=await Promise.race([
         /**
          * **MCP 的那些进程也要收**（2026-08-15）。
          * 不收就是一堆孤儿进程——而它们多半连着数据库。
          * 与会话一起进同一个超时竞赛：**收摊不能因为一台服务器不肯退而卡住**。
          */
-        Promise.allSettled([sessions.stopAll(), 对话的内核.收全部(), mcp池.全关(), ...收摊们.map((f) => Promise.resolve().then(f))]).then(results => {
+        Promise.allSettled([sessions.stopAll({reportErrors:true,closeAdmission:true}), 对话的内核.收全部({reportErrors:true}), mcp池.全关({reportErrors:true}), ...收摊们.map((f) => Promise.resolve().then(f))]).then(results => {
           for (const result of results) if (result.status === 'rejected') console.error('[退出] 资源收尾失败：', result.reason)
+          return results.some(result=>result.status==='rejected')?'failed' as const:'drained' as const
         }),
-        new Promise<void>((r) => { timeout = setTimeout(r, timeoutMs) }),
+        new Promise<'deadline'>((r) => { timeout = setTimeout(()=>r('deadline'), timeoutMs) }),
       ]) } finally { if (timeout !== undefined) clearTimeout(timeout) }
+      try{observe?.(state)}catch{/* Diagnostic failure cannot change shutdown. */}
       this.close()
     },
   }

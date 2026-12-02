@@ -1,15 +1,20 @@
 /** Read-only projection of parent-owned execution facts. */
 import {z} from 'zod'
+import {RunBudgetSchema} from './run-budget.js'
+import {RunActivitySchema, RunTimingSchema, RunHistorySchema} from './run-explanation.js'
+import {AgentUsageTotalsSchema} from './agent-usage-totals.js'
 import {ContextHandoffSchema} from './context-handoff.js'
 
 export const RunOverviewSchema = z.object({
   ownerSessionId: z.string().min(1),
   source: z.enum(['live', 'disk', 'unsupported']),
+  budget: RunBudgetSchema.optional(), history: RunHistorySchema.optional(), observationIssue: z.string().optional(),
   runs: z.array(z.object({
     id: z.string(), kind: z.enum(['subagent', 'team', 'bot']), label: z.string(), address: z.array(z.string()),
     state: z.enum(['idle', 'queued', 'running', 'completed', 'failed', 'cancelled', 'interrupted']),
     epoch: z.number().int().nonnegative(), updatedAt: z.number().finite(),
     phase: z.enum(['idle', 'queued', 'running', 'stopping', 'drained', 'unknown']),
+    activity: RunActivitySchema.optional(), timing: RunTimingSchema.optional(), usageTotals: AgentUsageTotalsSchema.optional(),
     reason: z.string().optional(), handoffSha256: z.string().regex(/^[a-f0-9]{64}$/).nullable().optional(),
     handoff: ContextHandoffSchema.optional(), handoffIssue: z.string().optional(),
   }).strict()),

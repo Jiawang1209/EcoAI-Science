@@ -27,6 +27,7 @@ export interface 子运行元 {
   result?: { text: string; truncated?: { originalBytes: number; keptBytes: number } }
   startedAt: number
   endedAt?: number
+  observation?: import("../protocol/task-observation.js").TaskObservation
   handoffSha256?: string | null
 }
 

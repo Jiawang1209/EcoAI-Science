@@ -1,3 +1,4 @@
+import {killOwnedProcessTree} from "../runtime/process-tree.js"
 /**
  * 子 agent 执行器（①-B″ · S1）。
  *
@@ -30,6 +31,8 @@
  * **退出码 0 但没给出 `done` 也是失败**，不是空结果——那种情况下我们
  * 根本不知道它做了什么，报成「成功且无输出」就是编造。
  */
+import {TaskObservationSchema, type TaskObservation} from "../protocol/task-observation.js"
+import {reportExecutionStage} from "../orchestration/execution-context.js"
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process"
 import type { SubagentDefinition } from "./definitions.js"
 import { join } from "node:path"
@@ -45,25 +48,11 @@ import type {HandoffSelection, ContextHandoff} from '../protocol/context-handoff
  *
  * 子 agent 起的是一个 pi 进程,它自己会再 spawn（工具调用、`npm test`、`python`…）。
  * 只 `child.kill()` 的话,那些孙进程会被 reparent 到 init(1) 变成孤儿,继续烧 CPU/显存——
- * 与 pty.ts 早年那处「后台任务成孤儿」是同一个坑。子进程用 `detached` 起,自成进程组,
- * 于是 `process.kill(-pid)` 一次覆盖整组。
- *
- * **Windows 无进程组语义**:退回只杀直接子进程(与 pty.ts 同一条 BACKLOG)。
+ * 子工具还可能自建进程组，因此在杀根之前快照后代及其自有组；只杀根组不能覆盖 Pi bash。
+ * 复用进程树清理，Windows 使用已有 taskkill /T 路径，不扩大到宿主的共享进程组。
  */
 export function 杀掉后代(child: ChildProcessWithoutNullStreams): void {
-  const pid = child.pid
-  if (pid === undefined) return
-  try {
-    if (process.platform !== "win32") process.kill(-pid, "SIGKILL")
-    else child.kill("SIGKILL")
-  } catch {
-    // ESRCH:进程组已消失。补一发直接杀,失败也吞——它本来就是要没的
-    try {
-      child.kill("SIGKILL")
-    } catch {
-      /* 已经死了 */
-    }
-  }
+  killOwnedProcessTree(child)
 }
 
 export interface SubagentTask {
@@ -78,6 +67,7 @@ export type SubagentRequest =
   | { mode: "chain"; chain: SubagentTask[] }
 
 export interface SubagentResult {
+  observation?: TaskObservation
   agent: string
   /** 实际交给子 agent 的任务文本（chain 模式下 `{previous}` 已经替换过） */
   task: string
@@ -317,10 +307,12 @@ export class SubagentExecutor {
     try {this.prepareTask?.(index, task); prepared = this.context.handoffOf?.(index)}
     catch (error) {return fail(task, error instanceof Error ? error.message : String(error))}
     const execute = async (runSignal?: AbortSignal) => {
+      reportExecutionStage("preflight")
       let handoff: ContextHandoff | undefined
       try {handoff = this.context.handoffOf?.(index)}
       catch (error) {throw new Error(`排队期间冻结交接快照发生变化；子进程未启动：${error instanceof Error ? error.message : String(error)}`)}
       if (handoff?.sha256 !== prepared?.sha256) throw new Error('排队期间冻结交接快照发生变化；子进程未启动')
+      reportExecutionStage("execution")
       return this.spawnOne(definition, task, index, runSignal, resume, handoff)
     }
     if (!this.orchestration) {
@@ -332,7 +324,7 @@ export class SubagentExecutor {
     let result: SubagentResult | undefined
     const outcome = await service.run(child.id, async childSignal => {
       result = await execute(childSignal)
-      return {ok: result.ok, output: result.output, ...(result.error ? {error: result.error} : {})}
+      return {ok: result.ok, output: result.output, ...(result.error ? {error: result.error} : {}), ...(result.observation ? {observation: result.observation} : {})}
     }, signal)
     return result && result.ok === outcome.ok ? result : fail(task, outcome.error ?? "子任务未执行")
   }
@@ -467,7 +459,9 @@ export class SubagentExecutor {
       child.on("error", (e) => done(fail(task, `子进程起不来：${e.message}`)))
 
       child.on("close", (code) => {
-        if (forced) return done(forced)
+        const measured=最后done?.observation===undefined?undefined:TaskObservationSchema.safeParse(最后done.observation)
+        const observation=measured?.success?{observation:measured.data}:{}
+        if (forced) return done({...forced,...observation})
         if (!丢弃中 && 行缓冲.trim()) 收一行(行缓冲)
         行缓冲 = ""
         const report = 最后done
@@ -489,7 +483,7 @@ export class SubagentExecutor {
         }
 
         if (!report.ok) {
-          return done(fail(task, report.error ?? "子 agent 报告失败，但没有说原因"))
+          return done({...fail(task, report.error ?? "子 agent 报告失败，但没有说原因"),...observation})
         }
 
         const full = report.output ?? ""
@@ -501,6 +495,7 @@ export class SubagentExecutor {
           ok: true,
           // 截断按字节算，但切在字符边界上——按字节切会把 UTF-8 切成半个汉字
           output: truncated ? 按字节截(full, this.limits.maxOutputBytes) : full,
+          ...observation,
           outputTruncated: truncated,
           outputBytes: bytes,
         })
@@ -551,6 +546,7 @@ function toTasks(req: SubagentRequest): SubagentTask[] {
 }
 
 interface DoneLine {
+  observation?: unknown
   type: "done"
   ok: boolean
   output?: string

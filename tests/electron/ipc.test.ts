@@ -106,6 +106,7 @@ function backend(): WorkbenchBackend {
       terminal: "", terminalTrimmed: false, state: "alive" as const,
     }),
     unsubscribeSession: async () => ({}),
+    setRunBudget: async ({limits}) => ({revision:1,limits,consumedRuns:0,legacyRuns:0,knownTokens:0,unknownRuns:0,inFlight:0,elapsedMs:0}),
     getRunOverview: async ({sessionId}) => ({ownerSessionId: sessionId, source: 'unsupported', runs: []}),
     openSubagent: async () => ({
       sessionId: "s1#sub:c1:0", kind: "native" as const, revision: 0, items: [],

@@ -1,4 +1,5 @@
 import { codeDocumentOperations } from './code-document.js'
+import {RunBudgetLimitsSchema,RunBudgetSchema} from './run-budget.js'
 import {RunOverviewSchema} from './run-overview.js'
 import { localToolOperations } from './local-tools.js'
 import { validProjectFolderName } from './project-name.js'
@@ -607,6 +608,11 @@ export const OPERATIONS = {
     request: z.object({sessionId: z.string().min(1)}).strict(),
     response: RunOverviewSchema,
     mutating: false,
+  },
+  setRunBudget: {
+    request: z.object({sessionId:z.string().min(1),expectedRevision:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),limits:RunBudgetLimitsSchema}).strict(),
+    response: RunBudgetSchema,
+    mutating: true,
   },
   openSubagent: {
     request: z.object({ transcriptId: z.string().min(1) }).strict(),
