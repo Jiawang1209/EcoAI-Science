@@ -4292,6 +4292,7 @@ ${描述}`
     if(existing?.finishedAt)throw new UserFacingError('该安排已结束；重新执行请提交新方案')
     if(existing&&!existing.approvedPlanPaused){guard();if(control.current.id!==binding.teamId)throw new UserFacingError('当前团队已改变，未启动其他执行');return result} // idempotent; never kick a live/settled execution twice
     if(existing&&(control.scheduler.hasActiveTeam(existing.id)||existing.tasks.some(t=>['claimed','in_progress','failed','cancelled'].includes(t.status))))throw new UserFacingError('旧执行尚未排空或存在中断副作用；请核对产物后另提安排，未自动重放')
+    for(const task of snapshot.frozenTasks)await this.resolveModel(task.provider,task.model)
     await assertFileVersions(处.workspace,binding.externalInputs,signal)
     if(existing)for(const task of existing.tasks)if(task.status==='completed'){
       if(task.receipt?.state!=='accepted'||!task.receipt.versions)throw new UserFacingError('已完成任务缺少验收版本，不能恢复')
@@ -4346,6 +4347,7 @@ ${描述}`
     if(planningContext)assertPlanningArrangement(planningContext,arrangement.state==='valid'?arrangement.arrangement:undefined)
     if(arrangement.state==='valid'&&arrangement.arrangement.dispatch&&(!context||处.远端))throw new UserFacingError('当前会话不支持批准方案的严格执行绑定')
     const activeModel=s.session.model,executionSnapshot=arrangement.state==='valid'&&arrangement.arrangement.dispatch?await freezeApprovedPlan({...(planningContext?{planningInstructions:planningContext.instructions}:{}),workspace:处.workspace,owner:sessionId,planId,planVersion:p.version,markdown:正文,definitions:context!.definitions(),tier:this.opts.permissionTier?.取(sessionId)??this.opts.permissionTier?.全局()??'ask-risky',model:activeModel?{provider:activeModel.provider,model:activeModel.id}:context!.model,signal}):undefined
+    if(executionSnapshot)for(const task of executionSnapshot.frozenTasks)await this.resolveModel(task.provider,task.model)
     guard()
     处.簿.assertPlanningSource(planId,sessionId,this.routeBooks.get(sessionId)?.book?.read())
     // 两头的空白不算改过（2026-09-28 审查）：模型交的原稿常带首尾换行，编辑框一 trim 就成了「你改过」

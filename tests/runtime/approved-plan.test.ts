@@ -207,3 +207,21 @@ it('executor definitions and tool scope remain the approved snapshot after on-di
   expect(team.tasks[0]!.settings).toEqual(snapshot.frozenTasks[0].settings);expect(team.tasks[0]!.settings!.scope.tools).not.toContain('bash')
  }finally{await rt.stop('owner')}
 })
+
+it('refuses unavailable frozen executor models before approval is persisted',async()=>{
+ const{rt,root}=await setup()
+ try{
+  writeFileSync(join(root,'.dawn/agents/worker.md'),'---\nname: worker\ndescription: fixture\nmodel: unavailable-fixture-model\ntools: read, write\n---\nworker')
+  await expect(rt.answerPlan('owner','proposal','approve')).rejects.toThrow(/模型|model/)
+  expect((rt as any).方案簿们.get('owner').簿.找('proposal').status).toBe('proposed')
+ }finally{await rt.stop('owner')}
+})
+it('rechecks the frozen model catalog before creating a team or starting work',async()=>{
+ const kick=vi.spyOn(团队调度器.prototype,'踢一下').mockResolvedValue(),{rt,spec}=await setup()
+ try{
+  const approved=await rt.answerPlan('owner','proposal','approve')
+  vi.spyOn(rt as any,'resolveModel').mockRejectedValue(new Error('fixture model unavailable'))
+  await expect(rt.answerPlan('owner','proposal','execute')).rejects.toThrow('fixture model unavailable')
+  expect(kick).not.toHaveBeenCalled();expect(读团队(团队目录(spec.sessionDir,approved.executionTeamId!))).toBeUndefined()
+ }finally{await rt.stop('owner')}
+})
