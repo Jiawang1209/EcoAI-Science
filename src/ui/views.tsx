@@ -7212,7 +7212,13 @@ export function EmptyConversation({
    * 发出去的那一刻它跟着 `onStart` 一起走——**归到哪一栏由它决定**。
    */
   const [工作目录, 设工作目录] = useState<string | undefined>(workspaceIntent?.path)
-  useEffect(() => { if (workspaceIntent) 设工作目录(workspaceIntent.path) }, [workspaceIntent])
+  useEffect(() => {
+    if (!workspaceIntent) return
+    设工作目录(workspaceIntent.path)
+    // The workbench stays mounted on home; focus only after its explicit entry is painted.
+    const frame = requestAnimationFrame(() => 输入框.current?.focus({ preventScroll: true }))
+    return () => cancelAnimationFrame(frame)
+  }, [workspaceIntent])
   /** 与对话里那份同一个理由（2026-08-25）：插过文件路径也算「带上了」 */
   const [空态附过, 设空态附过] = useState(false)
   /**

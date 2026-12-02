@@ -27,6 +27,15 @@ test.describe('EcoAI homepage', () => {
     await expect(page.getByPlaceholder(/输入问题/)).toBeVisible()
   })
 
+  test('首页新建对话后可直接键入，不需要再点击输入框', async ({ dawn }) => {
+    const { page } = dawn
+    await page.getByRole('button', { name: '新建对话', exact: true }).click()
+    const input = page.getByPlaceholder(/输入问题/)
+    await expect(input).toBeFocused({ timeout: 1500 })
+    await page.keyboard.type('直接键入的科研问题')
+    await expect(input).toHaveValue('直接键入的科研问题')
+  })
+
   test('项目终端运行真实 Shell，返回会话后保留原工作区', async ({ dawn }, info) => {
     const { page } = dawn
     await page.locator('.app-home-project-card .app-home-project').first().click()
