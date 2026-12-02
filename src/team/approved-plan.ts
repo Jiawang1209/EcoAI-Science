@@ -8,6 +8,7 @@ import {TaskSettingsSchema,type TaskSettings} from '../protocol/task-contract.js
 import {parseTaskArrangement,withoutTaskArrangement} from '../protocol/task-arrangement.js'
 import {validateExecutableArrangement} from '../protocol/executable-arrangement.js'
 import {captureFileVersions} from '../artifacts/task-versions.js'
+import {taskPathIssue} from '../artifacts/task-paths.js'
 import {canonicalOutputPaths} from '../bot/output-locks.js'
 import {resolveTaskSettings} from '../subagent/task-tools.js'
 import type {SubagentDefinition} from '../subagent/definitions.js'
@@ -49,18 +50,31 @@ export async function freezeApprovedPlan(opts:{planningInstructions?:string;work
  for(const t of ordered)for(const path of t.inputs){const producer=outputOwners.get(path),canonical=canonicalPath(path);if([...canonicalOwners.keys()].some(p=>canonical.startsWith(p+sep)||p.startsWith(canonical+sep)))throw new Error('输入与产物路径不能嵌套');if(!producer&&canonicalOwners.has(canonical))throw new Error('输入与产物存在别名，请使用一致的路径');if(producer){if(!ancestors(t.id).has(producer))throw new Error('读取其他任务产物必须声明前置依赖')}else external.add(path)}
  const markdownHash=arrangementHash(opts.markdown),teamId='plan_'+createHash('sha256').update(JSON.stringify([opts.owner,opts.planId,opts.planVersion,markdownHash])).digest('hex').slice(0,24)
  const mapping=ordered.map((t,i)=>({planTaskId:t.id,taskId:`plan_${i+1}`,memberName:`member_${i+1}`,review:t.review}))
+ const pathBindings=[...new Set(ordered.flatMap(t=>[...t.inputs,...t.outputs]))].map(path=>({path,canonical:relative(root,canonicalPath(path)).split(sep).join('/')}))
  const frozenTasks=ordered.map(t=>{
   const execution=t.execution!,definition=opts.definitions.find(d=>d.name===execution.agent&&!d.disabled)
   if(!definition)throw new Error(`执行者「${execution.agent}」当前不可用，请调整方案`)
   const contract=execution.contract
-  const settings=TaskSettingsSchema.parse(resolveTaskSettings(contract,opts.tier,definition.tools)),tools=settings.scope.tools
+  const resolved=resolveTaskSettings(contract,opts.tier,definition.tools)
+  const settings=TaskSettingsSchema.parse({...resolved,scope:{...resolved.scope,pathBindings}}),tools=settings.scope.tools
+  const physicalIssue=taskPathIssue(settings.scope,opts.workspace)
+  if(physicalIssue)throw new Error(physicalIssue)
   if(contract.access==='workspace-write'&&contract.outputs.length&&!tools.some(t=>['*','write','edit'].includes(t)))throw new Error('所选执行者没有契约需要的写入工具')
   if(contract.requireExecution&&!tools.some(t=>['*','bash','powershell','run_code'].includes(t)))throw new Error('所选执行者没有契约需要的执行工具')
   const m=mapping.find(m=>m.planTaskId===t.id)!,model=opts.modelsByTask?.[t.id]??opts.modelsByAgent?.[definition.name]??{provider:opts.model.provider,model:definition.model??opts.model.model}
   return{planTaskId:m.planTaskId,taskId:m.taskId,memberName:m.memberName,subject:t.title,description:[t.goal,`分工：${t.role}`,`验收条件：${t.acceptance}`,'整体方案用于保持方法、单位和约束；只执行当前任务的冻结契约，其他阶段由其他成员完成。',...(opts.planningInstructions?[opts.planningInstructions]:[]),withoutTaskArrangement(opts.markdown,read)].join('\n'),dependencies:t.dependencies.map(d=>mapping.find(m=>m.planTaskId===d)!.taskId),definition:structuredClone(definition),settings,provider:model.provider,model:model.model}
  })
  const externalInputs=await captureFileVersions(opts.workspace,[...external],opts.signal)
- return ApprovedPlanExecutionSchema.parse({binding:{version:1,owner:opts.owner,planId:opts.planId,planVersion:opts.planVersion,markdownHash,teamId,externalInputs,tasks:mapping},frozenTasks})
+ const snapshot=ApprovedPlanExecutionSchema.parse({binding:{version:1,owner:opts.owner,planId:opts.planId,planVersion:opts.planVersion,markdownHash,teamId,externalInputs,tasks:mapping},frozenTasks})
+ assertApprovedPlanPaths(snapshot,opts.workspace)
+ return snapshot
+}
+export function assertApprovedPlanPaths(snapshot:ApprovedPlanExecution,workspace:string):void{
+ for(const task of snapshot.frozenTasks){
+  if(!task.settings.scope.pathBindings)throw new Error('批准方案缺少冻结物理路径，请重新安排')
+  const issue=taskPathIssue(task.settings.scope,workspace)
+  if(issue)throw new Error(issue)
+ }
 }
 export function materializeApprovedTeam(input:ApprovedPlanExecution,owner:string):团队{
  const snapshot=ApprovedPlanExecutionSchema.parse(input),b=snapshot.binding

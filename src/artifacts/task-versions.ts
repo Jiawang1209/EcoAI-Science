@@ -1,3 +1,4 @@
+import {taskPathIssue} from './task-paths.js'
 /** Reuse bounded artifact workers for task handoff; no second content store. */
 import type {RouteToolEvidence} from '../runtime/analysis-route-evidence.js'
 import {validateScienceAcceptance,validateAcceptanceReceipt} from '../team/science-acceptance.js'
@@ -26,12 +27,15 @@ export async function assertFileVersions(workspace:string,expected:readonly File
  if(!sameFileVersions(files,actual))throw new Error('文件内容版本已变化，不能沿用原核查、审阅或恢复检查点')
 }
 export async function versionInputReceipt(settings:TaskSettings|undefined,workspace:string,signal?:AbortSignal):Promise<TaskReceipt|undefined> {
+ if(settings){const issue=taskPathIssue(settings.scope,workspace);if(issue)return versionFailure(new Error(issue))}
  if(!settings?.versions)return
- try{await assertFileVersions(workspace,settings.versions.inputs,signal)}catch(error){if(signal?.aborted)throw error;return versionFailure(error)}
+ try{await assertFileVersions(workspace,settings.versions.inputs,signal);const issue=taskPathIssue(settings.scope,workspace);if(issue)throw new Error(issue)}catch(error){if(signal?.aborted)throw error;return versionFailure(error)}
 }
 const versionFailure=(error:unknown):TaskReceipt=>({version:1,state:'blocked',summary:'内容版本校验未通过',reason:error instanceof Error?error.message:String(error),deliverables:[]})
 export async function finalizeTaskVersions(settings:TaskSettings,receipt:TaskReceipt,workspace:string,signal?:AbortSignal,proof?:{required?:boolean;submitted?:TaskVersions|undefined;evidence?:readonly RouteToolEvidence[]}):Promise<TaskReceipt> {
+ const issue=taskPathIssue(settings.scope,workspace);if(issue)return versionFailure(new Error(issue))
  receipt=await validateScienceAcceptance(settings.contract,receipt,workspace,signal,proof?.evidence)
+ const after=taskPathIssue(settings.scope,workspace);if(after)return versionFailure(new Error(after))
  if(!settings.versions)return receipt
  try{
   const expected=settings.versions.inputs
@@ -44,6 +48,7 @@ export async function finalizeTaskVersions(settings:TaskSettings,receipt:TaskRec
   if(receipt.state==='accepted'&&receipt.acceptance){const actual=[...inputs,...outputs];if(receipt.acceptance.files.some(file=>!sameFileVersions([file],actual.filter(v=>v.path===file.path))))throw new Error('文件内容在可执行验收后发生变化，未接受本轮结果')}
   if(submitted&&!sameFileVersions(outputs,submitted.outputs))throw new Error('产物内容版本已变化，未接受迟到结果')
   if(signal?.aborted)throw new Error('内容版本核验已取消')
+  const issue=taskPathIssue(settings.scope,workspace);if(issue)throw new Error(issue)
   return {...receipt,versions:{version:1,inputs:inputs.map(f=>({...expected.find(old=>old.path===f.path),...f})),outputs}}
  }catch(error){if(signal?.aborted)throw error;return versionFailure(error)}
 }

@@ -1,5 +1,5 @@
 import {autoArrangementRequestPrefix,validateArrangementEdit,parseTaskArrangement} from '../protocol/task-arrangement.js'
-import {freezeApprovedPlan,materializeApprovedTeam,arrangementHash} from '../team/approved-plan.js'
+import {assertApprovedPlanPaths,freezeApprovedPlan,materializeApprovedTeam,arrangementHash} from '../team/approved-plan.js'
 import {assertFileVersions} from '../artifacts/task-versions.js'
 import {createGetPlanContractsTool} from '../tools/get-plan-contracts.js'
 import {resolvePlanningContractContext,assertPlanningArrangement} from './planning-contract-context.js'
@@ -1424,7 +1424,7 @@ export class NativeRuntime implements AgentRuntime {
         const [params,signal]=args as [Record<string,unknown>,AbortSignal|undefined]
         const frozen=taskScope()
         // This adapter is reached only after ordinary policy, approval and source capture.
-        const controlled=!remote?await runControlledScience(frozen?.settings.contract?.acceptance,cwd,params,signal,frozen?[...frozen.settings.scope.inputs,...frozen.settings.scope.outputs]:[]):undefined
+        const controlled=!remote?await runControlledScience(frozen?.settings.contract?.acceptance,cwd,params,signal,frozen?[...frozen.settings.scope.inputs,...frozen.settings.scope.outputs]:[],()=>{const current=taskScope();if(frozen&&current!==frozen)throw new Error('Task scope changed before dispatch');const denial=current?taskToolDenial(current.settings.scope,cwd,'bash',params):undefined;if(denial)throw new Error(denial)}):undefined
         if(controlled){observed(toolCallId);return controlled}
         const scoped = createBashToolDefinition(cwd, {
           exposeSessionEnvironment: false,
@@ -4292,6 +4292,7 @@ ${描述}`
     if(existing?.finishedAt)throw new UserFacingError('该安排已结束；重新执行请提交新方案')
     if(existing&&!existing.approvedPlanPaused){guard();if(control.current.id!==binding.teamId)throw new UserFacingError('当前团队已改变，未启动其他执行');return result} // idempotent; never kick a live/settled execution twice
     if(existing&&(control.scheduler.hasActiveTeam(existing.id)||existing.tasks.some(t=>['claimed','in_progress','failed','cancelled'].includes(t.status))))throw new UserFacingError('旧执行尚未排空或存在中断副作用；请核对产物后另提安排，未自动重放')
+    assertApprovedPlanPaths(snapshot,处.workspace)
     for(const task of snapshot.frozenTasks)await this.resolveModel(task.provider,task.model)
     await assertFileVersions(处.workspace,binding.externalInputs,signal)
     if(existing)for(const task of existing.tasks)if(task.status==='completed'){
@@ -4301,6 +4302,7 @@ ${描述}`
     guard()
     if(this.botTeams.get(sessionId)!==control||control.current.id!==currentId||读当前团队(处.sessionDir)!==persistedCurrent||JSON.stringify(读团队(dir))!==existingRecord)throw new UserFacingError('核验期间团队状态已变化，请重新查看后继续')
     if(createHash('sha256').update(readFileSync(join(处.workspace,p.savedPath))).digest('hex')!==archive.sha256)throw new UserFacingError('核验期间方案文件版本已变化，请重新查看')
+    assertApprovedPlanPaths(snapshot,处.workspace)
     const team=existing??materializeApprovedTeam(snapshot,sessionId)
     // Persist a retryable prepared state before publishing the current-team pointer.
     team.approvedPlanPaused=true

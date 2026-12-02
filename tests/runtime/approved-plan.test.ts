@@ -1,5 +1,5 @@
 import {afterEach,expect,it,vi} from 'vitest'
-import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync} from 'node:fs'
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,linkSync,symlinkSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {NativeRuntime} from '../../src/runtime/native.js'
@@ -223,5 +223,19 @@ it('rechecks the frozen model catalog before creating a team or starting work',a
   vi.spyOn(rt as any,'resolveModel').mockRejectedValue(new Error('fixture model unavailable'))
   await expect(rt.answerPlan('owner','proposal','execute')).rejects.toThrow('fixture model unavailable')
   expect(kick).not.toHaveBeenCalled();expect(读团队(团队目录(spec.sessionDir,approved.executionTeamId!))).toBeUndefined()
+ }finally{await rt.stop('owner')}
+})
+
+it.each(['hard-link','symlink'])('refuses an output %s installed during asynchronous dispatch verification',async kind=>{
+ const kick=vi.spyOn(团队调度器.prototype,'踢一下').mockResolvedValue(),{rt,root,spec}=await setup()
+ try{
+  const approved=await rt.answerPlan('owner','proposal','approve')
+  let release!:()=>void,entered!:()=>void;const ready=new Promise<void>(r=>entered=r),wait=new Promise<void>(r=>release=r)
+  vi.spyOn(versions,'assertFileVersions').mockImplementationOnce(async()=>{entered();await wait})
+  const start=rt.answerPlan('owner','proposal','execute'),failure=expect(start).rejects.toThrow(/路径|硬链接/)
+  await ready;if(kind==='hard-link')linkSync(join(root,'input.csv'),join(root,'output.csv'));else symlinkSync('input.csv',join(root,'output.csv'))
+  release();await failure
+  expect(kick).not.toHaveBeenCalled();expect(读团队(团队目录(spec.sessionDir,approved.executionTeamId!))).toBeUndefined()
+  expect(readFileSync(join(root,'input.csv'),'utf8')).toBe('x\n1\n')
  }finally{await rt.stop('owner')}
 })
