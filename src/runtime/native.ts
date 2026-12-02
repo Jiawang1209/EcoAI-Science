@@ -1883,6 +1883,8 @@ export class NativeRuntime implements AgentRuntime {
         onResult: (event: Parameters<BotRuntimeBridge["result"]>[1]) => this.botBridge!.result(spec.sessionId, event),
       } : {}),
       onChange: (team) => {
+        if(this.orchestrations.get(spec.sessionId)===orchestration){
+        orchestration.invalidateObservation()
         const progress=JSON.stringify([team.id,team.pipeline?.stateRevision,team.scienceBatch?.stateRevision,
           team.tasks.map(task=>[task.id,task.status,task.attempt,task.attemptId,task.assignee]),
           team.members.map(member=>[member.name,member.status,member.turns])])
@@ -1890,6 +1892,7 @@ export class NativeRuntime implements AgentRuntime {
         projection?.schedule(team)
         for (const member of team.members) if (!orchestration.isClosed && member.status !== "removed") orchestration.register(member.botId ? "bot" : "team", [team.id, member.name, memberGeneration(member)], member.agent)
         this.emit({ kind: "team_changed", sessionId: spec.sessionId, team: this.botTeamSnapshot(spec.sessionId, team) as never })
+        }
         for (const task of team.tasks) if (task.status === "cancelled") {
           const member = team.members.find(m => m.botId && m.name === task.assignee)
           if (member) void Promise.resolve(this.botBridge?.cancel?.(spec.sessionId, {team, member, taskId: task.id, attemptId: `cancelled-${task.attempt}`})).catch(error => console.error("[Bot] 取消记录失败", error))
@@ -1930,7 +1933,7 @@ export class NativeRuntime implements AgentRuntime {
       调度器,
       定义,
       resolveBot: id => { const bot = this.botBridge?.list().find(b => b.id === id);return bot ? {...bot, scopeKey: this.botBridge?.scopeKey?.(spec.sessionId), model: bot.model ?? this.botModel(spec.sessionId) ?? {provider: native.provider, model: native.model}} : undefined },
-      当前: { get: () => 当前团队.id, set: (id) => { 记当前团队(spec.sessionDir, id); 当前团队.id = id } },
+      当前: { get: () => 当前团队.id, set: (id) => { 记当前团队(spec.sessionDir, id); 当前团队.id = id;if(this.orchestrations.get(spec.sessionId)===orchestration)orchestration.invalidateObservation() } },
       已知模型: async () => (await this.runtime()).getModels().map((m) => ({ provider: m.provider, model: m.id })),
     })
     this.botTeams.set(spec.sessionId, { scheduler: 调度器, current: 当前团队, create: async (botId) => {
@@ -1938,10 +1941,11 @@ export class NativeRuntime implements AgentRuntime {
       if (result.isError) throw new UserFacingError(result.content.map(c => c.text).join("\n"))
     } })
     this.planExecutionContexts.set(spec.sessionId,{definitions:定义,model:{provider:native.provider,model:native.model}})
+    if(this.orchestrations.get(spec.sessionId)===orchestration)orchestration.invalidateObservation()
     const 流程工具=createSciencePipelineTools({sessionId:spec.sessionId,调度器,定义,
       executorBuild:()=>{try{return createHash('sha256').update(readFileSync(entry)).digest('hex')}catch{return 'executor-unavailable'}},
       resolveBot:id=>{const bot=this.botBridge?.list().find(b=>b.id===id);return bot?{...bot,scopeKey:this.botBridge?.scopeKey?.(spec.sessionId),model:bot.model??this.botModel(spec.sessionId)??{provider:native.provider,model:native.model}}:undefined},
-      当前:{get:()=>当前团队.id,set:id=>{记当前团队(spec.sessionDir,id);当前团队.id=id}},
+      当前:{get:()=>当前团队.id,set:id=>{记当前团队(spec.sessionDir,id);当前团队.id=id;if(this.orchestrations.get(spec.sessionId)===orchestration)orchestration.invalidateObservation()}},
       已知模型:async()=>(await this.runtime()).getModels().map(m=>({provider:m.provider,model:m.id})),
       recordInputs:inputs=>this.opts.artifactCapture?.recordTaskVersions(spec.sessionId,{version:1,inputs,outputs:[]}).inputs??inputs,
       route:()=>this.routeBooks.get(spec.sessionId)?.book?.read(),remote:Boolean(spec.remote),get defaultModel(){return currentRoute()},

@@ -1,3 +1,6 @@
+import {TaskArtifactSchema,TaskArtifactCheckSchema} from './task-artifacts.js'
+import {ToolRecordRequestSchema,ToolRecordResponseSchema} from './tool-record.js'
+import {SubagentControlActionSchema,SubagentControlStateSchema} from './subagent-control.js'
 import {PlanningContractSelectionSchema,PlanningSourceStateSchema} from './planning-contract-source.js'
 import { codeDocumentOperations } from './code-document.js'
 import {RunBudgetLimitsSchema,RunBudgetSchema} from './run-budget.js'
@@ -426,11 +429,13 @@ export const OPERATIONS = {
    * `unknown` 是 `filesCreated` 缺省的那几次工具调用——界面必须把它数出来说
    * 「另有 N 次运行产出未知」，不许把「不知道」画成「没有」。
    */
+  checkTaskArtifact:{request:z.object({sessionId:z.string().min(1),artifact:TaskArtifactSchema}).strict(),response:TaskArtifactCheckSchema,mutating:false},
   listArtifacts: {
     request: z.object({ sessionId: z.string().min(1) }).strict(),
     response: z
       .object({
         artifacts: z.array(ArtifactSchema),
+        taskArtifacts:z.array(TaskArtifactSchema).optional(),taskArtifactsIssue:z.string().max(1000).optional(),
         observedArtifacts: z.array(ObservedArtifactSchema).optional(),
         routeArtifacts: z.array(RouteArtifactSchema).optional(),
         unknown: z.array(z.object({ runId: z.string().min(1), toolCallId: z.string().min(1).optional() }).strict()),
@@ -605,6 +610,7 @@ export const OPERATIONS = {
    * （`<会话目录>/subagents/<调用>/<序号>/`：`meta.json` + `transcript/` 里的 pi 会话文件）。退订复用 `unsubscribeSession`。
    * 找不到是 `not_found`——不回一份空快照：空的会被读成「它什么都没做」。
    */
+  getToolRecord:{request:ToolRecordRequestSchema,response:ToolRecordResponseSchema,mutating:false},
   getRunOverview: {
     request: z.object({sessionId: z.string().min(1)}).strict(),
     response: RunOverviewSchema,
@@ -2103,6 +2109,7 @@ export const OPERATIONS = {
    * 团队成员、还在跑的、没有会话文件的都不行（`conflict`，文案说清为什么）。要先 `openSubagent`（没打开过是 `not_found`）。
    * **不要求租约**：写的不是那段会话，是它旁边的一段——与 `setSideSession` 同理。起一轮就回，过程经那段子转录推出来。
    */
+  controlSubagent:{request:z.object({transcriptId:z.string().min(1),control:SubagentControlActionSchema}).strict(),response:SubagentControlStateSchema,mutating:true},
   askSubagent: {
     request: z.object({ transcriptId: z.string().min(1), text: z.string().min(1) }).strict(),
     response: Empty,

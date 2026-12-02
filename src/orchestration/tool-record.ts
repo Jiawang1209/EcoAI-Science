@@ -1,9 +1,9 @@
 import {createHash} from 'node:crypto'
 import {taskEvidenceTag} from './task-submission.js'
 import {basename} from 'node:path'
-import type {SessionEntry} from '@earendil-works/pi-coding-agent'
+import type {SessionEntry,FileEntry} from '@earendil-works/pi-coding-agent'
 import type {RouteToolEvidence} from '../runtime/analysis-route-evidence.js'
-import {ToolRecordRefSchema,type ToolRecordRef} from '../protocol/tool-record.js'
+import {ToolRecordRefSchema,type ToolRecordRef,type ToolRecordResponse} from '../protocol/tool-record.js'
 
 /** Capture coordinates from the current invocation only. No second copy of tool payloads. */
 export function bindToolRecords(records:readonly RouteToolEvidence[],entries:readonly SessionEntry[],file:string|undefined,hasHostTags=false):RouteToolEvidence[]{
@@ -38,4 +38,26 @@ function hostSuffix(content:unknown,tag:string):string {
   if(suffix.length<=4096)return suffix
  }
  return tag
+}
+
+const unavailable={state:'unavailable'} as const
+export function selectToolRecord(entries:readonly FileEntry[],record:{toolCallId:string;name:string;status:'done'|'error';transcriptRef?:ToolRecordRef|undefined}):ToolRecordResponse{
+ const ref=record.transcriptRef
+ if(!ref?.payloadSha256)return unavailable
+ const matches=entries.flatMap((entry,index)=>entry.type==='message'&&(entry.id===ref.callEntry||entry.id===ref.resultEntry)?[{entry,index}]:[])
+ if(matches.length!==2)return unavailable
+ const [first,second]=matches
+ if(first!.entry.id!==ref.callEntry||second!.entry.id!==ref.resultEntry)return unavailable
+ const call=first!.entry.message,result=second!.entry.message
+ if(call.role!=='assistant'||result.role!=='toolResult'||result.toolCallId!==record.toolCallId||result.toolName!==record.name||result.isError!==(record.status==='error'))return unavailable
+ const blocks=call.content.filter(c=>c.type==='toolCall'&&c.id===record.toolCallId)
+ if(blocks.length!==1||blocks[0]?.type!=='toolCall'||blocks[0].name!==record.name)return unavailable
+ if(ref.payloadSha256!==payloadFingerprint(blocks[0].arguments,result.content))return unavailable
+ const last=result.content.at(-1)
+ const previous=result.content.at(-2)
+ const candidates=[...(last?.type==='text'?[{count:1,text:last.text}]:[]),...(last?.type==='text'&&previous?.type==='text'?[{count:2,text:previous.text+'\n'+last.text}]:[])]
+ const suffix=candidates.find(candidate=>candidate.text.length<=4096&&ref.evidenceTagSha256===sha256(candidate.text)),evidenceTag=suffix?.text
+ const body=suffix?result.content.slice(0,-suffix.count):result.content
+ const input=JSON.stringify(blocks[0].arguments,null,2)??'',output=body.flatMap(block=>block.type==='text'?[block.text]:[]).join('\n')
+ return{state:'available',input:input.slice(0,8192),output:output.slice(0,16384),...(evidenceTag===undefined?{}:{evidenceTag}),clipped:input.length>8192||output.length>16384||body.some(b=>b.type!=='text')}
 }

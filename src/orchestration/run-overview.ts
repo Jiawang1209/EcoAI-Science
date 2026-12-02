@@ -37,10 +37,11 @@ export function liveRunOverview(service: OrchestrationService): InternalRunOverv
   return {ownerSessionId: service.store.ownerSessionId, source: 'live', observation:service.observation,budget: service.budgetSnapshot(), history: service.store.history(), ...(service.observationIssue?{observationIssue:service.observationIssue}:{}), runs: service.store.list().map(child => ({...project(child, service.controlPhase(child.id)),contextObservation:service.contextObservation(child.id),...(service.currentTaskAttempt(child.id)?{taskAttempt:service.currentTaskAttempt(child.id)}:{})}))}
 }
 /** Inspect raw records only. Constructing the store here would perform recovery writes. */
-export function readRunOverview(sessionDir: string, ownerSessionId: string): InternalRunOverview {
+export function readRunOverview(sessionDir: string, ownerSessionId: string,readState=(file:string)=>existsSync(file)?readFileSync(file,'utf8'):undefined): InternalRunOverview {
   const team=readCurrentTeamSnapshot(sessionDir,ownerSessionId)
   const file = join(sessionDir, 'orchestration', 'state.json')
-  if (!existsSync(file)) return {ownerSessionId, source: 'disk', observation:{...DISK_OBSERVATION},...team, runs: []}
-  const state = parseOrchestrationState(JSON.parse(readFileSync(file, 'utf8')), ownerSessionId)
+  const raw=readState(file)
+  if (raw===undefined) return {ownerSessionId, source: 'disk', observation:{...DISK_OBSERVATION},...team, runs: []}
+  const state = parseOrchestrationState(JSON.parse(raw), ownerSessionId)
   return {ownerSessionId, source: 'disk', observation:{...DISK_OBSERVATION},...team, budget: budgetView(state.budget??initialBudget(state.children)), history: {events:state.events??[],truncated:state.historyTruncated??false}, runs: state.children.map(child => project(child, 'unknown'))}
 }
