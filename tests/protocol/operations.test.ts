@@ -14,6 +14,14 @@ import { WORKBENCH_PROTOCOL_VERSION } from "../../src/protocol/version.js"
 import { ProjectSummarySchema, RemoteConnectionSchema } from "../../src/protocol/entities.js"
 
 describe("操作注册表", () => {
+  it('registers complete code document reads and conflict-aware saves for one owner', () => {
+    expect(OPERATIONS.readCodeDocument).toBeDefined()
+    expect(OPERATIONS.saveCodeDocument).toBeDefined()
+    expect(OPERATIONS.saveCodeDocument.mutating).toBe(true)
+    expect(OPERATIONS.readCodeDocument.request.safeParse({sessionId:'s',path:'a.py'}).success).toBe(true)
+    expect(OPERATIONS.readCodeDocument.request.safeParse({sessionId:'s',projectId:'p',path:'a.py'}).success).toBe(false)
+  })
+
   it("单文件下载批次有默认落点，可显式选目录且拒绝多余字段",()=>{
     expect(OPERATIONS.startFileDownloadBatch.request.parse({connectionId:"c",path:"/home/u/file"})).toEqual({connectionId:"c",path:"/home/u/file"})
     expect(OPERATIONS.startFileDownloadBatch.request.parse({connectionId:"c",path:"/home/u/file",targetParent:"/tmp/downloads"}).targetParent).toBe("/tmp/downloads")
