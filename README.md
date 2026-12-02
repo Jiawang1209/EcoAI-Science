@@ -82,9 +82,13 @@ EcoAI-Science（简称 EcoAI）是一款面向生态学研究的本地 AI-Agent 
 
 First launch introduces EcoAI through four centered cards: welcome, features, AI connection, and optional Python/R setup. Choose 中文 or English; the workbench keeps that preference. Provider URLs fill automatically, custom endpoints support model and protocol selection, and you can test connectivity before saving. Interpreter setup is optional, with errors shown in the guide. Both configurations can be completed later in Settings.
 
-完成引导后进入首页，可以查看项目、最近会话及远端工作区地址，直接新建对话、打开项目、进入工作台，或选择会话/本地终端模式。返回首页保留草稿和运行状态；从引导切换语言也保留工作台状态。远端会话可从首页继续，在会话内打开终端后，Normal Shell 与 EcoAI 模式共享原会话、SSH 连接、目录和导出变量；返回会话只解除终端呈现，运行中的任务继续。详见 [CLI 说明](docs/CLI.md)。
+完成引导后进入首页，可以查看项目、最近会话及远端工作区地址，直接新建对话、打开或新建项目、进入工作台，或选择会话/本地终端模式。返回首页保留草稿和运行状态；从引导切换语言也保留工作台状态。远端会话可从首页继续，在会话内打开终端后，Normal Shell 与 EcoAI 模式共享原会话、SSH 连接、目录和导出变量；返回会话只解除终端呈现，运行中的任务继续。详见 [CLI 说明](docs/CLI.md)。
 
-After onboarding, Home lists projects, recent conversations, and remote workspace addresses. Start a conversation, open a project, or enter the conversation/local terminal workspace. Returning Home and changing language preserve workspace state. In a remote conversation, open its terminal to share the original conversation, SSH connection, directory, and exported environment between Normal Shell and EcoAI mode. Returning to the conversation detaches the terminal presentation while active work continues; see [CLI usage](docs/CLI.md).
+After onboarding, Home lists projects, recent conversations, and remote workspace addresses. Start a conversation, open or create a project, or enter the conversation/local terminal workspace. Returning Home and changing language preserve workspace state. In a remote conversation, open its terminal to share the original conversation, SSH connection, directory, and exported environment between Normal Shell and EcoAI mode. Returning to the conversation detaches the terminal presentation while active work continues; see [CLI usage](docs/CLI.md).
+
+新建项目可先查看保存路径和科研目录预览，目录已存在时保留原文件并提示打开项目。首页支持收藏、显示名称和说明；项目说明仅用于显示，不发送给 AI。工作台项目菜单可打开信息卡，查看目录和最近会话。修改显示名称不会重命名文件夹。
+
+New projects show the destination and optional research folder preview before creation. Existing folders are preserved and can be opened as projects. Home supports favorites, display names, and descriptions; descriptions stay out of AI context. Open project information from the workbench project menu to view its folder and recent conversations. Changing a display name does not rename the folder.
 
 桌面安装包自带应用运行时，日常使用不要求另装 Node.js。按功能准备外部环境：
 

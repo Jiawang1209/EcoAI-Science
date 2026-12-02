@@ -8,6 +8,13 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-12-02 — F05 项目创建、收藏与信息卡
+
+- **Type**: feat / migration / protocol / regression
+- **What**: 分支 `codex/project-management` 分步提交：受控新建项目与科研目录预览、显示名称/说明、收藏分组、目录别名复用，以及可键盘打开并随 live 更新保持稳定的信息卡。EcoAI schema 19 → 20，协议 8.40 → 8.41，保留定时定义快照。
+- **Verification**: 基线 74；创建 9 条及旧 schema 迁移先失败。最终定向 367、全量 Node/UI 6149 通过，10 条件跳过；42 个不同 Electron 场景通过，另补验说明不进入模型与改名不改目录。类型/构建通过，视觉基线未修改。详见 [F05 验收](reviews/2026-12-02-catchup-f05-project-management.md)。
+- **Impact**: 仅隔离临时库与工作区执行迁移/创建，正式 App 数据及历史身份保留；只本地合并，无推送或发布。下一项 F06 布局、导航与可选工具入口。
+
 ### 2026-12-02 — F04b 远端 Shell 与原会话共享
 
 - **Type**: feat / fix / protocol / regression

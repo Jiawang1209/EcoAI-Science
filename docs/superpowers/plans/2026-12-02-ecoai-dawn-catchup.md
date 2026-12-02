@@ -17,7 +17,7 @@
 - [x] F03 Notebook 导出：围栏、JSON 和 SVG。
 - [x] F04 首页与会话/终端工作区导航。
 - [x] F04b 远端共享终端及会话返回：核对 DAWN remote-terminals、协议和宿主接线，独立分支补齐。
-- [ ] F05 项目元数据、收藏、信息页、创建及目录别名复用。
+- [x] F05 项目元数据、收藏、信息页、创建及目录别名复用。
 - [ ] F06 自适应布局、导航及可选工具入口。
 - [ ] F07 脚本编辑、保存及内核运行。
 - [ ] F08 AI 差异审阅和连续脚本上下文。
@@ -121,11 +121,13 @@ F04b 最终验收：Node/UI 6106 通过、10 条件跳过；Electron 三组 22 +
 
 设计：新建只独占创建父目录下的单个新文件夹，表单显示实际路径，科研目录按需选择并可预览/撤销，说明只用于显示，不注入 AI；冲突提示打开现有项目，不初始化既有目录。数据库失败只回收本轮创建且未被修改的内容，外来文件保留并报告残留。重新打开已创建目录的物理别名复用原项目，既有精确路径记录优先。项目说明/收藏存在 SQLite，EcoAI schema 19 → 20；协议 8.40 → 8.41，mock 同步。
 
-- [ ] 验证原 project/store/backend 基线，移植新建/信息卡/表单测试并确认能力缺失红灯。
-- [ ] `project/create.ts`、`project/manager.ts`、`protocol/project-name.ts`：受控建目录、回滚及别名复用；store/schema 与摘要持久化，补 v19 迁移与幂等验证。
-- [ ] 协议 createProject/updateProject 与可选元数据；backend 接线、readOnly 拒绝和 mock 行为；更新协议版本断言。
-- [ ] `project-dialog.tsx`、`project-info.tsx` 与项目菜单/列表接线，首页创建/设置/收藏分组；保留 EcoAI 品牌与现有导航竞态修复，最新信息卡随 live 更新稳定显示。
-- [ ] 中文/英文、明暗、窄窗、信息卡键盘/悬停、创建冲突、改名不重命名目录及刷新收藏；真实隔离 Electron 验证并查看截图。
-- [ ] 类型/完整构建、相关与完整 Node/UI；差异复核、验收文档、多次提交、本地 main 合并及合并后复验，不推送或发布。
+- [x] 验证原 project/store/backend 基线，移植新建/信息卡/表单测试并确认能力缺失红灯。
+- [x] `project/create.ts`、`project/manager.ts`、`protocol/project-name.ts`：受控建目录、回滚及别名复用；store/schema 与摘要持久化，补 v19 迁移与幂等验证。
+- [x] 协议 createProject/updateProject 与可选元数据；backend 接线、readOnly 拒绝和 mock 行为；更新协议版本断言。
+- [x] `project-dialog.tsx`、`project-info.tsx` 与项目菜单/列表接线，首页创建/设置/收藏分组；保留 EcoAI 品牌与现有导航竞态修复，最新信息卡随 live 更新稳定显示。
+- [x] 中文/英文、明暗、窄窗、信息卡键盘/悬停、创建冲突、改名不重命名目录及刷新收藏；真实隔离 Electron 验证并查看截图。
+- [x] 类型/完整构建、相关与完整 Node/UI；差异复核、验收文档、多次提交、本地 main 合并及合并后复验，不推送或发布。
 
 参考 DAWN `4b781755`、`b0082a26`、`5f868e1a`、`06672918`、`8fb97438` 及首页后续收藏展示；不移入尚属 F06/F07 的布局/文件浏览功能。
+
+F05 验收：Node/UI 6149 通过、10 条件跳过；42 个不同 Electron 场景通过，另单独核对说明不进入模型及改名不改目录。类型/构建通过，详见 [F05 验收](../../reviews/2026-12-02-catchup-f05-project-management.md)。

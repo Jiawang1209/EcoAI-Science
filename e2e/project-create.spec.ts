@@ -7,7 +7,7 @@ test.describe('new project from the approved homepage', () => {
   test.use({ dawnOptions: { showHome: true, pickDirectory: '/tmp' } })
 
   test('previews and creates shared research folders, enters the project and persists metadata', async ({ dawn }, info) => {
-    const { page } = dawn
+    const { page, requests } = dawn
     const name = `dawn-project-e2e-${Date.now()}`
     // Use the chooser then select this fixture's isolated parent, keeping created files disposable.
     await page.locator('.app-home').getByRole('button', { name: '新建项目', exact: true }).click()
@@ -46,6 +46,7 @@ test.describe('new project from the approved homepage', () => {
     await page.locator('.composer textarea').fill('项目科研目录验收')
     await page.getByRole('button', { name: '发送', exact: true }).click()
     await expect(page.getByText(CANNED_REPLY, { exact: false }).last()).toBeVisible()
+    expect(JSON.stringify(requests)).not.toContain('ECOAI_DISPLAY_DESCRIPTION_PRIVATE')
     const tasks = await page.evaluate(async () => (await window.dawn!.invoke('listTasks', {})).data) as { workspace?: string }[]
     expect(tasks.some(task => task.workspace === target)).toBe(true)
     await page.getByRole('button', { name: 'EcoAI 首页', exact: true }).click()
@@ -57,6 +58,8 @@ test.describe('new project from the approved homepage', () => {
     const settings = page.getByRole('dialog', { name: '项目设置', exact: true })
     await settings.getByLabel('项目名称', { exact: true }).fill('重命名研究项目')
     await settings.getByRole('button', { name: '保存设置', exact: true }).click()
+    expect(existsSync(target)).toBe(true)
+    expect(existsSync(join(dawn.dir, '重命名研究项目'))).toBe(false)
     await page.reload()
     await expect(page.getByRole('button', { name: '取消收藏项目：重命名研究项目', exact: true })).toBeVisible()
     await page.screenshot({ path: info.outputPath('homepage-project-light.png') })
