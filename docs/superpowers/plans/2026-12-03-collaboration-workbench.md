@@ -45,17 +45,17 @@ Files: `src/protocol/{operations,task-artifacts,task-delivery-notice}.ts`, `src/
 
 Files: 参考新增 `src/ui/collaboration-*.tsx`, `collaboration-{model,member}.ts`, `agent-observation{,-view}`, `task-artifacts.tsx`, `task-timeline.tsx`, `use-run-overview.ts`, `state/collaboration-{view,return}.ts`；修改 `run-overview.tsx`, `team-panel.tsx`, `App.tsx`, `views.tsx`, `styles.css`, `i18n/en.ts` 以及子任务控制入口。
 
-- [ ] 迁入参考 `tests/ui/collaboration-*.test.*`, `agent-observation.test.*`, `task-artifacts.test.tsx`, `task-timeline.test.tsx`, `use-run-overview.test.tsx`，先跑 `npx vitest run tests/ui/collaboration-workbench.test.tsx --maxWorkers=3` 保存缺工作台红灯。
-- [ ] 共享 hook 按 client/owner 维护单次请求和尾随刷新，拒绝过时 revision；协作状态与已有 planning-constraints-view 独立。迁入组件和必要 CSS/翻译，按原品牌/组件接口适配。保留 F13b 结束按钮、稳定 key、表单草稿、取消和方案执行 CAS。
-- [ ] 同组 UI 及 `tests/ui/auto-arrangement*.test.* tests/ui/run-overview.test.tsx` 通过，分次提交共享观察、默认/展开工作台和导航/控制。
+- [x] 迁入参考 `tests/ui/collaboration-*.test.*`, `agent-observation.test.*`, `task-artifacts.test.tsx`, `task-timeline.test.tsx`, `use-run-overview.test.tsx`，先跑 `npx vitest run tests/ui/collaboration-workbench.test.tsx --maxWorkers=3` 保存缺工作台红灯。
+- [x] 共享 hook 按 client/owner 维护单次请求和尾随刷新，拒绝过时 revision；协作状态与已有 planning-constraints-view 独立。迁入组件和必要 CSS/翻译，按原品牌/组件接口适配。保留 F13b 结束按钮、稳定 key、表单草稿、取消和方案执行 CAS。
+- [x] 同组 UI 及 `tests/ui/auto-arrangement*.test.* tests/ui/run-overview.test.tsx` 通过，分次提交共享观察、默认/展开工作台和导航/控制。
 
 ## Task 6: 完整验收与合并
 
 Files: 新增/迁入 `e2e/{collaboration-network,agent-observation,collaboration-outcome,collaboration-stopping,collaboration-workbench,subagent-steering,subagent-steering-epoch}.spec.ts` 及必要本地 mock；`docs/reviews/2026-12-03-catchup-f11c-collaboration-workbench.md`，master plan，gap review，DEVELOPMENT_HISTORY。
 
-- [ ] 原类型检查、构建、全量非真实内核 Node/UI；真实 kernel 串行运行，显式 `/usr/bin/python3` 和 `/usr/local/bin/R`。全部日志存外部 f11c 审计目录。
-- [ ] 单进程 Electron 跑新增协作/调整与旧方案、任务契约、流水线、预算、退出回归；检查真实截图、窄窗/暗色/英文/返回状态和版本变化。原视觉与性能门槛保持。
-- [ ] 按 requesting-code-review 做只读独立审查，修复明确问题并重跑必要检查；记录通过/跳过/边界。
+- [x] 原类型检查、构建、全量非真实内核 Node/UI；真实 kernel 串行运行，显式 `/usr/bin/python3` 和 `/usr/local/bin/R`。全部日志存外部 f11c 审计目录。
+- [x] 单进程 Electron 跑新增协作/调整与旧方案、任务契约、流水线、预算、退出回归；检查真实截图、窄窗/暗色/英文/返回状态和版本变化。原视觉与性能门槛保持。
+- [x] 按 requesting-code-review 做只读独立审查，修复明确问题并重跑必要检查；记录通过/跳过/边界。
 - [ ] 更新文档、至少按上述切片多次提交。确认 main 和分支干净后 `git merge --no-ff codex/collaboration-workbench`，main 定向复验相同内容，追加验收记录。只清理已合并且干净的本轮 worktree，保留分支和审计证据。继续 F14，不将总目标提前完成。
 
 自查：Task1-6 分别覆盖设计1-6及验收；不复制参考旧预算/持久化逻辑，禁止生产数据测试。计划中的文件集合以现有仓库已发现入口为准，新增依赖在实际红灯时逐项验证并记录。
@@ -64,4 +64,10 @@ Task 1 验收：实际红灯 4/5；修复后 21 文件 174 测试通过，类型
 
 Task 2-4 证据：上下文核心 23 文件194通过；子进程/交接/控制核心46文件399通过；Native实际观察及原冻结/授权回归29文件248通过；宿主协议、精确工具记录、产物和共享观察29文件445通过。分别保存缺模块/缺能力/旧覆盖红灯和各层绿灯日志。公开 trace 只在边界脱敏，内部引用供宿主精确读取；保留严格 resultEpoch。参考测试中直接伪造持久 epoch 被本仓更强校验拒绝，改为只读 get spy 验证相同失效分支，未放松持久化约束。
 
-Task 5 进行中：工作台、状态、App导航与子任务控制已接线。完整UI发现旧单监听夹具被新独立订阅覆盖，改成真实多监听广播并保留原断言；区分role=tab与role=button的名称扫描，主会话仍禁止steer，子任务独立代次协议有专门断言。额外补方案卡任务验收统计和不可读时未知，不将缺失记录当0。实际桌面及最终回归尚未验收，禁止提前合main。
+Task 5 已完成实现与组件验收：工作台、状态、App导航与子任务控制已接线。完整UI发现旧单监听夹具被新独立订阅覆盖，改成真实多监听广播并保留原断言；区分role=tab与role=button的名称扫描，主会话仍禁止steer，子任务独立代次协议有专门断言。额外补方案卡任务验收统计和不可读时未知，不将缺失记录当0。实际桌面及最终回归尚未验收，禁止提前合main。
+
+审查及最终Node/UI：三个独立P2均先红后绿；独立11文件102项复核通过。实际Team runner补接上下文数值生产，真实跨轮/owner/重启验证通过。最终完整Node/UI741文件7377通过、10既有条件跳过（275.50秒）。实际桌面旧新整批及串行内核、原视觉/性能仍在验收；不提前合main。
+
+最终补丁验收：只读观察回调隔离/新订阅身份回放2项先红后绿，6文件59通过、独立3文件8通过；包含补丁的完整Node/UI742文件7379通过、10既有条件跳过，真实串行内核47和原14视觉通过。累计70不同桌面场景均有通过证据，含最新版4项实机复验；批次及失败定位修正见F11c报告，性能和本地main待完成。
+
+3原性能全通过：输入p95 26ms、IPC41274字节、6组重画均3；4xCPU最长518ms/帧p95 366ms保留边界。分支验收已完成，准备no-ff本地main集成，末项待main实际复验后勾选。
