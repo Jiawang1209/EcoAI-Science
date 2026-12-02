@@ -190,6 +190,35 @@ export function clearDraft(sessionId: string): void {
   $drafts.set(next)
 }
 
+export type ComposerImageAttachment = { 名: string; 预览?: string } & 退回的图
+export interface ComposerFileAttachment {
+  名: string
+  /** Keep the original draft token until attachment saving resolves its path. */
+  令牌: string
+  字节数: number
+  file?: File | undefined
+  源路径?: string | undefined
+}
+type FailedDraft = { texts: readonly string[]; images: readonly ComposerImageAttachment[]; files: readonly ComposerFileAttachment[] }
+/** A failure may arrive after unmount or during IME. The original owner claims it once. */
+export const $failedDrafts = atom<Readonly<Record<string, FailedDraft>>>({})
+
+export function restoreFailedDraft(sessionId: string, text: string, images: readonly ComposerImageAttachment[] = [], files: readonly ComposerFileAttachment[] = []): void {
+  const previous = $failedDrafts.get(), pending = previous[sessionId]
+  $failedDrafts.set({ ...previous, [sessionId]: { texts: [...(pending?.texts ?? []), text], images: [...(pending?.images ?? []), ...images], files: [...(pending?.files ?? []), ...files] } })
+}
+
+export function takeFailedDraft(sessionId: string): FailedDraft | undefined {
+  const previous = $failedDrafts.get(), failed = previous[sessionId]
+  if (!failed) return undefined
+  const next = { ...previous }
+  delete next[sessionId]
+  $failedDrafts.set(next)
+  // Called after IME commits its final DOM value. Preserve pasted-reference guards.
+  setDraft(sessionId, [...failed.texts, draftOf(sessionId)].filter(value => value.trim()).join("\n\n"))
+  return failed
+}
+
 /**
  * 命令面板（①-B″ · U1）。
  *
