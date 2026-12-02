@@ -1,3 +1,4 @@
+import {killOwnedProcessTree} from "../runtime/process-tree.js"
 /**
  * 子 agent 执行器（①-B″ · S1）。
  *
@@ -47,25 +48,11 @@ import type {HandoffSelection, ContextHandoff} from '../protocol/context-handoff
  *
  * 子 agent 起的是一个 pi 进程,它自己会再 spawn（工具调用、`npm test`、`python`…）。
  * 只 `child.kill()` 的话,那些孙进程会被 reparent 到 init(1) 变成孤儿,继续烧 CPU/显存——
- * 与 pty.ts 早年那处「后台任务成孤儿」是同一个坑。子进程用 `detached` 起,自成进程组,
- * 于是 `process.kill(-pid)` 一次覆盖整组。
- *
- * **Windows 无进程组语义**:退回只杀直接子进程(与 pty.ts 同一条 BACKLOG)。
+ * 子工具还可能自建进程组，因此在杀根之前快照后代及其自有组；只杀根组不能覆盖 Pi bash。
+ * 复用进程树清理，Windows 使用已有 taskkill /T 路径，不扩大到宿主的共享进程组。
  */
 export function 杀掉后代(child: ChildProcessWithoutNullStreams): void {
-  const pid = child.pid
-  if (pid === undefined) return
-  try {
-    if (process.platform !== "win32") process.kill(-pid, "SIGKILL")
-    else child.kill("SIGKILL")
-  } catch {
-    // ESRCH:进程组已消失。补一发直接杀,失败也吞——它本来就是要没的
-    try {
-      child.kill("SIGKILL")
-    } catch {
-      /* 已经死了 */
-    }
-  }
+  killOwnedProcessTree(child)
 }
 
 export interface SubagentTask {
