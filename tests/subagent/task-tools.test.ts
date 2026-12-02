@@ -4,6 +4,33 @@ import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {resolveTaskSettings,taskToolDenial,createTaskTools} from '../../src/subagent/task-tools.js'
 import {TaskContractSchema} from '../../src/orchestration/task-contract.js'
+import {createWriteToolDefinition} from '@earendil-works/pi-coding-agent'
+it('records the actual invocation input even when the caller changes its argument object later',async()=>{
+ const cwd=root();writeFileSync(join(cwd,'input.txt'),'observed')
+ const task=createTaskTools(cwd,resolveTaskSettings(TaskContractSchema.parse({inputs:['input.txt']}),'allow-all',['read']))
+ const params={path:'input.txt'}
+ await task.tools.find(tool=>tool.name==='read')!.execute('actual-read',params)
+ params.path='never-read.txt'
+ expect(task.evidence()[0]?.input).toEqual({path:'input.txt'})
+})
+it('owns an immutable tool scope even if the caller later changes the supplied settings object',async()=>{
+ const cwd=root(),settings=resolveTaskSettings(TaskContractSchema.parse({}),'allow-all',['read','write'])
+ const task=createTaskTools(cwd,settings)
+ settings.scope.access='workspace-write';settings.scope.outputs.push('out.txt');settings.scope.tools.push('write')
+ const write=task.guardExtras([createWriteToolDefinition(cwd) as import('../../src/subagent/task-tools.js').TaskTool])[0]!
+ const result=await write.execute('cannot-expand',{path:'out.txt',content:'must stay read only'})
+ expect({denied:result.isError,written:existsSync(join(cwd,'out.txt'))}).toEqual({denied:true,written:false})
+})
+it('rechecks a scoped output after asynchronous authorization before invoking the real write tool',async()=>{
+ const cwd=root(),outside=root(),path=join(cwd,'out.txt'),external=join(outside,'untouched.txt')
+ writeFileSync(external,'preserve')
+ let authorize!:()=>void,entered!:()=>void
+ const waiting=new Promise<void>(r=>entered=r),gate=new Promise<void>(r=>authorize=r)
+ const task=createTaskTools(cwd,resolveTaskSettings(TaskContractSchema.parse({access:'workspace-write',outputs:['out.txt']}),'allow-all',['write']),async()=>{entered();await gate;return undefined})
+ const pending=task.tools.find(tool=>tool.name==='write')!.execute('write-after-wait',{path:'out.txt',content:'must not escape'})
+ try{await waiting;symlinkSync(external,path);authorize();const result=await pending;expect({denied:result.isError,bytes:(await import('node:fs')).readFileSync(external,'utf8')}).toEqual({denied:true,bytes:'preserve'})}
+ finally{authorize();await pending}
+})
 const roots:string[]=[]
 afterEach(()=>{for(const p of roots.splice(0))rmSync(p,{recursive:true,force:true})})
 const root=()=>{const p=mkdtempSync(join(tmpdir(),'dawn-task-gate-'));roots.push(p);return p}
