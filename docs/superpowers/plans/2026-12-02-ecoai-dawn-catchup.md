@@ -114,3 +114,18 @@ F04b 代码入口：DAWN `src/runtime/remote-terminal.ts`、`src/electron/wiring
 参考源：DAWN `4130db9a` 功能、`774e55cb` 延迟设备回复过滤、`1e4ab252` 原生终端退出 drain；按路径/必要补丁迁移，保留 EcoAI 独有变更。
 
 F04b 最终验收：Node/UI 6106 通过、10 条件跳过；Electron 三组 22 + 7 + 10 条通过，独立证据目录复验远端两条通过。类型/完整构建通过。详见 [F04b 验收](../../reviews/2026-12-02-catchup-f04b-remote-terminal.md)。下一项 F05 项目管理。
+
+## F05 实施计划：项目管理
+
+分支 `codex/project-management`，基线 `dac8c9a8`。实现已批准的差距范围：创建项目、显示名称/说明、收藏、信息卡和目录别名复用；保留首页/工作台异步导航与终端目录边界。
+
+设计：新建只独占创建父目录下的单个新文件夹，表单显示实际路径，科研目录按需选择并可预览/撤销，说明只用于显示，不注入 AI；冲突提示打开现有项目，不初始化既有目录。数据库失败只回收本轮创建且未被修改的内容，外来文件保留并报告残留。重新打开已创建目录的物理别名复用原项目，既有精确路径记录优先。项目说明/收藏存在 SQLite，EcoAI schema 19 → 20；协议 8.40 → 8.41，mock 同步。
+
+- [ ] 验证原 project/store/backend 基线，移植新建/信息卡/表单测试并确认能力缺失红灯。
+- [ ] `project/create.ts`、`project/manager.ts`、`protocol/project-name.ts`：受控建目录、回滚及别名复用；store/schema 与摘要持久化，补 v19 迁移与幂等验证。
+- [ ] 协议 createProject/updateProject 与可选元数据；backend 接线、readOnly 拒绝和 mock 行为；更新协议版本断言。
+- [ ] `project-dialog.tsx`、`project-info.tsx` 与项目菜单/列表接线，首页创建/设置/收藏分组；保留 EcoAI 品牌与现有导航竞态修复，最新信息卡随 live 更新稳定显示。
+- [ ] 中文/英文、明暗、窄窗、信息卡键盘/悬停、创建冲突、改名不重命名目录及刷新收藏；真实隔离 Electron 验证并查看截图。
+- [ ] 类型/完整构建、相关与完整 Node/UI；差异复核、验收文档、多次提交、本地 main 合并及合并后复验，不推送或发布。
+
+参考 DAWN `4b781755`、`b0082a26`、`5f868e1a`、`06672918`、`8fb97438` 及首页后续收藏展示；不移入尚属 F06/F07 的布局/文件浏览功能。
