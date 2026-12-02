@@ -73,11 +73,13 @@ function make0() {
   const runStore = new RunStore(db)
   const sessions = new SessionManager({ store: sessionStore, registry, runtimes: { native: runtime, pty: runtime }, workspaceRoot: tmpdir() })
   const events = new SessionTranscripts({ terminalMaxChars: 10_000 })
+  const scratchRoot = mkdtempSync(join(tmpdir(), "dawn-scratch-"))
+  dirs.push(scratchRoot)
   const backend = createWorkbenchBackend({
     projects: new ProjectManager({ projects: projectStore, sessions: sessionStore, runs: runStore, registry }),
     projectStore, runs: runStore, sessions, credentials: memoryCredentials(), registry,
     events, tasks: new TaskStore(db),
-    scratchRoot: mkdtempSync(join(tmpdir(), "dawn-scratch-")),
+    scratchRoot,
     trashItem: async (p) => { rmSync(p, { recursive: true, force: true }) },
   })
   const repo = mkdtempSync(join(tmpdir(), "dawn-subview-"))
@@ -102,6 +104,21 @@ it('run overview cold inspection validates frozen context and never rewrites or 
   await expect(ctx.backend.getRunOverview({sessionId: owner})).resolves.toMatchObject({runs: [{handoffIssue: expect.any(String)}]})
   expect(readFileSync(file, 'utf8')).toBe(before)
   await expect(ctx.backend.getRunOverview({sessionId: 'foreign'})).rejects.toMatchObject({workbenchCode: 'not_found'})
+})
+
+it('rejects a live projection from another parent before returning selected context', async () => {
+  const ctx=make0(),owner=await ctx.开一段()
+  Object.assign(ctx.runtime,{runOverview:()=>({ownerSessionId:'another-parent',source:'live',runs:[]})})
+  await expect(ctx.backend.getRunOverview({sessionId:owner})).rejects.toMatchObject({workbenchCode:'internal_error'})
+})
+
+it('reports unsupported runtimes without inspecting a native orchestration file', async () => {
+  const ctx=make0(),owner=await ctx.开一段(),original=registry.agents['ds-chat']!
+  const stateDir=join(ctx.sessions.get(owner)!.sessionDir,'orchestration')
+  mkdirSync(stateDir,{recursive:true});writeFileSync(join(stateDir,'state.json'),'{not-native')
+  registry.agents['ds-chat']={kind:'pty',command:'fixture',args:[],capabilities:[]}
+  try {await expect(ctx.backend.getRunOverview({sessionId:owner})).resolves.toEqual({ownerSessionId:owner,source:'unsupported',runs:[]})}
+  finally {registry.agents['ds-chat']=original}
 })
 
 /** 在那段会话的目录里摆一个跑完的子 agent：meta + 一份 pi 会话文件 */

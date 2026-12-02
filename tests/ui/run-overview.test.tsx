@@ -49,3 +49,32 @@ it('drops successful data if a later refresh fails and rejects foreign owner sna
  expect(screen.getByRole('alert').textContent).toBe('运行记录的会话不匹配')
  expect(screen.queryByText('other reader')).toBeNull()
 })
+
+it('cold records never claim that their persisted running state is a live process', async () => {
+ const data=snapshot('p');data.source='disk';data.runs[0]!.phase='unknown'
+ render(<RunOverview client={{get:vi.fn().mockResolvedValue(data)} as unknown as WorkbenchClient} sessionId="p"/>)
+ await act(async()=>{})
+ expect(screen.getByText('历史快照；当前进程状态未知')).toBeTruthy()
+ expect(screen.getByText('磁盘记录只读；查看不会启动或恢复任务')).toBeTruthy()
+ expect(screen.queryByText('执行中；内部等待原因未知')).toBeNull()
+})
+
+it('unsupported runtimes are explicit and do not pretend to have an empty native history', async () => {
+ render(<RunOverview client={{get:vi.fn().mockResolvedValue({ownerSessionId:'p',source:'unsupported',runs:[]})} as unknown as WorkbenchClient} sessionId="p"/>)
+ await act(async()=>{})
+ expect(screen.getByText('当前运行时不支持子任务运行总览')).toBeTruthy()
+ expect(screen.queryByText('这段会话暂无子任务运行记录')).toBeNull()
+})
+
+it('polls only while mounted and stops scheduling reads after the last cleanup', async () => {
+ vi.useFakeTimers()
+ const get=vi.fn().mockResolvedValue(snapshot('p'))
+ const rendered=render(<RunOverview client={{get} as unknown as WorkbenchClient} sessionId="p"/>)
+ await act(async()=>{})
+ expect(get).toHaveBeenCalledTimes(1)
+ await act(async()=>{await vi.advanceTimersByTimeAsync(2000)})
+ expect(get).toHaveBeenCalledTimes(2)
+ rendered.unmount()
+ await act(async()=>{await vi.advanceTimersByTimeAsync(6000)})
+ expect(get).toHaveBeenCalledTimes(2)
+})
