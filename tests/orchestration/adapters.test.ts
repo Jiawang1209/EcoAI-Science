@@ -12,6 +12,15 @@ import {建团队, 加成员, 加任务, 写团队, 移除成员} from '../../sr
 const roots: string[] = []
 afterEach(() => {for (const dir of roots.splice(0)) rmSync(dir, {recursive: true, force: true})})
 const until = async (condition: () => boolean) => {const end = Date.now() + 4000; while (!condition()) {if (Date.now() > end) throw new Error('Timed out'); await new Promise(resolve => setTimeout(resolve, 10))}}
+it.skipIf(process.platform==='win32')('closing an ordinary child also kills tool descendants that created a separate process group',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'ecoai-detached-tool-drain-'));roots.push(dir)
+ const service=new OrchestrationService(new OrchestrationStore(dir,'p'),1),marker=join(dir,'detached.pid')
+ const executor=new SubagentExecutor({context:{provider:'p',model:'m',cwd:dir,agentDirOf:()=>dir},orchestration:{service,addressOf:()=>['detached','0']},childOf:()=>({command:process.execPath,args:['-e',`const cp=require('child_process'),fs=require('fs');const child=cp.spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{detached:true,stdio:'ignore'});fs.writeFileSync(${JSON.stringify(marker)},String(child.pid));setInterval(()=>{},1000)`]})})
+ const running=executor.run({mode:'single',agent:'reader',task:'run tool'},[{name:'reader',description:'read',systemPrompt:'read',filePath:'/unused'}])
+ let pid:number|undefined
+ try{await until(()=>existsSync(marker));pid=Number(readFileSync(marker,'utf8'));await service.close();await running;let live=true;try{process.kill(pid,0)}catch{live=false};expect(live).toBe(false)}
+ finally{await service.close();await running;if(pid)try{process.kill(pid,'SIGKILL')}catch{}}
+})
 
 it('a real child process and managed team member share parent capacity', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'dawn-adapters-')); roots.push(dir)
