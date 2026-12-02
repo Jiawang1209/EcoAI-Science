@@ -2,6 +2,7 @@ import {afterEach, expect, it} from 'vitest'
 import {existsSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
+import {readFileSync} from 'node:fs'
 import {SubagentExecutor} from '../../src/subagent/executor.js'
 import {OrchestrationStore} from '../../src/orchestration/store.js'
 import {OrchestrationService} from '../../src/orchestration/service.js'
@@ -58,6 +59,33 @@ it('releases a subprocess execution slot only after its process has closed', asy
   let alive = true
   try {process.kill(pid, 0)} catch {alive = false}
   expect(alive).toBe(false)
+})
+
+it.skipIf(process.platform === 'win32')('closing the shared coordinator kills a real child process group including descendants', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ecoai-drain-descendants-')); roots.push(dir)
+  const service = new OrchestrationService(new OrchestrationStore(dir, 'p'), 1)
+  const marker = join(dir, 'pids.json')
+  const executor = new SubagentExecutor({
+    childOf: () => ({command: process.execPath, args: ['-e', `const fs=require('fs'),{spawn}=require('child_process');const grandchild=spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'ignore'});grandchild.once('spawn',()=>fs.writeFileSync(${JSON.stringify(marker)},JSON.stringify([process.pid,grandchild.pid])));setInterval(()=>{},1000)`]}),
+    context: {provider: 'p', model: 'm', cwd: dir, agentDirOf: () => dir},
+    orchestration: {service, addressOf: () => ['descendants', '0']},
+  })
+  const running = executor.run({mode: 'single', agent: 'a', task: 'long'}, [{name: 'a', description: 'a', systemPrompt: 'a', filePath: '/a'}])
+  const alive = (pid: number) => {try {process.kill(pid, 0); return true} catch {return false}}
+  let pids: number[] = []
+  try {
+    await until(() => existsSync(marker))
+    pids = JSON.parse(readFileSync(marker, 'utf8'))
+    expect(pids).toHaveLength(2)
+    expect(pids.every(alive)).toBe(true)
+    await service.close()
+    expect((await running).results[0]?.ok).toBe(false)
+    await until(() => pids.every(pid => !alive(pid)))
+  } finally {
+    await service.close(); await running
+    // Only these freshly spawned fixture PIDs are eligible for fallback cleanup.
+    for (const pid of pids) if (alive(pid)) try {process.kill(pid, 'SIGKILL')} catch {}
+  }
 })
 
 it('a removed member cannot increment or resume the replacement incarnation when its cancelled turn finishes', async () => {

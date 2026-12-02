@@ -105,7 +105,7 @@ export class OrchestrationStore {
   messages(): ChildMessage[] {return structuredClone(this.state.messages)}
   message(id: string): ChildMessage | undefined {return this.messages().find(message => message.id === id)}
 
-  enqueue(childId: string, requestId: string, text: string, notify: boolean, mode: 'start' | 'continue' = 'continue'): ChildMessage {
+  enqueue(childId: string, requestId: string, text: string, notify: boolean, mode: 'start' | 'continue' = 'continue', resumeChild = false): ChildMessage {
     if (!this.get(childId)) throw new Error(`Unknown child in this parent session: ${childId}`)
     const id = this.messageIdentity(childId, requestId)
     const existing = this.message(id)
@@ -115,7 +115,16 @@ export class OrchestrationStore {
     }
     const now = Date.now()
     const message = MessageSchema.parse({id, childId, requestId, text, notify, mode, status: 'queued', createdAt: now, updatedAt: now})
-    this.change(state => {state.messages.push(message)})
+    this.change(state => {
+      state.messages.push(message)
+      // Receiving a new instruction and lifting the previous pause are one
+      // transaction. A crash must not strand an acknowledged new request.
+      if (resumeChild) {
+        const child = state.children.find(child => child.id === childId)!
+        child.paused = false
+        child.updatedAt = now
+      }
+    })
     return structuredClone(message)
   }
 

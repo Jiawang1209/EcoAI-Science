@@ -110,3 +110,22 @@ it('a duplicate request cannot unpause a stopped inbox, including after reopen',
   expect(seen).toEqual(['one'])
   expect(remainedPaused).toBe(true)
 })
+
+it('commits a new instruction and reopening its paused inbox atomically across a crash', async () => {
+  const {dir, store, service} = setup()
+  const child = store.register('subagent', ['c', '0'], 'a')
+  store.update(child.id, {paused: true})
+  const mailbox = new OrchestrationMailbox(service, async () => ({ok: true, output: 'unused'}))
+  const enqueue = store.enqueue.bind(store)
+  store.enqueue = (...args) => {enqueue(...args); throw new Error('crash after durable enqueue')}
+  expect(() => mailbox.send(child.id, 'new instruction', 'r1')).toThrow(/crash/)
+  const recovered = new OrchestrationStore(dir, 'p'), seen: string[] = []
+  const next = new OrchestrationMailbox(new OrchestrationService(recovered), async (_child, message) => {seen.push(message.text); return {ok: true, output: 'resumed'}})
+  try {
+    const retry = next.send(child.id, 'new instruction', 'r1')
+    next.resume(); await next.settled()
+    expect(seen).toEqual(['new instruction'])
+    expect(recovered.message(retry.id)?.status).toBe('completed')
+    expect(recovered.messages()).toHaveLength(1)
+  } finally {await mailbox.close(); await next.close()}
+})

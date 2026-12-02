@@ -1,15 +1,67 @@
 import {afterEach, expect, it} from 'vitest'
-import {mkdtempSync, rmSync, mkdirSync, renameSync, writeFileSync} from 'node:fs'
+import {mkdtempSync, rmSync, mkdirSync, renameSync, writeFileSync, existsSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {NativeRuntime} from '../../src/runtime/native.js'
 import type {CredentialStore} from '@earendil-works/pi-ai'
 import type {OrchestrationService} from '../../src/orchestration/service.js'
-import {建团队, 写团队} from '../../src/team/state.js'
+import {OrchestrationStore} from '../../src/orchestration/store.js'
+import {建团队, 写团队, 加成员} from '../../src/team/state.js'
 
 const roots: string[] = []
 afterEach(() => {for (const dir of roots.splice(0)) rmSync(dir, {recursive: true, force: true})})
 const credentials: CredentialStore = {read: async () => ({type: 'api_key', key: 'sk-offline'}), list: async () => [], modify: async () => undefined, delete: async () => {}}
+
+it('stop during startup closes the coordinator created after the stop request without dispatching recovered work', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'ecoai-start-stop-recovered-')); roots.push(root)
+  const sessionDir = join(root, 'session'), entry = join(root, 'child.cjs'), marker = join(root, 'pid')
+  writeFileSync(entry, `require('fs').writeFileSync(${JSON.stringify(marker)},String(process.pid));process.stdin.resume();setInterval(()=>{},1000)`)
+  mkdirSync(join(root, '.dawn', 'agents'), {recursive: true})
+  writeFileSync(join(root, '.dawn', 'agents', 'scout.md'), '---\nname: scout\ndescription: temp\ntools: read\n---\nOnly inspect.\n')
+  const store = new OrchestrationStore(sessionDir, 'p')
+  const child = store.register('subagent', ['call', '0'], 'scout')
+  store.enqueue(child.id, 'call', 'queued before reopen', true, 'start')
+  const runtime = new NativeRuntime({credentials, subagentChildEntry: entry})
+  let captured: OrchestrationService | undefined
+  runtime.attach('p', event => {if (event.kind === 'started') captured = (runtime as unknown as {orchestrations: Map<string, OrchestrationService>}).orchestrations.get('p')})
+  const starting = runtime.start({sessionId: 'p', workspace: root, sessionDir, resume: true, native: {provider: 'deepseek', model: 'deepseek-flash'}}).then(() => 'started', error => String(error))
+  try {
+    await runtime.stop('p')
+    expect(await starting).toContain('启动过程中被停止')
+    expect(captured?.isClosed).toBe(true)
+    expect(existsSync(marker), 'a prior stop intention must prevent recovery dispatch').toBe(false)
+    expect((runtime as unknown as {orchestrations: Map<string, OrchestrationService>}).orchestrations.has('p')).toBe(false)
+  } finally {await captured?.close(); await runtime.stop('p'); await starting}
+})
+
+it('a new member message resumes a stopped team, while a duplicate cannot undo a later stop', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'ecoai-native-member-resume-')); roots.push(root)
+  const runtime = new NativeRuntime({credentials, subagentChildEntry: '/unused.js'})
+  let calls = 0
+  runtime.configureBots({list: () => [{id: 'b', name: 'b', role: 'r', instructions: 'i', enabled: true}], run: async () => {calls++; return {ok: true, output: 'member reply'}}, result: () => {}})
+  await runtime.start({sessionId: 'p', workspace: root, sessionDir: join(root, 'session'), native: {provider: 'deepseek', model: 'deepseek-flash'}})
+  type Tool = {execute(callId: string, params: unknown): Promise<{isError?: boolean}>}
+  const internal = runtime as unknown as {sessions: Map<string, {session: {getToolDefinition(name: string): Tool}}>;
+    botTeams: Map<string, {scheduler: import('../../src/team/scheduler.js').团队调度器}>; orchestrations: Map<string, OrchestrationService>}
+  const scheduler = internal.botTeams.get('p')!.scheduler
+  const team = 建团队({id: 't', name: 't', goal: 'g', captainSessionId: 'p'})
+  加成员(team, {name: 'bot', agent: 'b', botId: 'b', botScopeKey: 'scope'})
+  写团队(scheduler.dir(team.id), team)
+  scheduler.改(team.id, () => {})
+  const child = internal.orchestrations.get('p')!.store.list().find(child => child.kind === 'bot')!
+  const tool = internal.sessions.get('p')!.session.getToolDefinition('send_subagent_message')
+  try {
+    scheduler.中止全部(team.id)
+    expect((await tool.execute('new-message', {childId: child.id, message: 'continue explicitly'})).isError).not.toBe(true)
+    await expect.poll(() => calls).toBe(1)
+    await expect.poll(() => scheduler.读(team.id).members[0]?.status).toBe('idle')
+    scheduler.中止全部(team.id)
+    expect((await tool.execute('new-message', {childId: child.id, message: 'continue explicitly'})).isError).not.toBe(true)
+    await scheduler.踢一下(team.id)
+    expect(calls).toBe(1)
+    expect(scheduler.读(team.id).messages).toHaveLength(1)
+  } finally {await runtime.stop('p')}
+})
 
 it('the real Native assembly shares the coordinator and drains it before parent disposal', async () => {
   const root = mkdtempSync(join(tmpdir(), 'dawn-native-coord-')); roots.push(root)

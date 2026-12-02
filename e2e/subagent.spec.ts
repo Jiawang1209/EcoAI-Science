@@ -41,8 +41,13 @@ description: 踏勘员，只读不写
 async function 展开工具(page: import("@playwright/test").Page) {
   // **先等工具行出现**：子 agent 要跑一会儿，急着去点会点在空处
   await page.locator(".tool-head").first().waitFor({ timeout: 60_000 })
-  const 收着的 = page.locator('.tool-head[aria-expanded="false"]')
-  for (let i = (await 收着的.count()) - 1; i >= 0; i--) await 收着的.nth(i).click()
+  // Error results expand automatically when they settle. Await settlement
+  // before inspecting aria-expanded, and keep locators stable across toggles.
+  await expect(page.locator('.tool[data-status="running"]')).toHaveCount(0, {timeout: 60_000})
+  const heads = page.locator('.tool-head')
+  for (let i = 0; i < await heads.count(); i++) {
+    if (await heads.nth(i).getAttribute('aria-expanded') === 'false') await heads.nth(i).click()
+  }
 }
 
 test.describe("子 agent 真的在独立进程里跑了一次", () => {

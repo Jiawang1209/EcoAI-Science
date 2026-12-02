@@ -15,10 +15,9 @@ export class OrchestrationMailbox {
     const child = this.service.store.get(childId)
     if (child?.kind !== 'subagent') throw new Error('Unknown or unsupported child in this parent session')
     const duplicate = this.service.store.messages().some(message => message.childId === childId && message.requestId === requestId)
-    const message = this.service.store.enqueue(childId, requestId, text, true, mode)
+    const message = this.service.store.enqueue(childId, requestId, text, true, mode, true)
     // Replayed tool calls acknowledge the original request; only a new instruction may undo a stop.
     if (duplicate) return message
-    this.service.store.update(childId, {paused: false})
     this.paused.delete(childId)
     this.pump(childId)
     return message

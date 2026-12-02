@@ -1843,7 +1843,9 @@ export class NativeRuntime implements AgentRuntime {
     const controls = createOrchestrationTools({service: orchestration, mailbox: subagentControl.mailbox, start: subagentControl.start,
       sendMember: async (child, text, requestId) => {
         const {team, member} = memberFor(child)
+        const duplicate = team.messages.some(message => message.id === requestId)
         调度器.改(team.id, current => 发消息(current, {id: requestId, from: "captain", to: member.name, content: text}))
+        if (!duplicate) 调度器.resumeTeam(team.id)
         await 调度器.踢一下(team.id)
         return {childId: child.id, delivery: "queued"}
       },
@@ -2382,8 +2384,12 @@ export class NativeRuntime implements AgentRuntime {
       if (已记过.ts !== undefined) 本段.usageTsReported = 已记过.ts
       本段.lastUsage = 已记过.usage
     }
-    this.orchestrationControls.get(spec.sessionId)?.mailbox.resume()
-    this.orchestrationControls.get(spec.sessionId)?.flush()
+    // A stop requested while the parent was starting also owns newly created
+    // controls. Do not dispatch recovered effects on its way to disposal.
+    if (!this.已请求停.has(spec.sessionId) && !this.停中.has(spec.sessionId)) {
+      this.orchestrationControls.get(spec.sessionId)?.mailbox.resume()
+      this.orchestrationControls.get(spec.sessionId)?.flush()
+    }
     this.emit({ kind: "started", sessionId: spec.sessionId, pid })
     this.发会话开关(spec.sessionId)
     return { sessionId: spec.sessionId, pid }
@@ -4556,19 +4562,30 @@ ${描述}`
     this.opts.terminals?.revokeOwner(sessionId)
     let coordinationError: unknown
     try {this.stopBotTeam(sessionId)} catch (error) {coordinationError = error}
-    const controls = this.orchestrationControls.get(sessionId)
-    controls?.delivery.close()
-    const coordinator = this.orchestrations.get(sessionId)
-    const coordinationClosing = (controls ? controls.mailbox.close() : coordinator?.close())?.catch(error => {coordinationError ??= error})
+    const closedCoordinators = new Set<OrchestrationService>()
+    const coordinationClosings: Promise<void>[] = []
+    const closeCoordination = () => {
+      const controls = this.orchestrationControls.get(sessionId)
+      controls?.delivery.close()
+      const coordinator = this.orchestrations.get(sessionId)
+      if (!coordinator || closedCoordinators.has(coordinator)) return
+      closedCoordinators.add(coordinator)
+      coordinationClosings.push((controls ? controls.mailbox.close() : coordinator.close()).catch(error => {coordinationError ??= error}))
+    }
+    closeCoordination()
     // 启动还没完成就被停(E5):会话还没登记进 sessions,直接返回会让它「起完就漏」。
     // 记一笔并等启动结束——start() 的收尾会据此把刚起来的立刻停掉。
     if (this.起中.has(sessionId) && !this.sessions.has(sessionId)) {
       this.已请求停.add(sessionId)
       await this.起中.get(sessionId)!.catch(() => {})
+      // toolsFor may have created a coordinator after the first capture.
+      // Drain that generation too before deleting any ownership maps.
+      try {this.stopBotTeam(sessionId)} catch (error) {coordinationError ??= error}
+      closeCoordination()
       // 到这里 start() 的收尾要么已经把它停干净(下面 get 拿不到直接返回),要么启动失败了
     }
     const s = this.sessions.get(sessionId)
-    if (!s) { await coordinationClosing; this.orchestrations.delete(sessionId); this.orchestrationControls.delete(sessionId); await 内核收尾; if (coordinationError) throw coordinationError; return }
+    if (!s) { await Promise.all(coordinationClosings); this.orchestrations.delete(sessionId); this.orchestrationControls.delete(sessionId); await 内核收尾; if (coordinationError) throw coordinationError; return }
     // **同步认领**:先从表里摘掉,一个并发的 stop() 就 get 不到、直接返回——避免两条路都 dispose
     // 同一段(start 启动期收尾的那次 stop 与外部那次 stop 会撞在一起)导致 double-dispose(E5 连带)。
     this.interruptAnalysisRoute(sessionId, '会话已停止')
@@ -4592,7 +4609,7 @@ ${描述}`
       clearTimeout(表)
     }
     try {s.收尾?.()} catch (error) {coordinationError ??= error}
-    await coordinationClosing
+    await Promise.all(coordinationClosings)
     this.orchestrations.delete(sessionId)
     this.orchestrationControls.delete(sessionId)
     this.产物们.delete(sessionId)
