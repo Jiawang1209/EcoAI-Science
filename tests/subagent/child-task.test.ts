@@ -23,6 +23,22 @@ const SPEC: SubagentChildSpec = {
   agentDir: "/tmp/w/.dawn/x/pi",
 }
 
+it('ordinary tasks always return actual epoch usage without creating contract evidence',async()=>{
+ const result=await runChildTask(SPEC,async()=>({...await fakeSession({deltas:['done']})(),usage:()=>({input:12,output:4,cacheRead:2})}))
+ expect(result).toMatchObject({ok:true,output:'done',observation:{submissionAttempts:0,invalidSubmissions:0,usage:{input:12,output:4,cacheRead:2}}})
+ expect('trace' in result).toBe(false);expect('evidence' in result).toBe(false)
+ const failure=await runChildTask(SPEC,async()=>{throw new Error('no session')})
+ expect(failure.observation).toMatchObject({submissionAttempts:0,invalidSubmissions:0})
+ expect(failure.observation?.usage).toBeUndefined()
+})
+
+it('requires a real submission in tool mode rather than accepting a plain final JSON',async()=>{
+ const {TaskContractSchema}=await import('../../src/orchestration/task-contract.js')
+ const {resolveTaskSettings}=await import('../../src/subagent/task-tools.js')
+ const spec={...SPEC,taskSettings:resolveTaskSettings(TaskContractSchema.parse({submission:'tool'}),'allow-all')}
+ expect((await runChildTask(spec,fakeSession({deltas:['{"summary":"trust me"}']}))).ok).toBe(false)
+})
+
 /** 一个假的 pi 会话：`prompt()` 时按脚本吐事件 */
 function fakeSession(script: {
   /** prompt() 时先原样吐这些 pi 事件（2026-09-27，子 agent 看得见） */
@@ -150,9 +166,22 @@ describe("过程（2026-09-27，子 agent 看得见）", () => {
       (e) => 收到.push(e),
     )
     expect(收到.map((e) => (e as { kind: string }).kind)).toEqual(["tool_start", "tool_end", "output"])
-    expect(r).toMatchObject({ type: "done", ok: true, output: "结论" })
+    expect(r).toEqual({ type: "done", ok: true, output: "结论",observation:{elapsedMs:expect.any(Number),submissionAttempts:0,invalidSubmissions:0} })
   })
   it("不给 onEvent 照旧能跑（老调用方）", async () => {
-    expect(await runChildTask(SPEC, fakeSession({ deltas: ["x"] }))).toMatchObject({ type: "done", ok: true, output: "x" })
+    expect(await runChildTask(SPEC, fakeSession({ deltas: ["x"] }))).toEqual({ type: "done", ok: true, output: "x",observation:{elapsedMs:expect.any(Number),submissionAttempts:0,invalidSubmissions:0} })
   })
+})
+
+it('structured tasks use the closing assistant text and host-collected evidence instead of concatenated narration', async () => {
+  const spec={agent:'a',task:'work',systemPrompt:'a',provider:'p',model:'m',cwd:'/tmp',agentDir:'/tmp/pi',taskSettings:{contract:{version:1 as const,inputs:[],outputs:[],access:'read-only' as const,requireExecution:false,requireReview:false},scope:{version:1 as const,tier:'allow-all' as const,access:'read-only' as const,tools:['read'],inputs:[],outputs:[]}}}
+  let sink:((e:unknown)=>void)|undefined
+  const done=await runChildTask(spec,async()=>({subscribe:cb=>{sink=cb;return()=>{}},prompt:async()=>{sink?.({type:'message_update',assistantMessageEvent:{type:'text_delta',delta:'interim narration'}})},finalText:()=>'{"summary":"closing"}',evidence:()=>[{toolCallId:'r1',name:'read',status:'done' as const,result:'actual file'}]}))
+  expect(done).toMatchObject({ok:true,output:'{"summary":"closing"}',evidence:[{toolCallId:'r1'}]})
+})
+it.each(['quota failure','missing submission'])('preserves bounded diagnostic trace after %s without an accepted output',async(reason)=>{
+ const {TaskContractSchema}=await import('../../src/orchestration/task-contract.js'),{resolveTaskSettings}=await import('../../src/subagent/task-tools.js')
+ const result=await runChildTask({...SPEC,taskSettings:resolveTaskSettings(TaskContractSchema.parse({submission:'tool'}),'allow-all')},async()=>({subscribe:()=>()=>{},prompt:async()=>{if(reason==='quota failure')throw new Error('quota')},evidence:()=>[{toolCallId:'read-before-failure',name:'read',status:'done',result:'private body',input:{path:'input.csv'}}]}))
+ expect(result).toMatchObject({ok:false,trace:{records:[{toolCallId:'read-before-failure',name:'read',status:'done',execution:'not_observed',path:'input.csv'}],omitted:0}})
+ expect(JSON.stringify(result)).not.toContain('private body');expect('output' in result).toBe(false)
 })
