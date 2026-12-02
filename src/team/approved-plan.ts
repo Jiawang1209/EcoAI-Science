@@ -47,7 +47,7 @@ export async function freezeApprovedPlan(opts:{planningInstructions?:string;work
   if(normalized==='data/raw'||normalized.startsWith('data/raw/'))throw new Error('不允许覆盖原始数据')
   outputOwners.set(path,t.id);canonicalOwners.set(key,t.id)
  }
- for(const t of ordered)for(const path of t.inputs){const producer=outputOwners.get(path),canonical=outputReservationKey(canonicalPath(path));if([...canonicalOwners.keys()].some(p=>canonical.startsWith(p+sep)||p.startsWith(canonical+sep)))throw new Error('输入与产物路径不能嵌套');if(!producer&&canonicalOwners.has(canonical))throw new Error('输入与产物存在别名，请使用一致的路径');if(producer){if(!ancestors(t.id).has(producer))throw new Error('读取其他任务产物必须声明前置依赖')}else external.add(path)}
+ for(const t of ordered)for(const path of t.inputs){const producer=outputOwners.get(path),canonical=outputReservationKey(canonicalPath(path));if([...canonicalOwners.keys()].some(p=>canonical.startsWith(p+'/')||p.startsWith(canonical+'/')))throw new Error('输入与产物路径不能嵌套');if(!producer&&canonicalOwners.has(canonical))throw new Error('输入与产物存在别名，请使用一致的路径');if(producer){if(!ancestors(t.id).has(producer))throw new Error('读取其他任务产物必须声明前置依赖')}else external.add(path)}
  const markdownHash=arrangementHash(opts.markdown),teamId='plan_'+createHash('sha256').update(JSON.stringify([opts.owner,opts.planId,opts.planVersion,markdownHash])).digest('hex').slice(0,24)
  const mapping=ordered.map((t,i)=>({planTaskId:t.id,taskId:`plan_${i+1}`,memberName:`member_${i+1}`,review:t.review}))
  const pathBindings=[...new Set(ordered.flatMap(t=>[...t.inputs,...t.outputs]))].map(path=>({path,canonical:relative(root,canonicalPath(path)).split(sep).join('/')}))
