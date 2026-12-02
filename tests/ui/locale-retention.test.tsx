@@ -18,8 +18,8 @@ it('memoized history changes UI language while retaining the original message', 
 it('a memoized composer updates labels even when its input fingerprint is unchanged', () => {
   const fingerprint = ['same draft']
   function Shell() {
-    useStore($lang)
-    return <ComposerInputSurface fingerprint={fingerprint}><button>{t('发送')}</button></ComposerInputSurface>
+    const language = useStore($lang)
+    return <ComposerInputSurface language={language} fingerprint={fingerprint}><button>{t('发送')}</button></ComposerInputSurface>
   }
   render(<Shell />)
   expect(screen.getByRole('button', { name: '发送' })).toBeTruthy()

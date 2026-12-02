@@ -5359,6 +5359,7 @@ export function ConversationView({
           ) : null}
           <AtRail draft={draft} 正在打={艾特位?.start} onOpen={onOpenReference} onRemove={(p, kind) => setDraft(session.sessionId, 抠掉引用(draft, p, kind))} />
           <ComposerInputSurface
+            language={$lang.get()}
             fingerprint={[
               session.sessionId,
               session.kind,
