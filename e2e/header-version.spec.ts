@@ -32,7 +32,7 @@ test("状态栏最右显示实际应用版本，窄窗不隐藏且品牌入口�
   }
   await 进设置(page, "外观")
   await expect(page.locator(".settings-nav")).toBeVisible()
-  await name.click()
+  await page.locator(".home-button").click()
   await expect(page.getByRole("heading", { name: "EcoAI-Science", exact: true })).toBeVisible()
   await expect(page.locator(".settings-nav")).toBeHidden()
   await page.getByRole("button", { name: "进入工作台", exact: true }).click()

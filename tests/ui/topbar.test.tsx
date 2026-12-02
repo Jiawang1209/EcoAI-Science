@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { Topbar } from '../../src/ui/topbar.js'
 
 afterEach(() => vi.useRealTimers())
-const controls=<><button data-tooltip="返回首页" aria-describedby="existing"><svg><path /></svg></button><button data-tooltip="新建任务">DAWN Science</button></>
+const controls=<><button data-tooltip="返回首页" aria-describedby="existing"><svg><path /></svg></button><button data-tooltip="新建任务">EcoAI-Science</button></>
 const tick=(ms:number)=>act(()=>vi.advanceTimersByTime(ms))
 
 it('鼠标停留后显示不占布局的提示，保留已有描述，移开后清理',()=>{
