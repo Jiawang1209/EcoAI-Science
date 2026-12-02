@@ -7,6 +7,7 @@
  *
  * 这一层不认识团队状态——它只跑一轮、把 `call` 交给调用方给的 `onCall` 去答。状态机在 scheduler 里。
  */
+import {TaskObservationSchema} from "../protocol/task-observation.js"
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process"
 import { 杀掉后代 } from "../subagent/executor.js"
 import type { SubagentDefinition } from "../subagent/definitions.js"
@@ -109,10 +110,12 @@ export function 跑一轮(规格: 成员轮规格, opts: 跑一轮选项): Promi
         return
       }
       if (m.type === "done") {
+        const measured=TaskObservationSchema.safeParse(m.observation)
+        const observation=measured.success?{observation:measured.data}:{}
         if (m.ok) {
           const bytes = Buffer.byteLength(m.output, "utf8")
-          结果 = { ok: true, output: bytes > 团队上限.maxOutputBytes ? `${m.output.slice(0, 团队上限.maxOutputBytes)}\n…（输出超过 ${团队上限.maxOutputBytes} 字节，已截断）` : m.output }
-        } else 结果 = { ok: false, output: "", error: m.error || "子 agent 报告失败，但没有说原因" }
+          结果 = { ...observation, ok: true, output: bytes > 团队上限.maxOutputBytes ? `${m.output.slice(0, 团队上限.maxOutputBytes)}\n…（输出超过 ${团队上限.maxOutputBytes} 字节，已截断）` : m.output }
+        } else 结果 = { ...observation, ok: false, output: "", error: m.error || "子 agent 报告失败，但没有说原因" }
       }
     }
     child.stdout.setEncoding("utf8")
@@ -128,7 +131,7 @@ export function 跑一轮(规格: 成员轮规格, opts: 跑一轮选项): Promi
     child.stderr.on("data", (d: string) => (err += d))
     child.on("error", (e) => done({ ok: false, output: "", error: `子进程起不来：${e.message}` }))
     child.on("close", (code) => {
-      if (forced) return done(forced)
+      if (forced) return done({...forced,...(结果?.observation?{observation:结果.observation}:{})})
       if (缓冲.trim()) 收一行(缓冲)
       if (结果) return done(结果)
       const detail = err.trim() ? `：${err.trim().slice(-500)}` : ""

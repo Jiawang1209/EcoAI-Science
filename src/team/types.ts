@@ -142,6 +142,7 @@ export interface 团队 {
 
 /** 一轮成员执行的结果（子进程回来的） */
 export interface 成员轮结果 {
+  observation?: import("../protocol/task-observation.js").TaskObservation
   ok: boolean
   output: string
   error?: string

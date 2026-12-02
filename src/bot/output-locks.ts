@@ -1,5 +1,6 @@
 import {posix,resolve,dirname,basename,join} from "node:path"
-import {realpathSync} from "node:fs"
+import {realpathSync,statSync} from "node:fs"
+import {currentExecutionContext,reportExecutionStage,type ExecutionContext} from '../orchestration/execution-context.js'
 /** Resolve existing ancestors too: not-yet-created files can still have symlink aliases. */
 export function canonicalOutputPaths(outputs:readonly string[]|undefined,workspace:string):string[]|undefined {
  return outputs?.map(output=>{
@@ -13,27 +14,69 @@ export function canonicalOutputPaths(outputs:readonly string[]|undefined,workspa
   }
  })
 }
-interface Entry {scope:string;paths:string[];start():void;cancel():void}
+/** Local reservations include existing file identity: realpath cannot unify hard links.
+ * Keep this separate from canonical paths used for permission checks and remote paths. */
+export function localOutputReservationPaths(outputs:readonly string[]|undefined,workspace:string):string[]|undefined {
+ const paths=canonicalOutputPaths(outputs,workspace)
+ return paths?.flatMap(path=>{
+  if(path==='*')return[path]
+  try{const file=statSync(path);return file.isFile()?[path,`inode:${file.dev}:${file.ino}`]:[path]}catch{return[path]}
+ })
+}
+/** Conservative reservation identity only; permission checks keep the actual paths.
+ * Future names may alias on case/normalization-insensitive filesystems. */
+export const outputReservationKey=(path:string)=>posix.normalize(path.replace(/\\/g,'/')).normalize('NFD').toLowerCase()
+const reservationKeys=(paths:readonly string[]|undefined)=>paths?.length?[...new Set(paths.map(outputReservationKey))]:['*']
+// Keep the actual canonical spelling for observations; reservation keys deliberately
+// fold case and Unicode and must never be presented as filesystem paths.
+const resourcePaths=(paths:readonly string[]|undefined)=>paths?.length?[...new Set(paths.filter(path=>!path.startsWith('inode:')))]:['*']
+interface Entry {scope:string;paths:string[];resources:string[];context:ExecutionContext|undefined;resolvePaths:(()=>readonly string[]|undefined)|undefined;start():void;cancel():void}
 const overlaps=(a:string[],b:string[])=>a.some(x=>b.some(y=>x==="*"||y==="*"||x===y||x.startsWith(y+"/")||y.startsWith(x+"/")))
 /** Declared output reservations; unknown output sets take the whole scope. */
 export class BotOutputLocks {
  private active=new Set<Entry>();private queue:Entry[]=[]
- acquire(scope:string,outputs:readonly string[]|undefined,signal:AbortSignal):Promise<()=>void>{
+ acquire(scope:string,outputs:readonly string[]|undefined,signal:AbortSignal,resolvePaths?:()=>readonly string[]|undefined):Promise<()=>void>{
   return new Promise((resolve,reject)=>{
    if(signal.aborted){reject(new Error("任务已停止"));return}
-   const paths=outputs?.length?outputs.map(p=>posix.normalize(p.replace(/\\/g,"/"))):["*"]
-   const entry:Entry={scope,paths,start:()=>{
+   const paths=reservationKeys(outputs)
+   const entry:Entry={scope,paths,resources:resourcePaths(outputs),context:currentExecutionContext(),resolvePaths,start:()=>{
     signal.removeEventListener("abort",entry.cancel);this.active.add(entry);let released=false
+    reportExecutionStage('preflight',undefined,undefined,entry.context)
     resolve(()=>{if(released)return;released=true;this.active.delete(entry);this.drain()})
    },cancel:()=>{this.queue=this.queue.filter(e=>e!==entry);reject(new Error("任务已停止"));this.drain()}}
    signal.addEventListener("abort",entry.cancel,{once:true});this.queue.push(entry);this.drain()
   })
  }
  private drain(){
+  // Resolve in this synchronous admission section, after any previous owner's replacements.
+  // Active owners retain old inode keys too: an open descriptor/old hard link may still use them.
+  const refresh=(entry:Entry,active:boolean)=>{
+   if(!entry.resolvePaths)return
+   let resolved:readonly string[]|undefined;try{resolved=entry.resolvePaths()}catch{resolved=['*']}
+   const current=reservationKeys(resolved);entry.resources=resourcePaths(resolved)
+   entry.paths=active?[...new Set([...entry.paths,...current])]:current
+  }
+  for(const entry of this.active)refresh(entry,true)
+  for(const entry of this.queue)refresh(entry,false)
   const blocked:Entry[]=[]
   for(const entry of [...this.queue]){
-   if([...this.active,...blocked].some(e=>e.scope===entry.scope&&overlaps(e.paths,entry.paths))){blocked.push(entry);continue}
+   const blockers=[...this.active,...blocked].filter(e=>e.scope===entry.scope&&overlaps(e.paths,entry.paths))
+   if(blockers.length){
+    const owners=blockers.flatMap(e=>e.context?[{ownerSessionId:e.context.ownerSessionId,childId:e.context.childId,label:e.context.label,epoch:e.context.epoch}]:[])
+    reportExecutionStage('lock-wait',owners.slice(0,64),owners.length!==blockers.length||owners.length>64,entry.context,entry.resources.slice(0,64))
+    blocked.push(entry);continue
+   }
    this.queue=this.queue.filter(e=>e!==entry);entry.start()
   }
  }
+}
+
+/** One writer reservation pool for all local execution adapters, including different parent chats. */
+export const sharedTaskOutputLocks = new BotOutputLocks()
+export function outputLockScope(workspace:string):string {
+ return `workspace:${outputReservationKey(realpathSync(workspace))}`
+}
+export function localTaskOutputReservation(workspace:string,paths:readonly string[]|undefined,signal:AbortSignal):Promise<()=>void>{
+ const references=paths?[...paths]:undefined,resolvePaths=()=>localOutputReservationPaths(references,workspace)
+ return sharedTaskOutputLocks.acquire(outputLockScope(workspace),resolvePaths(),signal,resolvePaths)
 }

@@ -17,7 +17,7 @@ export interface BotRuntimeBridge {
   ownerContext?(ownerSessionId: string): {key: string; workspace: string; projectId?: string; connectionId?: string; remoteCwd?: string}
   cancel?(ownerSessionId: string, event: {team: 团队; member: 成员; taskId: string; attemptId?: string | undefined}): void | Promise<void>
   list(): readonly RuntimeBot[]
-  run(ownerSessionId: string, request: BotMemberRun): Promise<{ ok: boolean; output: string; error?: string }>
+  run(ownerSessionId: string, request: BotMemberRun): Promise<{ ok: boolean; output: string; error?: string; observation?: import("../protocol/task-observation.js").TaskObservation }>
   result(ownerSessionId: string, event: { team: 团队; member: 成员; taskId: string; attemptId: string; result: { ok: boolean; output: string; error?: string } }): void | Promise<void>
 }
 export function botInstructions(bot: Pick<RuntimeBot, "name" | "role" | "instructions">): string {

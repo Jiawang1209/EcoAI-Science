@@ -150,9 +150,9 @@ describe("过程（2026-09-27，子 agent 看得见）", () => {
       (e) => 收到.push(e),
     )
     expect(收到.map((e) => (e as { kind: string }).kind)).toEqual(["tool_start", "tool_end", "output"])
-    expect(r).toEqual({ type: "done", ok: true, output: "结论" })
+    expect(r).toMatchObject({ type: "done", ok: true, output: "结论" })
   })
   it("不给 onEvent 照旧能跑（老调用方）", async () => {
-    expect(await runChildTask(SPEC, fakeSession({ deltas: ["x"] }))).toEqual({ type: "done", ok: true, output: "x" })
+    expect(await runChildTask(SPEC, fakeSession({ deltas: ["x"] }))).toMatchObject({ type: "done", ok: true, output: "x" })
   })
 })

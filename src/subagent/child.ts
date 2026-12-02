@@ -1,3 +1,4 @@
+import {sessionUsage} from "../runtime/session-usage.js"
 /**
  * 子 agent 的进程入口（①-B″ · S1）。
  *
@@ -142,7 +143,9 @@ async function realSession(spec: SubagentChildSpec): Promise<ChildPiSession> {
     ...(customTools.length ? {customTools: customTools as never} : {}),
   })
 
+  const beforeIds=new Set(session.sessionManager.getBranch().map(entry=>entry.id))
   return {
+    usage: ()=>sessionUsage(session.sessionManager.getBranch().filter(entry=>!beforeIds.has(entry.id)),true),
     prompt: (text) => session.prompt(text),
     subscribe: (cb) => session.subscribe(cb as never),
   }

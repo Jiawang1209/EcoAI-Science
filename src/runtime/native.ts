@@ -8,6 +8,7 @@ import { existsSync } from 'node:fs'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { TERMINAL_REPLY_STYLE } from './terminal-reply-style.js'
 import { getCurrentSystemMessage, getSystemMessageText } from '@earendil-works/pi-ai'
+import {taskObservation} from "./task-observation.js"
 import { sessionUsage } from './session-usage.js'
 import { AnalysisRouteBook } from './analysis-route-book.js'
 import { validateRouteEvidence, latestRouteUserText, routeTurnDenial, collectRouteToolEvidence, type RouteToolEvidence } from './analysis-route-evidence.js'
@@ -615,6 +616,14 @@ function 最后一次真回复(messages: readonly unknown[]): number | undefined
 }
 
 export class NativeRuntime implements AgentRuntime {
+  /** Usage capture adds no tool permissions. The caller retains its existing session lock. */
+  async runWithUsageObservation<T extends {ok:boolean;output:string}>(sessionId:string,work:()=>Promise<T>):Promise<T&{observation:import('../protocol/task-observation.js').TaskObservation}>{
+    const started=Date.now(),before=new Set(this.sessions.get(sessionId)?.sessionManager.getBranch().map(entry=>entry.id)??[])
+    const result=await work()
+    const usage=sessionUsage(this.sessions.get(sessionId)?.sessionManager.getBranch().filter(entry=>!before.has(entry.id))??[],true)
+    return{...result,observation:taskObservation(started,undefined,usage)}
+  }
+
   private botBridge: BotRuntimeBridge | undefined
   private readonly botTeams = new Map<string, { scheduler: 团队调度器; current: { id: string | undefined }; create: (botId: string) => Promise<void> }>()
   configureBots(bridge: BotRuntimeBridge): void { this.botBridge = bridge }
