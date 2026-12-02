@@ -1882,7 +1882,9 @@ export class NativeRuntime implements AgentRuntime {
         }
       },
     })
-    projection=new SciencePipelineProjection({workspace:spec.workspace,read:id=>调度器.读(id),book:()=>this.routeBooks.get(spec.sessionId)?.book,alive:()=>!orchestration.isClosed,settle:(id,status,key)=>{
+    projection=new SciencePipelineProjection({workspace:spec.workspace,
+      read:id=>{const owner=this.botTeams.get(spec.sessionId);return owner?.scheduler===调度器&&owner.current.id===id?调度器.读(id):undefined},
+      book:()=>this.routeBooks.get(spec.sessionId)?.book,alive:()=>this.orchestrations.get(spec.sessionId)===orchestration&&!orchestration.isClosed,settle:(id,status,key)=>{
       调度器.改(id,t=>{if(projectionKey(t)!==key||t.pipeline?.routeSync!=='pending')return;t.pipeline.routeSync=status;if(status==='conflict'){t.pipeline.reason='输入、产物内容或路线版本冲突；交付待核对，原验收回执保留';if(t.scienceBatch)t.scienceBatch.reason=t.pipeline.reason}})
       const route=this.routeBooks.get(spec.sessionId)?.book?.read();if(status==='applied'&&route)this.emit({kind:'analysis_route',sessionId:spec.sessionId,route})
     },notice:error=>this.emit({kind:'notice',sessionId:spec.sessionId,text:`流程回执已保存，路线同步尚未完成：${String(error)}`})})

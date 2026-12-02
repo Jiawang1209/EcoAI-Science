@@ -6,7 +6,7 @@ for(const mode of ['pass','revise','blocked'] as const)test.describe(mode,()=>{
  test.use({dawnOptions:{sciencePipeline:mode}})
  test('scientific pipeline persists receipts and projects through the strict desktop protocol',async({dawn},info)=>{
   const {page,workspace}=dawn
-  if(mode==='pass'&&process.env.DAWN_TRACE_VERIFY==='1'){await page.evaluate(()=>localStorage.setItem('dawn.global.theme','dark'));await page.reload();await expect(page.locator('html')).toHaveClass(/dawn-dark/)}
+  if(mode==='pass'&&process.env.DAWN_TRACE_VERIFY==='1'){await page.evaluate(()=>localStorage.setItem('dawn.global.theme','dark'));await page.reload();await page.getByRole('button',{name:/^科研流水线验收/}).click();await expect(page.locator('html')).toHaveClass(/dawn-dark/)}
   mkdirSync(join(workspace,'.dawn','agents'),{recursive:true});writeFileSync(join(workspace,'in.csv'),'x\n1\n2\n3\n4\n5\n')
   for(const stage of ['check','analyze','review'])writeFileSync(join(workspace,'.dawn','agents',`pipeline-${stage}.md`),`---\nname: pipeline-${stage}\ndescription: ${stage}\ntools: read, write, bash\n---\n按冻结契约执行，最终调用 submit_task_result。\n`)
   await 在项目里开会话(page);await page.getByPlaceholder(/输入问题/).fill('科研流水线验收：按已确认方法执行合成数据核查、分析及独立审阅。');await page.getByRole('button',{name:'发送',exact:true}).click()
