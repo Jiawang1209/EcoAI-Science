@@ -701,6 +701,15 @@ export function startMockInferenceServer(opts = {}) {
        * 用例只能软断言，等于没验。
        */
       if (opts.firstChunkDelayMs) await new Promise((r) => setTimeout(r, opts.firstChunkDelayMs))
+      // A marked local fixture may keep child requests in flight; disconnect drains the hold.
+      if(Number.isFinite(tool?.responseDelayMs)&&tool.responseDelayMs>0){
+        await new Promise(resolve=>{
+          const done=()=>{clearTimeout(timer);res.off('close',done);resolve()}
+          const timer=setTimeout(done,Math.min(30000,tool.responseDelayMs))
+          res.once('close',done)
+        })
+        if(res.destroyed)return
+      }
       const 慢 = !摘要 && !tool && 最后一句.includes("慢慢说")
       for (const chunk of streamChunks(reply, tool, opts.thinking, 慢 ? 慢速.每段字数 : undefined, 用量, finishReason)) {
         res.write(`data: ${JSON.stringify(chunk)}\n\n`)

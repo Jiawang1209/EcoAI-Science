@@ -2,9 +2,10 @@
 export function taskContractMockTool(body) {
  const messages=body.messages??[]
  const text=messages.filter(m=>m.role==='user').map(m=>typeof m.content==='string'?m.content:JSON.stringify(m.content)).join('\n')
+ const names=new Set((body.tools??[]).map(t=>t.function?.name))
+ if(text.includes('ECOAI_READONLY_HOLD')&&names.has('read')&&names.has('submit_task_result'))return{toolName:'read',args:{path:'hold.txt'},responseDelayMs:15000}
  const mode=text.match(/ECOAI_TASK_CONTRACT_(write|read-only|execution|missing-input)/)?.[1]
  if(!mode)return undefined
- const names=new Set((body.tools??[]).map(t=>t.function?.name))
  if(!names.has('submit_task_result'))return undefined
  const calls=messages.flatMap(m=>m.tool_calls??[])
  const has=name=>calls.some(c=>c.function?.name===name)

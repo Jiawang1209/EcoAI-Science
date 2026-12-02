@@ -5,7 +5,7 @@ import {test,expect,在项目里开会话,进坞} from './fixtures.js'
 import {collectTree} from '../src/runtime/process-tree.js'
 const alive=(pid:number)=>{try{process.kill(pid,0);return true}catch{return false}}
 test.use({dawnOptions:{gitInit:true,toolCall:[{when:'退出子任务排队',toolName:'start_subagent',args:{agent:'scout',task:'子任务慢：运行慢工具。'},once:false},{when:'子任务慢：运行慢工具。',toolName:'bash',args:{command:'sleep 15 & sleep 15 & sleep 15 & wait'},once:false}]}})
-test('quitting with four actual children and a queued fifth drains processes and never dispatches the queue',async({dawn},info)=>{
+test('quitting with a shell tree, three lock waiters and a queued fifth drains processes without dispatch',async({dawn},info)=>{
  const {page,workspace}=dawn,pid=dawn.app.process().pid!,baseline=new Set(collectTree(pid).pids)
  mkdirSync(join(workspace,'.dawn/agents'),{recursive:true});writeFileSync(join(workspace,'.dawn/agents/scout.md'),'---\nname: scout\ndescription: 退出测试\ntools: read,bash\n---\n按要求运行工具。')
  const owned:number[]=[]
@@ -59,6 +59,12 @@ test.describe('four read-only Pi processes',()=>{
    await 进坞(page,'团队');const overview=page.getByRole('region',{name:'运行总览',exact:true})
    await expect(overview.locator('[data-phase="queued"]')).toHaveCount(1);await expect(overview.locator('[data-phase="running"]')).toHaveCount(4)
    await expect.poll(()=>collectTree(pid).pids.filter(id=>!baseline.has(id)).length).toBeGreaterThanOrEqual(4)
+   const actualPiPids=()=>{
+    const candidates=collectTree(pid).pids.filter(id=>!baseline.has(id));if(!candidates.length)return[]
+    return spawnSync('ps',['-p',candidates.join(','),'-o','pid=,command='],{encoding:'utf8'}).stdout.split('\n').filter(line=>line.includes('subagent-child.js')).map(line=>Number(line.trim().split(/\s+/)[0]))
+   }
+   await expect.poll(()=>actualPiPids().length).toBe(4)
+   const piPids=actualPiPids();expect(new Set(piPids).size).toBe(4)
    owned.push(...collectTree(pid).pids.filter(id=>!baseline.has(id)));expect(owned.length).toBeGreaterThanOrEqual(4)
    const session=join(workspace,'.dawn/sessions',readdirSync(join(workspace,'.dawn/sessions'))[0]!),file=join(session,'orchestration/state.json'),before=JSON.parse(readFileSync(file,'utf8'))
    expect(before.budget.consumedRuns).toBe(4);expect(before.children.filter((c:{activity?:{stage:string}})=>c.activity?.stage==='lock-wait')).toHaveLength(0)
@@ -66,7 +72,7 @@ test.describe('four read-only Pi processes',()=>{
    await expect.poll(()=>owned.filter(alive),{timeout:1000}).toEqual([])
    const after=JSON.parse(readFileSync(file,'utf8'));expect(after.budget.consumedRuns).toBe(4);expect(after.budget.active).toEqual([])
    expect(after.children.filter((c:{epoch:number;state:string})=>c.epoch===0&&c.state==='cancelled')).toHaveLength(1)
-   writeFileSync(info.outputPath('four-pi-evidence.json'),JSON.stringify({owned,before:before.budget,after:after.budget,allExited:true,actualReadOnlyPiProcesses:4},null,2))
+   writeFileSync(info.outputPath('four-pi-evidence.json'),JSON.stringify({owned,before:before.budget,after:after.budget,allExited:true,actualReadOnlyPiProcesses:4,piPids},null,2))
   }finally{for(const id of owned)if(alive(id))try{process.kill(id,'SIGKILL')}catch{}}
  })
 })
