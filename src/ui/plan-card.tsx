@@ -1,3 +1,5 @@
+import {parseTaskArrangement,withoutTaskArrangement,validateArrangementEdit} from '../protocol/task-arrangement.js'
+import {TaskArrangementView} from './task-arrangement-view.js'
 /**
  * 方案卡与输入卡上的开关（先出方案，2026-09-27，spec `2026-09-27-先出方案-design.md` §2）。
  *
@@ -32,7 +34,7 @@ export function 方案卡({
   /** 此刻能不能按（agent 在说话 / 只读时 false）。按钮照画、灰着 */
   能答: boolean
   /** 批准（可带人改过的正文）/ 不做了。失败抛出来，卡片上说原因 */
-  onAnswer?: ((action: "approve" | "discard", text?: string) => Promise<void>) | undefined
+  onAnswer?: ((action: "approve" | "discard" | "execute" | "stop" | "finish", text?: string) => Promise<void>) | undefined
   onOpenFile?: ((path: string) => void) | undefined
   /** 这段会话的产物清单（主区才给）。批准之后画对照 */
   artifacts?: ArtifactList | undefined
@@ -46,11 +48,14 @@ export function 方案卡({
   const 等着 = item.status === "proposed"
   const 灰 = !能答 || 忙 || !onAnswer
   const 长 = item.markdown.split("\n").length > 折起行数
+  const arrangement=parseTaskArrangement(改??item.markdown)
+  let arrangementIssue=''
+  try{validateArrangementEdit(item.markdown,改??item.markdown)}catch(e){arrangementIssue=e instanceof Error?e.message:String(e)}
   /** 卡片本身：答完之后那几颗按钮卸掉，焦点落回这里（不落到 `<body>`，读屏与键盘都还在原处） */
   const 卡根 = useRef<HTMLElement>(null)
   /** 同一拍里按两下只算一次：`忙` 是 state，要等下一次渲染才灰；这把锁当场就上 */
   const 在答 = useRef(false)
-  const 答 = (action: "approve" | "discard", text?: string) => {
+  const 答 = (action: "approve" | "discard" | "execute" | "stop" | "finish", text?: string) => {
     if (!onAnswer || 在答.current) return
     在答.current = true
     设忙(true)
@@ -78,7 +83,7 @@ export function 方案卡({
           : t("没采用")
 
   return (
-    <section ref={卡根} tabIndex={-1} className="plan-card" data-status={item.status} aria-label={tf("方案第 {0} 版", item.version)}>
+    <section ref={卡根} tabIndex={-1} className="plan-card" data-plan-id={item.planId} data-status={item.status} aria-label={tf("方案第 {0} 版", item.version)}>
       <header className="plan-card-head">
         <span className="plan-card-kicker">
           <概览图标 />
@@ -92,6 +97,8 @@ export function 方案卡({
       </header>
       <h3 className="plan-card-title">{item.title}</h3>
 
+      <TaskArrangementView markdown={改??item.markdown} status={item.status}/>
+      {arrangementIssue?<p role="alert" data-authored="1">{arrangementIssue}</p>:null}
       {改 !== undefined ? (
         <textarea
           className="control plan-card-edit"
@@ -102,7 +109,7 @@ export function 方案卡({
         />
       ) : (
         <div className="plan-card-body" data-folded={长 && !全文 ? "true" : "false"}>
-          <AgentMarkdown text={item.markdown} streaming={false} />
+          <AgentMarkdown text={withoutTaskArrangement(item.markdown,arrangement)} streaming={false} />
         </div>
       )}
       {改 === undefined && 长 && !全文 ? (
@@ -115,7 +122,7 @@ export function 方案卡({
         <div className="plan-card-actions">
           {改 === undefined ? (
             <>
-              <Button variant="primary" size="sm" disabled={灰} onClick={() => 答("approve")}>
+              <Button variant="primary" size="sm" disabled={灰||!!arrangementIssue} onClick={() => 答("approve")}>
                 {t("照这个做")}
               </Button>
               <Button variant="secondary" size="sm" disabled={灰} onClick={() => 设改(item.markdown)}>
@@ -130,7 +137,7 @@ export function 方案卡({
               <Button
                 variant="primary"
                 size="sm"
-                disabled={灰}
+                disabled={灰||!!arrangementIssue}
                 onClick={() => 答("approve", 改.trim() !== item.markdown.trim() ? 改 : undefined)}
               >
                 {t("照改过的做")}
@@ -152,6 +159,7 @@ export function 方案卡({
 
       {item.status === "approved" ? (
         <div className="plan-compare">
+          {item.executionTeamId?<><p className="hint">{t("任务与执行者已冻结；重复开始不会重放已有执行。中断后请先核对产物。")}</p><Button variant="outline" size="sm" disabled={灰} onClick={()=>答('execute')}>{t("开始或继续未执行任务")}</Button></>:null}
           {item.savedPath && onOpenFile ? (
             <Button variant="ghost" size="xs" onClick={() => onOpenFile(item.savedPath!)}>
               {t("打开方案文件")}
@@ -188,8 +196,9 @@ function 对照({
   return (
     <>
       <p className="plan-compare-sum">
-        {tf("对照：计划的产物 {0} 项 · 已生成 {1} · 计划外 {2}", 计划.length, 已生成, r.计划外.length)}
+        {item.executionTeamId?tf("产物清单：计划 {0} 项 · 主会话登记 {1} · 计划外 {2}", 计划.length, 已生成, r.计划外.length):tf("对照：计划的产物 {0} 项 · 已生成 {1} · 计划外 {2}", 计划.length, 已生成, r.计划外.length)}
       </p>
+      {item.executionTeamId?<p className="hint">{t("未登记不代表未生成；请在任务产物中查看验收版本。")}</p>:null}
       <Button variant="ghost" size="xs" aria-expanded={开} onClick={() => 设开(!开)}>
         {t("看清单")}
       </Button>
@@ -198,7 +207,7 @@ function 对照({
           {r.计划.map((x) => (
             <li key={x.路径} data-done={x.生成了.length > 0 ? "true" : "false"}>
               <code>{x.路径}</code>
-              <span className="hint"> {x.生成了.length > 0 ? t("（已生成）") : t("（还没有）")}</span>
+              <span className="hint"> {item.executionTeamId?(x.生成了.length > 0 ? t("（已登记）") : t("（未登记）")):(x.生成了.length > 0 ? t("（已生成）") : t("（还没有）"))}</span>
             </li>
           ))}
           {r.计划外.map((p) => (

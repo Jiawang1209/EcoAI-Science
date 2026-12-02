@@ -7,7 +7,7 @@ import {fileIdentity} from '../artifacts/blobs.js'
 import {scienceReadinessIssue,type ScienceAcceptance} from '../protocol/science-acceptance.js'
 import type {RouteToolEvidence} from '../runtime/analysis-route-evidence.js'
 import {probeScienceEnvironment,isolatedScriptCommand} from './science-environment.js'
-export async function runControlledScience(spec:ScienceAcceptance|undefined,cwd:string,params:Record<string,unknown>,signal?:AbortSignal,declaredPaths:readonly string[]=[]):Promise<{content:{type:string;text:string}[];isError?:boolean;details?:unknown;scienceExecution?:RouteToolEvidence['scienceExecution']}|undefined>{
+export async function runControlledScience(spec:ScienceAcceptance|undefined,cwd:string,params:Record<string,unknown>,signal?:AbortSignal,declaredPaths:readonly string[]=[],beforeDispatch?:()=>void):Promise<{content:{type:string;text:string}[];isError?:boolean;details?:unknown;scienceExecution?:RouteToolEvidence['scienceExecution']}|undefined>{
  const readiness=scienceReadinessIssue(spec);if(readiness)throw new Error(readiness)
  if(spec?.environment?.language==='r')return // Ordinary R execution remains available; no unverified reuse proof.
  if(!spec?.environment||!isolatedScriptCommand(spec.environment.language,spec.scriptPath,params.command))return
@@ -21,6 +21,8 @@ export async function runControlledScience(spec:ScienceAcceptance|undefined,cwd:
  const marker=`DAWN_SCIENCE_DONE_${randomUUID().replaceAll('-','')}:`
  const python=sciencePythonBootstrap(spec.scriptPath,[...new Set([spec.scriptPath,spec.resultPath,spec.reportPath,...(spec.numeric?[spec.numeric.dataPath]:[]),...declaredPaths])],marker)
  const result=await new Promise<{text:string;failed:boolean;dependenciesBound:boolean}>((resolve,reject)=>{
+  if(signal?.aborted)throw new Error('受控执行已取消')
+  beforeDispatch?.()
   const child=spawn(before.executable!,['-I','-B','-c',python],{cwd,stdio:['ignore','pipe','pipe'],detached:process.platform!=='win32',windowsHide:true})
   const chunks:Buffer[]=[];let size=0,failure:string|undefined,spawnError:Error|undefined,completedCode:number|undefined,dependenciesBound=false
   const stop=(reason:string)=>{failure??=reason;killOwnedProcessTree(child)}

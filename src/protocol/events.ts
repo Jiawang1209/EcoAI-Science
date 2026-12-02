@@ -1,3 +1,4 @@
+import {ApprovedPlanBindingSchema} from './approved-plan.js'
 import {PipelineSummarySchema} from './science-pipeline.js'
 import {ScienceBatchSummarySchema} from './science-batch.js'
 import {ScienceReuseDecisionSchema} from './science-reuse.js'
@@ -417,6 +418,7 @@ export const PlanItemSchema = z
     /** `plan:<planId>`——与工具行的 id 分开，免得按 id 覆盖时撞上 */
     id: z.string().min(1),
     planId: z.string().min(1),
+    executionTeamId:z.string().min(1).optional(),
     version: z.int().min(1),
     title: z.string().min(1),
     markdown: z.string().min(1),
@@ -463,6 +465,9 @@ export type QueuedMessage = z.infer<typeof QueuedMessageSchema>
 /** 团队快照（team-board，7.22）。字段照 `src/team/types.ts`；协议这一侧只管形状 */
 export const TeamSnapshotSchema = z
   .object({
+    approvedPlan:ApprovedPlanBindingSchema.optional(),
+    approvedPlanPaused:z.boolean().optional(),
+    approvedPlanPauseReason:z.string().max(8000).optional(),
     pipeline:PipelineSummarySchema.optional(),
     scienceBatch:ScienceBatchSummarySchema.optional(),
     id: z.string().min(1),

@@ -252,6 +252,7 @@ export function createTeamTools(opts: 团队工具选项) {
       async execute() {
         return 跑(async () => {
           const id = 当前团队()
+          if(调.读(id).approvedPlan)调.assertExternalMutation(id)
           调.中止全部(id)
           调.改(id, (t) => {cancelScienceBatch(t);cancelPipeline(t);结束团队(t)})
           opts.当前.set(undefined)

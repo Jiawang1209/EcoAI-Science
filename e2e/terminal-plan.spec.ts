@@ -1,6 +1,6 @@
 import { test, expect, 在项目里开会话, 等进了对话 } from './fixtures.js'
 import type { Page } from '@playwright/test'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 test.use({ dawnOptions: { gitInit: true } })
 
@@ -120,4 +120,19 @@ test('fully accessible terminal stays read-only during planning; GUI edited appr
   await openTerminal(page)
   await expect(page.locator('.dock .xterm-rows')).toContainText('批的是改过的方案')
   await expect(page.locator('.dock .xterm-rows')).not.toContainText('先出方案（只看不改）')
+})
+
+test('terminal approval dispatches the frozen DAG without a parent reinterpretation turn',async({dawn})=>{
+ const{page,workspace,requests}=dawn;writeFileSync(join(workspace,'input.csv'),'x\n1\n2\n3\n')
+ const{sessionId}=await start(page)
+ await submit(page,'/plan 请为以下具体任务自动安排。清洗、建模并独立审阅 input.csv')
+ const plan=await proposal(page,sessionId)
+ await submit(page,`/plan approve ${plan.planId}`)
+ await expect.poll(async()=>{const r=await invoke(page,'getRunOverview',{sessionId});return r.team?.tasks.filter((task:any)=>task.status==='completed'&&task.receipt?.state==='accepted').length??0}).toBe(3)
+ const approved=await invoke(page,'getSessionPlan',{sessionId})
+ expect(approved.plan.executionTeamId).toMatch(/^plan_/)
+ expect(readFileSync(join(workspace,'input.csv'),'utf8')).toBe('x\n1\n2\n3\n')
+ expect(readFileSync(join(workspace,'model.csv'),'utf8')).toBe('value\n2\n')
+ expect(requests.some((request:any)=>request.body?.messages?.some((message:any)=>message.role==='user'&&typeof message.content==='string'&&message.content.startsWith('照批准的方案做')))).toBe(false)
+ await expect(page.locator('.dock .xterm-rows')).toContainText('冻结任务已提交执行')
 })

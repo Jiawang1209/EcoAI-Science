@@ -9,6 +9,8 @@
 export const 出方案工具名 = "propose_plan"
 /** 方案期看数据结构的工具名 */
 export const 看数据工具名 = "inspect_data"
+/** Only reads a host-confirmed planning catalog; never confirms or executes it. */
+export const 科研契约目录工具名 = 'get_plan_contracts'
 
 /**
  * 方案必须有的五节（spec §2.3）。**顺序就是点名的顺序**。
@@ -35,6 +37,8 @@ export interface 方案 {
    * agent 在一轮里改的会被恢复、响亮地说，不走这一条。**只在 true 时出现**；远端会话核对不了，从不出现
    */
   fileChanged?: true
+  /** Bound Team identity; no private executor prompts. */
+  executionTeamId?: string
 }
 
 const 二级标题 = /^##\s+(.+?)\s*$/

@@ -1,3 +1,4 @@
+import {createAutoArrangementRequester,stopAutoArrangement} from './auto-arrangement-request.js'
 import { scriptEditForReply, scriptEditReplyHasContext } from './code-editor-ai.js'
 import { followEditorScript, LinkedScript, openEditorFile } from './linked-script.js'
 import { CodeEditingContext, useStableCodeEditing } from './code-editing-context.js'
@@ -2448,6 +2449,24 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
 
   const 子id = useStore($子转录id)
   const 团队格会话 = useStore($团队格会话)
+  const arrangeIdentity=useRef({main:sessionId,side:侧边id,client,version:0})
+  useStore(主槽.$stoppedInputId)
+  useStore(侧槽.$stoppedInputId)
+  if(arrangeIdentity.current.main!==sessionId||arrangeIdentity.current.side!==侧边id||arrangeIdentity.current.client!==client){arrangeIdentity.current={main:sessionId,side:侧边id,client,version:arrangeIdentity.current.version+1}}
+  const requestArrangement=useMemo(()=>createAutoArrangementRequester({
+    read:async owner=>{
+      const plan=await client.get<{planning:boolean}>('getSessionPlan',{sessionId:owner})
+      const overview=await client.get<import('../protocol/run-overview.js').RunOverview>('getRunOverview',{sessionId:owner})
+      if(overview.ownerSessionId!==owner)throw new Error(t("会话已切换或规划已取消，未发送到其他会话。"))
+      if(overview.source==='live'&&overview.runs.some(r=>r.phase==='running'||r.phase==='queued'||r.phase==='stopping'))throw new Error(t("会话当前有任务运行，请等待完成或停止后再安排。"))
+      return plan
+    },
+    acquire:owner=>取写权(owner),
+    enable:owner=>client.get('setSessionConfigOption',{sessionId:owner,configId:'dawn.plan',value:'1'}),
+    send:(owner,text)=>写进去(owner,text),
+    running:owner=>$跑着的会话.get().has(owner),
+  }),[client,取写权,写进去])
+
   useEffect(() => {
     if (!ready || !子id) return
     void resyncSubagent(client, 子id)
@@ -4481,8 +4500,10 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
               client.get("setSessionConfigOption", { sessionId: s.sessionId, configId: "dawn.plan", value: on ? "1" : "" }).then(() => undefined),
           }
         : {}),
-      onAnswerPlan: (planId: string, action: "approve" | "discard", text?: string) =>
-        client.get<{ savedPath?: string }>("answerPlan", { sessionId: s.sessionId, planId, action, ...(text ? { text } : {}) }),
+      stoppedInputId: 槽.$stoppedInputId.get(),
+      externalInputRunning: 跑着的会话.has(s.sessionId),
+      onAnswerPlan: (planId: string, action: "approve" | "discard" | "execute" | "stop" | "finish", text?: string) =>
+        client.get<{ savedPath?: string;executionTeamId?:string }>("answerPlan", { sessionId: s.sessionId, planId, action, ...(text ? { text } : {}) }),
       onAnswerQuestion: (requestId, answer) => client.get("answerQuestion", { sessionId: s.sessionId, requestId, ...(answer ? { answer } : {}) }).then(() => undefined),
       onAnswerPermission: (requestId: string, optionId?: string) => {
         /**
@@ -6306,7 +6327,22 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 }} />
             ) : rightDockTenant === "team" ? (
               /** 按它画的那一段重挂（2026-09-29）：展开 / 收起的是那一段的成员与任务，换段不带过去 */
-              <TeamPanel key={团队格会话 ?? sessionId} client={client} onView={打开子agent} />
+              <TeamPanel key={团队格会话 ?? sessionId} client={client} onArrange={async(owner,task,adjustment,signal)=>{
+                const version=arrangeIdentity.current.version
+                await requestArrangement(owner,task,adjustment,signal,()=>arrangeIdentity.current.version===version&&(owner===$activeSessionId.get()||owner===$侧边会话id.get()))
+              }} onStopArrange={async owner=>{
+                if(owner!==$activeSessionId.get()&&owner!==$侧边会话id.get())throw new Error(t("会话已切换或规划已取消，未发送到其他会话。"))
+                const version=arrangeIdentity.current.version
+                const slot=owner===$activeSessionId.get()?主槽:侧槽
+                await stopAutoArrangement({
+                  input:()=>{slot.flush();return slot.$items.get().findLast(i=>i.type==='turn'&&i.who==='user')?.id},
+                  isCurrent:()=>arrangeIdentity.current.version===version,
+                  running:()=>$跑着的会话.get().has(owner),
+                  read:()=>client.get<{planning:boolean}>('getSessionPlan',{sessionId:owner}),
+                  abort:async()=>{const result=await client.get<{withdrawn?:撤回的话[]}>('abortSession',{sessionId:owner});退回输入框(owner,result.withdrawn??[])},
+                  acknowledge:input=>{slot.$stoppedInputId.set(input);标记在跑(owner,false)},
+                })
+              }} onView={打开子agent} />
             ) : rightDockTenant === "route" ? (
               !session ? <EmptyState title={t("开始任务后查看路线")} description={t("每段会话保留自己的分析步骤和产物记录。")} /> : <AnalysisRoutePanel
                 onPrepareDelivery={prepareAnalysisDelivery}

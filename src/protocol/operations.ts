@@ -1,3 +1,4 @@
+import {PlanningContractSelectionSchema,PlanningSourceStateSchema} from './planning-contract-source.js'
 import { codeDocumentOperations } from './code-document.js'
 import {RunBudgetLimitsSchema,RunBudgetSchema} from './run-budget.js'
 import {RunOverviewSchema} from './run-overview.js'
@@ -1959,16 +1960,24 @@ export const OPERATIONS = {
     request:AnalysisRouteActionRequestSchema.safeExtend({sessionId:z.string().min(1)}),
     response:AnalysisRouteActionResultSchema,mutating:true,
   },
+  getPlanningContractSource: {
+    request:z.object({sessionId:z.string().min(1)}).strict(),
+    response:PlanningSourceStateSchema,mutating:false,
+  },
+  confirmPlanningContractSource: {
+    request:z.object({sessionId:z.string().min(1),expectedRevision:z.number().int().nonnegative(),selection:PlanningContractSelectionSchema.nullable()}).strict(),
+    response:PlanningSourceStateSchema,mutating:true,
+  },
   answerPlan: {
     request: z
       .object({
         sessionId: z.string().min(1),
         planId: z.string().min(1),
-        action: z.enum(["approve", "discard"]),
+        action: z.enum(["approve", "discard", "execute", "stop", "finish"]),
         text: z.string().min(1).optional(),
       })
       .strict(),
-    response: z.object({ savedPath: z.string().min(1).optional() }).strict(),
+    response: z.object({ savedPath: z.string().min(1).optional(),executionTeamId:z.string().min(1).optional() }).strict(),
     mutating: true,
   },
   getSessionPlan: {

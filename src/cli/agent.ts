@@ -211,6 +211,12 @@ export async function runCliAgent(agentId?: string, resume?: string | true): Pro
           const result = await context.answerPlan(planCommand.planId, planCommand.action)
           if (closing) return
           if (planCommand.action === 'approve') {
+            if(result.executionTeamId){
+              unsent=''
+              try{await context.executePlan(planCommand.planId);say('冻结任务已提交执行；请在团队记录中查看实际进度与验收。')}
+              catch(error){say('方案已批准，执行状态需要核对，请在方案卡查看。',true);throw error}
+              return
+            }
             if (!result.savedPath) throw Error('方案已处理，但没有收到存档路径，请返回会话核对。')
             unsent = 执行那句(result.savedPath, false)
             view?.user(unsent); beginActivity(); sending = true

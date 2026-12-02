@@ -1,3 +1,5 @@
+import {mockApprovedTask} from './mock-approved-task.mjs'
+import {mockAutoArrangement} from './mock-auto-arrangement.mjs'
 import {taskContractMockTool} from './mock-task-contract.mjs'
 import { skillRetrievalMockTool } from './mock-skills.mjs'
 import { scienceMockTool, scienceMockReply } from './mock-science.mjs'
@@ -279,15 +281,16 @@ export const 照方案做 = {
 }
 function 方案工具(body) {
   const 文 = 最后一句用户话(body)
-  if (文 === undefined) return undefined
   // Anthropic 形状的工具表是 `{ name }`，OpenAI 的是 `{ function: { name } }`——两种都认
   const 在方案期 = (body.tools ?? []).some((t) => (t?.function?.name ?? t?.name) === "propose_plan")
   if (在方案期) {
+    const auto=mockAutoArrangement(body,假方案);if(auto)return auto
+    if (文 === undefined) return undefined
     if (文.includes("偷跑")) return 偷跑
     if (文.includes("终端方案验收")) return { ...交方案, args: { ...假方案, title: '终端方案验收：分组比较' } }
     return 交方案
   }
-  return 文.includes("照批准的方案做") ? 照方案做 : undefined
+  return 文?.includes("照批准的方案做") ? 照方案做 : undefined
 }
 
 /**
@@ -636,7 +639,7 @@ export function startMockInferenceServer(opts = {}) {
                 ? 案例卡片回复
                 : 默认回复)
 
-      const tool = 摘要 || 是标题 ? undefined : opts.scenario ? opts.scenario.toolCall(body) : (opts.toolCall?.(body) ?? taskContractMockTool(body) ?? skillRetrievalMockTool(body) ?? scienceMockTool(body) ?? reviewMockTool(body) ?? literatureMockTool(body) ?? terminalAssistanceTool(body) ?? toolSelectionDemoTool(body) ?? deliveryDemoTool(body) ?? analysisRouteMockTool(body) ?? childResourceTool(body) ?? botCollaborationTool(body) ?? botAcceptanceTool(body) ?? 澄清工具(body) ?? 慢跑工具(body) ?? 改文件工具(body) ?? 子agent工具(body) ?? 演示工具(body) ?? 跑Cox工具(body) ?? 方案工具(body))
+      const tool = 摘要 || 是标题 ? undefined : opts.scenario ? opts.scenario.toolCall(body) : (opts.toolCall?.(body) ?? mockApprovedTask(body) ?? taskContractMockTool(body) ?? skillRetrievalMockTool(body) ?? scienceMockTool(body) ?? reviewMockTool(body) ?? literatureMockTool(body) ?? terminalAssistanceTool(body) ?? toolSelectionDemoTool(body) ?? deliveryDemoTool(body) ?? analysisRouteMockTool(body) ?? childResourceTool(body) ?? botCollaborationTool(body) ?? botAcceptanceTool(body) ?? 澄清工具(body) ?? 慢跑工具(body) ?? 改文件工具(body) ?? 子agent工具(body) ?? 演示工具(body) ?? 跑Cox工具(body) ?? 方案工具(body))
       const 用量 = !摘要 && !是标题 && 最后一句.includes("塞满上下文") ? 塞满用量 : 默认用量
       const stream = body.stream !== false
       const finishReason = !摘要 && !是标题 && 最后一句.includes("演一次截断") ? "length" : "stop"

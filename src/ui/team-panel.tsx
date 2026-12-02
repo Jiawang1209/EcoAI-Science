@@ -1,3 +1,8 @@
+import {OrchestrationAdvisor} from './orchestration-advisor.js'
+import {ApprovedPlanProgress} from './approved-plan-progress.js'
+import {$mainArrangementPlan,$sideArrangementPlan,$mainArrangementPlanning,$sideArrangementPlanning,$mainArrangementReply,$sideArrangementReply} from './state/auto-arrangement.js'
+import {$drafts} from './state/view.js'
+import {$跑着的会话,$sessions,$tempSessions} from './state/catalog.js'
 import {ScienceAcceptanceStatus} from './science-acceptance-status.js'
 import {SciencePipelineStatus} from './science-pipeline-status.js'
 import {ScienceReuseStatus} from './science-reuse-status.js'
@@ -214,13 +219,18 @@ function 依赖图({ tasks }: { tasks: readonly 任务[] }) {
   )
 }
 
-export function TeamPanel({client, onView}: {client?: WorkbenchClient; onView?: ((id: string) => void) | undefined} = {}) {
+export function TeamPanel({client,onView,onArrange,onStopArrange}: {onArrange?:((owner:string,task:string,adjustment:string,signal:AbortSignal)=>Promise<void>)|undefined;onStopArrange?:((owner:string)=>Promise<void>)|undefined;client?: WorkbenchClient; onView?: ((id: string) => void) | undefined} = {}) {
   // 画哪一段的团队由 `team-view.ts` 定：点了坞里那段的团队 chip 就是那段的，否则是主区那段的（2026-09-29）
   const team = useStore($团队格团队)
   const 来源 = useStore($团队格来源)
   const mainId = useStore($activeSessionId), sideId = useStore($侧边会话id)
   const owner = 来源 === '侧' ? sideId : mainId
-  const overview = client ? <RunOverview key={owner} client={client} sessionId={owner} onView={onView}/> : null
+  const drafts=useStore($drafts),running=useStore($跑着的会话),mainPlan=useStore($mainArrangementPlan),sidePlan=useStore($sideArrangementPlan),sessions=useStore($sessions),temporary=useStore($tempSessions)
+  const mainPlanning=useStore($mainArrangementPlanning),sidePlanning=useStore($sideArrangementPlanning),mainReply=useStore($mainArrangementReply),sideReply=useStore($sideArrangementReply)
+  const ownerSummary=[...sessions,...temporary].find(s=>s.sessionId===owner)
+  const advisor=owner&&client&&onArrange?<OrchestrationAdvisor key={`planning:${owner}`} client={client} ownerSessionId={owner} task={drafts[owner]??''} plan={来源==='侧'?sidePlan:mainPlan} replyVersion={来源==='侧'?sideReply:mainReply} busy={running.has(owner)} planning={来源==='侧'?sidePlanning:mainPlanning} unsupported={ownerSummary&&ownerSummary.kind!=='native'?t("当前运行时不支持只读自动安排，请使用内置模型会话。"):undefined} onGenerate={(task,adjustment,signal)=>onArrange(owner,task,adjustment,signal)} onStop={onStopArrange?()=>onStopArrange(owner):undefined}/>:null
+
+  const overview = client ? <RunOverview key={`runs:${owner}`} client={client} sessionId={owner} onView={onView}/> : null
   const [收起的, 设收起的] = useState<ReadonlySet<string>>(new Set())
   const [开着的任务, 设开着的任务] = useState<string | undefined>(undefined)
   const [展开的, 设展开的] = useState<ReadonlySet<string>>(new Set())
@@ -231,6 +241,7 @@ export function TeamPanel({client, onView}: {client?: WorkbenchClient; onView?: 
     return (
       <div className="team-empty-wrap">
         {出处}
+        {advisor}
         {overview}
         <p className="hint team-empty">{t("这段会话没有团队。对模型说「用团队分工做…」，或在输入框打 /team。")}</p>
       </div>
@@ -324,7 +335,9 @@ export function TeamPanel({client, onView}: {client?: WorkbenchClient; onView?: 
       <SciencePipelineStatus batch={team.scienceBatch} pipeline={team.pipeline} tasks={team.tasks}/>
       <ScienceReuseStatus batch={team.scienceBatch}/>
       <ScienceAcceptanceStatus tasks={team.tasks}/>
+      {advisor}
       {overview}
+      {owner&&team.approvedPlan?<ApprovedPlanProgress key={team.id} team={team} owner={owner} onSelect={id=>设开着的任务(id)} onStop={client?async planId=>{await client.get('answerPlan',{sessionId:owner,planId,action:'stop'})}:undefined} onFinish={client?async planId=>{await client.get('answerPlan',{sessionId:owner,planId,action:'finish'})}:undefined}/>:null}
       {/* ① 标题行 */}
       <header className="team-head">
         <h2 className="team-name" data-authored="1">{team.name}</h2>

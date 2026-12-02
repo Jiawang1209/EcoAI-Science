@@ -69,7 +69,10 @@ export const TaskReceiptSchema=z.object({
 }).strict()
 export type TaskReceipt=z.infer<typeof TaskReceiptSchema>
 export const TaskScopeSchema=z.object({version:z.literal(1),tier:z.enum(['allow-all','ask-risky','deny-risky']),
-  access:TaskAccessSchema,tools:z.array(z.string()).max(64),inputs:paths,outputs:paths}).strict()
+  access:TaskAccessSchema,tools:z.array(z.string()).max(64),inputs:paths,outputs:paths,
+  /** Host-only physical spellings for the entire approved DAG, without extra read/write grants. */
+  pathBindings:z.array(z.object({path:WorkspaceRelativePathSchema,canonical:WorkspaceRelativePathSchema}).strict()).max(384).optional(),
+}).strict()
 export type TaskScope=z.infer<typeof TaskScopeSchema>
 export const TaskSettingsSchema=z.object({contract:TaskContractSchema.optional(),scope:TaskScopeSchema,versions:TaskInputVersionsSchema.optional()}).strict().superRefine(({contract,scope,versions},ctx)=>{
   const readiness=scienceReadinessIssue(contract?.acceptance)

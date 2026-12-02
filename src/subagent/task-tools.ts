@@ -1,10 +1,11 @@
 import {runControlledScience} from '../team/science-execution.js'
+import {taskPathIssue} from '../artifacts/task-paths.js'
 /** Frozen child capabilities around existing Pi tools. Arbitrary shell is never a path sandbox. */
 import {realpathSync,statSync} from 'node:fs'
 import {resolve,relative,isAbsolute,sep} from 'node:path'
 import {createReadToolDefinition,createWriteToolDefinition,createEditToolDefinition,createBashToolDefinition,createLocalBashOperations,createLsToolDefinition,createGrepToolDefinition,createFindToolDefinition} from '@earendil-works/pi-coding-agent'
 import {看风险,照这一档,type 权限档} from '../policy/permissions.js'
-import {canonicalOutputPaths} from '../bot/output-locks.js'
+import {canonicalOutputPaths,outputReservationKey} from '../bot/output-locks.js'
 import {不自己下载} from '../runtime/no-tool-download.js'
 import {TaskSettingsSchema,type TaskContract,type TaskSettings,type TaskScope} from '../orchestration/task-contract.js'
 import type {RouteToolEvidence} from '../runtime/analysis-route-evidence.js'
@@ -20,6 +21,8 @@ export function resolveTaskSettings(contract:TaskContract|undefined,tier:权限�
 const canonical=(cwd:string,path:string)=>canonicalOutputPaths([path],cwd)![0]!
 export function taskToolDenial(scope:TaskScope,cwd:string,name:string,params:Record<string,unknown>):string|undefined {
  if(name==='submit_task_result')return undefined // control capability; never a filesystem or execution grant
+ const physicalIssue=taskPathIssue(scope,cwd)
+ if(physicalIssue)return physicalIssue
  if(!scope.tools.includes('*')&&!scope.tools.includes(name)&&!['resource_search','resource_read','team_send','team_status','bot_message','bot_say'].includes(name))return `子任务范围不允许 ${name}；请交还主 agent 处理，不能扩大范围`
  if(scope.access==='read-only'&&!readers.has(name))return '子任务为只读，不允许执行或写入'
  if(scope.access==='workspace-write'&&!readers.has(name)&&!['write','edit'].includes(name))return '限定路径写入不支持 shell 或未知副作用工具'
@@ -32,7 +35,7 @@ export function taskToolDenial(scope:TaskScope,cwd:string,name:string,params:Rec
   if(rel==='..'||rel.startsWith('..'+sep)||isAbsolute(rel))return '子任务路径超出工作目录或通过符号链接越界'
   if(name==='write'||name==='edit'){
    if(!path)return '写入缺少路径'
-   const normalized=rel.split(sep).join('/')
+   const normalized=outputReservationKey(rel.split(sep).join('/'))
    if(normalized==='data/raw'||normalized.startsWith('data/raw/'))return '原始数据 data/raw 不允许写入'
    if(scope.inputs.some(p=>{const input=canonical(cwd,p);if(input===target)return true;try{const a=statSync(input),b=statSync(target);return a.dev===b.dev&&a.ino===b.ino}catch{return false}}))return '任务输入文件不允许覆盖（包括文件别名）'
    if(scope.access==='workspace-write'&&!scope.outputs.some(p=>canonical(cwd,p)===target))return '写入目标未在任务 outputs 声明'
@@ -72,7 +75,7 @@ export function createTaskTools(cwd:string,settings:TaskSettings,authorize?:(nam
    return result
   }}}) as TaskTool:def
   try{
-   const controlled=def.name==='bash'?await runControlledScience(settings.contract?.acceptance,cwd,params,signal,[...settings.scope.inputs,...settings.scope.outputs]):undefined
+   const controlled=def.name==='bash'?await runControlledScience(settings.contract?.acceptance,cwd,params,signal,[...settings.scope.inputs,...settings.scope.outputs],()=>{const denial=taskToolDenial(settings.scope,cwd,def.name,params);if(denial)throw new Error(denial)}):undefined
    if(controlled)observed=true
    const result=controlled??await actual.execute(id,params,signal,onUpdate,ctx)
    if(observe)records.push({toolCallId:id,name:def.name,status:result.isError?'error':'done',input:params,result:result.content.map(c=>c.text??'').join('\n'),

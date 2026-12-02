@@ -6,6 +6,7 @@ import {recoverPipeline} from './science-pipeline.js'
 export function recoverTeamExecution(team: 团队): boolean {
   let changed = recoverScienceBatch(team)||recoverPipeline(team)
   changed = recoverBotTeam(team)||changed
+  if(team.approvedPlan&&!team.approvedPlanPaused&&team.tasks.some(t=>!['completed','cancelled'].includes(t.status))){team.approvedPlanPaused=true;team.approvedPlanPauseReason='应用已重开；请核对已有产物和文件版本，再显式继续尚未执行的任务。';changed=true}
   const legacy = new Set(team.members.filter(member => !member.botId).map(member => member.name))
   for (const task of team.tasks) if (task.assignee && legacy.has(task.assignee) && ['claimed', 'in_progress'].includes(task.status)) {
     task.status = 'failed'
