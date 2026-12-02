@@ -6,7 +6,7 @@ import {createReadToolDefinition,createWriteToolDefinition,createEditToolDefinit
 import {看风险,照这一档,type 权限档} from '../policy/permissions.js'
 import {canonicalOutputPaths} from '../bot/output-locks.js'
 import {不自己下载} from '../runtime/no-tool-download.js'
-import type {TaskContract,TaskSettings,TaskScope} from '../orchestration/task-contract.js'
+import {TaskSettingsSchema,type TaskContract,type TaskSettings,type TaskScope} from '../orchestration/task-contract.js'
 import type {RouteToolEvidence} from '../runtime/analysis-route-evidence.js'
 import {TaskSubmission,appendTaskEvidence} from '../orchestration/task-submission.js'
 const readers=new Set(['read','ls','grep','find','resource_search','resource_read','team_status','bot_say'])
@@ -44,6 +44,7 @@ export function taskToolDenial(scope:TaskScope,cwd:string,name:string,params:Rec
 }
 export interface TaskTool {name:string;label:string;description:string;parameters:unknown;execute(id:string,params:Record<string,unknown>,signal?:AbortSignal,onUpdate?:unknown,ctx?:unknown):Promise<{content:{type:string;text?:string}[];isError?:boolean;details?:unknown}>}
 export function createTaskTools(cwd:string,settings:TaskSettings,authorize?:(name:string,params:Record<string,unknown>,signal?:AbortSignal)=>Promise<string|undefined>){
+ settings=TaskSettingsSchema.parse(structuredClone(settings))
  const records:RouteToolEvidence[]=[]
  const submission=settings.contract?new TaskSubmission(settings.contract,cwd,()=>records,settings.versions):undefined
  const labeled=<T extends {content:{type:string;text?:string}[]}>(result:T,record:RouteToolEvidence):T=>{
@@ -54,11 +55,14 @@ export function createTaskTools(cwd:string,settings:TaskSettings,authorize?:(nam
  const shell=createLocalBashOperations()
  const definitions=[createReadToolDefinition(cwd),createWriteToolDefinition(cwd),createEditToolDefinition(cwd),createBashToolDefinition(cwd,{exposeSessionEnvironment:false}),createLsToolDefinition(cwd),不自己下载(createGrepToolDefinition(cwd),'rg'),不自己下载(createFindToolDefinition(cwd),'fd')] as TaskTool[]
  const wrap=(def:TaskTool,observe=true):TaskTool=>({...def,async execute(id:string,params:Record<string,unknown>,signal?:AbortSignal,onUpdate?:unknown,ctx?:unknown){
+  params=structuredClone(params)
   let release=()=>{}
   try{if(submission)release=submission.enter()}catch(error){return{content:[{type:'text',text:String(error)}],isError:true}}
   try{
   let denial=taskToolDenial(settings.scope,cwd,def.name,params)
   if(!denial)denial=await authorize?.(def.name,params,signal)
+  // Authorization may await a parent decision; physical paths must still match at dispatch.
+  if(!denial)denial=taskToolDenial(settings.scope,cwd,def.name,params)
   if(signal?.aborted)denial='调用已中止'
   if(denial){const result={content:[{type:'text',text:denial}],isError:true},record:RouteToolEvidence={toolCallId:id,name:def.name,status:'error',result:denial,input:params,execution:'not_observed'};records.push(record);return labeled(result,record)}
   let observed=false
