@@ -8,6 +8,14 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-12-02 — F08 AI 差异审阅与连续脚本关联
+
+- **Type**: feat / fix / test / docs
+- **Why**: 保留原脚本身份，用当前未保存草稿支持连续 AI 修改，避免把回复当新脚本或覆盖后续编辑。
+- **What**: `codex/script-ai` 分步提交；原生对话跟随编辑器脚本、发送时冻结草稿，选区/全文差异审阅后显式应用并撤销。结束联动、语言/会话隔离、历史/队列/失败恢复及附件/Unicode 保持原文。保留 F07 稳定 actions、撤销缓存和 locale Compartment，新增显式状态订阅。独立审查发现的单次选区包保护缺口已用红绿修复。
+- **Verification**: 613 文件、6398 Node/UI 通过、10 既有条件跳过；37 个 Electron 场景、14 项未更新基线的视觉、3 项原门限性能通过。真实 Python/R、回环 SSH/SFTP 验证审阅后共享内核运行及冲突保留；英文窄屏实查。输入 p95 16.7ms、IPC 40203 bytes、六组输入表面重画 3/3/4/4/4/4 次。首轮换行差异及未复现边界见 [F08 验收](reviews/2026-12-02-catchup-f08-script-ai.md)。
+- **Impact**: `diff ^8.0.4` 成为直接 UI 依赖，沿用已锁版本；协议 8.43、schema 20 保持。只本地合并，不推送/发布，不使用正式 App 数据作材料。下一项 F09 图像浏览。
+
 ### 2026-12-02 — F07 侧边脚本编辑、保存与共享内核运行
 
 - **Type**: feat / fix / protocol / dependency / regression / perf

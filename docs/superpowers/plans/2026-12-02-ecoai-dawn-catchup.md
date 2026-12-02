@@ -192,3 +192,19 @@ F06b 验收：598 文件、6217 Node/UI 通过、10 条件跳过；31 个不同 
 F07 验收：605 文件、6312 Node/UI 通过、10 条件跳过；26 项实机、14 项未更新基线的视觉和 3 项性能通过。真实 Python/R、回环 SFTP 已验证保存/运行/冲突/中断/恢复，独立审查问题均修复。main 合并后重新构建、403 项定向通过，详见 [F07 验收](../../reviews/2026-12-02-catchup-f07-script-editor.md)。下一项 F08 AI 差异审阅与连续脚本关联。
 
 F08 迁移前注意：F07 已有 historyField 的窗口级撤销缓存、语言 Compartment、稳定且隔离 owner 的 useStableCodeEditing actions，以及明确订阅语言的缓存代码入口。不能整文件覆盖掉这些修复；新增 AI 状态与 actions 时显式接线/订阅，不能借反复重建 Context 来通知状态变化。F09 图片模块尚未移入。
+
+## F08 实施计划：AI 差异审阅与连续脚本关联
+
+分支 `codex/script-ai`，worktree `/Users/liuyue/.codex/worktrees/ecoai-catchup/script-ai`，基线 `f8e7ad1e`。执行方式沿既有台账由当前会话逐项执行（executing-plans）；设计见 `../specs/2026-12-02-ecoai-f08-script-ai-design.md`，已有批准覆盖本切片，不重复征询。
+
+- [x] F07 定向基线通过；复制参考新增 AI/关联/恢复/mentions 测试，并新增稳定 actions 状态通知测试。`npx vitest run --project ui tests/ui/code-editor-ai.test.ts tests/ui/code-editor-state.test.ts tests/ui/code-editor-diff.test.tsx tests/ui/linked-script.test.tsx tests/ui/composer-linked-script.test.tsx tests/ui/linked-script-recovery.test.tsx` 先确认因缺能力失败，保存红灯日志。
+- [x] 新增 `protocol/script-context.ts`、`ui/code-editor-ai.ts`、`ui/code-editor-diff.tsx`、`ui/linked-script.tsx`，依赖 `diff` 使用参考已锁版本。`state/code-editor.ts` 新增请求、关联、审阅和应用状态/校验，仅迁入 F08 变更，保留 reloadRevision。
+- [x] `code-editor.tsx` 接入 `store.prepareEdit` 和 `store.applyEdit`，CodeMirror 使用 `isolateHistory.of('full')` 单步撤销；保留 F07 historyField 缓存及语言扩展。`code-editing-context.ts` 新增稳定转发和显式请求状态订阅，`markdown.tsx` 区分查看差异/返回/过期入口，保留 locale 订阅。
+- [x] `App.tsx` 接入 `followEditorScript`/`openEditorFile`、prepareMessage 和顶栏/编辑区关联控件；`views.tsx` 在发送、附件替换、历史修改/召回/恢复边界保留不可变包。`state/view.ts` 取消排队仅回填要求；`files/mentions.ts` 只解析要求。双语文案和 CSS 从参考选择相关规则。
+- [x] 上述测试转绿；更新 F07 选区带入旧断言，新增 App 接线的确定性证据。类型检查、完整构建、Node/UI 全量；保留既有跳过说明。
+- [x] 新增 `e2e/code-editor-ai.spec.ts`、`e2e/linked-script.spec.ts`，沿隔离夹具验证真实应用及 Python/R，输出到本轮证据目录。回归 F07 编辑/运行、项目首页/引导、14 项视觉及 3 项性能预算；不更新视觉基线。
+- [ ] 独立只读审查，修复有依据的问题并复验；README、DEVELOPMENT_HISTORY、差距报告追加、F08 验收记录列出边界和实测证据。分次提交后 no-ff 合入本地 main，main 构建及定向检查，最终 docs 提交和工作区清理。F09 单独分支继续。
+
+参考提交：`133933b6`、`771daa3e`、`e02d788a`、`5b6a600d`、`17bd9530`、`d86bd619`。新增状态不扩协议操作/数据库版本；保留 F07 已验收所有权和路径写入边界。
+
+F08 审查修复：参考实现中单次选区 prompt 原样放行，会被粘贴标记清理/附件令牌替换改动。已用 composer 红绿验证 U+2060 和脚本内 @ 令牌保持原文；原 pending one-shot 在发送时也包入不可变 envelope，保留 request.prompt 原快照与 ID。取消/历史/失败恢复只回填要求；失败不覆盖等待期间新输入。64 条相关检查通过；最终完整 Node/UI 6398、实机 37、视觉 14、性能 3 项均通过。

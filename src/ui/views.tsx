@@ -1,3 +1,4 @@
+import { splitLinkedScriptPrompt } from "./code-editor-ai.js"
 import { ProjectInfo } from './project-info.js'
 import { SkillReadSummary, SkillReadDetails } from "./skill-read-record.js"
 import { ServiceMark } from "./service-mark.js"
@@ -57,7 +58,7 @@ import { 子转录id, 执行那句 } from "../protocol/index.js"
 import { 没说话 } from "../protocol/events.js"
 import { TerminalPane } from "./terminal.js"
 import { Button, EmptyState, Loader, Row, 导出提示, type 导出提示态 } from "./primitives.js"
-import { $drafts, $slashItems, $退回的图, clearDraft, setDraft, togglePalette, 领退回的图 } from "./state/view.js"
+import { $drafts, $slashItems, $退回的图, 退回输入框, clearDraft, setDraft, togglePalette, 领退回的图 } from "./state/view.js"
 import { PermissionPill, type 权限档 } from "./permission-pill.js"
 import { SlashMenu, 在打斜杠, 斜杠选完, 筛斜杠, 按能压滤, 是方案前缀, 去掉方案前缀 } from "./slash-menu.js"
 import { 方案卡 } from "./plan-card.js"
@@ -3801,6 +3802,8 @@ export function ConversationView({
   models,
   model,
   onSend: send,
+  prepareMessage,
+  scriptContext,
   allowBotDispatch = false,
   onEcho,
   onPickModel,
@@ -3980,6 +3983,9 @@ export function ConversationView({
   analysisRoute?: AnalysisRoute | undefined
   onOpenRoute?: (() => void) | undefined
   allowBotDispatch?: boolean | undefined
+  /** Snapshot linked editor context before clear/echo/queue; a thrown error preserves input. */
+  prepareMessage?: ((text: string) => string) | undefined
+  scriptContext?: React.ReactNode
   onSend: (
     text: string,
     images?: readonly 图片来源[],
@@ -4100,7 +4106,7 @@ export function ConversationView({
     () =>
       items
         .filter((x): x is Extract<TranscriptItem, { type: "turn" }> => x.type === "turn" && x.who === "user")
-        .map((x) => x.text)
+        .map((x) => splitLinkedScriptPrompt(x.text)?.instruction ?? x.text)
         .filter((t) => t.trim()),
     [items],
   )
@@ -4493,13 +4499,17 @@ export function ConversationView({
       设位置(-1)
     },
     onResend: (text) => {
-      // 回显（A1）：不忙时与手打同样先画出来；忙着时这句会进待发条，不回显
-      const 撤 = busy && onAbort ? undefined : onEcho?.(剥掉粘贴标记(text))
-      // 失败要出声（2026-08-23 审查抓的：此前不接 promise，发失败就什么都没发生）
-      void Promise.resolve(onSend(text)).catch((e: unknown) => {
-        撤?.()
-        设发送出错(e instanceof Error ? e.message : String(e))
-      })
+      const instruction = splitLinkedScriptPrompt(text)?.instruction ?? text
+      const restore = (error: unknown) => {
+        退回输入框(session.sessionId, [{ text: instruction }])
+        设发送出错(error instanceof Error ? error.message : String(error))
+      }
+      let prepared: string
+      try { prepared = prepareMessage && !instruction.trimStart().startsWith("/") ? prepareMessage(instruction) : instruction }
+      catch (error) { restore(error); return }
+      // A historical edit is a new manual request: use the current draft for both echo and send.
+      const 撤 = busy && onAbort ? undefined : onEcho?.(剥掉粘贴标记(prepared))
+      void (async () => onSend(prepared))().catch((error: unknown) => { 撤?.(); restore(error) })
       设位置(-1)
     },
     onRewind: (id) => onRewind?.(id),
@@ -4770,6 +4780,7 @@ export function ConversationView({
             <h1 className="conv-title" title={session.title ?? t("新对话")}>{session.title ?? t("新对话")}</h1>
           </>}
         </div> : null}
+        {scriptContext}
         {!主顶栏 ? <Button ref={会话搜索按钮} variant="ghost" size="sm" className="conv-search-toggle" aria-label={t("查找内容")}
             aria-expanded={会话搜索开} onClick={() => 会话搜索开 ? 关会话搜索() : 开会话搜索()}>{t("查找内容")}</Button> : null}
         {/**
@@ -5173,6 +5184,16 @@ export function ConversationView({
            * 而不是内部那个布尔值：内核会话的 `busy` 恒为真却从不显示「停止」，
            * 上一版只写 `busy` 当场误伤了它，两条内核 e2e 全红。
            */
+          if (prepareMessage && !原话.startsWith("/")) {
+            try { text = prepareMessage(text) }
+            catch (error) {
+              设发送出错(error instanceof Error ? error.message : String(error))
+              return
+            }
+          }
+          // Resolve attachment tokens only in the instruction; source snapshots are immutable.
+          const preparedScript = splitLinkedScriptPrompt(text)
+          const scriptEnvelope = preparedScript ? text.slice(preparedScript.instruction.length) : undefined
           const 忙着 = busy && !!onAbort
           const 送法 = 忙着 ? (要调整 && canRedirect ? ("redirect" as const) : ("followUp" as const)) : undefined
 
@@ -5218,7 +5239,7 @@ export function ConversationView({
              */
             // 先切好开关再发：这一句要在方案期里被模型读到。切不成就整句不发（下面 catch 把原话还回去）
             if (先开方案) await onSetPlan!(true)
-            let 终文 = text
+            let 终文 = preparedScript?.instruction ?? text
             // **令牌还在草稿里的才落盘**：引用栏 ×掉的（令牌被抠掉）就当没发生过——磁盘无痕
             const 活的 = 这次的文件.filter((f) => 终文.includes(`@${f.令牌}`))
             if (活的.length > 0) {
@@ -5248,6 +5269,7 @@ export function ConversationView({
              * 在调用点上不是：多一个 `undefined` 会让所有
              * 「这一句是怎么发出去的」的断言都要跟着改，而它们关心的不是这个。
              */
+            if (scriptEnvelope) 终文 += scriptEnvelope
             return 这次的图.length > 0
               ? onSend(终文, 这次的图.map(报给协议), ...(送法 ? [送法] : []))
               : 送法
@@ -5257,9 +5279,16 @@ export function ConversationView({
             撤回显?.()
             设发送出错(e instanceof Error ? e.message : String(e))
             // **原样还回去**：人不该为一次失败重打一遍、重挑一遍（`/plan` 那句连前缀一起还）
-            setDraft(session.sessionId, 原话)
-            设待发图(这次的图)
-            设待发文件(这次的文件)
+            if (preparedScript) {
+              // Restore user intent, not a stale snapshot, and retain anything typed while awaiting send.
+              退回输入框(session.sessionId, [{ text: preparedScript.instruction }])
+              设待发图(current => [...这次的图, ...current])
+              设待发文件(current => [...这次的文件, ...current])
+            } else {
+              setDraft(session.sessionId, 原话)
+              设待发图(这次的图)
+              设待发文件(这次的文件)
+            }
           })
         }}
       >
@@ -6093,6 +6122,7 @@ function TranscriptRowImpl({
   }
   if (item.type === "question") return <QuestionSummary record={item} expanded={搜索命中} />
   const mine = item.who === "user"
+  const linkedPrompt = mine ? splitLinkedScriptPrompt(item.text) : undefined
 
   /**
    * **一个字都没说的发言，不画**（2026-08-12，作者截图标红的那一块）。
@@ -6287,11 +6317,15 @@ function TranscriptRowImpl({
          */}
         <AgentMarkdown
           sourceId={item.id}
-          text={mine ? displayRouteMessage(item.text) : item.text}
+          text={mine ? linkedPrompt ? displayRouteMessage(linkedPrompt.instruction) : displayRouteMessage(item.text) : item.text}
           streaming={!mine && !item.final}
           {...(mine ? { className: "text" } : {})}
           {...(onOpenWeb ? { onOpenLocal: onOpenWeb } : {})}
         />
+        {linkedPrompt ? <details className="linked-script-snapshot">
+          <summary aria-label={tf("本轮脚本快照：{0}", linkedPrompt.label)}>{tf("本轮脚本快照：{0}", linkedPrompt.label.split(/[\\/]/).pop() || linkedPrompt.label)}</summary>
+          <pre>{linkedPrompt.context}</pre>
+        </details> : null}
         {/**
           * **消息底下那张「网页预览」卡**（批 2，形状照作者的截图）。
           *
@@ -6385,7 +6419,7 @@ function TranscriptRowImpl({
               size="icon"
               className="edit-btn"
               aria-label={t("修改")}
-              onClick={() => 设编辑(item.text)}
+              onClick={() => 设编辑(linkedPrompt?.instruction ?? item.text)}
             >
               <铅笔描边图标 />
             </Button>

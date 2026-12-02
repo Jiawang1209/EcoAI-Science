@@ -98,6 +98,10 @@ Use Settings → Kernels or the navigation guide to detect and explicitly select
 
 Choose Edit beside from a complete code block or Edit script from a preview. The side editor supports Python/R highlighting, indentation, local completion, search, folding, and wrapping. Execute a full draft or selection in the current conversation kernel without saving automatically. Saves detect external changes and keep conflicting drafts until you explicitly reload. Local and SSH scripts are supported; atomic remote replacement requires the server extension. Drafts remain within the current application window and are not promised across restarts.
 
+在原生对话中打开脚本编辑器后，会话会持续关联该脚本。每次发送附上当前完整草稿；“带入对话”还会标明选区。AI 代码回复可先查看差异，再应用回原草稿并撤销；保存和运行仍需单独操作。关闭编辑器后可从会话顶栏返回，或在编辑器中结束联动。草稿已改变、请求过期或语言不匹配时会阻止应用。
+
+Opening a script editor in a native conversation connects that script to the conversation. Each message carries the current full draft; selection handoff also identifies the selected range. Review an AI reply's diff before applying it to the original draft, with undo available. Save and run remain separate actions. Return from the conversation header after closing the editor, or end the connection from the editor. Changed drafts, expired requests, and mismatched languages block application.
+
 侧栏和右侧面板随窗口宽度协调变化，拖动或键盘调整的比例可在重载、重启后恢复；临时缩窄窗口不覆盖偏好。顶栏箭头返回首页并保留草稿，品牌按钮回到新任务入口。关闭页签保留会话与草稿；归档需要明确选择。
 
 The sidebar and right panel adapt together as the window changes. Drag or use the keyboard to save preferred proportions; temporary window constraints do not overwrite them. The header arrow returns Home with drafts preserved, while the brand opens the new task entry. Closing a tab keeps its conversation and draft; archiving remains an explicit action.

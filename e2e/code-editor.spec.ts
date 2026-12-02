@@ -58,7 +58,14 @@ test('code opens beside the existing conversation; saves, conflict recovery and 
   await page.getByRole('button', { name: /^existing\.py/ }).click()
   await page.getByRole('button', { name: '编辑脚本', exact: true }).click()
   await expect(editor).toContainText('original')
-  await editor.fill('print("saved from file preview")')
+  // Use CodeMirror's select-all command rather than a synthetic DOM range across its empty last line.
+  await editor.focus()
+  await editor.press(`${modifier}+a`)
+  await page.keyboard.insertText('print("saved from file preview")')
+  await expect.poll(() => editor.evaluate(el => {
+    const node = el as HTMLElement & { cmTile: { root: { view: { state: { sliceDoc(): string } } } } }
+    return node.cmTile.root.view.state.sliceDoc()
+  })).toBe('print("saved from file preview")')
   await pane.getByRole('button', { name: '保存脚本', exact: true }).click()
   await expect.poll(() => readFileSync(join(workspace, 'scripts/existing.py'), 'utf8')).toBe('print("saved from file preview")')
   await page.screenshot({ path: info.outputPath('side-editor-light.png') })

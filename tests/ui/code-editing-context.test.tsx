@@ -30,3 +30,17 @@ describe('editor action ownership and context invalidation',()=>{
   expect(observed).toBeUndefined();current.openFile('after-close.py');expect(second.openFile).toHaveBeenCalledTimes(1)
  })
 })
+
+it('forwards review actions to the current owner and rejects stale review callbacks',()=>{
+ let actions:Actions|undefined
+ function Probe(){actions=useContext(CodeEditingContext);return null}
+ function Host({scope,callbacks}:{scope:string;callbacks:Actions}){return <CodeEditingContext.Provider value={useStableCodeEditing(callbacks,scope)}><Probe/></CodeEditingContext.Provider>}
+ const first={openCode:vi.fn(),openFile:vi.fn(),editReply:vi.fn(()=>({status:'pending' as const,requestId:'a'})),reviewCode:vi.fn(),returnToScript:vi.fn()}
+ const second={...first,editReply:vi.fn(()=>({status:'applied' as const,requestId:'b'})),reviewCode:vi.fn(),returnToScript:vi.fn()}
+ const view=render(<Host scope="a" callbacks={first}/>),old=actions!
+ view.rerender(<Host scope="a" callbacks={second}/>)
+ expect(actions).toBe(old);expect(old.editReply?.('r')).toEqual({status:'applied',requestId:'b'})
+ old.reviewCode?.({requestId:'b',code:'print(2)',language:'python'});expect(second.reviewCode).toHaveBeenCalledOnce()
+ view.rerender(<Host scope="b" callbacks={first}/>)
+ expect(old.editReply?.('r')).toBeUndefined();old.returnToScript?.('b');expect(second.returnToScript).not.toHaveBeenCalled()
+})
