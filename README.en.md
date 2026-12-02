@@ -46,6 +46,7 @@ Discuss an analysis with an Agent, let it use R / Python on your computer or an 
 | Public research data | Query GEO, NCBI SRA, and UniProt, verify identifiers, and save record lists; UniProt also supports saving FASTA for selected records |
 | Analysis delivery | Select files explicitly, organize scripts and explanations, optionally run verification in a separate process, and compare outputs in supported formats |
 | Office tools and file previews | Use Word, Excel, PowerPoint, and PDF tools; preview Markdown, images, tables, PDFs, and other workspace files |
+| Scientific pipelines and batches | Follow a confirmed route through data checks, analysis and independent review with actual content versions; run up to two batch items concurrently, explicitly resume interruptions and derive reuse from accepted results with reasons and review run reservations |
 | Multiple Agents and specialist Bots | Involve built-in specialist roles, subtasks, and teams in analysis, coding, and scientific review |
 | Skills, memory, and connectors | Manage reusable skills, discover and install [public GitHub skills at a pinned commit](docs/skills.md), confirm persistent memories, and connect MCP services and browser tools |
 | Scheduled tasks and remote assistance | Start scheduled tasks while the application is running; optionally configure WeChat / Feishu channels to check progress and continue conversations |

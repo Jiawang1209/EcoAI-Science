@@ -1,3 +1,5 @@
+import {ScienceBatchSchema} from '../protocol/science-batch.js'
+import {SciencePipelineSchema} from '../protocol/science-pipeline.js'
 import {TaskTraceSchema} from '../protocol/task-trace.js'
 import {TaskObservationSchema} from '../protocol/task-observation.js'
 import {TaskContractSchema,TaskSettingsSchema,TaskReceiptSchema,type TaskContract,type TaskReceipt} from '../protocol/task-contract.js'
@@ -41,6 +43,8 @@ export function 读团队(dir: string): 团队 | undefined {
   const f = join(dir, "team.json")
   if (!existsSync(f)) return undefined
   const team = JSON.parse(readFileSync(f, "utf8")) as 团队
+  if(team.scienceBatch)team.scienceBatch=ScienceBatchSchema.parse(team.scienceBatch)
+  if(team.pipeline)team.pipeline=SciencePipelineSchema.parse(team.pipeline)
   for(const task of team.tasks){
     if(task.contract)task.contract=TaskContractSchema.parse(task.contract)
     if(task.settings)task.settings=TaskSettingsSchema.parse(task.settings)
@@ -56,6 +60,8 @@ export function 读团队(dir: string): 团队 | undefined {
 
 /** 原子写：先写临时文件再改名，崩在半路也不会留下半份 */
 export function 写团队(dir: string, team: 团队): void {
+  if(team.scienceBatch)ScienceBatchSchema.parse(team.scienceBatch)
+  if(team.pipeline)SciencePipelineSchema.parse(team.pipeline)
   const existing = join(dir, "team.json")
   const original = existsSync(existing) ? botTeamOriginScope(JSON.parse(readFileSync(existing, "utf8")) as 团队) : undefined
   const origin = original ?? botTeamOriginScope(team)

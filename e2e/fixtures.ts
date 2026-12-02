@@ -1,3 +1,7 @@
+// @ts-expect-error shared isolated JavaScript workflow fixture
+import {sciencePipelineScenario} from '../scripts/mock-science-pipeline.mjs'
+// @ts-expect-error shared isolated JavaScript workflow fixture
+import {scienceBatchScenario} from '../scripts/mock-science-batch.mjs'
 import {observeElectronExit} from "./electron-exit-diagnostics.js"
 import { startFakeScienceServer } from "../scripts/fake-science-server.mjs"
 /**
@@ -348,6 +352,9 @@ export interface MockToolCallSpec {
 }
 
 export interface DawnOptions {
+  scienceBatch?:boolean|'numeric-error'|'basic-error'|'incremental'|'parallel'
+  sciencePipeline?:'pass'|'revise'|'blocked'|'interrupt'
+
   /** 视觉基线固定软件光栅与 GPU 合成；保留毛玻璃材质。 */
   stableGpuRendering?: boolean
   /**
@@ -617,6 +624,8 @@ export const test = base.extend<{ dawnOptions: DawnOptions; dawn: DawnFixture }>
     await 发布源?.已就绪
     const server = await startMockInferenceServer({
       toolCall: toolCallHook(dawnOptions.toolCall),
+      ...(dawnOptions.scienceBatch?{scenario:scienceBatchScenario(typeof dawnOptions.scienceBatch==='string'?dawnOptions.scienceBatch:'pass')}:{}),
+      ...(dawnOptions.sciencePipeline?{scenario:sciencePipelineScenario(dawnOptions.sciencePipeline)}:{}),
       ...(dawnOptions.reply !== undefined ? { reply: dawnOptions.reply } : {}),
       ...(dawnOptions.thinking ? { thinking: dawnOptions.thinking } : {}),
       ...(dawnOptions.thinkingHoldMs ? { thinkingHoldMs: dawnOptions.thinkingHoldMs } : {}),

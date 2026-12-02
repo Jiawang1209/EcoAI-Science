@@ -1,3 +1,6 @@
+import {ScienceAcceptanceStatus} from './science-acceptance-status.js'
+import {SciencePipelineStatus} from './science-pipeline-status.js'
+import {ScienceReuseStatus} from './science-reuse-status.js'
 import {TaskReceiptView} from './task-receipt.js'
 /**
  * 坞里的「团队」格（team-board，2026-08-22；**2026-08-23 照 dsh-agent-teams 的活动面板重画**——作者拿着它的截图说「我也要有这个类似的 team 页面」）。
@@ -318,6 +321,9 @@ export function TeamPanel({client, onView}: {client?: WorkbenchClient; onView?: 
   return (
     <div className="team-panel" data-team={team.id} data-finished={team.finishedAt ? "1" : "0"}>
       {出处}
+      <SciencePipelineStatus batch={team.scienceBatch} pipeline={team.pipeline} tasks={team.tasks}/>
+      <ScienceReuseStatus batch={team.scienceBatch}/>
+      <ScienceAcceptanceStatus tasks={team.tasks}/>
       {overview}
       {/* ① 标题行 */}
       <header className="team-head">

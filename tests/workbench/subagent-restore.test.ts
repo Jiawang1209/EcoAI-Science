@@ -31,6 +31,7 @@ function 起一套(sessionDir: string) {
   const events = new SessionTranscripts({ terminalMaxChars: 1000 })
   let 活着 = false
   const sessions = {
+    runtimeOf: () => undefined,
     get: (id: string) => (id === "s1" ? { id: "s1", agentId: "native", workspace: sessionDir, sessionDir, state: "exited" } : undefined),
     isLive: () => 活着,
     resume: async () => {

@@ -80,6 +80,7 @@ function 起一套(opts: { 续接失败?: string; 旧快照?: boolean } = {}) {
 
   const 续接了: 续接记录[] = []
   const sessions = {
+    runtimeOf: () => undefined,
     get: (id: string) => (id === "sess-1" ? 会话记录 : undefined),
     isLive: () => false,
     resume: async (sessionId: string, remote?: 续接记录["remote"]) => {

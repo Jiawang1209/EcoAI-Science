@@ -1,3 +1,5 @@
+import {TaskAttemptBindingSchema,type TaskAttemptBinding} from '../protocol/run-explanation.js'
+import {ReviewRunAdmissionSchema,type ReviewRunAdmission} from './budget.js'
 /** Shared admission and cleanup ownership for existing DAWN child backends. */
 import {withExecutionContext, reportExecutionStage} from './execution-context.js'
 import type {RunBudgetLimits} from '../protocol/run-budget.js'
@@ -8,6 +10,9 @@ interface Entry {
   id: string
   controller: AbortController
   work: Work
+  admittedEpoch?:number
+  taskAttempt?:TaskAttemptBinding
+  reviewAdmission?:ReviewRunAdmission
   resolve: (outcome: Outcome) => void
   reject: (error: unknown) => void
   detach: () => void
@@ -36,6 +41,24 @@ export class OrchestrationService {
 
   get hasPendingWork(): boolean {return this.active.size>0||this.queue.length>0}
   budgetSnapshot(){return this.store.budget()}
+  reserveReviewRuns(pipelineId:string,cycle:number,minimumRuns=3){
+    if(this.closed)throw new Error('Orchestration service is closed')
+    const before=this.store.budget().revision,result=this.store.reserveReviewRuns(pipelineId,cycle,minimumRuns)
+    if(this.store.budget().revision!==before){this.enforceBudget();this.changed();this.drain()}
+    return result
+  }
+  resumeReviewReservation(key:string){
+    if(this.closed)throw new Error('Orchestration service is closed')
+    const before=this.store.budget().revision;this.store.resumeReviewReservation(key)
+    if(this.store.budget().revision!==before)this.changed()
+  }
+  hasReviewWork(key:string){return [...this.queue,...this.active.values()].some(entry=>entry.reviewAdmission?.key===key)}
+  hasTaskWork(teamId:string,taskIds:readonly string[]){return [...this.queue,...this.active.values()].some(entry=>entry.taskAttempt?.teamId===teamId&&taskIds.includes(entry.taskAttempt.taskId))}
+  releaseReviewReservation(key:string){
+    if(this.hasReviewWork(key))throw new Error('流程仍有排队或在途执行，必须先排空才能释放预留')
+    const before=this.store.budget().revision;this.store.releaseReviewReservation(key)
+    if(this.store.budget().revision!==before){this.changed();this.drain()}
+  }
   configureBudget(limits: RunBudgetLimits, expectedRevision: number){
     if(this.closed)throw new Error('Orchestration service is closed')
     const result=this.store.configureBudget(limits,expectedRevision)
@@ -59,18 +82,28 @@ export class OrchestrationService {
     return child
   }
 
-  run(id: string, work: Work, signal?: AbortSignal): Promise<Outcome> {
+  run(id: string, work: Work, signal?: AbortSignal,taskAttempt?:TaskAttemptBinding,reviewAdmission?:ReviewRunAdmission): Promise<Outcome> {
     if (this.closed) return Promise.reject(new Error('Orchestration service is closed'))
     const child = this.store.get(id)
     if (!child) return Promise.reject(new Error(`Unknown child in this parent session: ${id}`))
     if (signal?.aborted) return Promise.resolve(cancelled())
-    const blocked=this.budgetSnapshot().blocked
+    const binding=taskAttempt?TaskAttemptBindingSchema.safeParse(taskAttempt):undefined
+    if(binding&&!binding.success)this.observationIssue='部分任务阶段无法关联；既有执行和验收继续生效'
+    const admission=reviewAdmission?ReviewRunAdmissionSchema.safeParse(reviewAdmission):undefined
+    if(admission&&(!admission.success||!binding?.success))return Promise.reject(new Error('审阅预留缺少有效的冻结任务绑定'))
+    const boundAdmission=admission?.success?admission.data:undefined
+    let blocked:ReturnType<OrchestrationStore['admissionBlock']>
+    try{
+      blocked=this.store.admissionBlock(boundAdmission)
+      if(!blocked&&boundAdmission&&binding?.success)this.store.bindReviewAdmission(id,boundAdmission,binding.data)
+    }catch(error){return Promise.reject(error)}
+
     if(blocked){this.store.recordEvent({type:'budget-blocked',childId:id,epoch:child.epoch});this.changed();return Promise.resolve({ok:false,output:'',error:blocked.message})}
     return new Promise<Outcome>((resolve, reject) => {
       const controller = new AbortController()
       let finish!: () => void
       const finished = new Promise<void>(done => {finish = done})
-      const entry: Entry = {id, work, controller, resolve, reject, finished, finish, detach: () => {}}
+      const entry: Entry = {id, work, ...(binding?.success?{taskAttempt:binding.data}:{}),...(boundAdmission?{reviewAdmission:boundAdmission}:{}),controller, resolve, reject, finished, finish, detach: () => {}}
       const abort = () => {
         this.observeCancellation(entry)
         controller.abort(signal?.reason)
@@ -150,7 +183,8 @@ export class OrchestrationService {
     if (this.closed) return
     this.enforceBudget()
     while (this.active.size < this.capacity) {
-      if(this.budgetSnapshot().blocked){this.enforceBudget();return}
+      // Admission is per entry: a held review can proceed while ordinary runs are blocked.
+      this.enforceBudget()
       const index = this.queue.findIndex(entry => !this.active.has(entry.id))
       if (index < 0) return
       const entry = this.queue.splice(index, 1)[0]!
@@ -161,7 +195,8 @@ export class OrchestrationService {
 
   private async execute(entry: Entry): Promise<void> {
     try {
-      const epoch = this.store.beginRun(entry.id)
+      const epoch = this.store.beginRun(entry.id,entry.taskAttempt,entry.reviewAdmission)
+      entry.admittedEpoch=epoch
       this.refreshBudgetTimer()
       this.changed()
       let outcome: Outcome
@@ -180,20 +215,25 @@ export class OrchestrationService {
     }
   }
   private enforceBudget():void{
-    const budget=this.budgetSnapshot(),blocked=budget.blocked
-    if(!blocked)return
+    const blocked=this.budgetSnapshot().blocked
     // Run-count admission limits allow the final legally admitted turn to settle.
-    if(blocked.code!=='runs')for(const entry of this.active.values())if(!entry.controller.signal.aborted&&this.store.get(entry.id)?.state==='running'){
+    let changed=false
+    if(blocked&&blocked.code!=='runs')for(const entry of this.active.values())if(!entry.controller.signal.aborted&&this.store.get(entry.id)?.state==='running'){
       this.observeCancellation(entry);entry.controller.abort(blocked.message)
+      changed=true
     }
-    for(const entry of this.queue.splice(0)){
+    const queued=this.queue.splice(0)
+    for(const entry of queued){
+      const entryBlock=this.store.admissionBlock(entry.reviewAdmission)
+      if(!entryBlock){this.queue.push(entry);continue}
       try{
-        if(!this.active.has(entry.id))this.store.update(entry.id,{state:'cancelled',reason:blocked.message})
+        if(!this.active.has(entry.id))this.store.update(entry.id,{state:'cancelled',reason:entryBlock.message})
         this.store.recordEvent({type:'budget-blocked',childId:entry.id,epoch:this.store.get(entry.id)!.epoch})
-        entry.resolve({ok:false,output:'',error:blocked.message})
+        entry.resolve({ok:false,output:'',error:entryBlock.message})
       }catch(error){entry.reject(error)}finally{entry.detach();entry.finish()}
+      changed=true
     }
-    this.changed()
+    if(changed)this.changed()
   }
 
   private observeCancellation(entry:Entry):void{

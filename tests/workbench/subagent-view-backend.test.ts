@@ -344,3 +344,13 @@ it('budget changes require a live parent writer and never open an offline store'
  expect(calls).toEqual([{id:owner,limits:{maxRuns:2},revision:0}])
  await expect(ctx.backend.setRunBudget({sessionId:'foreign',expectedRevision:0,limits:{}})).rejects.toMatchObject({workbenchCode:'not_found'})
 })
+
+it('hydrates the current public team at subscription after startup events were missed',async()=>{
+ const ctx=make0(),owner=await ctx.开一段(),{建团队}=await import('../../src/team/state.js')
+ const team=建团队({id:'restored',name:'restored science',goal:'g',captainSessionId:owner})
+ Object.assign(ctx.runtime,{runOverview:()=>({ownerSessionId:owner,source:'live',runs:[],team})})
+ const snapshot=await ctx.backend.subscribeSession({sessionId:owner}) as SessionSnapshot
+ expect(snapshot.team).toMatchObject({id:'restored',captainSessionId:owner})
+ Object.assign(ctx.runtime,{runOverview:()=>({ownerSessionId:owner,source:'live',runs:[],team:{...team,captainSessionId:'foreign'}})})
+ await expect(ctx.backend.subscribeSession({sessionId:owner})).rejects.toMatchObject({workbenchCode:'not_found'})
+})

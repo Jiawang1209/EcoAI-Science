@@ -76,3 +76,53 @@ describe('shared execution ownership', () => {
     await service.close()
   })
 })
+
+it('admits its protected review after ordinary work has spent every unreserved execution run',async()=>{
+ const {store,service}=setup(1)
+ service.configureBudget({maxRuns:3,reserveReviewRuns:true},0)
+ const reservation=store.reserveReviewRuns('pipeline',0)!,key=reservation.key
+ for(const [index,stage] of (['check','analyze'] as const).entries()){
+  const child=store.register('team',['team',stage,'1'],stage),attempt={teamId:'team',taskId:stage,attemptId:'attempt-'+stage,attempt:1},admission={key,stage}
+  store.bindReviewAdmission(child.id,admission,attempt)
+  store.settleRun(child.id,store.beginRun(child.id,attempt,admission),{ok:true,output:'done'},false)
+  expect(store.budget().consumedRuns).toBe(index+1)
+ }
+ const ordinary=store.register('subagent',['ordinary'],'ordinary')
+ expect((await service.run(ordinary.id,async()=>({ok:true,output:'must not start'}))).ok).toBe(false)
+ const reviewer=store.register('team',['team','review','1'],'review'),attempt={teamId:'team',taskId:'review',attemptId:'attempt-review',attempt:1},admission={key,stage:'review' as const}
+ store.bindReviewAdmission(reviewer.id,admission,attempt)
+ expect(await service.run(reviewer.id,async()=>({ok:true,output:'reviewed'}),undefined,attempt,admission)).toMatchObject({ok:true,output:'reviewed'})
+ expect(store.budget()).toMatchObject({consumedRuns:3,reviewReservedRuns:0,inFlight:0})
+ await service.close()
+})
+it('keeps a queued protected review when lowering the limit blocks ordinary queued work',async()=>{
+ const {store,service}=setup(1)
+ service.configureBudget({maxRuns:4,reserveReviewRuns:true},0)
+ const key=store.reserveReviewRuns('pipeline',0)!.key,wait=gate(),busy=store.register('subagent',['busy'],'busy')
+ const active=service.run(busy.id,async()=>{await wait.promise;return{ok:true,output:'done'}})
+ const ordinary=store.register('subagent',['ordinary'],'ordinary'),queued=service.run(ordinary.id,async()=>({ok:true,output:'must not run'}))
+ const child=store.register('team',['team','review','1'],'review'),attempt={teamId:'team',taskId:'review',attemptId:'review',attempt:1},admission={key,stage:'review' as const}
+ store.bindReviewAdmission(child.id,admission,attempt)
+ const review=service.run(child.id,async()=>({ok:true,output:'reviewed'}),undefined,attempt,admission)
+ service.configureBudget({maxRuns:2,reserveReviewRuns:true},store.budget().revision)
+ expect((await queued).ok).toBe(false)
+ wait.release();await active
+ expect((await review).ok).toBe(true)
+ expect(store.budget().consumedRuns).toBe(2)
+ await service.close()
+})
+it('does not release an unused review hold until matching queued and cancelled work has drained',async()=>{
+ const {store,service}=setup(1)
+ service.configureBudget({maxRuns:4,reserveReviewRuns:true},0)
+ const key=store.reserveReviewRuns('pipeline',0)!.key,wait=gate(),busy=store.register('subagent',['busy'],'busy')
+ const active=service.run(busy.id,async()=>{await wait.promise;return{ok:true,output:'done'}})
+ const child=store.register('team',['team','analysis','1'],'analysis'),attempt={teamId:'team',taskId:'analysis',attemptId:'analysis',attempt:1},admission={key,stage:'analyze' as const},ctrl=new AbortController()
+ store.bindReviewAdmission(child.id,admission,attempt)
+ const queued=service.run(child.id,async()=>({ok:true,output:'must not run'}),ctrl.signal,attempt,admission)
+ expect(()=>service.releaseReviewReservation(key)).toThrow(/排空|queued|在途/)
+ ctrl.abort();await queued
+ service.releaseReviewReservation(key)
+ expect(store.budget()).toMatchObject({consumedRuns:1,reviewReservedRuns:0})
+ wait.release();await active;await service.close()
+})
+

@@ -13,6 +13,7 @@ export type 任务状态 = "pending" | "claimed" | "in_progress" | "completed" |
 export const 终态: readonly 任务状态[] = ["completed", "failed", "cancelled"]
 
 export interface 任务 {
+  reusedFrom?:import('../protocol/science-reuse.js').ScienceReuseDecision['source']
   trace?:import('../protocol/task-trace.js').TaskTrace
   observation?:import('../protocol/task-observation.js').TaskObservation
   contract?:import('../protocol/task-contract.js').TaskContract
@@ -46,6 +47,8 @@ export interface 任务 {
 export type 成员状态 = "idle" | "working" | "removed"
 
 export interface 成员 {
+  /** Frozen execution definition; never exported in public snapshots. */
+  frozenAgentDefinition?:import('../subagent/definitions.js').SubagentDefinition
   taskSettings?:import('../protocol/task-contract.js').TaskSettings
   /** Stable incarnation; reusing a display name never resumes a removed member. */
   orchestrationId?: string
@@ -129,6 +132,8 @@ export interface BotExchange {
 }
 
 export interface 团队 {
+  scienceBatch?:import('../protocol/science-batch.js').ScienceBatch
+  pipeline?:import('../protocol/science-pipeline.js').SciencePipeline
   /** Scope captured on the first Bot binding; survives removal, ending and owner rehoming. */
   botOriginScopeKey?: string
   id: string
