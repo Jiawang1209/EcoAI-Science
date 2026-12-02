@@ -32,3 +32,11 @@ it('requires an explicit proposal identity for approval/discard and rejects ambi
   expect(parsePlanCommand('/plan off')).toEqual({ kind: 'disable' })
   expect(parsePlanCommand('/plan status')).toEqual({ kind: 'status' })
 })
+
+it('executes a frozen approved identity directly without asking the model to reinterpret it',async()=>{
+ const plan={type:'plan' as const,id:'plan:p',planId:'p',version:1,title:'Bound',markdown:'Bound',status:'approved' as const,savedPath:'analysis/plans/bound.md',executionTeamId:'plan_'+'a'.repeat(24)}
+ const call=vi.fn(async(operation:string)=>operation==='getSessionPlan'?{planning:false,plan}:{})
+ await executeApprovedPlan('owner','p',call)
+ expect(call).toHaveBeenLastCalledWith('answerPlan',{sessionId:'owner',planId:'p',action:'execute'})
+ expect(call.mock.calls.some(([name])=>name==='writeToSession')).toBe(false)
+})

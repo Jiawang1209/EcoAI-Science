@@ -61,7 +61,7 @@ async function interactiveAgent(options: { shared?: boolean; directory?: string 
   const permissions = vi.fn(async (value?: string) => { if (value) permissionTier = value; return { current: permissionTier, effective: permissionTier === 'inherit' ? 'ask-risky' : permissionTier } })
   const planState: import('../../src/protocol/planning.js').SessionPlan = { planning: false }
   const planning = vi.fn(async (enabled?: boolean) => { if (enabled !== undefined) planState.planning = enabled; return structuredClone(planState) })
-  const answerPlan = vi.fn(async (_id: string, action: string) => {
+  const answerPlan = vi.fn(async (_id: string, action: string):Promise<{savedPath?:string;executionTeamId?:string}> => {
     planState.planning = false
     planState.plan = { ...planState.plan!, status: action === 'approve' ? 'approved' : 'discarded', ...(action === 'approve' ? { savedPath: 'analysis/plans/approved.md' } : {}) }
     return action === 'approve' ? { savedPath: 'analysis/plans/approved.md' } : {}
@@ -413,4 +413,16 @@ it('does not revive a remotely settled question when its in-flight answer fails 
     reject(Error('late question failure')); await new Promise<void>(resolve => setImmediate(resolve))
     expect(agent.state()).toMatchObject({ busy: true, question: false })
   } finally { await agent.close() }
+})
+
+it('starts a frozen arrangement without inventing a parent execution message or waiting for a parent model turn',async()=>{
+ const a=await interactiveAgent()
+ try{
+  a.planState.planning=true;a.planState.plan=proposed
+  a.answerPlan.mockImplementationOnce(async()=>{a.planState.planning=false;a.planState.plan={...proposed,status:'approved',savedPath:'analysis/plans/bound.md',executionTeamId:'plan_'+'a'.repeat(24)};return{savedPath:'analysis/plans/bound.md',executionTeamId:'plan_'+'a'.repeat(24)}})
+  await a.submit('/plan approve p1')
+  expect(a.executePlan).toHaveBeenCalledExactlyOnceWith('p1')
+  expect(harness.users).toEqual([]);expect(a.state()?.busy).toBe(false)
+  expect(a.call.mock.calls.some(([name])=>name==='writeToSession')).toBe(false)
+ }finally{await a.close()}
 })
