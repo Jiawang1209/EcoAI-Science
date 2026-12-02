@@ -14,7 +14,7 @@
 
 | 范围 | 已定位入口/差异 | 状态 |
 |---|---|---|
-| F14a 失败恢复 | `state/view.ts`与`views.tsx`的普通/附件/plan/compact/首句失败；IME、owner与新输入合并 | 独立`codex/composer-failure-recovery`验收中；真实桌面另发现领取后再次卸载丢附件，已先红后绿补owner窗口附件草稿 |
+| F14a 失败恢复 | `state/view.ts`与`views.tsx`的普通/附件/plan/compact/首句失败；IME、owner与新输入合并 | 已以`c88f3121`合本地main并复验；补齐owner窗口附件草稿/等待标记，完整记录见[F14a](2026-12-03-catchup-f14a-composer-failure-recovery.md) |
 | 外部CLI生命周期 | 参考`runtime/cli/process.ts`及Claude/Codex/runtime的进程组、管道排空、连续写队列和代次取消 | 待独立分支复现/迁移；保留本仓既有子进程树清理 |
 | 人工文件目录导航 | 参考`files/browser.ts`、`protocol/file-browser.ts`、`ui/file-navigation-bar.tsx`和state；文字原生菜单 | 待核对本地/远端、父目录/路径复制、POSIX反斜杠；不扩大Agent文件权限 |
 | 安装/引导保留 | 参考onboarding-installation、credential-handoff及App/setup-wizard；本仓已有独立安装身份 | 待语义比较；保留EcoAI安装/加密兼容身份，测试只用隔离根 |
