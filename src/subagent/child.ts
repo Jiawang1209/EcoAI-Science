@@ -1,3 +1,5 @@
+import {observeAgentContext} from '../runtime/agent-context-sampler.js'
+import {createChildSteering,SteeringBindingSchema} from './steering.js'
 import {preservePiToolStatus} from '../runtime/pi-tool-status.js'
 import {bindToolRecords} from '../orchestration/tool-record.js'
 import {TaskSettingsSchema} from '../protocol/task-contract.js'
@@ -155,6 +157,12 @@ async function realSession(spec: SubagentChildSpec): Promise<ChildPiSession> {
   if(taskTools)preservePiToolStatus(session.agent)
   if(taskTools?.submission){const before=session.agent.shouldStopAfterTurn;session.agent.shouldStopAfterTurn=async(...args)=>Boolean(taskTools.submission?.result())||Boolean(await before?.(...args))}
   const beforeIds=new Set(session.sessionManager.getBranch().map(entry=>entry.id))
+  if(spec.steering&&!settings?.contract){
+    const binding=SteeringBindingSchema.parse(spec.steering)
+    liveSteering=createChildSteering(session,binding,emit)
+    emit({...binding,type:'steer_ready'})
+  }
+
   return {
     ...(taskTools?{evidence:()=>bindToolRecords(taskTools.evidence(),session.sessionManager.getBranch().filter(entry=>!beforeIds.has(entry.id)),session.sessionManager.getSessionFile(),!!taskTools.submission)}:{}),
     submitted:()=>taskTools?.submission?.result(),
@@ -162,7 +170,7 @@ async function realSession(spec: SubagentChildSpec): Promise<ChildPiSession> {
     submissionObservation:()=>taskTools?.submission?.observation()??{submissionAttempts:0,invalidSubmissions:0},
     finalText:()=>{const last=[...session.messages].reverse().find(m=>m.role==='assistant');return last&&Array.isArray(last.content)?last.content.filter(c=>c.type==='text').map(c=>c.text).join('\n'):undefined},
     usage: ()=>sessionUsage(session.sessionManager.getBranch().filter(entry=>!beforeIds.has(entry.id)),true),
-    prompt: (text) => session.prompt(text),
+    prompt:async text=>{const stop=observeAgentContext(session,sample=>emit({type:'context_observation',sample}));try{await session.prompt(text)}finally{stop()}},
     subscribe: (cb) => session.subscribe(cb as never),
   }
 }
@@ -172,6 +180,7 @@ async function realSession(spec: SubagentChildSpec): Promise<ChildPiSession> {
  * 老的写法是读到 EOF——成员模式下父进程要一直开着 stdin 回话，读到 EOF 就永远等不到规格。
  * JSON.stringify 不会产生裸换行，所以「一行」对规格是安全的；父进程不写换行就关掉的老情形也兼容。
  */
+let liveSteering:ReturnType<typeof createChildSteering>|undefined
 const 等回应 = new Map<string, (r: SubagentParentReply) => void>()
 let 行缓冲 = ""
 let 规格就绪: ((s: string) => void) | undefined
@@ -187,6 +196,7 @@ function 收一行(line: string): void {
   }
   try {
     const r = JSON.parse(t) as SubagentParentReply
+    if((r as {type:string}).type==='steer'){void liveSteering?.receive(r);return}
     if (r && r.type === "reply") 等回应.get(r.id)?.(r)
   } catch {
     // 不是一行合法的回应：忽略，父侧自己会超时报错
@@ -282,7 +292,7 @@ async function main(): Promise<void> {
     return
   }
 
-  emit(await runChildTask(spec, realSession, (e) => emit({ type: "event", event: e })))
+  try{emit(await runChildTask(spec, realSession, (e) => emit({ type: "event", event: e })))}finally{liveSteering?.close()}
 }
 
 void main().then(

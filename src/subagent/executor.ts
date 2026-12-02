@@ -1,3 +1,6 @@
+import {AgentContextMessageSchema} from '../protocol/agent-context-observation.js'
+import {bindExecutionContextRoute} from '../orchestration/execution-context.js'
+import {SteeringEventSchema} from './steering.js'
 import {childDiagnostics} from './diagnostics.js'
 import {TaskTraceSchema,type TaskTrace} from '../protocol/task-trace.js'
 import {scienceReadinessIssue} from '../protocol/science-acceptance.js'
@@ -140,6 +143,7 @@ export type SubagentLimits = typeof SUBAGENT_LIMITS
 
 /** 起一个子 agent 进程要用的命令。**由调用方决定**，本模块不假设是哪个可执行文件 */
 export interface ChildCommand {
+  supportsSteering?:true
   command: string
   args: string[]
   env?: Record<string, string>
@@ -179,6 +183,8 @@ export interface SubagentContext {
 }
 
 export interface SubagentExecutorOptions {
+  allowSteering?:boolean
+  control?:{service:OrchestrationService;addressOf:(index:number)=>string[]}|undefined
   prepareTask?: (index: number, task: SubagentTask, definition:SubagentDefinition) => TaskSettings | void
   orchestration?: { service: OrchestrationService; addressOf: (index: number) => string[] } | undefined
   childOf: ChildFactory
@@ -192,6 +198,7 @@ export interface SubagentExecutorOptions {
 const PREVIOUS = "{previous}"
 
 export class SubagentExecutor {
+  private readonly control:SubagentExecutorOptions["control"]
   private readonly prepareTask: SubagentExecutorOptions['prepareTask']
   private readonly orchestration: SubagentExecutorOptions["orchestration"]
   private readonly childOf: ChildFactory
@@ -200,6 +207,7 @@ export class SubagentExecutor {
   private readonly onProgress: (p: SubagentProgress) => void
 
   constructor(opts: SubagentExecutorOptions) {
+    this.control=opts.allowSteering===false?undefined:opts.control??opts.orchestration
     this.prepareTask = opts.prepareTask
     this.orchestration = opts.orchestration
     this.childOf = opts.childOf
@@ -379,6 +387,8 @@ export class SubagentExecutor {
     handoff?: ContextHandoff,
   ): Promise<SubagentResult> {
     const cmd = this.childOf({ definition, agent: task.agent, task: task.task })
+    const route={provider:this.context.provider,model:definition.model??this.context.model}
+    const reportContext=bindExecutionContextRoute(route)
 
     return new Promise<SubagentResult>((resolve) => {
       if (signal?.aborted) return resolve(fail(task, "开始前已被中止"))
@@ -400,6 +410,10 @@ export class SubagentExecutor {
         return resolve(fail(task, `子进程起不来：${message(err)}`))
       }
 
+      const control=this.control
+      const owner=control?.service.store.list().find(record=>record.kind==='subagent'&&JSON.stringify(record.address)===JSON.stringify(control.addressOf(index)))
+      const binding=cmd.supportsSteering&&owner&&owner.state==='running'?{childId:owner.id,epoch:owner.epoch}:undefined
+      let detachSteering:(()=>void)|undefined
       let 行缓冲 = ""
       /** 正在丢一行超长的（还没等到它的换行） */
       let 丢弃中 = false
@@ -424,6 +438,30 @@ export class SubagentExecutor {
           return
         }
         if(forced){if(v.type==='done')最后done=v as DoneLine;return}
+        if(v.type==='context_observation'){const parsed=AgentContextMessageSchema.safeParse(v);if(parsed.success)reportContext(parsed.data.sample);return}
+        if(binding&&control&&typeof v.type==='string'&&v.type.startsWith('steer_')){
+          try{
+            const parsed=SteeringEventSchema.safeParse(v)
+            if(!parsed.success)throw new Error('子进程纠偏回执格式无效或超出大小上限')
+            const response=parsed.data
+            if(response.childId!==binding.childId||response.epoch!==binding.epoch)return
+            if(response.type==='steer_ready'&&!detachSteering&&!settings?.contract){
+              if(!signal?.aborted&&control.service.store.get(binding.childId)?.epoch===binding.epoch){
+                detachSteering=control.service.attachSteering(binding.childId,binding.epoch,receipt=>new Promise<void>((resolve,reject)=>{
+                  if(settled||forced||signal?.aborted){reject(new Error('Child stopped'));return}
+                  child!.stdin.write(`${JSON.stringify({type:'steer',...binding,id:receipt.id,text:receipt.text})}\n`,error=>error?reject(error):resolve())
+                }))
+              }
+            }else if(response.type==='steer_applied')control.service.applySteering(binding.childId,binding.epoch,response.id)
+            else if(response.type==='steer_failed')control.service.failSteering(binding.childId,binding.epoch,response.id,response.error)
+          }catch(error){
+            // EventEmitter callbacks must never throw on malformed or unpersistable receipts.
+            forced??=fail(task,`纠偏回执处理失败：${message(error).slice(0,2048)}`)
+            try{control.service.interrupt(binding.childId)}catch{/* drain the owned process even if storage failed */}
+            if(child)杀掉后代(child)
+          }
+          return
+        }
         if (v.type === "done") 最后done = v as DoneLine
         else if (v.type === "call" && (resources || this.context.authorize) && typeof v.id === "string" && !settled && !signal?.aborted) {
           const id = v.id
@@ -455,6 +493,7 @@ export class SubagentExecutor {
       const done = (r: SubagentResult) => {
         if (settled) return
         settled = true
+        detachSteering?.()
         clearTimeout(墙钟)
         signal?.removeEventListener("abort", onAbort)
         resolve(r)
@@ -576,6 +615,7 @@ export class SubagentExecutor {
       const agentDir = ctx.agentDirOf(index)
       const spec: SubagentChildSpec = {
         agent: task.agent,
+        ...(binding?{steering:binding}:{}),
         task: taskPrompt(!续&&handoff ? handoffPrompt(task.task, handoff) : task.task,settings?.contract),
         ...(settings?{taskSettings:settings}:{}),
         ...(ctx.authorize?{authorize:true as const}:{}),
@@ -592,7 +632,7 @@ export class SubagentExecutor {
         ...(ctx.credentials ? { credentials: ctx.credentials } : {}),
         ...(resources ? {resources: true as const} : {}),
       }
-      if (resources || ctx.authorize) child.stdin.write(`${JSON.stringify(spec)}\n`)
+      if (resources || ctx.authorize || binding) child.stdin.write(`${JSON.stringify(spec)}\n`)
       else child.stdin.end(JSON.stringify(spec))
     })
   }

@@ -1,3 +1,5 @@
+import {SteeringReceiptSchema,type SteeringReceipt} from '../protocol/subagent-control.js'
+export {SteeringReceiptSchema,type SteeringReceipt} from '../protocol/subagent-control.js'
 import {BoundAgentContextSampleSchema,type BoundAgentContextSample} from '../protocol/agent-context-observation.js'
 import {TaskAttemptBindingSchema,type TaskAttemptBinding} from '../protocol/run-explanation.js'
 import {heldReviewRuns,reviewReservationKey,ReviewRunAdmissionSchema,type ReviewRunAdmission} from './budget.js'
@@ -41,7 +43,7 @@ const MessageSchema = z.object({
 }).strict()
 export type ChildMessage = z.infer<typeof MessageSchema>
 export const OrchestrationStateSchema = z.object({
-  version: z.literal(1), ownerSessionId: z.string().min(1), children: z.array(ChildSchema), messages: z.array(MessageSchema).default([]),
+  version: z.literal(1), ownerSessionId: z.string().min(1), children: z.array(ChildSchema), messages: z.array(MessageSchema).default([]),steering:z.array(SteeringReceiptSchema).default([]),
   events: z.array(RunEventSchema).max(256).optional(), eventSequence: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(), historyTruncated: z.boolean().optional(), budget: BudgetRecordSchema.optional(),
 }).strict()
 type State = z.infer<typeof OrchestrationStateSchema>
@@ -76,6 +78,14 @@ export function validateOrchestrationIdentity(state:State,ownerSessionId:string)
  for(const child of state.children){if(child.id!==childIdentity(child.kind,child.address,ownerSessionId)||children.has(child.id))throw new Error('invalid or duplicate child identity');if(child.resultEpoch!==undefined&&(!child.result||child.resultEpoch>child.epoch))throw new Error('invalid result epoch binding');children.set(child.id,child)}
  for(const child of state.children){const observation=child.contextObservation;if(observation&&(observation.ownerSessionId!==ownerSessionId||observation.childId!==child.id||observation.epoch>child.epoch))throw new Error('invalid context observation identity')}
  for(const child of state.children)if(child.usageTotals?.lastSettledEpoch!==undefined&&child.usageTotals.lastSettledEpoch>child.epoch)throw new Error('invalid settled usage epoch')
+    const steeringIds=new Set<string>(),steeringCounts=new Map<string,number>()
+    for(const receipt of state.steering){
+      const child=children.get(receipt.childId),expected=`steer-${createHash('sha256').update(JSON.stringify([receipt.childId,receipt.requestId])).digest('hex').slice(0,32)}`
+      const count=(steeringCounts.get(receipt.childId)??0)+1
+      if(!child||receipt.epoch>child.epoch||steeringIds.has(receipt.id)||receipt.id!==expected||count>128)throw new Error('Cannot open orchestration state: invalid steering identity')
+      steeringIds.add(receipt.id);steeringCounts.set(receipt.childId,count)
+    }
+
  let sequence=0
  for(const event of state.events??[]){
   const child=event.childId?children.get(event.childId):undefined
@@ -156,7 +166,7 @@ export class OrchestrationStore {
     try {
       this.state = parseOrchestrationState(existsSync(this.file) ? JSON.parse(readFileSync(this.file, 'utf8')) : {version: 1, ownerSessionId, children: []}, ownerSessionId)
     } catch (error) {throw new Error(`Cannot open orchestration state: ${error instanceof Error ? error.message : String(error)}`, {cause: error})}
-    if (this.state.budget?.active.length || this.state.budget?.reviewReservations?.some(reservation=>reservation.phase==='held') || this.state.messages.some(message => message.status === 'running') || this.state.children.some(child => child.state === 'running' || child.state === 'queued')) {
+    if (this.state.steering.some(receipt=>receipt.status==='accepted') || this.state.budget?.active.length || this.state.budget?.reviewReservations?.some(reservation=>reservation.phase==='held') || this.state.messages.some(message => message.status === 'running') || this.state.children.some(child => child.state === 'running' || child.state === 'queued')) {
       this.change(state => {
         if(state.budget?.active.length){
           for(const active of state.budget.active){const child=state.children.find(c=>c.id===active.childId)!;child.usageTotals=settleUsageTotals(child.usageTotals,active.epoch)}
@@ -166,6 +176,7 @@ export class OrchestrationStore {
           for(const reservation of state.budget.reviewReservations)if(reservation.phase==='held')reservation.phase='recovery-check'
           state.budget.revision++
         }
+        for (const receipt of state.steering) if(receipt.status==='accepted'){receipt.status='interrupted';receipt.reason='宿主重启，是否进入模型上下文未确认；未自动重放';receipt.updatedAt=Date.now()}
         for (const message of state.messages) if (message.status === 'running') {
           const owner = state.children.find(child => child.id === message.childId)
           if (owner) owner.paused = true
@@ -415,6 +426,29 @@ export class OrchestrationStore {
     const next = MessageSchema.parse({...previous, ...patch, updatedAt: Date.now()})
     this.change(state => {state.messages[state.messages.findIndex(message => message.id === id)] = next})
     return next
+  }
+
+  steeringReceipts(childId?:string):SteeringReceipt[]{return structuredClone(this.state.steering.filter(receipt=>!childId||receipt.childId===childId))}
+
+  acceptSteering(childId:string, epoch:number, requestId:string, text:string):SteeringReceipt {
+    const child=this.get(childId);if(!child||child.epoch!==epoch||child.state!=='running')throw new Error('Inactive or stale steering target')
+    const existing=this.steeringReceipts(childId).find(receipt=>receipt.requestId===requestId)
+    if(existing){if(existing.text!==text)throw new Error('Steering requestId conflict');return existing}
+    if(this.steeringReceipts(childId).length>=128)throw new Error('Steering receipt history limit reached; start a new child')
+    const now=Date.now(),receipt=SteeringReceiptSchema.parse({id:this.steeringIdentity(childId,requestId),childId,epoch,requestId,text,status:'accepted',createdAt:now,updatedAt:now})
+    this.change(state=>{state.steering.push(receipt)})
+    return receipt
+  }
+
+  settleSteering(childId:string,epoch:number,id:string|undefined,status:'applied'|'interrupted',reason?:string):boolean {
+    const receipts=this.state.steering.filter(receipt=>receipt.childId===childId&&receipt.epoch===epoch&&(!id||receipt.id===id)&&receipt.status==='accepted')
+    if(!receipts.length)return false
+    this.change(state=>{for(const receipt of state.steering)if(receipts.some(item=>item.id===receipt.id)){receipt.status=status;receipt.updatedAt=Date.now();if(reason)receipt.reason=reason}})
+    return true
+  }
+
+  private steeringIdentity(childId:string,requestId:string):string {
+    return `steer-${createHash('sha256').update(JSON.stringify([childId,requestId])).digest('hex').slice(0,32)}`
   }
 
   private messageIdentity(childId: string, requestId: string): string {
