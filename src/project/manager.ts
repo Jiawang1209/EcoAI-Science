@@ -5,13 +5,14 @@
  * 这一层把三个 store 拼成协议实体，是 Workbench 后端的主要数据来源。
  */
 import { randomUUID } from "node:crypto"
-import { mkdirSync } from "node:fs"
+import { mkdirSync, realpathSync } from "node:fs"
 import { basename, join, resolve, isAbsolute } from "node:path"
 import type { ProviderRegistry } from "../config/schema.js"
 import type { ProjectRecord, ProjectStore } from "../store/projects.js"
 import type { RunStore } from "../store/runs.js"
 import type { SessionStore, SessionRecord } from "../store/sessions.js"
 import type { ProjectSummary, RunSummary, SessionSummary } from "../protocol/index.js"
+import { initializeProject, type CreateProjectInput } from './create.js'
 
 export interface ProjectManagerOptions {
   projects: ProjectStore
@@ -35,6 +36,22 @@ export class ProjectManager {
     this.registry = opts.registry
   }
 
+  create(input: CreateProjectInput): ProjectRecord {
+    const initialized = initializeProject(input)
+    try {
+      const rec: ProjectRecord = {
+        projectId: randomUUID(), name: input.name, workspace: initialized.workspace,
+        createdAt: new Date().toISOString(), ...(input.description?.trim() ? { description: input.description.trim() } : {}),
+      }
+      this.projectStore.insert(rec)
+      return rec
+    } catch (error) {
+      try { initialized.rollback() }
+      catch (cleanupError) { throw new Error(`${String(error)}；${String(cleanupError)}`) }
+      throw error
+    }
+  }
+
   /**
    * 打开一个文件夹为项目。**已存在则返回原项目，不新建**——
    * 否则重复打开同一目录会不断产生新项目，把历史切成碎片。
@@ -48,6 +65,19 @@ export class ProjectManager {
     const normalized = resolve(workspace)
     const existing = this.projectStore.findByWorkspace(normalized)
     if (existing) return existing
+
+    // Explicit creation stores the real parent path. Reopening through filesystem aliases
+    // (including macOS /var -> /private/var) must reuse that identity and its history.
+    // Keep exact legacy records above, and preserve open()'s support for not-yet-created paths.
+    let physicalWorkspace: string | undefined
+    try { physicalWorkspace = realpathSync(normalized) }
+    catch (error) {
+      if (!['ENOENT', 'ENOTDIR'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error
+    }
+    if (physicalWorkspace && physicalWorkspace !== normalized) {
+      const physicalProject = this.projectStore.findByWorkspace(physicalWorkspace)
+      if (physicalProject) return physicalProject
+    }
 
     const rec: ProjectRecord = {
       projectId: randomUUID(),

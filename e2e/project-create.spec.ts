@@ -16,7 +16,7 @@ test.describe('new project from the approved homepage', () => {
     await dialog.getByRole('button', { name: '选择文件夹', exact: true }).click()
     await expect(dialog.getByLabel('保存位置', { exact: true })).toHaveValue('/tmp')
     await dialog.getByLabel('保存位置', { exact: true }).fill(dawn.dir)
-    await dialog.getByLabel('项目说明（可选）', { exact: true }).fill('DAWN_DISPLAY_DESCRIPTION_PRIVATE')
+    await dialog.getByLabel('项目说明（可选）', { exact: true }).fill('ECOAI_DISPLAY_DESCRIPTION_PRIVATE')
     await expect(dialog.getByLabel(/Agent/)).toHaveCount(0)
     await page.screenshot({ path: info.outputPath('new-project-simple.png'), scale: 'css' })
     await dialog.getByRole('button', { name: '初始化科研目录', exact: true }).click()
@@ -33,7 +33,7 @@ test.describe('new project from the approved homepage', () => {
     const target = realpathSync(join(dawn.dir, name))
     for (const directory of 科研目录) expect(existsSync(join(target,directory))).toBe(true)
     expect(readFileSync(join(target, 'AGENTS.md'), 'utf8')).toContain('产物落位')
-    expect(readFileSync(join(target, 'AGENTS.md'), 'utf8')).not.toContain('DAWN_DISPLAY_DESCRIPTION_PRIVATE')
+    expect(readFileSync(join(target, 'AGENTS.md'), 'utf8')).not.toContain('ECOAI_DISPLAY_DESCRIPTION_PRIVATE')
     const reopened = await page.evaluate(async ({ workspace, target }) => {
       const before = (await window.dawn!.invoke('listProjects', {})).data as { projectId: string; workspace: string }[]
       const opened = await window.dawn!.invoke('openProject', { workspace })
@@ -48,9 +48,9 @@ test.describe('new project from the approved homepage', () => {
     await expect(page.getByText(CANNED_REPLY, { exact: false }).last()).toBeVisible()
     const tasks = await page.evaluate(async () => (await window.dawn!.invoke('listTasks', {})).data) as { workspace?: string }[]
     expect(tasks.some(task => task.workspace === target)).toBe(true)
-    await page.getByRole('button', { name: '首页', exact: true }).click()
+    await page.getByRole('button', { name: 'EcoAI 首页', exact: true }).click()
     const card = page.getByRole('article').filter({ has: page.getByRole('button', { name: new RegExp(name) }) })
-    await expect(card).toContainText('DAWN_DISPLAY_DESCRIPTION_PRIVATE')
+    await expect(card).toContainText('ECOAI_DISPLAY_DESCRIPTION_PRIVATE')
     await page.getByRole('button', { name: `收藏项目：${name}`, exact: true }).click()
     await expect(page.getByRole('button', { name: `取消收藏项目：${name}`, exact: true })).toHaveAttribute('aria-pressed', 'true')
     await page.getByRole('button', { name: `项目设置：${name}`, exact: true }).click()
@@ -120,11 +120,9 @@ test.describe('new project from the approved homepage', () => {
 })
 
 test.describe('project dialog narrow English layout',()=>{
-  test.use({dawnOptions:{showHome:true}})
+  test.use({dawnOptions:{showHome:true,uiLanguage:'en',theme:'dark'}})
   test('keeps research preview and actions inside a 320px dark window',async({dawn},info)=>{
     const {page}=dawn
-    await page.addInitScript(()=>localStorage.setItem('dawn.global.lang','en'))
-    await page.reload()
     await page.setViewportSize({width:320,height:760})
     await page.evaluate(()=>document.documentElement.classList.add('dawn-dark'))
     await page.locator('.app-home').getByRole('button',{name:'New project',exact:true}).click()
