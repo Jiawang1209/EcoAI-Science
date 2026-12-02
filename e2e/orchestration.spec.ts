@@ -32,7 +32,7 @@ test('background child returns a stable receipt, appears in the existing dock an
   await page.screenshot({path: info.outputPath('background-child-receipt.png'), fullPage: true})
   const before = JSON.stringify(state)
   const reopened = await dawn.重开()
-  await reopened.locator('.session-list .sess-item .row').first().click()
+  await reopened.getByRole('button', {name: /^请执行后台协作验收/}).click()
   const restoredChip = reopened.locator('main.main .chip-group .chip').first()
   await expect(restoredChip).toHaveAttribute('data-status', 'ok')
   await restoredChip.click()

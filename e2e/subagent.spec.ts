@@ -246,10 +246,15 @@ test.describe("parallel：两个独立进程，都挂在同一次工具调用下
     }
 
     // 名字很短、足以并排时也必须各占一行，并保持左对齐。
-    const first = (await chips.nth(0).boundingBox())!
-    const second = (await chips.nth(1).boundingBox())!
-    expect(second.y).toBeGreaterThanOrEqual(first.y + first.height)
-    expect(Math.abs(second.x - first.x)).toBeLessThan(1)
+    // Capture both rectangles in one frame; streaming auto-scroll can move the
+    // viewport between two separate boundingBox IPC calls.
+    const [first, second] = await chips.evaluateAll(nodes => nodes.map(node => {
+      const {x, y, height} = node.getBoundingClientRect()
+      return {x, y, height}
+    }))
+    expect(first).toBeDefined(); expect(second).toBeDefined()
+    expect(second!.y).toBeGreaterThanOrEqual(first!.y + first!.height)
+    expect(Math.abs(second!.x - first!.x)).toBeLessThan(1)
 
     /**
      * **账本：两条 `subagent:scout`，父亲是同一条 `tool_call:subagent`。**
