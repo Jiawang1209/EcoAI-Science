@@ -13,7 +13,7 @@
 ## 顺序
 
 - [x] F01 定时队列：大历史下不遗漏；同任务不重叠；清理历史保留未结束运行。
-- [ ] F02 定时运行定义快照与旧记录兼容。
+- [x] F02 定时运行定义快照与旧记录兼容。
 - [ ] F03 Notebook 导出：围栏、JSON 和 SVG。
 - [ ] F04 首页与会话/终端工作区导航。
 - [ ] F05 项目元数据、收藏、信息页、创建及目录别名复用。
@@ -47,3 +47,17 @@
 - [x] 执行最小修复，运行全部 schedule/store 相关测试、类型检查与构建。
 - [x] 真实隔离 Electron 验证积压、普通成功/失败/取消及记录菜单；如列表裁切阻碍操作，先确认根因再补必要 CSS。
 - [x] 自查 diff，记录红绿结果与实际运行边界，提交并合入 main，再跑定向测试。
+
+## F02 实施计划
+
+分支 `codex/schedule-snapshots`；F01 已在 main 定向复验 43/43。
+
+设计：每次到期/手动入队时 structuredClone 完整定义，SQLite 增加可空 JSON 列。执行前仍要求定义存在；有快照按快照执行，无快照但版本相同沿用旧 prompt，版本不同则失败并说明原因。公开摘要不暴露内部快照，不改变 IPC。EcoAI schema 从 18 升到 19（独立于 DAWN 当前版本号）。
+
+- [x] 在 `tests/schedule/scheduler.test.ts` 复现入队后配置变化、无快照版本不符、旧 prompt 保留、两种构造器深拷贝。
+- [x] 新增 `tests/store/schedule-snapshots.test.ts`，验证模拟 v18 升级、旧记录保留、重复迁移和 SQLite JSON 约束。
+- [x] `src/schedule/domain.ts`：运行增加 `definitionSnapshot?: 定义`，两个构造器写入 `structuredClone(d)`。
+- [x] `src/store/schema.ts`：版本 19，按 hasColumn 幂等增加 `definition_snapshot TEXT CHECK(definition_snapshot IS NULL OR json_valid(definition_snapshot))`；更新 `tests/store/runs.test.ts` 的确切版本断言。
+- [x] `src/store/schedules.ts` 读写快照；`src/schedule/scheduler.ts` 执行选择 `r.definitionSnapshot ?? { ...current, prompt: r.prompt }`，缺快照且版本变化时记录 `definition_changed`。
+- [x] 定向 schedule/store/protocol/workbench 检查、类型和构建；Electron 在入队后修改定义，再触发调度，验证旧任务说明与原目录、权限以及新任务说明各自生效。
+- [x] 自查、保存证据、提交、合并 main、合并后定向复验。

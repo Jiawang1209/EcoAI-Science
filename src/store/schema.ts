@@ -13,7 +13,7 @@
  */
 import type Database from "better-sqlite3"
 
-export const SCHEMA_VERSION = 18
+export const SCHEMA_VERSION = 19
 
 function currentVersion(db: Database.Database): number {
   const has = db
@@ -796,6 +796,11 @@ function 迁移步骤(db: Database.Database): void {
     CREATE TABLE IF NOT EXISTS artifact_retention_requests (project_id TEXT NOT NULL REFERENCES projects(id), request_id TEXT NOT NULL, fingerprint TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('pending','ready','failed','interrupted')), result_id TEXT, request_payload TEXT NOT NULL CHECK(json_valid(request_payload)), temp_key TEXT, PRIMARY KEY(project_id,request_id));
     CREATE TABLE IF NOT EXISTS artifact_retained (id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id), payload TEXT NOT NULL CHECK(json_valid(payload)));
   `)
+
+  // v19: frozen execution settings; legacy runs retain NULL rather than invented history.
+  if (!hasColumn(db, 'schedule_runs', 'definition_snapshot')) {
+    db.exec('ALTER TABLE schedule_runs ADD COLUMN definition_snapshot TEXT CHECK(definition_snapshot IS NULL OR json_valid(definition_snapshot))')
+  }
 
   db.prepare(`INSERT OR REPLACE INTO schema_meta (key, value) VALUES ('version', ?)`).run(
     String(SCHEMA_VERSION),
