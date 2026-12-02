@@ -71,6 +71,7 @@ test('真实 Python 含Markdown围栏的代码与输出导出后可在文件预�
   await expect(preview.locator('pre').nth(1)).toContainText('## literal heading')
   await expect(preview.locator('pre').nth(3)).toContainText('next-cell')
   await preview.getByRole('button', { name: '展开阅读', exact: true }).click()
-  await preview.locator('pre').nth(1).scrollIntoViewIfNeeded()
+  // Expansion and lazy syntax highlighting can replace the code element.
+  await expect(async () => { await preview.locator('pre').nth(1).scrollIntoViewIfNeeded() }).toPass({ timeout: 5000 })
   await page.screenshot({ path: info.outputPath('notebook-fence-preview.png') })
 })
