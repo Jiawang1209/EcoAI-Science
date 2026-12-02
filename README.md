@@ -102,6 +102,10 @@ Choose Edit beside from a complete code block or Edit script from a preview. The
 
 Opening a script editor in a native conversation connects that script to the conversation. Each message carries the current full draft; selection handoff also identifies the selected range. Review an AI reply's diff before applying it to the original draft, with undo available. Save and run remain separate actions. Return from the conversation header after closing the editor, or end the connection from the editor. Changed drafts, expired requests, and mismatched languages block application.
 
+内核输出的 PNG、JPEG 和 SVG 可点击放大，在实际尺寸与适应窗口之间切换，并导出原图。脚本结果区汇集当前会话的图形历史，支持前后切换、历史列表和绘图代码查看；选中旧图后会保持该图，选回最新一张后继续跟随新结果。对话和 Notebook 共用图片预览。
+
+Click a kernel PNG, JPEG, or SVG to enlarge it, switch between original size and fit to window, or export the original image. Script results include conversation figure history with navigation, a history list, and plotting code. Selecting an older figure pins it; selecting the latest resumes following new output. Conversation and Notebook images share the viewer.
+
 侧栏和右侧面板随窗口宽度协调变化，拖动或键盘调整的比例可在重载、重启后恢复；临时缩窄窗口不覆盖偏好。顶栏箭头返回首页并保留草稿，品牌按钮回到新任务入口。关闭页签保留会话与草稿；归档需要明确选择。
 
 The sidebar and right panel adapt together as the window changes. Drag or use the keyboard to save preferred proportions; temporary window constraints do not overwrite them. The header arrow returns Home with drafts preserved, while the brand opens the new task entry. Closing a tab keeps its conversation and draft; archiving remains an explicit action.

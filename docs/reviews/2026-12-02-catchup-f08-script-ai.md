@@ -36,3 +36,5 @@
 运行：`npm run typecheck`、`npm run build`；`npx vitest run --project node --project ui --maxWorkers=4`；`DAWN_TEST_PYTHON=/usr/bin/python3 npx playwright test e2e/code-editor-ai.spec.ts e2e/linked-script.spec.ts e2e/code-editor.spec.ts e2e/code-editor-wrap.spec.ts e2e/code-editor-runtime.spec.ts e2e/script-preview.spec.ts e2e/app-home.spec.ts e2e/responsive-workbench.spec.ts e2e/onboarding-startup.spec.ts`；`npx playwright test e2e/visual.spec.ts`；`npx playwright test -c playwright.perf.config.ts`。输出目录用 `--output` 指向隔离证据根。
 
 模型往返采用隔离本地协议服务，证明请求/响应链路，不代表真实供应商的代码生成质量。内核和回环 SSH/SFTP 是真实进程/协议；尚未验证 Windows/Linux 实机、任意公网 SSH/供应商和慢机器保证。所有 App user-data、配置、数据库和工作区使用测试夹具自己的临时根并清理，正式 App 数据/凭据未作为测试材料。只本地合并，不推送、发布或替换安装版。
+
+后续证据更新（2026-12-03）：F09 用真实实体按键复现了本报告所记“末尾换行”现象；已确认原生跨行全选替换的浏览器 DOM 读回边界。产品修复、撤销语义与红绿证据见 [F09 验收](2026-12-02-catchup-f09-plot-gallery.md)，原 F08 时点记录保留。
