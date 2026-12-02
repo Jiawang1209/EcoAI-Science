@@ -81,7 +81,7 @@ describe("Scheduler", () => {
     const definition = 定义({ status: "paused" })
     store.put(definition)
     for (const [index, status] of ["queued", "running", "failed", "succeeded"].entries()) {
-      const run = 造手动运行(definition, new Date(Date.parse("2026-08-21T00:00:00Z") + index * 1000).toISOString(), status)
+      const run = 造手动运行(definition, new Date(Date.parse("2026-08-21T00:00:00Z") + index * 1000).toISOString())
       store.putRun({ ...run, status: status as "queued" | "running" | "failed" | "succeeded" })
     }
     store.prune(definition.id, 1)
