@@ -1,3 +1,5 @@
+import {RunBudgetPanel} from './run-budget.js'
+import {RunActivity,RunHistory} from './run-explanation.js'
 import {useEffect,useState} from 'react'
 import {useStore} from '@nanostores/react'
 import type {RunOverview as Snapshot} from '../protocol/run-overview.js'
@@ -9,6 +11,7 @@ import {子转录id} from '../protocol/subagent-id.js'
 function status(run:Snapshot['runs'][number]){
  if(run.phase==='stopping')return t("停止中，等待进程排空")
  if(run.phase==='queued')return t("等待统一编排调度")
+ if(run.phase==='running'&&run.activity)return t('执行中')
  if(run.phase==='running')return t("执行中；内部等待原因未知")
  if(run.phase==='unknown')return t("历史快照；当前进程状态未知")
  if(run.state==='interrupted')return t("执行已中断；恢复前需核对产物")
@@ -38,9 +41,12 @@ export function RunOverview({client,sessionId,onView}:{client:WorkbenchClient;se
   {!sessionId?<p className="hint">{t("开始任务后查看运行记录")}</p>:error?<p role="alert">{error}</p>:!current?<p className="hint">{t("正在读取运行记录")}</p>:<>
    <p className="hint">{current.source==='unsupported'?t("当前运行时不支持子任务运行总览"):current.source==='live'?t("来自当前会话的统一编排；每两秒刷新"):t("磁盘记录只读；查看不会启动或恢复任务")}</p>
    {current.source !== 'unsupported' && <p className="hint">{t("执行完成只表示后端返回；请核对实际产物。")}</p>}
+   {current.budget&&current.source!=='unsupported'?<RunBudgetPanel key={sessionId} client={client} sessionId={sessionId!} budget={current.budget} live={current.source==='live'} onSaved={()=>setRefresh(n=>n+1)}/>:null}
+   {current.observationIssue?<p role='alert'>{current.observationIssue}</p>:null}
+   {current.source!=='unsupported'?<RunHistory snapshot={current}/>:null}
    {current.source === 'unsupported' ? null : current.runs.length===0?<p className="hint">{t("这段会话暂无子任务运行记录")}</p>:current.runs.map(run=><article className="panel-body run-overview-row" key={run.id} data-run={run.id} data-phase={run.phase}>
     <strong data-authored="1">{run.label}</strong><p>{tf("类型 {0} · 执行代次 {1}",run.kind,run.epoch)}</p>
-    <p>{status(run)}</p>{run.reason?<p data-authored="1">{run.reason}</p>:null}
+    <p>{status(run)}</p><RunActivity run={run} live={current.source==='live'}/>{run.reason?<p data-authored="1">{run.reason}</p>:null}
     {run.handoff?<details className="run-handoff"><summary>{tf("已冻结交接：{0} 条正文 · {1} 字节",run.handoff.entries.length,run.handoff.bytes)}</summary>
       <p>{tf("来源会话：{0}",run.handoff.sourceSessionId)}</p><code>{run.handoff.sha256}</code>
       <p className="hint">{t("仅包含选中的正文；不含工具结果、思考、图片或额外权限")}</p>

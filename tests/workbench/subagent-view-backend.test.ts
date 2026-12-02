@@ -27,7 +27,7 @@ import {OrchestrationStore} from '../../src/orchestration/store.js'
 import {captureHandoff, freezeHandoff} from '../../src/subagent/context-handoff.js'
 
 class 会续问的 extends FakeRuntime {
-  configureRunBudget?: import('../../src/runtime/types.js').AgentRuntime['configureRunBudget']
+  configureRunBudget?: NonNullable<import('../../src/runtime/types.js').AgentRuntime['configureRunBudget']>
   readonly 问过: string[] = []
   readonly 停过: string[] = []
   坏了: string | undefined

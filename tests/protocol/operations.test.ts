@@ -192,6 +192,7 @@ describe("操作注册表", () => {
         "setCredential",
         "setInterpreter",
         "setProviderConnection",
+        "setRunBudget",
         "setSessionModel",
         "setSessionArchived",
         "setSessionPinned",
