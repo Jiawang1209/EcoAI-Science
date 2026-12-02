@@ -48,3 +48,22 @@ it('validates a background contract and forwards it without changing existing ha
   expect((await tool.execute('invalid',{agent:'a',task:'check',contract:{access:'read-only',outputs:['bad.txt']}})).isError).toBe(true)
  }finally{await mailbox.close()}
 })
+
+it('discovers selected evidence without scheduling and reports current steering capability',async()=>{
+ const root=mkdtempSync(join(tmpdir(),'ecoai-context-controls-'));roots.push(root)
+ const service=new OrchestrationService(new OrchestrationStore(root,'p')),mailbox=new OrchestrationMailbox(service,async()=>({ok:true,output:''}))
+ const sources={messages:[{id:'u',role:'user',preview:'approved input',bytes:14}]}
+ const tools=createOrchestrationTools({service,mailbox,contextSources:()=>sources,start:()=>{throw Error('must not schedule')}})
+ const child=service.register('subagent',['call','0'],'worker');let finish!:()=>void
+ const run=service.run(child.id,async()=>{await new Promise<void>(r=>finish=r);return{ok:true,output:''}})
+ const sent:string[]=[];service.attachSteering(child.id,1,receipt=>{sent.push(receipt.text)})
+ try{
+  const revision=service.revision
+  const found=await tools.find(t=>t.name==='subagent_context_sources')!.execute('sources',{})
+  expect(JSON.parse(found.content[0]!.text)).toEqual(sources);expect(service.revision).toBe(revision)
+  const steered=await tools.find(t=>t.name==='steer_subagent')!.execute('adjust',{childId:child.id,message:'check units',expectedEpoch:1})
+  expect(steered.isError).not.toBe(true);expect(sent).toEqual(['check units'])
+  const listing=JSON.parse((await tools.find(t=>t.name==='list_subagents')!.execute('list',{})).content[0]!.text)
+  expect(listing.children[0]).toMatchObject({phase:'running',capabilities:{steer:true},steeringReceipts:[{status:'accepted'}]})
+ }finally{finish();await run;await mailbox.close()}
+})

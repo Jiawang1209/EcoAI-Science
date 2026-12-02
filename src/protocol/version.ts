@@ -597,7 +597,7 @@
 /** 8.32: terminal planning reads the existing session flag and latest plan card. */
 /** 8.34: provider catalog exposes credential-free endpoint defaults for setup. */
 /** 8.35: endpoint defaults include per-model API and base URL metadata. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.49"
+export const WORKBENCH_PROTOCOL_VERSION = "8.50"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 
@@ -652,3 +652,5 @@ export function isCompatible(uiVersion: string, serverVersion: string): boolean 
 /** 8.48: version-bound science pipelines, batch adoption facts and independent-review run reservations. */
 
 /** 8.49: confirmed scientific planning sources and frozen, explicitly dispatched approved plans. */
+
+/** 8.50: collaboration observations, exact evidence/artifact inspection and epoch-fenced live controls. */

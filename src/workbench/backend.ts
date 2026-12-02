@@ -1,3 +1,5 @@
+import {projectAcceptedArtifacts,checkAcceptedArtifact} from '../orchestration/accepted-artifacts.js'
+import {readToolRecord} from './tool-record.js'
 import {TeamSnapshotSchema} from '../protocol/events.js'
 import {taskOutputReservation} from '../bot/output-locks.js'
 import {taskInputReceipt,acceptTaskResult} from '../orchestration/task-contract.js'
@@ -8,7 +10,7 @@ import { CodeDocumentConflict, readLocalCodeDocument, saveLocalCodeDocument } fr
 import { readRemoteCodeDocument, saveRemoteCodeDocument } from '../remote/code-document.js'
 import { readAcpSkillHistory } from "../acp/skill-read-history.js"
 import {readHandoff} from '../subagent/context-handoff.js'
-import {readRunOverview} from '../orchestration/run-overview.js'
+import {readRunOverview,publicRunOverview} from '../orchestration/run-overview.js'
 import { assertProjectInstallRoot } from "../skills/project-install-root.js"
 import { SkillDiscoveryService } from "../skills/discovery.js"
 import { installedFiles, readInstalledFile, manifestTags, normalizeSkillTags, ownedSkillManifest } from "../skills/installed.js"
@@ -2715,8 +2717,19 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
      * `远端` 时本机 `lstat` 查不了那台机器的文件系统，**不给 `exists`**（缺省 = 不知道），
      * 不许静默说「不在了」。
      */
+    checkTaskArtifact:async({sessionId,artifact})=>{
+      const record=sessions.get(sessionId)
+      if(!record||record.connectionId)return{state:'unavailable' as const,checkedAt:new Date().toISOString(),reason:'当前会话或本地文件核对不可用'}
+      return checkAcceptedArtifact(record.workspace,sessionId,artifact,()=>sessions.runtimeOf(sessionId)?.runOverview?.(sessionId)??readRunOverview(record.sessionDir,sessionId))
+    },
     listArtifacts: async ({ sessionId }) => {
       const 会话 = sessions.get(sessionId)
+      let taskArtifacts:import('../protocol/task-artifacts.js').TaskArtifact[]=[],taskArtifactsIssue:string|undefined
+      if(会话)try{
+        const taskSnapshot=sessions.runtimeOf(sessionId)?.runOverview?.(sessionId)??readRunOverview(会话.sessionDir,sessionId)
+        if(taskSnapshot.ownerSessionId!==sessionId)throw new Error('task artifact owner mismatch')
+        taskArtifacts=projectAcceptedArtifacts(taskSnapshot,sessionId)
+      }catch{taskArtifactsIssue='任务执行记录暂不可用；原主会话产物仍可查看。'}
       const { artifacts, unknown } = runs.artifactsOf(sessionId)
       const 远端 = Boolean(会话?.connectionId)
       const route = 会话 ? sessions.getAnalysisRoute(sessionId).route : undefined
@@ -2732,6 +2745,7 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
         }
       }
       return {
+        ...(taskArtifacts.length?{taskArtifacts}:{}),...(taskArtifactsIssue?{taskArtifactsIssue}:{}),
         artifacts: artifacts.map((a) => ({
           ...a,
           kind: 产物类型(a.path),
@@ -2881,7 +2895,12 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
           if (handoff) run.handoff = handoff
         } catch (error) {run.handoffIssue = error instanceof Error ? error.message : String(error)}
       }
-      return snapshot
+      return publicRunOverview(snapshot)
+    },
+    getToolRecord:async({sessionId,target,toolCallId})=>{
+      const record=sessions.get(sessionId)
+      if(!record)return {state:'unavailable'}
+      return readToolRecord(record.sessionDir,sessionId,target,toolCallId,()=>sessions.runtimeOf(sessionId)?.runOverview?.(sessionId))
     },
     setRunBudget: async ({sessionId,limits,expectedRevision}) => {
       if(!sessions.get(sessionId))throw fault("not_found", "会话不存在：{0}", sessionId)
@@ -2953,6 +2972,13 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
      * **从查到标 `asking` 全是同步的**（中间没有 await）：两句并发的续问只有一句过得去，另一句 `conflict`。
      * 运行时起不来 → 在那一格里记一条失败（与答到一半失败同一条路），不另抛：那一格就是人正看着的地方。
      */
+    controlSubagent:async({transcriptId,control})=>{
+      const target=拆子转录id(transcriptId)
+      if(!target)throw fault("invalid_request","这不是一个子 agent 的 id")
+      if(!sessions.get(target.会话))throw fault("not_found","主对话没在运行，先在主区打开它")
+      return sessions.controlSubagent(target.会话,target.toolCallId,target.序号,control)
+    },
+
     askSubagent: async ({ transcriptId: 原样, text }) => {
       const 拆 = 拆子转录id(原样)
       if (!拆) throw fault("invalid_request", "这不是一个子 agent 的 id")

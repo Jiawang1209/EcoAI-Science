@@ -57,7 +57,7 @@ it.each(['legacy','tool','versioned','acceptance-cancel'] as const)('handles the
    expect(cancelledAtAcceptance).toBe(true)
    expect(task.status).toBe('failed');expect(task.output??'').not.toBe(reply);expect(task.receipt).toBeUndefined()
    const child=coordinator.store.list().find(c=>c.kind==='bot')!
-   expect(child).toMatchObject({state:'cancelled',usageTotals:{input:24,output:16,settledEpochs:1,unknownEpochs:1,partial:['cacheRead']},result:{ok:false,output:'',observation:{usage:{input:24,output:16}}}})
+   expect(child).toMatchObject({state:'cancelled',usageTotals:{input:24,output:16,settledEpochs:1,unknownEpochs:1,partial:['cacheRead','cacheWrite']},result:{ok:false,output:'',observation:{usage:{input:24,output:16}}}})
    expect(child.result?.receipt).toBeUndefined();expect(child.result?.trace?.records.some(r=>r.name==='write')).toBe(true)
    expect(coordinator.budgetSnapshot()).toMatchObject({knownTokens:40,consumedRuns:1,unknownRuns:1,inFlight:0})
    expect(()=>coordinator.store.settleRun(child.id,child.epoch,{ok:true,output:reply},false)).toThrow(/Stale|settled/)

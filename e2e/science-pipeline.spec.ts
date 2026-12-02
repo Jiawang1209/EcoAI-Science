@@ -27,19 +27,20 @@ for(const mode of ['pass','revise','blocked'] as const)test.describe(mode,()=>{
   }
   // A malformed public snapshot would be rejected before this live status banner could render.
   await 进坞(page,'团队')
+  await page.getByText('团队管理与原始记录',{exact:true}).click()
   await expect(page.locator('.science-pipeline-status').first()).toContainText(mode==='blocked'?'受阻':'交付检查通过',{timeout:15000})
   await page.locator('.science-pipeline-status').first().scrollIntoViewIfNeeded()
   await page.screenshot({path:info.outputPath('pipeline.png'),fullPage:true})
   if(mode==='pass'){
    await page.evaluate(()=>localStorage.setItem('dawn.global.theme','dark'))
-   await page.reload();await page.getByRole('button',{name:/^科研流水线验收/}).click();await 进坞(page,'团队');await expect(page.locator('html')).toHaveClass(/dawn-dark/)
+   await page.reload();await page.getByRole('button',{name:/^科研流水线验收/}).click();await 进坞(page,'团队');await page.getByText('团队管理与原始记录',{exact:true}).click();await expect(page.locator('html')).toHaveClass(/dawn-dark/)
    await page.setViewportSize({width:900,height:720})
    const status=page.locator('.science-pipeline-status').first();await expect(status).toBeVisible();await status.scrollIntoViewIfNeeded()
    const geometry=await status.evaluate(element=>({width:element.clientWidth,content:element.scrollWidth}))
    expect(geometry.content).toBeLessThanOrEqual(geometry.width+1)
    await page.screenshot({path:info.outputPath('pipeline-dark-narrow.png'),fullPage:true})
    const bytes=readFileSync(join(sessionDir,'teams',team.id,'team.json'),'utf8'),requests=dawn.requests.length
-   const next=await dawn.重开();await next.getByRole('button',{name:/^科研流水线验收/}).click();await 进坞(next,'团队')
+   const next=await dawn.重开();await next.getByRole('button',{name:/^科研流水线验收/}).click();await 进坞(next,'团队');await next.getByText('团队管理与原始记录',{exact:true}).click()
    await expect(next.locator('.science-pipeline-status').first()).toContainText('交付检查通过')
    expect(readFileSync(join(sessionDir,'teams',team.id,'team.json'),'utf8')).toBe(bytes)
    expect(dawn.requests).toHaveLength(requests)

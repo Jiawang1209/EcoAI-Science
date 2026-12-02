@@ -34,11 +34,12 @@ import {
 } from "./executor.js"
 import type { AgentEvent, SessionId } from "../runtime/types.js"
 import { 写元, 读元, type 子运行元 } from "./run-dir.js"
-import {freezeHandoff, readHandoff} from './context-handoff.js'
+import {freezeHandoff, readHandoff, handoffSelection} from './context-handoff.js'
 import {childIdentity, type OrchestrationStore} from '../orchestration/store.js'
 import {HandoffSelectionSchema, type HandoffSelection, type ContextHandoff} from '../protocol/context-handoff.js'
 
 export interface SubagentToolOptions {
+  controlService?:import("../orchestration/service.js").OrchestrationService|undefined
   taskPolicy?:()=>权限档
   remote?:boolean
   captureHandoff?: (selection: HandoffSelection) => ContextHandoff
@@ -71,7 +72,7 @@ export interface SubagentToolOptions {
   emit: (event: AgentEvent) => void
 }
 
-const HandoffParameters = Type.Object({recentMessages: Type.Integer({minimum: 1, maximum: 8, description: '选取父会话最近已完成正文；最多16KiB，不增加权限'})}, {additionalProperties: false})
+export const HandoffParameters=Type.Object({recentMessages:Type.Integer({minimum:1,maximum:8,description:"选取 N 条已完成正文；最多 16 KiB，不含思考、不扩大权限"}),messageIds:Type.Optional(Type.Array(Type.String(),{minItems:1,maxItems:8,description:'指定当前分支的正文 ID；数量须等于 recentMessages。不指定时取最近正文。'})),routeStepId:Type.Optional(Type.String()),acceptedChildIds:Type.Optional(Type.Array(Type.String(),{minItems:1,maxItems:4}))},{additionalProperties:false})
 const TaskItem = Type.Object({
   contract: Type.Optional(TaskContractParameters),
   handoff: Type.Optional(HandoffParameters),
@@ -163,7 +164,7 @@ export function prepareSubagentTask(opts:SubagentToolOptions,callId:string,index
     if(recorded===null)throw new Error('任务已冻结为不继承父上下文，不能在重试时追加交接')
     if(task.contract||existingMeta?.settings?.contract||child?.settings?.contract)throw new Error('科研任务使用冻结路线与契约，不接受普通对话快照')
     if(existingHandoff){
-      if(existingHandoff.requestedMessages!==selection.recentMessages)throw new Error('交接选择已冻结，不可修改')
+      if(JSON.stringify(handoffSelection(existingHandoff))!==JSON.stringify(selection))throw new Error('交接选择已冻结，不可修改')
     }else{
       if(!opts.captureHandoff)throw new Error('当前后端不支持父上下文交接')
       const captured=opts.captureHandoff(selection)
@@ -239,6 +240,8 @@ export function createSubagentTool(opts: SubagentToolOptions) {
         }
       }
       const executor = new SubagentExecutor({
+      allowSteering:!opts.remote,
+      control:!opts.remote&&(opts.controlService??opts.orchestration)?{service:(opts.controlService??opts.orchestration)!,addressOf:(i:number)=>[子目录段(toolCallId),String(i)]}:undefined,
         prepareTask: (index, task, definition) => prepareSubagentTask(opts, toolCallId, index, task,definition.tools),
         childOf: opts.childOf,
         ...(opts.orchestration ? {orchestration: {service: opts.orchestration, addressOf: (i: number) => [子目录段(toolCallId), String(i)]}} : {}),
@@ -316,6 +319,8 @@ export function createSubagentTool(opts: SubagentToolOptions) {
 export function createSubagentFollowUp(opts: SubagentToolOptions) {
   return async (toolCallId: string, index: number, agent: string, text: string, signal?: AbortSignal): Promise<SubagentResult> => {
     const executor = new SubagentExecutor({
+      allowSteering:!opts.remote,
+      control:!opts.remote&&(opts.controlService??opts.orchestration)?{service:(opts.controlService??opts.orchestration)!,addressOf:(i:number)=>[子目录段(toolCallId),String(i)]}:undefined,
       prepareTask: (i, task, definition) => prepareSubagentTask(opts, toolCallId, i, task,definition.tools),
       childOf: opts.childOf,
       ...(opts.orchestration ? {orchestration: {service: opts.orchestration, addressOf: (i: number) => [子目录段(toolCallId), String(i)]}} : {}),

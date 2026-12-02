@@ -1,12 +1,12 @@
-import {OrchestrationAdvisor} from './orchestration-advisor.js'
-import {ApprovedPlanProgress} from './approved-plan-progress.js'
-import {$mainArrangementPlan,$sideArrangementPlan,$mainArrangementPlanning,$sideArrangementPlanning,$mainArrangementReply,$sideArrangementReply} from './state/auto-arrangement.js'
+import {TaskReceiptView} from './task-receipt.js'
 import {$drafts} from './state/view.js'
 import {$跑着的会话,$sessions,$tempSessions} from './state/catalog.js'
-import {ScienceAcceptanceStatus} from './science-acceptance-status.js'
-import {SciencePipelineStatus} from './science-pipeline-status.js'
+import {$mainArrangementPlan,$sideArrangementPlan,$mainArrangementPlanning,$sideArrangementPlanning,$mainArrangementReply,$sideArrangementReply} from './state/auto-arrangement.js'
+import {RunOverview} from './run-overview.js'
+import type {WorkbenchClient} from './client.js'
+import {$activeSessionId} from './state/view.js'
+import {$侧边会话id} from './state/side-chat.js'
 import {ScienceReuseStatus} from './science-reuse-status.js'
-import {TaskReceiptView} from './task-receipt.js'
 /**
  * 坞里的「团队」格（team-board，2026-08-22；**2026-08-23 照 dsh-agent-teams 的活动面板重画**——作者拿着它的截图说「我也要有这个类似的 team 页面」）。
  *
@@ -27,12 +27,10 @@ import { useStore } from "@nanostores/react"
 import { $团队格团队, $团队格来源 } from "./state/team-view.js"
 import { t, tf } from "./i18n/index.js"
 import { Button } from "./primitives.js"
-import {RunOverview} from './run-overview.js'
-import type {WorkbenchClient} from './client.js'
-import {$activeSessionId} from './state/view.js'
-import {$侧边会话id} from './state/side-chat.js'
 import { 三角图标 } from "./icons.js"
 import type { TeamSnapshot } from "../protocol/index.js"
+import {ScienceAcceptanceStatus} from './science-acceptance-status.js'
+import {SciencePipelineStatus} from './science-pipeline-status.js'
 import { 任务的态, 分列布局, 相关任务, 短标题, 色号, 首字, 节点宽, 节点高, type 任务, type 任务态 } from "./team-dag.js"
 
 type 成员 = TeamSnapshot["members"][number]
@@ -219,18 +217,13 @@ function 依赖图({ tasks }: { tasks: readonly 任务[] }) {
   )
 }
 
-export function TeamPanel({client,onView,onArrange,onStopArrange}: {onArrange?:((owner:string,task:string,adjustment:string,signal:AbortSignal)=>Promise<void>)|undefined;onStopArrange?:((owner:string)=>Promise<void>)|undefined;client?: WorkbenchClient; onView?: ((id: string) => void) | undefined} = {}) {
+function LegacyTeamPanel({client,onView}:{client?:WorkbenchClient;onView?:(id:string)=>void}={}) {
   // 画哪一段的团队由 `team-view.ts` 定：点了坞里那段的团队 chip 就是那段的，否则是主区那段的（2026-09-29）
   const team = useStore($团队格团队)
   const 来源 = useStore($团队格来源)
-  const mainId = useStore($activeSessionId), sideId = useStore($侧边会话id)
-  const owner = 来源 === '侧' ? sideId : mainId
-  const drafts=useStore($drafts),running=useStore($跑着的会话),mainPlan=useStore($mainArrangementPlan),sidePlan=useStore($sideArrangementPlan),sessions=useStore($sessions),temporary=useStore($tempSessions)
-  const mainPlanning=useStore($mainArrangementPlanning),sidePlanning=useStore($sideArrangementPlanning),mainReply=useStore($mainArrangementReply),sideReply=useStore($sideArrangementReply)
-  const ownerSummary=[...sessions,...temporary].find(s=>s.sessionId===owner)
-  const advisor=owner&&client&&onArrange?<OrchestrationAdvisor key={`planning:${owner}`} client={client} ownerSessionId={owner} task={drafts[owner]??''} plan={来源==='侧'?sidePlan:mainPlan} replyVersion={来源==='侧'?sideReply:mainReply} busy={running.has(owner)} planning={来源==='侧'?sidePlanning:mainPlanning} unsupported={ownerSummary&&ownerSummary.kind!=='native'?t("当前运行时不支持只读自动安排，请使用内置模型会话。"):undefined} onGenerate={(task,adjustment,signal)=>onArrange(owner,task,adjustment,signal)} onStop={onStopArrange?()=>onStopArrange(owner):undefined}/>:null
+  const mainId=useStore($activeSessionId),sideId=useStore($侧边会话id)
+  const owner=来源 === "侧"?sideId:mainId
 
-  const overview = client ? <RunOverview key={`runs:${owner}`} client={client} sessionId={owner} onView={onView}/> : null
   const [收起的, 设收起的] = useState<ReadonlySet<string>>(new Set())
   const [开着的任务, 设开着的任务] = useState<string | undefined>(undefined)
   const [展开的, 设展开的] = useState<ReadonlySet<string>>(new Set())
@@ -241,8 +234,6 @@ export function TeamPanel({client,onView,onArrange,onStopArrange}: {onArrange?:(
     return (
       <div className="team-empty-wrap">
         {出处}
-        {advisor}
-        {overview}
         <p className="hint team-empty">{t("这段会话没有团队。对模型说「用团队分工做…」，或在输入框打 /team。")}</p>
       </div>
     )
@@ -250,7 +241,7 @@ export function TeamPanel({client,onView,onArrange,onStopArrange}: {onArrange?:(
   const tasks = team.tasks
   const 完成 = tasks.filter((x) => x.status === "completed").length
   const 在跑的成员 = team.members.filter((m) => m.status === "working").length
-  const 派了 = tasks.filter((x) => x.assignee && x.assignee !== "captain").length
+  const 派了 = tasks.filter((x) => !x.reusedFrom && x.assignee && x.assignee !== "captain").length
   const 全交 = tasks.length > 0 && 完成 === tasks.length
   // 成员默认收起（它那张图就是这样：一行 + 派发芯片已经够看），点开才是任务 + 消息 + 输出；队长自己的 / 共享池默认开着
   const 切 = (k: string) => {
@@ -332,12 +323,6 @@ export function TeamPanel({client,onView,onArrange,onStopArrange}: {onArrange?:(
   return (
     <div className="team-panel" data-team={team.id} data-finished={team.finishedAt ? "1" : "0"}>
       {出处}
-      <SciencePipelineStatus batch={team.scienceBatch} pipeline={team.pipeline} tasks={team.tasks}/>
-      <ScienceReuseStatus batch={team.scienceBatch}/>
-      <ScienceAcceptanceStatus tasks={team.tasks}/>
-      {advisor}
-      {overview}
-      {owner&&team.approvedPlan?<ApprovedPlanProgress key={team.id} team={team} owner={owner} onSelect={id=>设开着的任务(id)} onStop={client?async planId=>{await client.get('answerPlan',{sessionId:owner,planId,action:'stop'})}:undefined} onFinish={client?async planId=>{await client.get('answerPlan',{sessionId:owner,planId,action:'finish'})}:undefined}/>:null}
       {/* ① 标题行 */}
       <header className="team-head">
         <h2 className="team-name" data-authored="1">{team.name}</h2>
@@ -348,6 +333,9 @@ export function TeamPanel({client,onView,onArrange,onStopArrange}: {onArrange?:(
           <span>{tf("{0} 消息", team.messages.length)}</span>
         </span>
       </header>
+      <SciencePipelineStatus batch={team.scienceBatch} pipeline={team.pipeline} tasks={team.tasks}/>
+      <ScienceReuseStatus batch={team.scienceBatch}/>
+      <ScienceAcceptanceStatus tasks={team.tasks}/>
       {team.finishedAt ? null : <p className="team-goal" data-authored="1">{team.goal}</p>}
 
       {/* ② 队长卡 */}
@@ -456,4 +444,21 @@ export function TeamPanel({client,onView,onArrange,onStopArrange}: {onArrange?:(
       <依赖图 tasks={tasks} />
     </div>
   )
+}
+
+/** Preserve team administration while the default surface is the unified collaboration view. */
+export function TeamPanel({client,onView,onPrepare,onBot,onArrange,onStopArrange}:{onArrange?:((owner:string,task:string,adjustment:string,signal:AbortSignal)=>Promise<void>)|undefined;onStopArrange?:((owner:string)=>Promise<void>)|undefined;onBot?:((owner:string,teamId:string,botId:string,isCurrent:()=>boolean)=>Promise<void>)|undefined;onPrepare?:((owner:string,text:string)=>boolean)|undefined;client?:WorkbenchClient;onView?:(id:string)=>void}={}){
+ const team=useStore($团队格团队),source=useStore($团队格来源),main=useStore($activeSessionId),side=useStore($侧边会话id)
+ const owner=source==='侧'?side:main
+ const drafts=useStore($drafts),running=useStore($跑着的会话),mainPlan=useStore($mainArrangementPlan),sidePlan=useStore($sideArrangementPlan),sessions=useStore($sessions),temporary=useStore($tempSessions)
+ const mainPlanning=useStore($mainArrangementPlanning),sidePlanning=useStore($sideArrangementPlanning)
+ const mainReply=useStore($mainArrangementReply),sideReply=useStore($sideArrangementReply)
+ const ownerSummary=[...sessions,...temporary].find(s=>s.sessionId===owner)
+ const autoArrangement=owner&&onArrange?{task:drafts[owner]??'',plan:source==='侧'?sidePlan:mainPlan,replyVersion:source==='侧'?sideReply:mainReply,busy:running.has(owner),planning:source==='侧'?sidePlanning:mainPlanning,unsupported:ownerSummary&&ownerSummary.kind!=='native'?t("当前运行时不支持只读自动安排，请使用内置模型会话。"):undefined,onGenerate:(task:string,adjustment:string,signal:AbortSignal)=>onArrange(owner,task,adjustment,signal),onStop:onStopArrange?()=>onStopArrange(owner):undefined}:undefined
+ if(!client)return <LegacyTeamPanel/>
+ return <div className="collaboration-team-surface">
+  {source==='侧'?<p className="hint team-source" data-team-source="side">{t("坞里那段对话的团队")}</p>:null}
+  <RunOverview key={owner} client={client} sessionId={owner} team={team} onView={onView} onPrepare={onPrepare} onBot={owner===main?onBot:undefined} autoArrangement={autoArrangement}/>
+  {team?.captainSessionId===owner?<details className="collaboration-legacy"><summary>{t("团队管理与原始记录")}</summary><LegacyTeamPanel/></details>:null}
+ </div>
 }

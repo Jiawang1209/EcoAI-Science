@@ -1,3 +1,4 @@
+import {HandoffParameters} from '../subagent/tool.js'
 import {TaskContractParameters,TaskContractSchema,type TaskContract} from './task-contract.js'
 /** Model-facing controls; all authority derives from this parent's service instance. */
 import {Type} from 'typebox'
@@ -9,6 +10,7 @@ import {HandoffSelectionSchema, type HandoffSelection} from '../protocol/context
 
 export interface OrchestrationToolOptions {
   service: OrchestrationService
+  contextSources?:()=>unknown
   mailbox: OrchestrationMailbox
   start: (agent: string, task: string, requestId: string, handoff?: HandoffSelection, contract?:TaskContract) => {child: ChildRecord; message: ChildMessage}
   sendMember?: (child: ChildRecord, text: string, requestId: string) => Promise<unknown>
@@ -37,7 +39,8 @@ export function createOrchestrationTools(opts: OrchestrationToolOptions) {
     },
   })
   return [
-    make('start_subagent', '后台启动一个名册中的子 agent，立即返回稳定 childId 和消息接收回执；完成结果会回主对话。写清执行范围、数据保护和交付要求。可选handoff冻结最近1—8条父正文，不增加权限，后续不重新选取。', Type.Object({agent: Type.String(), task: Type.String(), contract:Type.Optional(TaskContractParameters), handoff: Type.Optional(Type.Object({recentMessages: Type.Integer({minimum: 1, maximum: 8})}, {additionalProperties: false}))}), z.object({agent: id, task: body, contract:TaskContractSchema.optional(), handoff: HandoffSelectionSchema.optional()}).strict(), (args, callId) => {
+    ...(opts.contextSources?[make('subagent_context_sources','只读查看当前父会话的可交接正文 ID、路线记录与已结束的历史验收版本。不会启动任务，不含思考或工具原文；引用不证明当前文件有效，也不授予权限。',Type.Object({}),z.object({}).strict(),()=>opts.contextSources!())]:[]),
+    make('start_subagent', '后台启动一个名册中的子 agent，立即返回稳定 childId 和消息接收回执；完成结果会回主对话。写清执行范围、数据保护和交付要求。可选 handoff 引用 subagent_context_sources 的正文与历史证据 ID；冻结科研契约不接受此普通快照。', Type.Object({agent: Type.String(), task: Type.String(),contract:Type.Optional(TaskContractParameters),handoff:Type.Optional(HandoffParameters)}), z.object({agent: id, task: body,contract:TaskContractSchema.optional(),handoff:HandoffSelectionSchema.optional()}).strict(), (args, callId) => {
       const {child, message} = opts.start(args.agent, args.task, callId, args.handoff,args.contract)
       return {childId: child.id, messageId: message.id, delivery: 'queued', revision: service.revision}
     }),
@@ -50,9 +53,10 @@ export function createOrchestrationTools(opts: OrchestrationToolOptions) {
       const message = mailbox.send(child.id, args.message, callId)
       return {childId: child.id, messageId: message.id, delivery: 'queued'}
     }),
+    make('steer_subagent', '向正在运行且支持 Pi Steer 的普通子 agent 实时纠偏。accepted 仅代表宿主接收；applied 仅在真实用户消息进入模型上下文后出现。当前工具执行结束后才可能生效。冻结科研任务须先停止并派生新批次。',Type.Object({childId:Type.String(),message:Type.String(),expectedEpoch:Type.Integer({minimum:1}),requestId:Type.Optional(Type.String())}),z.object({childId:id,message:body,expectedEpoch:z.number().int().positive(),requestId:id.optional()}).strict(),(args,callId)=>service.steer(resolve(args.childId).id,args.requestId??callId,args.message,args.expectedEpoch)),
     make('list_subagents', '列出当前父会话的普通子任务、团队成员和 Bot 的执行状态、最后结果及控制能力。completed 只表示后端返回成功，不能代替产物核验。', Type.Object({}), z.object({}).strict(), () => ({
       revision: service.revision,
-      children: service.store.list().map(child => ({...child, capabilities: {queue: child.kind === 'subagent' || !!opts.sendMember, steer: false, interrupt: child.kind === 'subagent' || !!opts.interruptMember}})),
+      children: service.store.list().map(child => ({...child,phase:service.controlPhase(child.id),steeringReceipts:service.store.steeringReceipts(child.id),capabilities: {queue: child.kind === 'subagent' || !!opts.sendMember, steer: service.canSteer(child.id), interrupt: child.kind === 'subagent' || !!opts.interruptMember}})),
     })),
     make('interrupt_subagent', '中断点名子 agent 当前执行，保留转录与身份；普通子 agent 的剩余消息暂停，新的发送可继续。', Type.Object({childId: Type.String()}), z.object({childId: id}).strict(), args => {
       const child = resolve(args.childId)

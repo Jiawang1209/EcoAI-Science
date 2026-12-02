@@ -194,6 +194,7 @@ export interface 会话开关 {
 }
 
 export type AgentEvent =
+  | {kind:"run_overview_changed";sessionId:SessionId;observerId:string;revision:number}
   | {kind:"analysis_route";sessionId:SessionId;route:import("../protocol/analysis-route.js").AnalysisRoute}
   | { kind: "started"; sessionId: SessionId; pid: number }
   | { kind: "output"; sessionId: SessionId; data: string }
@@ -652,7 +653,8 @@ export interface AgentRuntime {
    * @throws 这段会话没装子 agent（没有子进程入口）
    */
   configureRunBudget?(sessionId:SessionId,limits:import('../protocol/run-budget.js').RunBudgetLimits,expectedRevision:number):import('../protocol/run-budget.js').RunBudget
-  runOverview?(sessionId: SessionId): import('../protocol/run-overview.js').RunOverview | undefined
+  runOverview?(sessionId: SessionId): import('../orchestration/run-overview.js').InternalRunOverview | undefined
+  controlSubagent?(sessionId:SessionId,toolCallId:string,index:number,action:import("../protocol/subagent-control.js").SubagentControlAction):Promise<import("../protocol/subagent-control.js").SubagentControlState>
   askSubagent?(sessionId: SessionId, toolCallId: string, index: number, agent: string, text: string): Promise<void>
   /** 停掉正在答的那一问（回退撤掉了它的 chip，2026-09-27 审查）。停到了回 true。**只有 native 有** */
   abortSubagentFollowUp?(sessionId: SessionId, toolCallId: string, index: number): boolean

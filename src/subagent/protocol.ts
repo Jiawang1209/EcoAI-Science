@@ -18,6 +18,7 @@ import { SkillReadSchema } from "../protocol/skill-reads.js"
 
 /** 父 → 子：一个任务的全部输入。**子进程不猜任何东西，父侧给全** */
 export interface SubagentChildSpec {
+  steering?:import("./steering.js").SteeringBinding
   taskSettings?:import('../protocol/task-contract.js').TaskSettings
   authorize?:true
   agent: string
@@ -114,7 +115,7 @@ export type 子转录事件 =
       followUp?: true
     }
 
-export type SubagentChildMessage = SubagentDoneMessage | SubagentCallMessage | SubagentEventMessage
+export type SubagentChildMessage = {type:'context_observation';sample:import('../protocol/agent-context-observation.js').AgentContextSample} | SubagentDoneMessage | SubagentCallMessage | SubagentEventMessage | import("./steering.js").SteeringEvent
 
 /** 父 → 子（成员通信或只读资源）：工具调用的回应，一行一条 */
 export interface SubagentParentReply {

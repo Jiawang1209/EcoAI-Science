@@ -107,6 +107,9 @@ function backend(): WorkbenchBackend {
     }),
     unsubscribeSession: async () => ({}),
     setRunBudget: async ({limits}) => ({revision:1,limits,consumedRuns:0,legacyRuns:0,knownTokens:0,unknownRuns:0,inFlight:0,elapsedMs:0}),
+    getToolRecord:async()=>({state:'unavailable'}),
+    checkTaskArtifact:async()=>({state:'unavailable',checkedAt:new Date().toISOString()}),
+    controlSubagent:async()=>({canSteer:false,canInterrupt:false,receipts:[]}),
     getRunOverview: async ({sessionId}) => ({ownerSessionId: sessionId, source: 'unsupported', runs: []}),
     openSubagent: async () => ({
       sessionId: "s1#sub:c1:0", kind: "native" as const, revision: 0, items: [],

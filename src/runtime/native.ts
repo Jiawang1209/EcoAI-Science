@@ -1,3 +1,6 @@
+import {sampleAgentContext,contextUsageAnchor,observeAgentContext} from './agent-context-sampler.js'
+import {currentExecutionContext,bindExecutionContextRoute} from '../orchestration/execution-context.js'
+import {captureEvidenceHandoff,handoffSources} from '../subagent/handoff-sources.js'
 import {autoArrangementRequestPrefix,validateArrangementEdit,parseTaskArrangement} from '../protocol/task-arrangement.js'
 import {assertApprovedPlanPaths,freezeApprovedPlan,materializeApprovedTeam,arrangementHash} from '../team/approved-plan.js'
 import {assertFileVersions} from '../artifacts/task-versions.js'
@@ -84,7 +87,6 @@ import {
   ModelRuntime,
   SessionManager,
   SettingsManager,
-  calculateContextTokens,
   createSyntheticSourceInfo,
 } from "@earendil-works/pi-coding-agent"
 import { StuckGuard, type GuardedCall } from "./stuck-guard.js"
@@ -120,8 +122,7 @@ import { OrchestrationDelivery } from "../orchestration/delivery.js"
 import { hasDurableOrchestrationReceipt } from "./orchestration-receipt.js"
 import { createOrchestrationTools } from "../orchestration/tools.js"
 import { createSubagentOrchestration } from "../subagent/orchestration.js"
-import {captureHandoff} from '../subagent/context-handoff.js'
-import {liveRunOverview} from '../orchestration/run-overview.js'
+import {DISK_OBSERVATION,liveRunOverview} from '../orchestration/run-overview.js'
 import { 子运行目录 } from "../subagent/run-dir.js"
 import { childResourceFactory } from "./child-resources.js"
 import { 子目录段 } from "../protocol/subagent-id.js"
@@ -615,21 +616,6 @@ export function 压缩收尾字段(
   }
   if (e.aborted) return { reason, status: "cancelled" }
   return { reason, status: "failed", error: 压缩原因人话(e.errorMessage) }
-}
-
-/**
- * 最近一次**真回复**报的上下文大小（2026-09-27）：倒着找第一条没中止、没出错、用量不为零的助手消息，
- * 用 pi 判线的那个函数（`calculateContextTokens`：`totalTokens`，没有就四项相加）算。
- * 拿它与 pi 的数一比，就知道 pi 那个数里有没有「按字数估」的一截。
- */
-function 最后一次真回复(messages: readonly unknown[]): number | undefined {
-  for (let i = messages.length - 1; i >= 0; i--) {
-    const m = messages[i] as { role?: string; stopReason?: string; usage?: Parameters<typeof calculateContextTokens>[0] } | undefined
-    if (m?.role !== "assistant" || !m.usage || m.stopReason === "aborted" || m.stopReason === "error") continue
-    const n = calculateContextTokens(m.usage)
-    if (n > 0) return n
-  }
-  return undefined
 }
 
 export class NativeRuntime implements AgentRuntime {
@@ -1220,7 +1206,11 @@ export class NativeRuntime implements AgentRuntime {
         })
       }
     }
-    for (const sink of [...(this.sinks.get(event.sessionId) ?? [])]) sink(event)
+    for (const sink of [...(this.sinks.get(event.sessionId) ?? [])]) {
+      if (event.kind === 'run_overview_changed') {
+        try { sink(event) } catch { /* A read observer must not prevent other deliveries. */ }
+      } else sink(event)
+    }
   }
   recordArtifactFiles(sessionId:SessionId,toolCallId:string,facts:{filesWritten:string[];filesCreated:string[];mayIncludeUserEdits:boolean}):void{
     this.emit({kind:'tool_files',sessionId,toolCallId,...facts,filesRead:[]})
@@ -1783,13 +1773,14 @@ export class NativeRuntime implements AgentRuntime {
 
     const orchestration = new OrchestrationService(new OrchestrationStore(spec.sessionDir, spec.sessionId), this.opts.orchestrationMaxConcurrent ?? 4)
     this.orchestrations.set(spec.sessionId, orchestration)
+    orchestration.subscribeObservation(stamp=>{if(this.orchestrations.get(spec.sessionId)===orchestration)this.emit({kind:'run_overview_changed',sessionId:spec.sessionId,...stamp})})
     const currentRoute = () => this.currentModel(spec.sessionId) ?? native
     const 子任务资源 = childResourceFactory(this.opts, spec)
     const 子agent选项: Parameters<typeof createSubagentTool>[0] = {
       remote:Boolean(spec.remote),
       taskPolicy:()=>this.opts.permissionTier?.取(spec.sessionId)??this.opts.permissionTier?.全局()??'ask-risky',
       orchestration,
-      captureHandoff: selection => captureHandoff(spec.sessionId, this.sessions.get(spec.sessionId)?.sessionManager.getBranch() ?? [], selection.recentMessages),
+      captureHandoff:selection=>captureEvidenceHandoff(spec.sessionId,this.sessions.get(spec.sessionId)?.sessionManager.getBranch()??[],selection,{route:this.routeBooks.get(spec.sessionId)?.book?.read(),children:orchestration.store.list()}),
       sessionId: spec.sessionId,
       projectRoot: spec.workspace,
       dirs: this.子agent层(spec.workspace),
@@ -1799,6 +1790,7 @@ export class NativeRuntime implements AgentRuntime {
         // Spike F：**不能写死 `"node"`**——打包之后用户机器上不一定有它
         command: process.execPath,
         args: [entry],
+        supportsSteering:true as const,
         env: { ...this.opts.localToolEnvironment?.(process.env), [RUN_AS_NODE]: "1" },
       }),
       context: {
@@ -1895,6 +1887,8 @@ export class NativeRuntime implements AgentRuntime {
         onResult: (event: Parameters<BotRuntimeBridge["result"]>[1]) => this.botBridge!.result(spec.sessionId, event),
       } : {}),
       onChange: (team) => {
+        if(this.orchestrations.get(spec.sessionId)===orchestration){
+        orchestration.invalidateObservation()
         const progress=JSON.stringify([team.id,team.pipeline?.stateRevision,team.scienceBatch?.stateRevision,
           team.tasks.map(task=>[task.id,task.status,task.attempt,task.attemptId,task.assignee]),
           team.members.map(member=>[member.name,member.status,member.turns])])
@@ -1902,6 +1896,7 @@ export class NativeRuntime implements AgentRuntime {
         projection?.schedule(team)
         for (const member of team.members) if (!orchestration.isClosed && member.status !== "removed") orchestration.register(member.botId ? "bot" : "team", [team.id, member.name, memberGeneration(member)], member.agent)
         this.emit({ kind: "team_changed", sessionId: spec.sessionId, team: this.botTeamSnapshot(spec.sessionId, team) as never })
+        }
         for (const task of team.tasks) if (task.status === "cancelled") {
           const member = team.members.find(m => m.botId && m.name === task.assignee)
           if (member) void Promise.resolve(this.botBridge?.cancel?.(spec.sessionId, {team, member, taskId: task.id, attemptId: `cancelled-${task.attempt}`})).catch(error => console.error("[Bot] 取消记录失败", error))
@@ -1942,7 +1937,7 @@ export class NativeRuntime implements AgentRuntime {
       调度器,
       定义,
       resolveBot: id => { const bot = this.botBridge?.list().find(b => b.id === id);return bot ? {...bot, scopeKey: this.botBridge?.scopeKey?.(spec.sessionId), model: bot.model ?? this.botModel(spec.sessionId) ?? {provider: native.provider, model: native.model}} : undefined },
-      当前: { get: () => 当前团队.id, set: (id) => { 记当前团队(spec.sessionDir, id); 当前团队.id = id } },
+      当前: { get: () => 当前团队.id, set: (id) => { 记当前团队(spec.sessionDir, id); 当前团队.id = id;if(this.orchestrations.get(spec.sessionId)===orchestration)orchestration.invalidateObservation() } },
       已知模型: async () => (await this.runtime()).getModels().map((m) => ({ provider: m.provider, model: m.id })),
     })
     this.botTeams.set(spec.sessionId, { scheduler: 调度器, current: 当前团队, create: async (botId) => {
@@ -1950,10 +1945,11 @@ export class NativeRuntime implements AgentRuntime {
       if (result.isError) throw new UserFacingError(result.content.map(c => c.text).join("\n"))
     } })
     this.planExecutionContexts.set(spec.sessionId,{definitions:定义,model:{provider:native.provider,model:native.model}})
+    if(this.orchestrations.get(spec.sessionId)===orchestration)orchestration.invalidateObservation()
     const 流程工具=createSciencePipelineTools({sessionId:spec.sessionId,调度器,定义,
       executorBuild:()=>{try{return createHash('sha256').update(readFileSync(entry)).digest('hex')}catch{return 'executor-unavailable'}},
       resolveBot:id=>{const bot=this.botBridge?.list().find(b=>b.id===id);return bot?{...bot,scopeKey:this.botBridge?.scopeKey?.(spec.sessionId),model:bot.model??this.botModel(spec.sessionId)??{provider:native.provider,model:native.model}}:undefined},
-      当前:{get:()=>当前团队.id,set:id=>{记当前团队(spec.sessionDir,id);当前团队.id=id}},
+      当前:{get:()=>当前团队.id,set:id=>{记当前团队(spec.sessionDir,id);当前团队.id=id;if(this.orchestrations.get(spec.sessionId)===orchestration)orchestration.invalidateObservation()}},
       已知模型:async()=>(await this.runtime()).getModels().map(m=>({provider:m.provider,model:m.id})),
       recordInputs:inputs=>this.opts.artifactCapture?.recordTaskVersions(spec.sessionId,{version:1,inputs,outputs:[]}).inputs??inputs,
       route:()=>this.routeBooks.get(spec.sessionId)?.book?.read(),remote:Boolean(spec.remote),get defaultModel(){return currentRoute()},
@@ -1991,6 +1987,7 @@ export class NativeRuntime implements AgentRuntime {
       return {team, member}
     }
     const controls = createOrchestrationTools({service: orchestration, mailbox: subagentControl.mailbox, start: subagentControl.start,
+      contextSources:()=>handoffSources(spec.sessionId,this.sessions.get(spec.sessionId)?.sessionManager.getBranch()??[],{route:this.routeBooks.get(spec.sessionId)?.book?.read(),children:orchestration.store.list()}),
       sendMember: async (child, text, requestId) => {
         const {team, member} = memberFor(child)
         调度器.assertExternalMutation(team.id)
@@ -2037,7 +2034,7 @@ export class NativeRuntime implements AgentRuntime {
       await control?.mailbox.close()
       this.orchestrationControls.delete(id)
       const coordinator = this.orchestrations.get(id)
-      if (coordinator) {await coordinator.close(); this.orchestrations.delete(id)}
+      if (coordinator) {await coordinator.close(); this.retireOrchestration(id,coordinator)}
       throw error
     } finally {
       this.起中.delete(id)
@@ -2944,6 +2941,11 @@ export class NativeRuntime implements AgentRuntime {
     const target = set
     const added = !target.has(sink)
     target.add(sink)
+    const service = this.orchestrations.get(sessionId)
+    if (added && service) {
+      try { sink({kind:'run_overview_changed',sessionId,...service.observation}) }
+      catch { /* A newly attached read observer cannot break attachment. */ }
+    }
     // Desktop observers attach after start(); replay only this startup snapshot
     // to the new observer, not to existing observers or only the first watcher.
     if (added) for (const problem of this.sessions.get(sessionId)?.startupSkillProblems ?? []) {
@@ -3243,8 +3245,14 @@ ${描述}`
      */
     let 起跑了!: () => void
     const 起跑 = new Promise<void>((r) => (起跑了 = r))
+    // Capture the execution identity here: the session's long-lived event callbacks were created outside this ALS scope.
+    let stopContext=()=>{}
+    const execution=currentExecutionContext(),model=s.session.model
+    if(execution?.bindContextRoute&&model)try{stopContext=observeAgentContext(s.session,bindExecutionContextRoute({provider:model.provider,model:model.id},execution))}catch{/* Observation only. */}
+
     /** 存档完成后的最终收尾。`inFlight` 与最终事件不能提前放下，否则会把用户的新编辑收进 agent 的结尾。 */
     const 收尾 = (): void => {
+      stopContext()
       s.inFlight -= 1
       /**
        * **这一轮到此为止——不管是好是坏**（2026-08-11 修）。
@@ -3388,31 +3396,26 @@ ${描述}`
   contextUsage(sessionId: SessionId): ContextUsage | undefined {
     const s = this.sessions.get(sessionId)
     if (!s) return undefined
-    const st = s.session.state as {
-      systemPrompt?: string
-      tools?: unknown[]
-      messages?: unknown[]
-      model?: { contextWindow?: number; id?: string; provider?: string }
-    }
-    const size = (v: unknown): number =>
-      v === undefined ? 0 : Buffer.byteLength(typeof v === "string" ? v : JSON.stringify(v), "utf8")
+    const sample=sampleAgentContext(s.session)
+    const composition=sample.composition
+    const used=sample.availability==='available'?{usedTokens:sample.usedTokens,...(contextUsageAnchor(s.session.sessionManager.getBranch(),{provider:sample.provider,model:sample.model}).tokens!==sample.usedTokens?{estimated:true as const}:{})}:sample.reason==='after-compaction'?{afterCompaction:true as const}:{}
     return {
       // `exactOptionalPropertyTypes`：**缺省与「值为 undefined」不是一回事**，
       // 所以拿不到就不给这个字段，而不是给一个 undefined
-      ...(st.model?.id ? { model: st.model.id } : {}),
-      ...(st.model?.provider ? { provider: st.model.provider } : {}),
-      ...(st.model?.contextWindow ? { contextWindow: st.model.contextWindow } : {}),
-      ...this.已用(s),
+      model:sample.model,
+      provider:sample.provider,
+      ...(sample.contextWindow!==undefined?{contextWindow:sample.contextWindow}:{}),
+      ...used,
       ...(() => {
         // 自动压缩线：上限 − 留给摘要的那份（pi 的 `shouldCompact`：`contextTokens > contextWindow - reserveTokens`）
-        if (!st.model?.contextWindow) return {}
+        if (sample.contextWindow===undefined) return {}
         const 设 = s.session.settingsManager.getCompactionSettings(s.session.model)
-        return 设.enabled ? { compactAt: Math.max(0, st.model.contextWindow - 设.reserveTokens) } : {}
+        return 设.enabled ? { compactAt: Math.max(0, sample.contextWindow - 设.reserveTokens) } : {}
       })(),
       bytes: {
-        system: size(st.systemPrompt),
-        tools: size(st.tools),
-        history: size(st.messages),
+        system: composition?.systemBytes??0,
+        tools: composition?.toolBytes??0,
+        history: composition?.messageBytes??0,
       },
     }
   }
@@ -3460,16 +3463,6 @@ ${描述}`
     void s.pending
   }
 
-  /** 已用多少（2026-09-27）。见 `contextUsage` 的头注 */
-  private 已用(s: NativeSession): Pick<ContextUsage, "usedTokens" | "estimated" | "afterCompaction"> {
-    const pi = s.session.getContextUsage()
-    if (pi && pi.tokens === null) return { afterCompaction: true }
-    const 真 = 最后一次真回复(s.session.messages as readonly unknown[])
-    if (真 === undefined) return {}
-    if (!pi || pi.tokens === null) return { usedTokens: 真 }
-    const 数 = Math.round(pi.tokens)
-    return 数 === 真 ? { usedTokens: 数 } : { usedTokens: 数, estimated: true }
-  }
 
   /**
    * 该 provider 在 pi 的模型目录里**真正有哪些模型**（①-B″ · U2）。
@@ -4163,6 +4156,14 @@ ${描述}`
    * 与主 agent 派的那一轮同一条路。答复不回主 agent。「一次一句」由中枢的 `asking` 管（后端在调这里之前就标上了）。
    * 那一轮若没走到 `settled` 就抛了，这里补一条失败的 settled——不补的话那一格永远「正在答」、再也问不了。
    */
+  private retireOrchestration(sessionId:SessionId,service:OrchestrationService|undefined):void {
+    if(!service)return
+    service.disposeObservation()
+    if(this.orchestrations.get(sessionId)!==service)return
+    this.orchestrations.delete(sessionId)
+    // Exact same reserved source marker as readRunOverview; no retained mutable truth store.
+    this.emit({kind:'run_overview_changed',sessionId,...DISK_OBSERVATION})
+  }
   hasActiveChildren(): boolean {return [...this.orchestrations.values()].some(service=>service.hasPendingWork)}
   hasPendingWork(): boolean {
     return this.hasActiveChildren() || this.起中.size>0 || this.停中.size>0 || [...this.sessions.keys()].some(id=>this.terminalBusy(id))
@@ -4177,6 +4178,19 @@ ${描述}`
   runOverview(sessionId: SessionId) {
     const service = this.orchestrations.get(sessionId)
     return service ? {...liveRunOverview(service),...readCurrentTeamSnapshot(service.store.sessionDir,sessionId,this.botTeams.get(sessionId)?.current??{id:undefined},team=>this.botTeamSnapshot(sessionId,team))} : undefined
+  }
+  async controlSubagent(sessionId:SessionId,toolCallId:string,index:number,action:import('../protocol/subagent-control.js').SubagentControlAction):Promise<import('../protocol/subagent-control.js').SubagentControlState>{
+    const service=this.orchestrations.get(sessionId)
+    const child=service?.store.list().find(child=>child.kind==='subagent'&&child.address.length===2&&child.address[0]===子目录段(toolCallId)&&child.address[1]===String(index))
+    if(!service||!child){if(action.action==='inspect')return{canSteer:false,canInterrupt:false,reason:'当前子任务没有实时控制能力',receipts:[]};throw new UserFacingError('当前子任务没有实时控制能力')}
+    if(action.action==='steer')await service.steer(child.id,action.requestId,action.text,action.expectedEpoch)
+    if(action.action==='interrupt'){
+      if(!Number.isSafeInteger(action.expectedEpoch)||action.expectedEpoch<1||service.isClosed||service.store.get(child.id)?.epoch!==action.expectedEpoch||service.controlPhase(child.id)!=='running')throw new UserFacingError('执行代次已变化或当前执行不活跃，未中止其他任务')
+      const mailbox=this.orchestrationControls.get(sessionId)?.mailbox
+      if(!mailbox)throw new UserFacingError('当前子任务没有实时控制能力')
+      mailbox.interrupt(child.id)
+    }
+    return{childId:child.id,epoch:service.store.get(child.id)!.epoch,phase:service.controlPhase(child.id),canSteer:service.canSteer(child.id),canInterrupt:!service.isClosed&&service.controlPhase(child.id)==='running',receipts:service.store.steeringReceipts(child.id),...(child.settings?.contract?{reason:'科研任务契约已冻结；请先停止，再派生新批次'}:{})}
   }
 
   async askSubagent(sessionId: SessionId, toolCallId: string, index: number, agent: string, text: string): Promise<void> {
@@ -4884,7 +4898,7 @@ ${描述}`
       // 到这里 start() 的收尾要么已经把它停干净(下面 get 拿不到直接返回),要么启动失败了
     }
     const s = this.sessions.get(sessionId)
-    if (!s) { await Promise.all(coordinationClosings); this.orchestrations.delete(sessionId); this.orchestrationControls.delete(sessionId); await 内核收尾; if (coordinationError) throw coordinationError; return }
+    if (!s) { await Promise.all(coordinationClosings); for(const closed of closedCoordinators)this.retireOrchestration(sessionId,closed); this.orchestrationControls.delete(sessionId); await 内核收尾; if (coordinationError) throw coordinationError; return }
     // **同步认领**:先从表里摘掉,一个并发的 stop() 就 get 不到、直接返回——避免两条路都 dispose
     // 同一段(start 启动期收尾的那次 stop 与外部那次 stop 会撞在一起)导致 double-dispose(E5 连带)。
     this.interruptAnalysisRoute(sessionId, '会话已停止')
@@ -4910,7 +4924,7 @@ ${描述}`
     }
     try {s.收尾?.()} catch (error) {coordinationError ??= error}
     await Promise.all(coordinationClosings)
-    this.orchestrations.delete(sessionId)
+    for(const closed of closedCoordinators)this.retireOrchestration(sessionId,closed)
     this.orchestrationControls.delete(sessionId)
     this.产物们.delete(sessionId)
     // 这一轮的方案底（先出方案）：会话都停了，这一轮不会再收尾核对；方案簿本身不摘（见 `方案簿们`）

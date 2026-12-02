@@ -1,12 +1,16 @@
+import {bindToolRecords} from '../../src/orchestration/tool-record.js'
+import {taskTrace} from '../../src/orchestration/task-trace.js'
+import {taskTeamSnapshot} from '../../src/team/task-snapshot.js'
+import {加成员,加任务,写团队,团队目录,建团队,结算,领取} from '../../src/team/state.js'
 /**
  * 后端的子 agent 两个操作（2026-09-27，spec §2.3 / §2.4）：打开（内存里有就订阅、没有就读盘）、接着问（挡住不能问的，交给运行时）。
  */
 import { afterEach, describe, expect, it } from "vitest"
 import Database from "better-sqlite3"
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { linkSync, symlinkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
-import { SessionManager as PiSessions } from "@earendil-works/pi-coding-agent"
+import { parseSessionEntries, type SessionEntry, SessionManager as PiSessions } from "@earendil-works/pi-coding-agent"
 import { migrate } from "../../src/store/schema.js"
 import { ProjectStore } from "../../src/store/projects.js"
 import { SessionStore } from "../../src/store/sessions.js"
@@ -353,4 +357,100 @@ it('hydrates the current public team at subscription after startup events were m
  expect(snapshot.team).toMatchObject({id:'restored',captainSessionId:owner})
  Object.assign(ctx.runtime,{runOverview:()=>({ownerSessionId:owner,source:'live',runs:[],team:{...team,captainSessionId:'foreign'}})})
  await expect(ctx.backend.subscribeSession({sessionId:owner})).rejects.toMatchObject({workbenchCode:'not_found'})
+})
+
+it('reads an exact settled tool record without subscribing, and rejects foreign owners or stale epochs',async()=>{
+ const ctx=make0(),sessionId=await ctx.开一段(),other=await ctx.开一段(),dir=ctx.sessions.get(sessionId)!.sessionDir
+ const store=new OrchestrationStore(dir,sessionId),child=store.register('subagent',['call','0'],'reader')
+ const transcript=join(子运行目录(dir,'call',0),'transcript'),file=join(transcript,'raw.jsonl')
+ mkdirSync(transcript,{recursive:true})
+ writeFileSync(file,rawToolRecord())
+ store.update(child.id,{state:'completed',epoch:2,result:{ok:true,output:'done',trace:boundFixtureTrace()}})
+ const request={sessionId,toolCallId:'tool-id',target:{kind:'run' as const,id:child.id,epoch:2}}
+ expect(await ctx.backend.getToolRecord(request)).toMatchObject({state:'available',output:'original output'})
+ expect(JSON.stringify(await ctx.backend.getRunOverview({sessionId}))).not.toContain('transcriptRef')
+ expect(ctx.events.找子转录(子转录id(sessionId,'call',0))).toBeUndefined()
+ expect(await ctx.backend.getToolRecord({...request,sessionId:other})).toEqual({state:'unavailable'})
+ expect(await ctx.backend.getToolRecord({...request,target:{...request.target,epoch:1}})).toEqual({state:'unavailable'})
+ expect(await ctx.backend.getToolRecord({...request,toolCallId:'made-up'})).toEqual({state:'unavailable'})
+ const unrelated=join(ctx.sessions.get(other)!.sessionDir,'foreign.jsonl')
+ mkdirSync(dirname(unrelated),{recursive:true});writeFileSync(unrelated,rawToolRecord())
+ rmSync(file);linkSync(unrelated,file)
+ expect(await ctx.backend.getToolRecord(request)).toEqual({state:'unavailable'})
+ rmSync(file);writeFileSync(file,rawToolRecord().replace('original output','foreign text with copied IDs'))
+ expect(await ctx.backend.getToolRecord(request)).toEqual({state:'unavailable'})
+ writeFileSync(file,rawToolRecord())
+
+ const statePath=join(dir,'orchestration/state.json'),saved=readFileSync(statePath,'utf8'),stale=JSON.parse(saved)
+ stale.children[0].resultEpoch=1
+ writeFileSync(statePath,JSON.stringify(stale))
+ expect(await ctx.backend.getToolRecord(request)).toEqual({state:'unavailable'})
+ rmSync(statePath)
+ const alias=join(dir,'state-alias.json');writeFileSync(alias,saved);symlinkSync(alias,statePath)
+ expect(await ctx.backend.getToolRecord(request)).toEqual({state:'unavailable'})
+
+})
+
+function boundFixtureTrace(){
+ const entries=parseSessionEntries(rawToolRecord()).filter((entry):entry is SessionEntry=>entry.type!=='session')
+ return taskTrace(bindToolRecords([{toolCallId:'tool-id',name:'read',status:'done',execution:'not_observed',result:'original output',input:{path:'input.csv'}}],entries,'raw.jsonl'))
+}
+
+function rawToolRecord(){
+ return [
+  {type:'message',id:'a',message:{role:'assistant',content:[{type:'toolCall',id:'tool-id',name:'read',arguments:{path:'input.csv'}}]}},
+  {type:'message',id:'r',message:{role:'toolResult',toolCallId:'tool-id',toolName:'read',isError:false,content:[{type:'text',text:'original output'}]}},
+ ].map(x=>JSON.stringify(x)).join('\n')
+}
+
+it('opens a Unicode member transcript only for the exact settled team attempt and refuses aliases',async()=>{
+ const ctx=make0(),sessionId=await ctx.开一段(),other=await ctx.开一段(),owner=ctx.sessions.get(sessionId)!.sessionDir
+ const team=建团队({id:'team',name:'team',goal:'check',captainSessionId:sessionId}),dir=团队目录(owner,team.id)
+ const member=加成员(team,{name:'分析员',agent:'reader'}),task=加任务(team,{subject:'check',assignee:member.name,dependencies:[]})
+ const {attemptId}=领取(team,task.id,member.name)
+ 结算(team,task.id,attemptId,{ok:true,output:'done',trace:boundFixtureTrace()})
+ 写团队(dir,team)
+ expect(JSON.stringify(taskTeamSnapshot(team))).not.toContain('transcriptRef')
+ const transcript=join(dir,member.sessionDir),file=join(transcript,'raw.jsonl')
+ mkdirSync(transcript,{recursive:true});writeFileSync(file,rawToolRecord())
+ const request={sessionId,toolCallId:'tool-id',target:{kind:'task' as const,teamId:team.id,id:task.id,attemptId}}
+ expect(await ctx.backend.getToolRecord(request)).toMatchObject({state:'available',output:'original output'})
+ expect(await ctx.backend.getToolRecord({...request,sessionId:other})).toEqual({state:'unavailable'})
+ expect(await ctx.backend.getToolRecord({...request,target:{...request.target,attemptId:'old'}})).toEqual({state:'unavailable'})
+ const aliased=join(owner,'unrelated.jsonl');writeFileSync(aliased,rawToolRecord())
+ rmSync(file);symlinkSync(aliased,file)
+ expect(await ctx.backend.getToolRecord(request)).toEqual({state:'unavailable'})
+})
+it('backend pulls follow real Native live to disk observations across two reopening cycles',async()=>{
+ const ctx=make0(),sessionId=await ctx.开一段(),record=ctx.sessions.get(sessionId)!,{NativeRuntime}=await import('../../src/runtime/native.js'),{vi}=await import('vitest')
+ const native=new NativeRuntime({credentials:{read:async()=>({type:'api_key',key:'sk-offline'}),list:async()=>[],modify:async()=>undefined,delete:async()=>{}},subagentChildEntry:'/unused.js'}),seen:import('../../src/protocol/run-overview.js').RunOverviewChanged[]=[]
+ vi.spyOn(ctx.sessions,'runtimeOf').mockReturnValue(native)
+ ctx.events.onRunOverviewChange(event=>seen.push(event))
+ let previous:string|undefined
+ for(let cycle=0;cycle<2;cycle++){
+  native.attach(sessionId,event=>ctx.events.ingest(sessionId,event))
+  await native.start({sessionId,workspace:record.workspace,sessionDir:record.sessionDir,resume:cycle>0,native:{provider:'deepseek',model:'deepseek-flash'}})
+  const live=await ctx.backend.getRunOverview({sessionId}) as import('../../src/protocol/run-overview.js').RunOverview
+  expect(live.source).toBe('live');expect(live.observation?.observerId).not.toBe(previous);expect(live.observation?.observerId).not.toBe('disk')
+  expect(seen.at(-1)).toMatchObject(live.observation!)
+  previous=live.observation?.observerId
+  await native.stop(sessionId)
+  expect(native.runOverview(sessionId)).toBeUndefined()
+  const disk=await ctx.backend.getRunOverview({sessionId}) as import('../../src/protocol/run-overview.js').RunOverview
+  expect(disk).toMatchObject({source:'disk',observation:{observerId:'disk',revision:0}})
+  expect(seen.at(-1)).toMatchObject(disk.observation!);expect(disk.runs.every(run=>run.phase==='unknown')).toBe(true)
+ }
+})
+it('old runtimes without overview support read owned disk teams without creating orchestration or migrating private state',async()=>{
+ const ctx=make0(),sessionId=await ctx.开一段(),record=ctx.sessions.get(sessionId)!,{readdirSync,existsSync}=await import('node:fs')
+ const team=建团队({id:'owned',name:'owned',goal:'g',captainSessionId:sessionId})
+ 加成员(team,{name:'m',agent:'reader',botId:'bot',botScopeKey:'scope'});delete team.botOriginScopeKey
+ const member=team.members[0]! as unknown as {taskSettings?:unknown;frozenAgentDefinition?:unknown};member.taskSettings={private:'permission'};member.frozenAgentDefinition={private:'definition'}
+ 加任务(team,{subject:'task'});(team.tasks[0]! as unknown as {settings?:unknown}).settings={private:'task permission'}
+ const file=join(record.sessionDir,'teams','owned','team.json');mkdirSync(dirname(file),{recursive:true});writeFileSync(file,JSON.stringify({...team,botOwnerContext:{key:'scope',workspace:'/imported'}}));writeFileSync(join(record.sessionDir,'teams','current'),'owned')
+ const before=readFileSync(file,'utf8'),files=readdirSync(record.sessionDir,{recursive:true})
+ const snapshot=await ctx.backend.getRunOverview({sessionId}) as import('../../src/protocol/run-overview.js').RunOverview
+ expect(snapshot).toMatchObject({source:'disk',team:{id:'owned'},runs:[]})
+ expect(JSON.stringify(snapshot)).not.toMatch(/imported|permission|definition|taskSettings|frozenAgentDefinition/)
+ expect(readFileSync(file,'utf8')).toBe(before);expect(readdirSync(record.sessionDir,{recursive:true})).toEqual(files);expect(existsSync(join(record.sessionDir,'orchestration'))).toBe(false)
 })
