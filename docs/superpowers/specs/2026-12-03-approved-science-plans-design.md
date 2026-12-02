@@ -38,3 +38,6 @@ source在PlanBook按owner/revision/fingerprint持久保存，确认使用CAS；�
 ## 物理路径审查补充
 
 批准快照的私有TaskScope保存全DAG相对物理路径，单个成员不获得其他任务的额外读写权限。路径/目录symlink变化在批准输入采集后、执行/恢复异步核验后、版本预检、工具实际写门和受控解释器spawn紧前复核；拒绝既存多硬链接产物以及非普通文件产物。跨任务碰撞与保留raw目录判断沿用已有输出锁的NFD+lowercase口径，防止大小写和Unicode文件名别名。普通文件内容替换仍按冻结内容版本判断。此能力不声称普通shell是文件系统沙箱。
+
+
+终端批准共享同一本方案簿。已有executionTeamId时通过宿主冻结执行入口，不能把安排再次交给模型解释；旧未绑定方案仍使用原执行话。终端socket只接受既有approve/discard决定，执行操作先读当前确切批准plan再经Native租约/快照校验，范围与待发附件不扩大。

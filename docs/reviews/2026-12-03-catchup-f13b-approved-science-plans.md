@@ -41,3 +41,14 @@
 补充物理别名复核：本机实测realpath保留大小写拼写，即使两个名字指向同一nlink=1文件。新增跨任务大小写输入、保留raw目录大小写和未来输出大小写/Unicode四反例，`physical-case-red.log`原4项失败；`dc1cbbe3`沿用已有输出锁的NFD+lowercase口径，避免新安排共写及跨任务输入别名。额外真实`DATA/RAW/input.csv`写入拒绝。定向5文件60通过、类型通过，独立5文件66通过；原P1继续关闭。
 
 物理路径首轮修复后的完整Node/UI为712文件7093通过、10既有条件跳过，269.91秒。含大小写/Unicode补充修复的最终完整复跑进行中。110项真实桌面主路径也在进行中，与后续串行内核/性能分别记录。
+
+
+110项旧新桌面主路径单批全部通过、无跳过（9.6分钟，`electron-regression.log`），包括F12契约、F13a科研/批量/增量、旧方案/终端、脚本、Notebook、Team/Bot、预算和退出。最新大小写修复重建后，9项新增规划/执行场景再次全部通过（1.1分钟，`desktop-latest.log`）。规范化键已统一用`/`作前缀比较，避免Windows分隔符与归一化键混用，定向4文件39通过；没有Windows实机结论。最新完整构建通过；最终完整Node/UI、14视觉、串行内核与性能仍待结束。
+
+
+最终完整Node/UI：712文件7098项通过、10既有条件跳过，270.52秒（`node-ui-final.log`）。类型检查与最新完整构建通过；包清单/锁文件相对基线无变化。便携前缀的Mac等价修改另有39项定向通过，Windows/Linux实机仍未验证。内核与性能继续串行，视觉尚未结束。
+
+
+终端入口补验：`executeApprovedPlan`原把带绑定的批准方案转成旧`writeToSession`执行话。`terminal-bound-red.log`与`terminal-bound-state-red.log`各有真实回归失败；`a7181f16`对绑定版本走同一`answerPlan execute`，CLI保留binding返回类型、不伪造父用户话、不等待不存在的父模型轮。旧方案、附图和`$plan decision=approve/discard`边界不变。3文件50通过，独立3文件50复核通过；实际终端4项全部通过（33.2秒，`terminal-bound-desktop.log`），新增冻结DAG实际3个宿主回执、输入不变、无父重解释模型请求。累计111个不同桌面场景已有通过证据；不能称单批111。
+
+真实内核以`/usr/bin/python3`和`/usr/local/bin/R`单独串行，10文件47通过、无跳过（36.59秒）；14视觉34.5秒通过、未改基线。CLI补丁不涉及内核/渲染代码，包含补丁的完整Node/UI复跑与3原性能待结束。
