@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {OrchestrationStore} from '../../src/orchestration/store.js'
 import {OrchestrationService} from '../../src/orchestration/service.js'
-import {readRunOverview,liveRunOverview} from '../../src/orchestration/run-overview.js'
+import {readRunOverview,liveRunOverview,publicRunOverview} from '../../src/orchestration/run-overview.js'
 const roots:string[]=[]
 afterEach(()=>{for(const root of roots.splice(0))rmSync(root,{recursive:true,force:true})})
 function setup(){const root=mkdtempSync(join(tmpdir(),'dawn-overview-'));roots.push(root);const store=new OrchestrationStore(root,'p');return{root,store,service:new OrchestrationService(store,1)}}
@@ -54,7 +54,9 @@ it('publishes only current epoch receipts and bounded public traces, with pure c
  store.bindTask(child.id,resolveTaskSettings(TaskContractSchema.parse({}),'deny-risky',['read']))
  const receipt={version:1 as const,state:'accepted' as const,summary:'host checked',deliverables:[]}
  await service.run(child.id,async()=>({ok:true,output:'private final output',receipt,trace:{records:[{toolCallId:'actual',name:'read',status:'done',execution:'not_observed',transcriptRef:{file:'private.jsonl',callEntry:'call',resultEntry:'result'}}],omitted:0}}))
- const snapshot=liveRunOverview(service)
+ const internal=liveRunOverview(service)
+ expect(internal.runs[0]?.trace?.records[0]?.transcriptRef?.file).toBe('private.jsonl')
+ const snapshot=publicRunOverview(internal)
  expect(snapshot.runs[0]).toMatchObject({contract:true,resultEpoch:1,taskReceipt:receipt,trace:{records:[{toolCallId:'actual'}]}})
  expect(JSON.stringify(snapshot)).not.toContain('private.jsonl');expect(JSON.stringify(snapshot)).not.toContain('deny-risky')
  const file=join(root,'orchestration/state.json'),before=readFileSync(file,'utf8')

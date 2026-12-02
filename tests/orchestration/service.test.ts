@@ -1,4 +1,4 @@
-import {afterEach, describe, expect, it} from 'vitest'
+import {afterEach, describe, expect, it, vi} from 'vitest'
 import {mkdtempSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
@@ -126,3 +126,60 @@ it('does not release an unused review hold until matching queued and cancelled w
  wait.release();await active;await service.close()
 })
 
+
+it('keeps independent stable observation stamps and isolates persistent observer failures',async()=>{
+ const {service}=setup(),initial=service.observation,waitRevision=service.revision,seen:number[]=[]
+ expect(service.observation).toEqual(initial)
+ service.subscribeObservation(()=>{throw Error('observer failure')})
+ const off=service.subscribeObservation(stamp=>seen.push(stamp.revision))
+ let woke=false;const abort=new AbortController(),waiting=service.wait(waitRevision,60000,abort.signal).then(()=>{woke=true})
+ service.invalidateObservation();await Promise.resolve()
+ expect(woke).toBe(false);expect(service.revision).toBe(waitRevision)
+ expect(service.observation).toEqual({observerId:initial.observerId,revision:initial.revision+1})
+ service.register('subagent',['a'],'a');expect(seen).toEqual([1,2]);off()
+ service.invalidateObservation();expect(seen).toEqual([1,2])
+ abort.abort();await waiting;await service.close()
+ expect(setup().service.observation.observerId).not.toBe(initial.observerId)
+})
+it('keeps only exact active admission task proof after bounded history truncation',async()=>{
+ const {service,store}=setup(),child=service.register('team',['team','member','1'],'member'),hold=gate()
+ const binding={teamId:'team',taskId:'task',attemptId:'attempt',attempt:1}
+ const run=service.run(child.id,async()=>{await hold.promise;return{ok:true,output:''}},undefined,binding)
+ for(let i=0;i<270;i++)store.recordEvent({type:'cancel-requested',childId:child.id,epoch:1})
+ expect(store.history()).toMatchObject({truncated:true});expect(store.history().events.some(e=>e.taskAttempt)).toBe(false)
+ binding.attemptId='forged'
+ const proof=service.currentTaskAttempt(child.id)!;expect(proof.attemptId).toBe('attempt');proof.attemptId='forged'
+ expect(service.currentTaskAttempt(child.id)?.attemptId).toBe('attempt')
+ const originalGet=store.get.bind(store),stale=vi.spyOn(store,'get').mockImplementation(id=>{const value=originalGet(id);return value&&id===child.id?{...value,epoch:value.epoch+1}:value})
+ expect(service.currentTaskAttempt(child.id)).toBeUndefined();stale.mockRestore()
+ hold.release();await run;expect(service.currentTaskAttempt(child.id)).toBeUndefined();await service.close()
+})
+it('disposes observation listeners after final close settlement',async()=>{
+ const {service}=setup(),seen:number[]=[];service.subscribeObservation(s=>seen.push(s.revision))
+ await service.close();const count=seen.length;service.invalidateObservation();expect(seen).toHaveLength(count)
+})
+it('does not expose schema-valid task bindings rejected by child ownership projection',async()=>{
+ const {service}=setup(),hold=gate(),binding={teamId:'team',taskId:'task',attemptId:'attempt',attempt:1}
+ const ordinary=service.register('subagent',['call','0'],'ordinary'),foreign=service.register('team',['other','m','1'],'foreign')
+ const first=service.run(ordinary.id,async()=>{await hold.promise;return{ok:true,output:''}},undefined,binding)
+ const second=service.run(foreign.id,async()=>{await hold.promise;return{ok:true,output:''}},undefined,binding)
+ expect(service.currentTaskAttempt(ordinary.id)).toBeUndefined();expect(service.currentTaskAttempt(foreign.id)).toBeUndefined()
+ hold.release();await first;await second;await service.close()
+})
+it('publishes active external cancellation as stopping before cleanup drains without advancing wait revision',async()=>{
+ const {store,service}=setup(1),child=store.register('subagent',['cancel-observation'],'cancel observation'),controller=new AbortController(),cleanup=gate()
+ const work=service.run(child.id,async signal=>{await new Promise<void>(resolve=>signal.addEventListener('abort',()=>resolve(),{once:true}));await cleanup.promise;return{ok:true,output:'cleanup complete'}},controller.signal)
+ await tick()
+ const before=service.observation,revision=service.revision,seen:string[]=[]
+ const off=service.subscribeObservation(()=>seen.push(service.controlPhase(child.id)))
+ let woke=false;const waiter=service.wait(revision,1000).then(()=>{woke=true})
+ try{
+ controller.abort();await Promise.resolve()
+ expect(service.controlPhase(child.id)).toBe('stopping')
+ expect(seen).toEqual(['stopping'])
+ expect(service.observation).toEqual({observerId:before.observerId,revision:before.revision+1})
+ expect(service.revision).toBe(revision);expect(woke).toBe(false)
+ cleanup.release();await work;await waiter
+ expect(seen.at(-1)).toBe('drained');expect(woke).toBe(true)
+ }finally{controller.abort();cleanup.release();await work;await waiter;off();await service.close()}
+})

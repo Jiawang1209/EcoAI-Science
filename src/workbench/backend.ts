@@ -8,7 +8,7 @@ import { CodeDocumentConflict, readLocalCodeDocument, saveLocalCodeDocument } fr
 import { readRemoteCodeDocument, saveRemoteCodeDocument } from '../remote/code-document.js'
 import { readAcpSkillHistory } from "../acp/skill-read-history.js"
 import {readHandoff} from '../subagent/context-handoff.js'
-import {readRunOverview} from '../orchestration/run-overview.js'
+import {readRunOverview,publicRunOverview} from '../orchestration/run-overview.js'
 import { assertProjectInstallRoot } from "../skills/project-install-root.js"
 import { SkillDiscoveryService } from "../skills/discovery.js"
 import { installedFiles, readInstalledFile, manifestTags, normalizeSkillTags, ownedSkillManifest } from "../skills/installed.js"
@@ -2881,7 +2881,7 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
           if (handoff) run.handoff = handoff
         } catch (error) {run.handoffIssue = error instanceof Error ? error.message : String(error)}
       }
-      return snapshot
+      return publicRunOverview(snapshot)
     },
     setRunBudget: async ({sessionId,limits,expectedRevision}) => {
       if(!sessions.get(sessionId))throw fault("not_found", "会话不存在：{0}", sessionId)

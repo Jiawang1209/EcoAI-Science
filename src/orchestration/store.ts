@@ -1,3 +1,4 @@
+import {BoundAgentContextSampleSchema,type BoundAgentContextSample} from '../protocol/agent-context-observation.js'
 import {TaskAttemptBindingSchema,type TaskAttemptBinding} from '../protocol/run-explanation.js'
 import {heldReviewRuns,reviewReservationKey,ReviewRunAdmissionSchema,type ReviewRunAdmission} from './budget.js'
 import {ReviewReservationKeySchema,type ReviewRunReservation} from '../protocol/run-budget.js'
@@ -27,10 +28,11 @@ const ChildSchema = z.object({
   label: z.string().min(1), paused: z.boolean().optional(), state: RunStateSchema, epoch: z.number().int().nonnegative(),
   resultEpoch: z.number().int().nonnegative().optional(), settings: TaskSettingsSchema.optional(),
   updatedAt: z.number().finite(), reason: z.string().optional(), result: OutcomeSchema.optional(),
-  activity: RunActivitySchema.optional(), timing: RunTimingSchema.optional(), usageTotals: AgentUsageTotalsSchema.optional(),
+  activity: RunActivitySchema.optional(), timing: RunTimingSchema.optional(), contextObservation:BoundAgentContextSampleSchema.optional(),usageTotals: AgentUsageTotalsSchema.optional(),
   handoffSha256: z.string().regex(/^[a-f0-9]{64}$/).nullable().optional(),
 }).strict()
 export type ChildRecord = z.infer<typeof ChildSchema>
+export type ContextObservationAdmission={accepted:false;changed:false}|{accepted:true;changed:boolean}
 const MessageSchema = z.object({
   id: z.string(), childId: z.string(), requestId: z.string().min(1).max(512), text: z.string().min(1).max(64 * 1024),
   mode: z.enum(['start', 'continue']), status: z.enum(['queued', 'running', 'completed', 'failed', 'cancelled', 'interrupted']),
@@ -72,6 +74,7 @@ export function validateOrchestrationIdentity(state:State,ownerSessionId:string)
  if(state.ownerSessionId!==ownerSessionId)throw new Error('owner mismatch')
  const children=new Map<string,ChildRecord>()
  for(const child of state.children){if(child.id!==childIdentity(child.kind,child.address,ownerSessionId)||children.has(child.id))throw new Error('invalid or duplicate child identity');if(child.resultEpoch!==undefined&&(!child.result||child.resultEpoch>child.epoch))throw new Error('invalid result epoch binding');children.set(child.id,child)}
+ for(const child of state.children){const observation=child.contextObservation;if(observation&&(observation.ownerSessionId!==ownerSessionId||observation.childId!==child.id||observation.epoch>child.epoch))throw new Error('invalid context observation identity')}
  for(const child of state.children)if(child.usageTotals?.lastSettledEpoch!==undefined&&child.usageTotals.lastSettledEpoch>child.epoch)throw new Error('invalid settled usage epoch')
  let sequence=0
  for(const event of state.events??[]){
@@ -315,6 +318,21 @@ export class OrchestrationStore {
     const child = ChildSchema.parse({id, kind, address: [...address], label, state: 'idle', epoch: 0, updatedAt: Date.now(), usageTotals: initialUsageTotals()})
     this.change(state => {state.children.push(child);appendEvent(state,{type:'registered',childId:id,epoch:0})})
     return structuredClone(child)
+  }
+
+  /** Numeric history only. Does not mutate progress, timing, budgets, or execution state. */
+  observeContext(observation:BoundAgentContextSample):ContextObservationAdmission {
+    const parsed=BoundAgentContextSampleSchema.parse(observation),child=this.get(parsed.childId)
+    if(parsed.ownerSessionId!==this.ownerSessionId||!child||child.epoch!==parsed.epoch||child.state!=='running')return {accepted:false,changed:false}
+    const prior=child.contextObservation
+    // The same reporter/stdout stream is ordered. Date.now can repeat within a millisecond;
+    // equal-time semantic changes are valid, but exact duplicates and strictly older samples are not.
+    if(prior?.epoch===parsed.epoch){
+      if(prior.sample.observedAt>parsed.sample.observedAt)return {accepted:false,changed:false}
+      if(JSON.stringify(prior.sample)===JSON.stringify(parsed.sample))return {accepted:true,changed:false}
+    }
+    this.change(state=>{state.children.find(item=>item.id===parsed.childId)!.contextObservation=parsed})
+    return {accepted:true,changed:true}
   }
 
   update(id: string, patch: Partial<Pick<ChildRecord, 'state' | 'epoch' | 'reason' | 'result' | 'paused'>>, expectedEpoch?: number): ChildRecord {
