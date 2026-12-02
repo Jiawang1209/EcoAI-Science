@@ -14,7 +14,7 @@
  * **被测的形态和真实运行的形态不是同一个。**
  */
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { act, render } from "@testing-library/react"
+import { act, render, screen, fireEvent } from "@testing-library/react"
 import { App } from "../../src/ui/App.js"
 import { WORKBENCH_PROTOCOL_VERSION, OPERATIONS } from "../../src/protocol/index.js"
 
@@ -73,6 +73,17 @@ const settle = async () => {
 }
 
 describe("App · 默认 client 路径（生产环境唯一走的那条）", () => {
+  it("新窗口默认展示首页及两种工作区入口，点击进入工作台不创建任务", async () => {
+    const { invokes } = installBridge()
+    render(<App />)
+    await settle()
+    expect(screen.getByRole('main', { name: '首页' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '会话模式', exact: true })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '终端模式', exact: true })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '进入工作台', exact: true }))
+    expect(invokes).not.toContain('createTask')
+  })
+
   it("不传 client 时也不空转 —— 取数次数必须收敛", async () => {
     const { invokes } = installBridge()
     render(<App />)
