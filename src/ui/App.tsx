@@ -1,4 +1,4 @@
-import { CodeEditingContext } from './code-editing-context.js'
+import { CodeEditingContext, useStableCodeEditing } from './code-editing-context.js'
 import { createCodeEditorStore, editorDocumentPath, type EditorScope } from './state/code-editor.js'
 import { Topbar } from './topbar.js'
 import { resolveWorkbenchLayout, readWorkbenchProportions, saveWorkbenchProportions } from './workbench-layout.js'
@@ -3860,7 +3860,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     if (rightDockWidth < workbenchLayout.dockDefault) resizeWorkbench('dock', workbenchLayout.dockDefault, true)
   }
   const closeCodeEditor = () => { setRightDockOpen(false); setRightDockTenant(editorReturnTenant.current) }
-  const codeEditing = editorScope ? {
+  const codeEditing = useStableCodeEditing(editorScope ? {
     openCode: ({ code, language, source }: { code: string; language: string; source: string }) => {
       codeEditor.openSource(editorScope, source, code, language); showCodeEditor()
     },
@@ -3870,7 +3870,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         if (editorScopeRef.current?.key === scope.key) showCodeEditor()
       }).catch(fail)
     },
-  } : undefined
+  } : undefined, editorScope?.key)
   useEffect(() => {
     if ($rightDockTenant.get() === 'code' && (!editorScope || !codeEditor.current(editorScope.key))) {
       setRightDockOpen(false); setRightDockTenant(editorReturnTenant.current)
