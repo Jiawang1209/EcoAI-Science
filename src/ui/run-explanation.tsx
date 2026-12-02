@@ -22,7 +22,7 @@ export function RunActivity({run,live}:{run:RunOverview['runs'][number];live:boo
     {activity.unknownBlockers?<p>{t("部分占用者身份未知")}</p>:null}
    </>:null}
   </div>:null}
-  {run.timing?<p>{tf("已结算耗时：锁等待 {0} 秒 · 输入核验 {1} 秒 · 执行 {2} 秒 · 验收 {3} 秒",...(['lockWaitMs','preflightMs','executionMs','acceptanceMs'] as const).map(key=>run.timing?.[key]===undefined?t('未记录'):(run.timing[key]!/1000).toFixed(2)))}</p>:null}
+  {run.timing?<p>{tf("已结算耗时：锁等待 {0} 秒 · 输入核验 {1} 秒 · 执行 {2} 秒 · 验收 {3} 秒",...(['lockWaitMs','preflightMs','executionMs','acceptanceMs'] as const).map(key=>run.timing?.[key]===undefined?t("未记录"):(run.timing[key]!/1000).toFixed(2)))}</p>:null}
  </>
 }
 export function RunHistory({snapshot}:{snapshot:RunOverview}){
@@ -42,7 +42,7 @@ export function RunUsage({run}:{run:RunOverview['runs'][number]}){
  const usage=run.usageTotals
  if(!usage)return null
  const value=(field:'input'|'output'|'cacheRead')=>usage[field]===undefined?t("未知"):usage.partial.includes(field)?tf("{0}（部分已知）",usage[field]):String(usage[field])
- return <div className="run-usage">
+ return <div >
   <p>{tf("已结算 {0} 轮 · 其中用量不完整 {1} 轮",usage.settledEpochs,usage.unknownEpochs)}</p>
   <p>{tf("输入 token：{0}",value('input'))}</p><p>{tf("输出 token：{0}",value('output'))}</p><p>{tf("缓存读取 token：{0}",value('cacheRead'))}</p>
   {usage.legacyHistory?<p>{t("含未跟踪的旧历史；累计值仅覆盖已结算记录")}</p>:null}

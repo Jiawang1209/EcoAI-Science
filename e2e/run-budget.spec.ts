@@ -38,6 +38,25 @@ test.describe('persistent parent budget',()=>{
   await page.screenshot({path:info.outputPath('budget-recovery.png')})
   writeFileSync(info.outputPath('budget-evidence.json'),JSON.stringify({before:before.budget,after:after.budget,actualPiChildren:2,thirdRejected:true},null,2))
  })
+ test('keeps missing SDK cache coverage unknown and blocks the next child under a token limit',async({dawn},info)=>{
+  const {page,workspace}=dawn
+  mkdirSync(join(workspace,'.dawn/agents'),{recursive:true});writeFileSync(join(workspace,'.dawn/agents/scout.md'),'---\nname: scout\ndescription: 用量测试\ntools: read,ls\n---\n只读回复。')
+  await 在项目里开会话(page);await 进坞(page,'团队')
+  const overview=page.getByRole('region',{name:'运行总览',exact:true})
+  await overview.getByText('调整预算限制',{exact:true}).click();await overview.getByLabel('可核验 token 上限',{exact:true}).fill('1000000')
+  await overview.getByRole('button',{name:'委派限额生效',exact:true}).click();await expect(overview).toContainText('token 1000000')
+  const send=async()=>{
+   const tools=page.locator('.tool').filter({hasText:'subagent'}),count=await tools.count()
+   await page.locator('main.main .composer textarea').fill('演示预算准入：缺失缓存回执')
+   await page.getByRole('button',{name:'发送',exact:true}).click()
+   await expect(tools).toHaveCount(count+1);await expect(tools.last()).toHaveAttribute('data-status',/^(ok|error)$/)
+   await expect(page.locator('main.main').getByRole('button',{name:'停止',exact:true})).toHaveCount(0)
+  }
+  await send();await expect(overview).toContainText('未知用量 1 轮');await expect(overview).toContainText('无法按 token 限额继续')
+  await send();await expect(page.locator('.tool').filter({hasText:'subagent'}).last()).toHaveAttribute('data-status','error')
+  await expect(overview).toContainText('已准入 1 轮')
+  await page.screenshot({path:info.outputPath('unknown-usage-blocked.png')})
+ })
 })
 test.describe('elapsed budget',()=>{
  test.use({dawnOptions:{gitInit:true,toolCall:{when:'演示历时预算',toolName:'subagent',args:{agent:'scout',task:'子任务慢：运行慢工具。'},once:true}}})
