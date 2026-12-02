@@ -7,6 +7,7 @@ import Database from "better-sqlite3"
 import { migrate } from "../../src/store/schema.js"
 import { ScheduleStore } from "../../src/store/schedules.js"
 import { Scheduler, type 执行器 } from "../../src/schedule/scheduler.js"
+import { 造手动运行 } from "../../src/schedule/domain.js"
 import type { 定义 } from "../../src/schedule/domain.js"
 
 const dbs: Database.Database[] = []
@@ -44,6 +45,63 @@ function 造(now = "2026-08-22T00:00:00.000Z", opts: { 执行?: 执行器; 补�
 }
 
 describe("Scheduler", () => {
+  it("排队运行不被500条较新的终态历史挡住", async () => {
+    const { store, s, 跑过, 定义 } = 造()
+    const definition = 定义({ status: "paused" })
+    store.put(definition)
+    const queued = 造手动运行(definition, "2026-08-21T00:00:00.000Z")
+    store.putRun(queued)
+    for (let index = 0; index < 500; index++) {
+      const history = 造手动运行({ ...definition, id: "history" }, "2026-08-22T00:00:00.000Z")
+      store.putRun({ ...history, status: "succeeded", finishedAt: history.scheduledFor })
+    }
+    await s.pumpOnce()
+    await s.等跑完()
+    expect(跑过).toEqual([queued.id])
+    expect(store.getRun(queued.id)?.status).toBe("succeeded")
+  })
+
+  it("超过500条排队运行仍先启动最早一条，并全部执行一次", async () => {
+    const { store, s, 跑过, 定义 } = 造()
+    const definition = 定义({ status: "paused" })
+    store.put(definition)
+    const queued = Array.from({ length: 501 }, (_, index) =>
+      造手动运行(definition, new Date(Date.parse("2026-08-21T00:00:00.000Z") + index * 1000).toISOString()))
+    for (const run of queued) store.putRun(run)
+    await s.pumpOnce()
+    // Each completion queues another pump; wait for the entire backlog to drain.
+    await vi.waitFor(() => expect(跑过).toHaveLength(queued.length), { timeout: 5000 })
+    await s.等跑完()
+    expect(跑过).toEqual(queued.map(run => run.id))
+    expect(store.unfinished()).toEqual([])
+  })
+
+  it("历史清理保留全部未结束运行，只删除旧终态记录", () => {
+    const { store, 定义 } = 造()
+    const definition = 定义({ status: "paused" })
+    store.put(definition)
+    for (const [index, status] of ["queued", "running", "failed", "succeeded"].entries()) {
+      const run = 造手动运行(definition, new Date(Date.parse("2026-08-21T00:00:00Z") + index * 1000).toISOString())
+      store.putRun({ ...run, status: status as "queued" | "running" | "failed" | "succeeded" })
+    }
+    store.prune(definition.id, 1)
+    expect(store.unfinished().map(run => run.status).sort()).toEqual(["queued", "running"])
+    expect(store.runs(definition.id).map(run => run.status).sort()).toEqual(["queued", "running", "succeeded"])
+  })
+
+  it("超过50条跳过记录后仍记住最早未结束的运行", async () => {
+    let release!: () => void
+    const gate = new Promise<void>(resolve => { release = resolve })
+    let starts = 0
+    const c = 造("2026-08-22T00:00:00.000Z", { 执行: async () => { starts++; await gate; return { status: "succeeded" } } })
+    c.store.put(c.定义({ schedule: { kind: "interval", everyMinutes: 1, anchor: "2026-08-22T00:00:00.000Z", timeZone: "Asia/Shanghai" } }))
+    try {
+      for (let minute = 0; minute < 53; minute++) await c.拨到(new Date(Date.parse("2026-08-22T00:00:00.000Z") + minute * 60_000).toISOString())
+      expect(starts).toBe(1)
+    } finally { release(); await c.s.等跑完() }
+  })
+
+
   it("到期一次只跑一次：pump 跑几遍都只有一条记录；下一次到期再跑一次", async () => {
     const { store, s, 拨到, 跑过, 定义 } = 造()
     store.put(定义())

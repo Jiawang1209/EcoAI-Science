@@ -6676,6 +6676,8 @@ pre {
 
 /* ── 定时那一屏（schedule，2026-08-22） ── */
 .schedule-page { min-width: 0; }
+/* Long run histories must scroll without collapsing the task controls. */
+.schedule-page > * { flex-shrink: 0; }
 .schedule-form {
   display: grid;
   gap: var(--dawn-space-3);
