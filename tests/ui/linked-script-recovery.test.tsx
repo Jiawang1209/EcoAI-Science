@@ -92,3 +92,17 @@ describe('restore linked instructions without stale source snapshots', () => {
     if (failure === 'preparation') expect(onSend).not.toHaveBeenCalled()
   })
 })
+
+it('recalls a protected selected request as instructions and snapshots the current linked draft',()=>{
+ const {store,id}=script()
+ store.setSelection(id,{from:0,to:8,text:'print(1)'})
+ const request=store.prepareEdit(id,'analysis.py')
+ const submitted=store.prepareLinkedEdit(scope.key,'修改输出\n\n'+request.prompt)
+ 退回输入框(session.sessionId,[{text:submitted}])
+ expect(draftOf(session.sessionId).trim()).toBe('修改输出')
+ expect(draftOf(session.sessionId)).not.toContain('dawn-script-edit')
+ store.edit(id,'print(7) # latest')
+ const resent=store.prepareLinkedEdit(scope.key,draftOf(session.sessionId))
+ expect(splitLinkedScriptPrompt(resent)?.context).toContain('print(7) # latest')
+ expect(store.$editRequests.get().at(-1)?.source).toBe('linked')
+})

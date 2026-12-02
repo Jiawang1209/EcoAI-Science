@@ -5279,9 +5279,16 @@ export function ConversationView({
             撤回显?.()
             设发送出错(e instanceof Error ? e.message : String(e))
             // **原样还回去**：人不该为一次失败重打一遍、重挑一遍（`/plan` 那句连前缀一起还）
-            setDraft(session.sessionId, 原话)
-            设待发图(这次的图)
-            设待发文件(这次的文件)
+            if (preparedScript) {
+              // Restore user intent, not a stale snapshot, and retain anything typed while awaiting send.
+              退回输入框(session.sessionId, [{ text: preparedScript.instruction }])
+              设待发图(current => [...这次的图, ...current])
+              设待发文件(current => [...这次的文件, ...current])
+            } else {
+              setDraft(session.sessionId, 原话)
+              设待发图(这次的图)
+              设待发文件(这次的文件)
+            }
           })
         }}
       >

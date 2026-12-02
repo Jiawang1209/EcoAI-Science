@@ -26,8 +26,6 @@ export const EN: Readonly<Record<string, string>> = {
   "当前会话不支持共享内核运行，可编辑和保存脚本": "This conversation has no shared kernel. Scripts can still be edited and saved.",
   "选区运行支持 Python 和 R，其他脚本可编辑保存": "Execution supports Python and R. Other scripts can be edited and saved.",
   "已保存脚本": "Script saved",
-  "请帮我检查这段代码：{0}，L{1}–{2}（当前草稿）": "Please review this code: {0}, L{1}–{2} (current draft)",
-  "选区已带入当前对话，填写要求后发送": "Selection added to this conversation. Add your request before sending.",
   "代码编辑区": "Source pane",
   "未保存脚本": "Untitled script",
   "未保存修改": "Unsaved changes",
@@ -2788,4 +2786,5 @@ export const EN: Readonly<Record<string, string>> = {
   "完整草稿（包含未保存修改）：": "Full draft (including unsaved changes):",
   "新增 {0} 行，删除 {1} 行": "{0} lines added, {1} lines removed",
   "暂不应用": "Not now",
+  "修改请求已失效": "Revision request expired",
 }

@@ -67,6 +67,19 @@ function contextFormat(doc: CodeDocument) {
   return { fence, language }
 }
 
+/** Keep selected requests immutable through paste, mention and attachment processing too. */
+export function protectScriptEditPrompt(request: ScriptEditRequest, text: string): string {
+  const canonical = (value: string) => value.replace(/\r\n?/g, '\n')
+  const input = canonical(text), context = canonical(request.prompt)
+  const from = input.indexOf(context)
+  if (from < 0 || input.indexOf(context, from + context.length) >= 0) throw new Error(t("代码修改请求无效"))
+  const instruction = input.slice(0, from) + input.slice(from + context.length)
+  const start = `<!-- dawn-linked-script:${request.id}:`
+  const end = `<!-- dawn-linked-script-end:${request.id} -->`
+  if ([instruction, request.prompt, request.label].some(value => value.includes(start) || value.includes(end))) throw new Error(t("代码修改请求无效"))
+  return `${instruction}\n\n${start}${encodeURIComponent(request.label)} -->\n\n${request.prompt}\n\n${end}`
+}
+
 /** A fresh snapshot for a single composer submission; it never changes the document. */
 export function createLinkedScriptEditRequest(doc: CodeDocument, label: string, instruction: string, id: string = crypto.randomUUID()): ScriptEditRequest {
   validateContext(doc, id)

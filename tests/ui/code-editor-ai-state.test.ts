@@ -1,3 +1,4 @@
+import { splitLinkedScriptPrompt } from '../../src/protocol/script-context.js'
 import { describe, expect, it, vi } from 'vitest'
 import { createCodeEditorStore, editorDocumentPath, type EditorScope, type EditorServices } from '../../src/ui/state/code-editor.js'
 
@@ -98,7 +99,7 @@ describe('chat script associations', () => {
     store.linkScript(id, 'a.py')
     store.setSelection(id, { from: 0, to: 8, text: 'print(1)' })
     const oneShot = store.prepareEdit(id, 'a.py')
-    expect(store.prepareLinkedEdit(scope.key, oneShot.prompt + '\n改颜色')).toBe(oneShot.prompt + '\n改颜色')
+    expect(splitLinkedScriptPrompt(store.prepareLinkedEdit(scope.key, oneShot.prompt + '\n改颜色'))).toMatchObject({instruction:'\n改颜色', context:oneShot.prompt})
     expect(store.$editRequests.get()).toEqual([oneShot])
     store.unlinkScript(scope.key)
     expect(store.linkedScript(scope.key)).toBeUndefined()
@@ -127,7 +128,7 @@ describe('chat script associations', () => {
     const textarea = document.createElement('textarea')
     textarea.value = oneShot.prompt + '\r\n修改颜色'
     expect(textarea.value).not.toContain('\r')
-    expect(store.prepareLinkedEdit(scope.key, textarea.value)).toBe(textarea.value)
+    expect(splitLinkedScriptPrompt(store.prepareLinkedEdit(scope.key, textarea.value))).toMatchObject({instruction:'\n修改颜色',context:oneShot.prompt})
     expect(store.$editRequests.get()).toEqual([oneShot])
   })
 

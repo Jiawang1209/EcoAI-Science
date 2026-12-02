@@ -1,8 +1,9 @@
+import { startLoopbackSsh } from '../tests/helpers/loopback-ssh.js'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import type { Locator, Page } from '@playwright/test'
-import { test, expect, 在项目里开会话, 进坞, type DawnFixture } from './fixtures.js'
+import { test, expect, 在项目里开会话, 等进了对话, 进坞, type DawnFixture } from './fixtures.js'
 
 const modifier = process.platform === 'darwin' ? 'Meta' : 'Control'
 const finalPython = 'shared_value = 41\n# unsaved context retained\nprint(shared_value + 2)'
@@ -230,4 +231,99 @@ test.describe('real R original-script execution', () => {
     await expect(pane.getByRole('alert')).toHaveCount(0)
     await page.screenshot({ path: info.outputPath('ai-edit-r-result.png') })
   })
+})
+
+test.describe('real Python reviewed draft',()=>{
+ test.use({dawnOptions:{reply:pythonReply,realKernels:true}})
+ test('runs a reviewed draft and a later selection in the same real Python kernel',async({dawn},info)=>{
+  const {page,pane,editor,chat}=await openInitial(dawn,'Python 审阅后共享内核运行')
+  const executable=process.env.DAWN_TEST_PYTHON ?? '/usr/bin/python3'
+  expect((await page.evaluate(path=>window.dawn!.invoke('setInterpreter',{language:'python',path}),executable)).ok).toBe(true)
+  await editor.fill(draftPython)
+  await (await attachAndSend(page,pane,editor,chat,draftPython)).click()
+  await page.getByRole('dialog',{name:'审阅脚本修改',exact:true}).getByRole('button',{name:'应用到原脚本',exact:true}).click()
+  await expect.poll(()=>source(editor)).toBe(finalPython)
+  await pane.getByRole('button',{name:'运行脚本',exact:true}).click()
+  await expect(pane.locator('.kout-text')).toContainText('43',{timeout:45000})
+  const selected=finalPython.replace('print(shared_value + 2)','print(shared_value + 3)')
+  await editor.fill(selected);await selectLastLine(editor)
+  await pane.getByRole('button',{name:'运行选区',exact:true}).click()
+  await expect(pane.locator('.kout-text')).toContainText('44',{timeout:45000})
+  await expect(pane.getByRole('alert')).toHaveCount(0)
+  await page.screenshot({path:info.outputPath('ai-edit-python-shared-kernel.png')})
+ })
+})
+
+test.describe('English source review',()=>{
+ test.use({dawnOptions:{reply:pythonReply}})
+ test('keeps a linked draft through language changes and reviews it in a narrow English window',async({dawn},info)=>{
+  const {page,pane,editor,chat}=await openInitial(dawn,'英文差异审阅')
+  await editor.fill(draftPython)
+  await pane.getByRole('button',{name:'收起代码编辑区',exact:true}).click()
+  await page.locator('.statusbar').getByRole('button',{name:'导航栏',exact:true}).click()
+  const guide=page.locator('.setup-wizard')
+  await guide.getByRole('radio',{name:'English',exact:true}).click()
+  await guide.getByRole('button',{name:'Skip for now',exact:true}).click()
+  await chat.fill('Please change the output and retain the rest of the draft.')
+  await chat.press('Enter')
+  await page.getByRole('button',{name:'Review changes',exact:true}).click()
+  const dialog=page.getByRole('dialog',{name:'Review script revision',exact:true})
+  await page.setViewportSize({width:850,height:650})
+  await expect(dialog).toContainText('Based on the complete draft at submission')
+  await expect(dialog.getByRole('radio')).toHaveCount(0)
+  expect(await dialog.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})).toBe(true)
+  await page.screenshot({path:info.outputPath('ai-edit-linked-english-narrow.png')})
+  await dialog.getByRole('button',{name:'Apply to original script',exact:true}).click()
+  const english=page.getByRole('textbox',{name:'Script source editor',exact:true})
+  await expect.poll(()=>source(english)).toBe(finalPython)
+  await english.press(`${modifier}+z`)
+  await expect.poll(()=>source(english)).toBe(draftPython)
+  await expect(page.getByRole('button',{name:'Return to original script',exact:true})).toBeVisible()
+ })
+})
+
+
+test.describe('remote reviewed script identity',()=>{
+ test.use({dawnOptions:{reply:pythonReply}})
+ test('applies to the original SSH draft and preserves external changes on explicit save',async({dawn},info)=>{
+  const ssh=await startLoopbackSsh({atomicRename:true})
+  try {
+   const {page}=dawn
+   const invoke=async(operation:string,payload:Record<string,unknown>={})=>{
+    const result=await page.evaluate(async({operation,payload})=>window.dawn!.invoke(operation,payload),{operation,payload})
+    if(!result.ok)throw new Error(JSON.stringify(result.error));return result.data as any
+   }
+   const connection=await invoke('saveConnection',{label:'AI脚本隔离远端',host:ssh.host,port:ssh.port,username:ssh.username,secret:ssh.password})
+   const providers=await invoke('getProviders')
+   await invoke('createTask',{agentId:providers.agents.find((agent:any)=>agent.kind==='native').agentId,connectionId:connection.id})
+   await page.reload()
+   await page.getByRole('region',{name:'服务器',exact:true}).getByRole('button',{name:/新会话 刚刚/}).click()
+   await 等进了对话(page)
+   const chat=page.locator('.conversation .composer textarea')
+   await chat.fill('审阅远端原脚本');await chat.press('Enter')
+   await page.getByRole('button',{name:'在旁边编辑',exact:true}).click()
+   const pane=page.getByRole('region',{name:'代码编辑区',exact:true}),editor=pane.getByRole('textbox',{name:'脚本代码编辑器',exact:true})
+   await editor.fill(savedPython)
+   await pane.getByRole('textbox',{name:'脚本保存路径',exact:true}).fill('ai-remote.py')
+   await pane.getByRole('button',{name:'保存脚本',exact:true}).click()
+   const target=join(ssh.workspace,'ai-remote.py')
+   await expect.poll(()=>existsSync(target)&&readFileSync(target,'utf8')).toBe(savedPython)
+   await editor.fill(draftPython)
+   await chat.fill('只修改输出，保留未保存的注释');await chat.press('Enter')
+   await page.getByRole('button',{name:'查看差异',exact:true}).click()
+   const dialog=page.getByRole('dialog',{name:'审阅脚本修改',exact:true})
+   await expect(dialog).toContainText(target)
+   expect(readFileSync(target,'utf8')).toBe(savedPython)
+   await dialog.getByRole('button',{name:'应用到原脚本',exact:true}).click()
+   await expect.poll(()=>source(editor)).toBe(finalPython)
+   expect(readFileSync(target,'utf8')).toBe(savedPython)
+   writeFileSync(target,'# external remote edit\n')
+   await pane.getByRole('button',{name:'保存脚本',exact:true}).click()
+   await expect(pane.getByRole('alert')).toContainText('保存冲突')
+   expect(await source(editor)).toBe(finalPython)
+   expect(readFileSync(target,'utf8')).toBe('# external remote edit\n')
+   expect(ssh.connections).toBe(1)
+   await page.screenshot({path:info.outputPath('ai-edit-remote-conflict.png')})
+  } finally {await ssh.close()}
+ })
 })

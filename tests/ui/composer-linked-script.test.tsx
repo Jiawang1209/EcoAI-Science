@@ -53,16 +53,19 @@ describe('linked script at the composer submission boundary', () => {
     expect(prepareMessage).not.toHaveBeenCalled()
     expect(onSend).toHaveBeenCalledWith('/help')
   })
-  it('matches replies after attachment paths change and leaves source token literals untouched', async () => {
+  it.each(['linked','selected'])('matches %s replies after attachment paths change and leaves source token literals untouched', async mode => {
     const store = createCodeEditorStore({ read: vi.fn(), save: vi.fn(), run: vi.fn() })
     const id = store.openSource({ key: 's', owner: { sessionId: 'linked' }, sessionId: 'linked', kind: 'native', label: '本机' }, 'source', '# source has @data.csv\nprint(1)', 'python')
     store.linkScript(id, 'script.py')
+    store.setSelection(id,{from:23,to:31,text:'print(1)'})
+    const selected = mode === 'selected' ? store.prepareEdit(id,'script.py') : undefined
     const attachSave = vi.fn(async () => ({ 相对路径们: ['uploads/data.csv'] }))
     window.dawn = { clipboardFiles: async () => ['/tmp/data.csv'], attachSave } as unknown as NonNullable<typeof window.dawn>
     const { box, onSend } = setup({ workspace: '/work', prepareMessage: text => store.prepareLinkedEdit('s', text) })
     fireEvent.change(box, { target: { value: '参考这个数据' } })
     fireEvent.paste(box, { clipboardData: { files: [], items: [], getData: () => 'data.csv' } })
     await waitFor(() => expect(box.value).toContain('@data.csv'))
+    if(selected)fireEvent.change(box,{target:{value:box.value+'\n\n'+selected.prompt}})
     await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }) })
     const sent = onSend.mock.calls[0]![0] as string
     expect(sent).toContain('@uploads/data.csv')
@@ -95,4 +98,42 @@ describe('linked script at the composer submission boundary', () => {
     expect(剥掉粘贴标记(sent)).toContain('解释 @R 和 @data.csv')
   })
 
+})
+
+it('protects a one-shot selection snapshot from paste cleanup and unrelated @ references', async()=>{
+ const store=createCodeEditorStore({read:vi.fn(),save:vi.fn(),run:vi.fn()})
+ const scope={key:'selection',owner:{sessionId:session.sessionId},sessionId:session.sessionId,kind:'native',label:'本机'}
+ const script='# @private.csv\ntext = "word\u2060joiner"\nprint(text)'
+ const id=store.openSource(scope,'one-shot',script,'python')
+ store.setSelection(id,{from:script.indexOf('print('),to:script.length,text:'print(text)'})
+ const request=store.prepareEdit(id,'selection.py')
+ // The composer may be sent after continuous linkage has explicitly ended.
+ const {send,onSend}=setup({prepareMessage:text=>store.prepareLinkedEdit(scope.key,text)})
+ await send('请解释 @typed.csv\n\n'+request.prompt)
+ const submitted=onSend.mock.calls[0]![0] as string
+ const cleaned=剥掉粘贴标记(submitted)
+ expect(splitLinkedScriptPrompt(cleaned)?.context).toBe(request.prompt)
+ expect(cleaned).toContain('word\u2060joiner')
+ expect(扫引用(cleaned).map(value=>value.path)).toEqual(['typed.csv'])
+ expect(scriptEditForReply([request],[{type:'turn',id:'u',who:'user',text:cleaned,final:true},{type:'turn',id:'a',who:'agent',text:'```python\nprint(2)\n```',final:true}],scope.key,'a')?.id).toBe(request.id)
+})
+
+it('restores only selected-request instructions after failure without replacing a newer draft',async()=>{
+ const store=createCodeEditorStore({read:vi.fn(),save:vi.fn(),run:vi.fn()})
+ const scope={key:'failed-selected',owner:{sessionId:session.sessionId},sessionId:session.sessionId,kind:'native',label:'本机'}
+ const id=store.openSource(scope,'one-shot','print(1)','python')
+ store.linkScript(id,'analysis.py');store.setSelection(id,{from:0,to:8,text:'print(1)'})
+ const request=store.prepareEdit(id,'analysis.py')
+ let reject!:(error:Error)=>void
+ const pending=new Promise<void>((_resolve,fail)=>{reject=fail})
+ const {box,send}=setup({onSend:()=>pending,prepareMessage:text=>store.prepareLinkedEdit(scope.key,text)})
+ await send('请修改输出\n\n'+request.prompt)
+ fireEvent.change(box,{target:{value:'还有一个新要求'}})
+ await act(async()=>{reject(new Error('selection send failed'));await Promise.resolve()})
+ expect(box.value).toContain('还有一个新要求')
+ expect(box.value).toContain('请修改输出')
+ expect(box.value).not.toContain('dawn-script-edit')
+ store.edit(id,'print(2) # current draft')
+ const retry=store.prepareLinkedEdit(scope.key,box.value)
+ expect(splitLinkedScriptPrompt(retry)?.context).toContain('print(2) # current draft')
 })
