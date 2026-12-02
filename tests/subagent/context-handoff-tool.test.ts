@@ -208,3 +208,23 @@ it('rechecks frozen metadata against the durable binding immediately before a qu
   expect(spawned).toBe(0)
  } finally {release();await blocking;await pending;await service.close()}
 })
+
+it('refuses a queued scope changed in metadata without repairing or widening the stored binding',async()=>{
+ const {root,opts}=setup(),service=new OrchestrationService(new OrchestrationStore(root,'p'),1)
+ opts.orchestration=service;opts.taskPolicy=()=> 'deny-risky'
+ const blocker=service.register('bot',['scope-blocker'],'blocker');let release!:()=>void
+ const blocking=service.run(blocker.id,async()=>{await new Promise<void>(r=>{release=r});return{ok:true,output:''}})
+ let spawned=0;const factory=opts.childOf;opts.childOf=spec=>{spawned++;return factory(spec)}
+ try{
+  const pending=createSubagentTool(opts).execute('queued-scope',{agent:'a',task:'read only'})
+  const directory=join(root,'queued-scope','0'),meta=读元(directory)!
+  expect(meta.settings?.scope.tier).toBe('deny-risky')
+  写元(directory,{...meta,settings:{...meta.settings!,scope:{...meta.settings!.scope,tier:'allow-all'}}})
+  release();await blocking
+  const result=await pending
+  expect(result.isError).toBe(true);expect(result.content[0]?.text).toContain('Frozen task settings')
+  expect(spawned).toBe(0)
+  expect(service.store.list().find(child=>child.label==='a')?.settings?.scope.tier).toBe('deny-risky')
+  expect(读元(directory)?.settings?.scope.tier).toBe('allow-all')
+ }finally{release();await blocking;await service.close()}
+})
