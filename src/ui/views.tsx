@@ -2,6 +2,7 @@ import {autoArrangementRequestPrefix} from '../protocol/task-arrangement.js'
 import { KernelPlotImage } from './kernel-plot-image.js'
 import { isKernelPlotMediaType } from './kernel-plot-model.js'
 import { splitLinkedScriptPrompt } from "./code-editor-ai.js"
+import {useComposerAttachments} from './use-composer-attachments.js'
 import { ProjectInfo } from './project-info.js'
 import { SkillReadSummary, SkillReadDetails } from "./skill-read-record.js"
 import { ServiceMark } from "./service-mark.js"
@@ -4115,25 +4116,17 @@ export function ConversationView({
   /**
    * 挑好还没发出去的图（协议 4.12，2026-08-13）。
    *
-   * **不进 `$drafts`**：那份按会话分家的是文字。图片是「这一次要发的东西」，
-   * 发出去就没了——它的生命周期比草稿短，混在一起只会让「切回来草稿还在、
-   * 图却已经发过了」这种事变得可能。
+   * 图片与外部文件按会话保存窗口内草稿；发送时清空，失败时由原owner恢复。
+   * 切换视图不丢尚未发送的附件，File与图片字节不写入localStorage或数据库。
    */
-  const [待发图, 设待发图] = useState<待发的图[]>([])
+  const {images:待发图,files:待发文件,setImages:设待发图,setFiles:设待发文件}=useComposerAttachments(session.sessionId)
   /**
    * 走「上传文件 / 数据」插过路径（2026-08-25 作者报的：只有图会让按钮变黑，文件不会）。
    * 它跟着草稿的生命周期走：发送时归零。**不去解析草稿文字**——插进去的是普通文本，
    * 人改没改、删没删，猜出来的判断只会更错。
    */
   const [附过文件, 设附过文件] = useState(false)
-  /**
-   * 粘贴 / 拖拽进来的**外部文件**（2026-08-25，学自 dsh-paste-input，解读见
-   * `ccb_hive_code_learn/dsh-paste-input-解读.md`）：**只在内存排队，发送那一刻才落盘**
-   * 进 `<工作区>/.dawn/attachments/…` 并以 `@相对路径` 进消息——×掉 chip = 磁盘无痕。
-   * 拖拽的文件拿得到真实路径就记路径（落盘时主进程直接复制，字节不过 IPC）；
-   * 剪贴板来的没有路径，握着 File 等发送时取字节。
-   */
-  const [待发文件, 设待发文件] = useState<排队的外部文件[]>([])
+  /** 外部文件只在内存排队；发送时才经原IPC落盘到本项目的 .dawn/attachments。 */
   const failedDraft = useStore($failedDrafts)[session.sessionId]
   /** 点开看大图的那张（2026-08-25，学 Codex）；undefined = 没开 */
   const [看大图, 设看大图] = useState<待发的图 | undefined>(undefined)

@@ -260,6 +260,7 @@ import {
   $view,
 } from "./view.js"
 import { invalidate as invalidateGeneration } from "./guard.js"
+import {$composerAttachments} from './composer-attachments.js'
 import { 停掉核验追问 } from "./sync.js"
 import { $sessionRecovery } from "./session-recovery.js"
 
@@ -303,6 +304,7 @@ export function resetAllState(): void {
   $view.set("conversation")
   $drafts.set({})
   $failedDrafts.set({})
+  $composerAttachments.set({})
   $paletteOpen.set(false)
   $paletteQuery.set("")
   $items.set([])

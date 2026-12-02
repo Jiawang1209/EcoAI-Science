@@ -102,8 +102,32 @@ describe('late composer failures preserve newer drafts', () => {
     // Further renders must not consume the same returned image twice.
     fireEvent.change(box(), { target: { value: `${box().value} more` } })
     expect(images()).toEqual(['不发这张：first.png'])
+    view.rerender(<ConversationView key="B" session={other} items={[]} workspace="/other" onSend={() => {}} />)
+    expect(box().value).toBe('B draft')
+    expect(images()).toEqual(['不发这张：B.png'])
+    view.rerender(<ConversationView key="A" session={session} items={[]} workspace="/work" onSend={() => {}} />)
+    expect(images()).toEqual(['不发这张：first.png'])
     await act(async () => { fireEvent.keyDown(box(), { key: 'Enter' }) })
     expect(attachSave.mock.calls.at(-1)?.[2].map(file => file.名)).toEqual(['first.csv'])
+  })
+
+  it('keeps ordinary unsent attachments with their keyed owner through repeated switches',async()=>{
+    const attachSave=vi.fn(async(_workspace:string,_owner:string,files:{名:string}[])=>({相对路径们:files.map(file=>`attachments/${file.名}`)}))
+    window.dawn={pathForFile:(file:File)=>`/tmp/${file.name}`,attachSave} as unknown as NonNullable<typeof window.dawn>
+    const onSend=vi.fn(),other={...session,sessionId:'ordinary-B'}
+    const view=render(<ConversationView key="A" session={session} items={[]} workspace="/work" onSend={onSend}/>)
+    fireEvent.change(box(),{target:{value:'A draft'}})
+    await attach('A.csv','text/csv');await attach('A.png','image/png')
+    view.rerender(<ConversationView key="B" session={other} items={[]} workspace="/work" onSend={()=>{}}/>)
+    fireEvent.change(box(),{target:{value:'B draft'}})
+    await attach('B.csv','text/csv');await attach('B.png','image/png')
+    view.rerender(<ConversationView key="A" session={session} items={[]} workspace="/work" onSend={onSend}/>)
+    expect(box().value).toBe('A draft @A.csv ');expect(images()).toEqual(['不发这张：A.png'])
+    await act(async()=>{fireEvent.keyDown(box(),{key:'Enter'})})
+    expect(attachSave.mock.calls.at(-1)?.[2].map(file=>file.名)).toEqual(['A.csv'])
+    expect(onSend.mock.calls.at(-1)?.[1]).toEqual([{from:'path',path:'/tmp/A.png'}])
+    view.rerender(<ConversationView key="B" session={other} items={[]} workspace="/work" onSend={()=>{}}/>)
+    expect(box().value).toBe('B draft @B.csv ');expect(images()).toEqual(['不发这张：B.png'])
   })
 
   it('lets the remounted original session finish composition before claiming an older send failure', async () => {
