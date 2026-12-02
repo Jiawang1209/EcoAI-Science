@@ -1,3 +1,5 @@
+import {sciencePipelineScenario} from './mock-science-pipeline.mjs'
+import {scienceBatchScenario} from './mock-science-batch.mjs'
 import { startFakeScienceServer } from "./fake-science-server.mjs"
 /**
  * 用假推理服务器启动 DAWN —— 不需要任何真 API key。
@@ -75,7 +77,9 @@ if (!existsSync(join(ROOT, "dist", "electron", "main.js"))) {
   process.exit(1)
 }
 
-const server = await startMockInferenceServer()
+const pipelineMode=process.env.ECOAI_SCIENCE_PIPELINE,batchMode=process.env.ECOAI_SCIENCE_BATCH
+if(pipelineMode&&batchMode)throw new Error('Choose one isolated science scenario')
+const server = await startMockInferenceServer({...(pipelineMode?{scenario:sciencePipelineScenario(pipelineMode)}:{}),...(batchMode?{scenario:scienceBatchScenario(batchMode)}:{})})
 /**
  * 假微信（远程助理）。扫码那一屏点「扫码绑定」之后，用下面这几条推进剧本：
  *   curl -X POST <url>/__fake/qr/scan      curl -X POST <url>/__fake/qr/confirm
