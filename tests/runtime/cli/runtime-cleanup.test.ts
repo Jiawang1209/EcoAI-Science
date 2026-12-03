@@ -60,6 +60,7 @@ for (const family of ["codex", "claude"] as const) {
       await expect.poll(() => f.turns().length, { timeout: 2000 }).toBeGreaterThan(0)
       await withDeadline(f.rt.stop("s1"))
       expect(f.turns().map(turn => turn.text)).toEqual(["first"])
+      expect(f.events.filter(event=>event.kind==='exited')).toHaveLength(1)
     } finally { await f.cleanup() }
   })
 }
