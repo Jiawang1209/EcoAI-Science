@@ -1,4 +1,4 @@
-# F14g 更新取消、失败与原子换包验收（分支通过，待main复验）
+# F14g 更新取消、失败与原子换包验收（已合本地main）
 
 起点main f889b5f6，分支codex/update-recovery，参考固定DAWN f8f0caab；原生隔离工作树。仅合成资源/私有临时文件，不替换正式App、不推送发布。
 
@@ -26,3 +26,7 @@
 文件系统AppImage探针在macOS私有临时目录执行，不声称Linux桌面安装器、跨文件系统或生产签名验证。HTTP取消探针实际关闭旧流，故意阻挡old finally，确认未启动新请求后放行，再核对新包所有40000字节和唯一落点。所有新增临时根finally清理，下载旧测试新生成的根也改为owned清单收尾，不扫描清理其他目录。
 
 外部证据：/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14g/，含preflight/各模块diff、baseline/red-service/red-all/red-http/green-first/green-update/green-http-ui/adjacent/types/build/desktop日志和失败原证据。下一步main合并树核对与复验；Git凭据/Native/终端/ACP/Jupyter及其余全部差异继续，goal active。
+
+## 本地main验收
+
+F14g最终补记：5次分步提交以bd7ded99合本地main，树a5540b7a与验收分支一致；main类型/完整重建、242相邻测试和2真实更新桌面24.0s通过。保留分支与外部证据，原生归档干净已合工作树；下一项Git凭据保护，F14全池与总goal保持active，不推送发布。
