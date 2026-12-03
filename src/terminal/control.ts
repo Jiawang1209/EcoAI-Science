@@ -3,7 +3,7 @@ import { basename } from 'node:path'
 import type { TerminalControlState, TerminalMode, TerminalTask } from '../protocol/terminal.js'
 import { TerminalScreen } from './screen.js'
 import { readyPrompt, terminalCommand } from './commands.js'
-import { stripTerminalReplies } from './replies.js'
+import { isTerminalReply, stripTerminalReplies } from './replies.js'
 const shellName = (program: string) => basename(program.replaceAll('\\', '/')).replace(/^-/, '').replace(/\.exe$/i, '').toLowerCase()
 const isShell = (program: string) => ['sh', 'bash', 'zsh', 'powershell', 'pwsh'].includes(program)
 
@@ -148,11 +148,20 @@ export class TerminalControl {
     return e.mode
   }
 
+  /** Protocol replies cannot acquire/release the human or engine lease. */
+  reply(id: string, data: string): boolean {
+    const e = this.entries.get(id)
+    if (!e?.alive || !isTerminalReply(data)) return false
+    e.port.write(data)
+    return true
+  }
+
   /** Track human editing separately: a trailing $ in input is not a Shell prompt. */
   humanInput(id: string, data: string): void {
+    // Only fully validated replies preserve control; unknown/mixed input belongs to the human.
+    if (isTerminalReply(data)) return
     this.reclaim(id)
     const e = this.entry(id)
-    // xterm also sends device/cursor/color replies through onData; those are not editing.
     data = stripTerminalReplies(data)
     for (let i = 0; i < data.length; i++) {
       if (data.startsWith('\x1b[200~', i)) { e.pasting = true; i += 5; continue }

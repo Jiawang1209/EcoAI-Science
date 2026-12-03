@@ -80,3 +80,18 @@ it('accepts a PowerShell prompt which wraps across physical terminal rows',async
   await control.launchCli('ps');expect(write.mock.calls).toEqual([['ecoai\r']])
  }finally{control.dispose()}
 })
+
+it('automatic cursor replies do not revoke an explicit PowerShell handoff',()=>{
+ const {control,write}=fixture('pwsh')
+ try{
+  const before=control.grant('owner','ps','shell')
+  control.humanInput('ps','\x1b[1;1R')
+  expect(control.state('ps')).toMatchObject({controlled:true,revision:before.revision})
+  expect(write).not.toHaveBeenCalled()
+  control.humanInput('ps','x');expect(control.state('ps').controlled).toBe(false)
+ }finally{control.dispose()}
+})
+it('malformed OSC input cannot masquerade as a reply and preserve engine control',()=>{
+ const {control}=fixture('pwsh')
+ try{control.grant('owner','ps','shell');control.humanInput('ps','\x1b]11;echo injected\r\x07');expect(control.state('ps').controlled).toBe(false)}finally{control.dispose()}
+})

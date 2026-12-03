@@ -6,3 +6,9 @@ export function stripTerminalReplies(data: string): string {
     .replace(/\x1bP[01]\$r[^\x1b]*\x1b\\/g, '')
     .replace(/\x1b\](?:4;\d+|10|11|12);[^\x07\x1b]*(?:\x07|\x1b\\)/g, '')
 }
+
+/** Complete, bounded xterm replies only. No text, line breaks or arbitrary OSC payloads. */
+export function isTerminalReply(data: string): boolean {
+  if (!data || data.length > 4096) return false
+  return /^(?:\x1b\[\??\d{1,5};\d{1,5}R|\x1b\[[?>=]?\d{1,5}(?:;\d{1,5}){0,15}c|\x1b\[\d{1,3}n|\x1b\[\?\d{1,5}u|\x1b\[[IO]|\x1b\[\??\d{1,5};\d{1,5}\$y|\x1bP[01]\$r(?:[0-9;: ?]{0,100}[mrt]?|\d{1,5} q|\d{1,5}"q|\d{1,5};\d{1,5}"p)\x1b\\|\x1b\](?:4;\d{1,5}|10|11|12);rgb:[0-9a-fA-F]{1,4}\/[0-9a-fA-F]{1,4}\/[0-9a-fA-F]{1,4}(?:\x07|\x1b\\))+$/.test(data)
+}
