@@ -12,7 +12,7 @@
 
 - **Type**: feat / fix / test / docs
 - **What**: PowerShell/pwsh程序名规范化、授权/CLI/cwd/执行接管，Base64延迟解析保证return/语法错/Unicode均发唯一回执并保留人作用域；内部逻辑提示支持软换行。严格完整有界自动终端回复直通真实后端，保留engine租约，未知/混合输入仍人工接回，发送前复核前台程序。
-- **Verification**: 真实引擎/PTY/Workbench租约80项、773文件7575项完整Node/UI（10既有跳过）、14真实桌面2.5m、类型/完整构建和独立64项通过。多项反例先红后绿，审查发现问题均修复复核；7次分步提交后合本地main复验，见[F14n](reviews/2026-12-03-catchup-f14n-powershell-terminal-control.md)。
+- **Verification**: 真实引擎/PTY/Workbench租约80项、773文件7575项完整Node/UI（10既有跳过）、14真实桌面2.5m、类型/完整构建和独立64项通过。多项反例先红后绿，审查发现问题均修复复核；7次提交以2f160699合本地main且树一致，main80项17.34s/7桌面1.1m/类型重建/index通过，便携工具根清理；见[F14n](reviews/2026-12-03-catchup-f14n-powershell-terminal-control.md)。
 - **Impact**: 官方哈希校验的macOS arm64 PS7.7私有便携引擎，无全局安装/正式App数据/推送发布；Windows ConPTY/WinPS5.1未实跑。PATH、日志管道、预览归属、ACP/Jupyter及全goal继续。
 
 ### 2026-12-03 — F14m 新任务默认 provider

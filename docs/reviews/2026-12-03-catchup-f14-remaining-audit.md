@@ -26,7 +26,7 @@
 | F14l Native搬目录 | 同会话FIFO、重读最新目录、失败继续及关闭准入保护 | 5次提交以56b87581合本地main，分支116项/7UI/10桌面与独立12项/并发实验通过；main123项/10桌面/类型重建/index通过；见[F14l](2026-12-03-catchup-f14l-session-rehome-serialization.md) |
 | F14m 新任务provider偏好 | 意图/凭据代次、可用偏好/旧配置回退、目录所有权与UI刷新 | 6次提交以da8d1918合本地main，完整7530/9桌面/81相关项/独立61项及审查4项修复复核通过；main81项/9桌面/类型重建/index通过；见[F14m](2026-12-03-catchup-f14m-new-task-provider-preference.md) |
 | F14e MCP案例卡 | 每块独立提取、structuredContent可见投影、历史替换清旧卡及重启恢复 | 分支完整Node5055、定向Node/UI36、12桌面/类型/构建通过，独立审查通过；已7次分步提交以c74c8642合本地main，main类型/重建、36项/4真实桌面复验通过，见[F14e](2026-12-03-catchup-f14e-mcp-case-results.md) |
-| F14n PowerShell终端 | 程序/提示/grant/CLI/cwd/回执、解析/return/Unicode、长提示及自动回应租约 | 分支真实PS7.7官方校验引擎/PTY/Workbench租约80项、完整7575项（10既有跳过）/14桌面/类型构建/独立64项通过，审查P2均补反例修复；main待复验，WinPS5.1/ConPTY另列边界，见[F14n](2026-12-03-catchup-f14n-powershell-terminal-control.md) |
+| F14n PowerShell终端 | 程序/提示/grant/CLI/cwd/回执、解析/return/Unicode、长提示及自动回应租约 | 分支真实PS7.7官方校验引擎/PTY/Workbench租约80项、完整7575项（10既有跳过）/14桌面/类型构建/独立64项通过，审查P2均补反例修复；7次提交以2f160699合本地main且树一致，main80项/7桌面/类型重建/index通过，owned便携根清理；WinPS5.1/ConPTY另列边界，见[F14n](2026-12-03-catchup-f14n-powershell-terminal-control.md) |
 | 终端/桌面其余边界 | 跨平台PATH、closed标准日志管道、web-preview下载项目归属 | 待逐项核对；保留EcoAI/dawn双CLI名及旧身份 |
 | ACP/Jupyter可靠性 | 短私有Unix socket回退、退出/队列清理、ZMQ残留与跨进程R启动观察 | 待真实隔离复现；串行通过不宣称并发安全 |
 | F14i 打包引导验收入口 | 对账F14f长期接受与物理身份、私有克隆/profile和真实打包页面 | 分支旧实包红灯后修复、5预检/类型/index和独立复核通过；最终故意错误环境仍6真实包内启动/正常退出通过，4次提交以007021ea合本地main，main49项/5预检/类型/重建和6实包复验通过，owned测试包已清理，见[F14i](2026-12-03-catchup-f14i-packaged-onboarding-acceptance.md) |

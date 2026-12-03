@@ -1,4 +1,4 @@
-# F14n PowerShell 终端接管与回执（分支通过）
+# F14n PowerShell 终端接管与回执（已合本地main）
 
 基线main2c2e16a7、固定DAWN f8f0caab，独立codex/powershell-terminal-control。规范化Windows/Unix路径、登录符、.exe与大小写，PowerShell/pwsh纳入Shell授权、识别、ecoai CLI启动、私有cwd查询与执行。保留EcoAI命令名及dawn/dawn-cwd兼容OSC、owner/lease/instance/input/停止代/审批后二次检查；新增发送前前台程序身份复核。参考遗漏的grant白名单也补齐。
 
@@ -19,3 +19,5 @@
 正式App配置/凭据/数据不作测试材料；每个引擎/PTY测试根finally清理，NoProfile/私有XDG/禁历史，结束清理工具根。不宣称Windows ConPTY或Windows PowerShell5.1实际运行通过，当前真实引擎为macOS arm64 PS7.7。其余PATH/pipe/web-preview/ACP/Jupyter/F14全池继续，goal active，不推送发布。
 
 语义核对来源：[Microsoft about_Pwsh](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_pwsh?view=powershell-7.6)、[自动变量](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_automatic_variables?view=powershell-7.6)、[return](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_return)、[引号规则](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_quoting_rules)。最终判断以本仓真实引擎/PTY证据为准。证据目录：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14n/`。
+
+本地main：7次提交以2f160699合并，树f1eed483与分支e91407c8一致；main类型/完整重建、11文件80项真实引擎/PTY/Workbench（17.34s）及当前index凭据扫描均通过。确认owned PowerShell子进程为0后仅删除manifest指定便携根，rootExists=false，保留owned-powershell-cleanup.json及小型证据。main最终7项关键桌面1.1m通过（main-desktop.log），覆盖原生终端/重启/目录/权限/冻结DAG；全部所需本片验收完成。

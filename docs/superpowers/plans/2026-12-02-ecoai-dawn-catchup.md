@@ -357,3 +357,5 @@ F14m分支通过：新任务provider非秘密偏好、意图/凭据/目录请求
 F14m最终补记：6次提交以da8d1918合本地main，树7e0bddb4与验收分支一致；main类型/完整重建、81相关项、9真实桌面25.2s及index凭据扫描通过。保留分支与外部证据，原生归档已合干净worktree；下一项PowerShell终端接管/执行回执，PATH/日志管道/预览下载/ACP/Jupyter与其余F14全池继续，goal active。
 
 F14n分支通过：PowerShell接管/作用域/唯一回执、长提示与严格自动回复租约保护；官方校验PS7.7实际engine/PTY/Workbench80项、完整773文件7575项Node/UI（10既有跳过）/14桌面2.5m/类型重建/独立64项通过，反例及审查问题修复复核。7次分步提交，待main合并复验；见[F14n](../../reviews/2026-12-03-catchup-f14n-powershell-terminal-control.md)。ConPTY/WinPS5.1未实跑，其余F14全池及goal继续。
+
+F14n最终补记：7次提交以2f160699合本地main，树f1eed483一致；main真实80项17.34s、7关键桌面1.1m、类型/完整构建/index均通过。manifest指定便携工具根已删除，保留分支/外部证据，下一项跨平台PATH与双CLI shim。WinPS5.1/ConPTY未实跑，全池和总goal active。
