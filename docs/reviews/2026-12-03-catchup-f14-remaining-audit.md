@@ -17,7 +17,7 @@
 | F14a 失败恢复 | `state/view.ts`与`views.tsx`的普通/附件/plan/compact/首句失败；IME、owner与新输入合并 | 已以`c88f3121`合本地main并复验；补齐owner窗口附件草稿/等待标记，完整记录见[F14a](2026-12-03-catchup-f14a-composer-failure-recovery.md) |
 | F14b 外部CLI生命周期 | 进程组/管道真实排空、连续写队列、停止/中断准入、清理重试、模型确认/并发及旧thread绑定 | 已以b3a8fc8f合本地main；完整Node5037、相邻163及37不同桌面通过，main类型/重建、163及17桌面复验通过，独立复核/夹具变异通过；见[F14b](2026-12-03-catchup-f14b-cli-lifecycle.md)，保留较强进程树 |
 | F14c 人工文件目录导航 | 本机/已连接远端canonical目录、历史/地址/路径复制、项目外预览与原工具守卫隔离 | 已以78ad9e92合本地main；完整Node/UI7446、累计38不同桌面及原视觉14/性能3通过，main类型/重建、413项/9桌面复验通过；见[F14c](2026-12-03-catchup-f14c-file-browser-navigation.md) |
-| F14d 原生文字菜单 | Chromium编辑权限与原生角色，空白/只读/自定义菜单兼容 | 独立分支完成200项相邻、4项原生快照及修复后2桌面；剪贴板夹具P2修复且独立复核，准备本地main验收 |
+| F14d 原生文字菜单 | Chromium编辑权限与原生角色，空白/只读/自定义菜单兼容 | 已6次分步提交合本地main；夹具P2与修改前可恢复性验证修复且复核通过，main类型/重建、201项及3桌面通过，增量2桌面复验通过 |
 | 安装/引导保留 | 参考onboarding-installation、credential-handoff及App/setup-wizard；本仓已有独立安装身份 | 待语义比较；保留EcoAI安装/加密兼容身份，测试只用隔离根 |
 | 更新失败保护 | update检查/服务/换包/本机安装器/下载及升级交接 | 待核对并发偏好、失败状态、原子AppImage及现有较强下载保护 |
 | Git凭据保护 | secret-guard、Git hooks、工作流及历史/new-ref检查 | 待独立分支；只在隔离Git仓库注入测试凭据，不读取正式凭据 |
