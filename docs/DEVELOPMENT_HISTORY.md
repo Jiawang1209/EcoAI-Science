@@ -8,6 +8,13 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-12-03 — F14m 新任务默认 provider
+
+- **Type**: feat / fix / test / docs
+- **What**: 非秘密设置保存provider意图，稳定提升可用默认；无偏好的自动agent兼容最近可用凭据，手写native保序。意图/凭据/目录请求代次防乱序及删除复活，保留连接自动agent所有权和异步到来的同provider声明；native与ACP切换后刷新新任务目录，既有会话及批准方案模型不改。
+- **Verification**: 后端/UI反例先红后绿、实际ACP接线旧UI红灯；独立3新增P2及1既有竞态未封完整均补例修复复核。768文件7530项Node/UI通过、10既有条件跳过，9真实桌面25.1s（实际请求/重启/ACP）、81相关项及独立61项/类型/完整构建通过，待main复验。测试atom/type窄化与Groq默认模型预期错误证据保留，不算产品成功。见[F14m](reviews/2026-12-03-catchup-f14m-new-task-provider-preference.md)。
+- **Impact**: 不新增协议/依赖/品牌差异；私有SQLite/合成凭据/localhost，正式App配置数据未用、不推送发布。终端/ACP/Jupyter及其余F14全池继续。
+
 ### 2026-12-03 — F14l 会话连续搬目录
 
 - **Type**: fix / test / docs

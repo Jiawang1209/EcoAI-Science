@@ -17,6 +17,7 @@ import { LOCAL_TOOLS, type LocalToolId, type LocalToolPaths } from "../protocol/
 
 /** 认得的设置键。**闭集**——写进一个拼错的键等于静默丢配置 */
 export type SettingKey =
+  | "model.newTaskProvider"
   | `localTool.${LocalToolId}`
   /**
    * 远程助理 · 微信（2026-08-21）。**token 不在这儿**——它进钥匙串（`weixin:botToken`）。

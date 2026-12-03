@@ -351,3 +351,5 @@ F14k最终补记：6次分步提交以70b95d77合本地main，树095305d1与验�
 F14l分支通过：每会话目录移动FIFO/重读record/前驱失败继续/关闭准入检查，13行生产增量；116项/7UI/10不同桌面、类型重建及独立审查通过，待main复验。见[F14l](../../reviews/2026-12-03-catchup-f14l-session-rehome-serialization.md)，新任务provider偏好及其余全池继续。
 
 F14l最终补记：5次提交以56b87581合本地main，树365bcd45与验收分支一致；main类型/完整重建、123项、10真实桌面22.6s及index扫描通过。保留分支/外部证据，原生归档已合干净worktree；下一项新任务provider偏好，其余F14全池与goal active。
+
+F14m分支通过：新任务provider非秘密偏好、意图/凭据/目录请求代次、可用性/手写声明与自动agent所有权保护、普通native与ACP接线。768文件7530项Node/UI（10既有跳过）/9真实桌面/81相关项/类型构建及独立61项通过，四项审查问题修复复核，待main复验。见[F14m](../../reviews/2026-12-03-catchup-f14m-new-task-provider-preference.md)，终端/ACP/Jupyter及其余全池/goal继续。
