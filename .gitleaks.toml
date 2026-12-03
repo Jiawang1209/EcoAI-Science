@@ -9,6 +9,13 @@ description = "Provider API key must stay in the local credential store"
 regex = '''\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{24,}'''
 keywords = ["sk-"]
 
+  [[rules.allowlists]]
+  description = "Exact historical packaged-test synthetic placeholder only"
+  condition = "AND"
+  paths = ['''(?:^|/)scripts/test-installation-onboarding\.mjs$''']
+  regexTarget = "secret"
+  regexes = ['''^sk-synthetic-packaged-[i]nstall$''']
+
 [[rules]]
 id = "generic-api-key"
   # Source-freeze audit records contain SHA-256 file digests, not credentials.

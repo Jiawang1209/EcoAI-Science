@@ -204,3 +204,19 @@ test('a clean index link never follows a private untracked target file', () => r
   const blob=git('hash-object','-w','link-data').trim();git('update-index','--add','--cacheinfo',`120000,${blob},pointer`)
   const r=scan('--staged');assert.equal(r.status,0);assert.ok(!(r.stdout+r.stderr).includes(canary()))
 }))
+const legacyFixture = () => ['sk', 'synthetic', 'packaged', 'install'].join('-')
+test('legacy packaged synthetic fixture in its exact source path remains auditable in history', () => repo(({dir,git,scan}) => {
+  mkdirSync(join(dir,'scripts'));writeFileSync(join(dir,'scripts','test-installation-onboarding.mjs'),`const secret = "${legacyFixture()}"`)
+  git('add','.');git('commit','-qm','fixture');writeFileSync(join(dir,'scripts','test-installation-onboarding.mjs'),'// fixture removed');git('commit','-qam','removed')
+  assert.equal(scan('--history',git('rev-parse','HEAD').trim()).status,0)
+}))
+test('legacy packaged synthetic fixture allowlist never applies to another path', () => repo(({dir,git,scan}) => {
+  writeFileSync(join(dir,'other.ts'),`const secret = "${legacyFixture()}"`);git('add','.')
+  const r=scan('--staged');assert.equal(r.status,1);assert.match(r.stdout+r.stderr,/secret:/)
+}))
+test('legacy packaged synthetic fixture cannot hide a different key in the same path or commit metadata', () => repo(({dir,git,scan}) => {
+  mkdirSync(join(dir,'scripts'));writeFileSync(join(dir,'scripts','test-installation-onboarding.mjs'),`const fixture = "${legacyFixture()}"; const apiKey = "${canary()}"`)
+  git('add','.');assert.equal(scan('--staged').status,1)
+  writeFileSync(join(dir,'scripts','test-installation-onboarding.mjs'),'// safe');git('add','.');git('commit','-qm',`apiKey = ${legacyFixture()}`)
+  assert.equal(scan('--history',git('rev-parse','HEAD').trim()).status,1)
+}))

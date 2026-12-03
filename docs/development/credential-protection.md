@@ -7,3 +7,5 @@
 仅输出opaque文件标识、行号和规则id，不输出原路径、值或扫描器原始错误。不会修改源码、删除凭据或重写历史。扫描器独立缓存于用户.cache/ecoai-security，二进制不跟踪、不随App打包。项目配置/凭据仍由既有安全存储负责，正式数据不是扫描测试材料。
 
 CI运行完整index与实际变更历史（新ref/手动调用无base时扫描全部可达历史），兼容ECOAI_SCAN_BASE/REF及旧DAWN_SCAN_BASE/REF，优先EcoAI。release通过可复用secrets job前置门，原品牌/包/CLI/应用自测保持。这里只提交CI定义，不代表GitHub Actions已执行，不推送发布。
+
+历史兼容只允许已确认的旧打包测试占位符：限定scripts/test-installation-onboarding.mjs路径与精确合成字面值同时匹配该provider规则。当前源码已改用更短fixture；相同旧字面值在其他路径/提交元数据，以及同路径其他密钥仍阻止。其余既有允许规则只覆盖SHA审计条目和指定AES测试向量。不存在按目录或按整文件跳过扫描。
