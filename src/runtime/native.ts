@@ -172,7 +172,7 @@ import type {
 } from "./types.js"
 import { 检查点存档, 回退不了 } from "../project/checkpoints.js"
 import { 给模型的回退话 } from "./rewind-note.js"
-import { 续接或新建 } from "./pi-resume.js"
+import { 读会话模型, 续接或新建 } from "./pi-resume.js"
 
 /** 工具结果正文的截断长度。完整内容留在 pi 的会话记录里，事件流只带摘要 */
 
@@ -362,7 +362,14 @@ export interface NativeRuntimeOptions {
   读主对话?: (sideId: SessionId) => string | undefined
 }
 
+interface ModelSelection {
+  epoch: number
+  committing: boolean
+  done: Promise<void>
+}
+
 interface NativeSession {
+  modelSelection?: ModelSelection | undefined
   session: Awaited<ReturnType<typeof createAgentSession>>["session"]
   /**
    * **上一条回复实际是谁答的**（`provider/model`，取自 pi 的回执）。
@@ -2051,6 +2058,8 @@ export class NativeRuntime implements AgentRuntime {
   }
 
   private async 启动一次(spec: SessionSpec): Promise<SessionHandle> {
+    const savedRoute = spec.resume ? 读会话模型(spec.sessionDir) : undefined
+    if (savedRoute) spec = { ...spec, native: savedRoute }
     const native = spec.native
     if (!native) {
       throw new Error(`native 运行时需要 provider 与 model，会话 "${spec.sessionId}" 未提供`)
@@ -2633,6 +2642,7 @@ export class NativeRuntime implements AgentRuntime {
   async setConfigOption(sessionId: SessionId, configId: string, value: string): Promise<void> {
     const s = this.sessions.get(sessionId)
     if (!s) throw new Error(`会话 "${sessionId}" 未启动`)
+    if (s.modelSelection?.committing) throw new UserFacingError("正在切换模型，请等待完成")
     if (configId === "dawn.permission") {
       const 档 = this.opts.permissionTier
       if (!档) throw new Error("这一版没有接按会话的权限档")
@@ -2988,6 +2998,7 @@ export class NativeRuntime implements AgentRuntime {
     const s = this.sessions.get(sessionId)
     if (!this.canControlTerminal(sessionId) || !s) throw new Error('请先打开本地内置模型主对话')
     if (s.inFlight || s.session.isStreaming || s.转述中 || s.回退中 || s.中止中) throw new Error('当前对话正在运行，请先等它结束或停止，再提交终端请求')
+    this.不许在回退(s)
     this.terminalInput.set(sessionId, { id: terminalId, text })
     try { deliver() } finally { this.terminalInput.delete(sessionId) }
   }
@@ -3736,122 +3747,89 @@ ${描述}`
   async setModel(sessionId: SessionId, provider: string, modelId: string): Promise<void> {
     const s = this.sessions.get(sessionId)
     if (!s) throw new Error(`会话 "${sessionId}" 未启动，无法换模型`)
-    if (s.inFlight > 0) {
-      throw new Error("这一轮还没说完。等它结束或先中止，再换模型")
-    }
-
-    const model = await this.resolveModel(provider, modelId)
-    try {
-      await s.session.setModel(model)
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e)
-      if (/no api key/i.test(msg)) {
-        throw new Error(`provider "${provider}" 还没有配置 API key——在「设置」里填好之后再换`)
+    const checkIdle = () => {
+      if (this.terminalBusy(sessionId) || this.方案答中.has(sessionId) || this.停中.has(sessionId)) {
+        throw new UserFacingError("这一轮还没说完或正在调整会话，等它结束后再换模型")
       }
-      throw e
     }
-    /**
-     * **把「换人了」这件事写进模型的上下文**（2026-08-12）。
-     *
-     * 作者：换到 kimi 之后再问「你是什么模型」，它仍然答 deepseek-v4-flash。
-     *
-     * 那不是没换过去——路由换了。**是模型根本不知道自己是谁**：
-     * 它只能读上下文，而上下文里有两处旧身份——会话开头那份系统提示词，
-     * 以及**它自己上一轮说过的话**（作者那次输入 2.6k token，
-     * 「我是 deepseek-v4-flash」就在里面）。于是它照着念。
-     *
-     * 最能说明问题的是它第一次的动作：先跑 `env | grep -i "^PI_"`
-     * **去环境变量里找自己是谁**——手上没有可靠答案，只好翻。
-     *
-     * 所以补一句事实进去。**`display: false`**：它是给模型读的，
-     * 不是给人看的——人那一侧界面上已经有「已换到 …」那条了，
-     * 摆两遍等于同一件事说两回。
-     */
-    /**
-     * **走 `session.sendCustomMessage`，不走 `sessionManager.appendCustomMessageEntry`**（2026-09-28）。
-     * 后者只写会话文件、不进 `agent.state.messages`——模型要到重开或压缩、从文件重建上下文之后才看得到，
-     * 当下这段对话里这句等于没说。前者两边都进（与「回退这一轮」的 `dawn-rewind` 同一条路）。
-     * 这里一定不在流式中（上面 `inFlight` 已拦），所以它是立即追加、不触发新一轮。
-     */
+    checkIdle()
+    if (s.modelSelection && (s.modelSelection.committing || s.modelSelection.epoch === s.停止代)) {
+      throw new UserFacingError("正在切换模型，请等待完成")
+    }
+    const gate = Promise.withResolvers<void>()
+    const operation: ModelSelection = { epoch: s.停止代, committing: false, done: gate.promise }
+    s.modelSelection = operation
     try {
-      await s.session.sendCustomMessage({
-        customType: "dawn-model-change",
-        content:
-        /**
-         * **必须直说「前面那些是旧的」。**
-         *
-         * 第一版只写了「从此由 X 回答」，压不住实际发生的事：
-         * 模型在更早一轮跑过 `env | grep PI_`，那份输出**留在对话里**，
-         * 于是它照着念「模型：deepseek-v4-flash」——而那两轮它根本没再跑 env。
-         * **一份长得像证据的旧快照，比一句一般性的通知有力得多**，
-         * 所以这句话要点名它。
-         */
-        `[system] The active model for this conversation has changed. ` +
-          `You are now "${modelId}" (provider "${provider}"). ` +
-          `IMPORTANT: earlier turns in this conversation — including any output of ` +
-          `\`env\`, PI_MODEL / PI_PROVIDER values, and any statement you made about ` +
-          `which model you are — describe the PREVIOUS model and are now out of date. ` +
-          `Do not quote them. If asked which model you are, answer "${modelId}".`,
-        display: false,
-      })
-    } catch (e) {
-      /**
-       * **写不进去不该让换模型失败**：路由已经换成功了，这一句只是让它
-       * 说得对。但**不能静默**——不说的话，「它还报旧名字」就永远查不出原因。
-       */
-      console.error(
-        `[runtime] 换模型的那条上下文没写进去（${sessionId}）：`,
-        e instanceof Error ? e.message : String(e),
-        "——模型可能仍会报上一个名字",
-      )
+      const model = await this.resolveModel(provider, modelId)
+      if (this.sessions.get(sessionId) !== s || s.停止代 !== operation.epoch || this.停中.has(sessionId)) {
+        throw new UserFacingError("模型切换已取消，未修改新的会话")
+      }
+      checkIdle()
+      // SDK 内部还会 await 鉴权。提交一旦准入，stop 必须排空它，不能让旧设置写到新代。
+      operation.committing = true
+      const before = s.session.model
+      let sdkError: unknown
+      let saveFailed = false
+      try {
+        await s.session.setModel(model, { persist: true })
+      } catch (error) {
+        sdkError = error
+      } finally {
+        // flush 只代表队列结束；SDK 将实际文件错误收进 drainErrors，不会直接 reject。
+        try { await s.session.settingsManager.flush() } catch { saveFailed = true }
+        if (s.session.settingsManager.drainErrors().length) saveFailed = true
+        // SDK 的启动 load-error 会让后续 save 静默跳过；重试也必须核对真实落盘值。
+        try {
+          const saved = JSON.parse(readFileSync(join(s.sessionDir, "pi", "settings.json"), "utf8"))
+          if (saved.defaultProvider !== model.provider || saved.defaultModel !== model.id) saveFailed = true
+        } catch { saveFailed = true }
+      }
+      if (this.sessions.get(sessionId) !== s || this.停中.has(sessionId)) {
+        throw new UserFacingError("会话已停止，模型提交已收尾")
+      }
+      const readback = s.session.model
+      if (sdkError && readback === before) {
+        if (/no api key/i.test(sdkError instanceof Error ? sdkError.message : String(sdkError))) {
+          throw new Error(`provider "${provider}" 还没有配置 API key——在「设置」里填好之后再换`)
+        }
+        throw sdkError
+      }
+      const actualProvider = readback?.provider ?? provider
+      const actualModel = readback?.id ?? modelId
+      // 写进当前模型上下文（appendCustomMessageEntry 只写文件，当前这轮读不到）。
+      try {
+        await s.session.sendCustomMessage({
+          customType: "dawn-model-change",
+          content: `[system] The active model for this conversation has changed. ` +
+            `You are now "${actualModel}" (provider "${actualProvider}"). ` +
+            `IMPORTANT: earlier turns in this conversation — including any output of ` +
+            `\`env\`, PI_MODEL / PI_PROVIDER values, and any statement you made about ` +
+            `which model you are — describe the PREVIOUS model and are now out of date. ` +
+            `Do not quote them. If asked which model you are, answer "${actualModel}".`,
+          display: false,
+        })
+      } catch (error) {
+        console.error(`[runtime] 换模型的上下文没写进去（${sessionId}）：`, error instanceof Error ? error.message : String(error))
+      }
+      if (this.sessions.get(sessionId) !== s || this.停中.has(sessionId)) throw new UserFacingError("会话已停止，模型提交已收尾")
+      // 即便落盘失败也报告 SDK 的实际路由，不能把旧值冒充当前值。
+      s.实际模型 = `${actualProvider}/${actualModel}`
+      s.设当前模型(`${actualModel}（provider：${actualProvider}）`)
+      if (readback && (actualProvider !== provider || actualModel !== modelId)) {
+        this.emit({ kind: "notice", sessionId, text: `请求的是 ${provider} · ${modelId}，实际生效的是 ${actualProvider} · ${actualModel}` })
+      }
+      this.emit({ kind: "model", sessionId, provider: actualProvider, model: actualModel })
+      this.发会话开关(sessionId)
+      if (saveFailed) {
+        const text = "当前模型已切换，但选择未能保存；重新打开会话前请重试"
+        this.emit({ kind: "notice", sessionId, text, failed: true })
+        throw new UserFacingError(text)
+      }
+      if (sdkError) throw sdkError
+    } finally {
+      if (s.modelSelection === operation) s.modelSelection = undefined
+      gate.resolve()
     }
-    /**
-     * **先按我们请求的记下**（2026-08-12）。
-     *
-     * 不记的话，下一条回执必然与「不知道」不一致，于是同一件事会被说两遍——
-     * 作者截图里那两行一模一样的「已换到 kimi-k3 · kimi-k3」就是它。
-     *
-     * 记下之后，回执只在**真的对不上**时才出声。而它真出过声：
-     * 作者请求 `kimi-k3`，服务端实际给的是 `kimi-k2.7-code-highspeed`——
-     * **那是那个端点自己在路由**，不是我们的问题，但以前它是隐形的。
-     */
-    s.实际模型 = `${provider}/${modelId}`
-    /**
-     * **写完读回来，以读到的为准**（2026-08-12，作者提）。
-     *
-     * 作者：*「每一次点击切换模型的时候，你就真实地去识别一下当前模型是什么，
-     * 不就好了？」* 他是对的，而我先前偏偏没做——一直在**报告自己的意图**
-     * （「我请求换到 X」），而不是**报告事实**（「现在真的是 X」）。
-     * 这两者一旦不一致，界面就会很自信地说错话，
-     * 而人只能靠反复问模型来发现——他确实问了三次。
-     *
-     * `session.model` 是 pi 自己认的那一个。读不到时退回我们请求的那个，
-     * **并且照实说不出「已核对」**：那时它仍然只是一个意图。
-     */
-    const 读回 = s.session.model
-    const 真provider = 读回?.provider ?? provider
-    const 真model = 读回?.id ?? modelId
-    s.实际模型 = `${真provider}/${真model}`
-    // **提示词里那句「你现在是谁」也要跟着改**——不改的话它照旧答上一个
-    s.设当前模型(`${真model}（provider：${真provider}）`)
-
-    if (读回 && (真provider !== provider || 真model !== modelId)) {
-      /**
-       * **请求的与实到的不一样，要说。**
-       *
-       * 作者那台机器上真的出现过：请求 `kimi-k3`，回执里是
-       * `kimi-k2.7-code-highspeed`——**那是端点自己在路由**，不是我们的错，
-       * 但它以前是隐形的，而隐形的替换正是「我以为我在用 A」的来源。
-       */
-      this.emit({
-        kind: "notice",
-        sessionId,
-        text: `请求的是 ${provider} · ${modelId}，实际生效的是 ${真provider} · ${真model}`,
-      })
-    }
-    this.emit({ kind: "model", sessionId, provider: 真provider, model: 真model })
-    // 换了模型，「支持不支持推理强度」可能变了——整份重发
-    this.发会话开关(sessionId)
   }
 
   remoteContextOf(sessionId: string): SessionSpec["remote"] | undefined {
@@ -3865,7 +3843,7 @@ ${描述}`
 
   terminalBusy(sessionId: string): boolean {
     const s = this.sessions.get(sessionId)
-    return Boolean(s && (s.inFlight || s.session.isStreaming || s.session.isCompacting || s.转述中 || s.回退中 || s.中止中))
+    return Boolean(s && (s.inFlight || s.session.isStreaming || s.session.isCompacting || s.转述中 || s.回退中 || s.中止中 || s.modelSelection?.committing))
   }
 
   async abort(sessionId: SessionId): Promise<void> {
@@ -3892,6 +3870,7 @@ ${描述}`
     // 中止期间结束的工具标「已中断」（2026-09-25）；`run_code` 收到中止信号会给内核发中断
     s.中止中 += 1
     try {
+      if (s.modelSelection?.committing) await s.modelSelection.done
       await s.session.abort()
     } finally {
       await projectionClosing
@@ -4288,6 +4267,7 @@ ${描述}`
      */
     if (s.回退中) throw new UserFacingError("正在回退，等它做完")
     if (s.inFlight > 0 || s.转述中 > 0||s.中止中||s.session.isStreaming||this.停中.has(sessionId)) throw new UserFacingError("agent 还在跑，这一轮做完再批方案")
+    this.不许在回退(s)
     this.方案答中.add(sessionId)
     const controller=new AbortController(),stopEpoch=s.停止代
     this.planExecutionControllers.set(sessionId,controller)
@@ -4475,6 +4455,7 @@ ${描述}`
 
   /** 回退期间：发话、压缩、预览、再回退都拒（`回退中` 那条注释）。措辞固定——后端按「正在回退」分码、译成英文 */
   private 不许在回退(s: NativeSession): void {
+    if (s.modelSelection?.committing) throw new UserFacingError("正在切换模型，请等待完成")
     if (s.回退中) throw new UserFacingError("正在回退，回退完再发")
   }
 
@@ -4932,6 +4913,7 @@ ${描述}`
      * **回退做到一半不拆**（Task 5 复审）：`navigateTree` / 留话做到一半就 `dispose`，对话那一半会停在半路。
      * 表里已经摘掉了——这期间谁也发不进话；等它做完（成败都行，它自己出声）再往下拆。
      */
+    if (s.modelSelection?.committing) await s.modelSelection.done
     await s.回退?.catch(() => {})
     // 先中止在跑的一轮，再退订，最后释放——顺序反了会在 dispose 之后收到事件
     this.questionBooks.get(sessionId)?.interrupt()

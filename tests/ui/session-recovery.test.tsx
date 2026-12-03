@@ -4,7 +4,7 @@ import { resyncSession, resyncSide } from "../../src/ui/state/sync.js"
 import { $sessionRecovery } from "../../src/ui/state/session-recovery.js"
 import { $activeSessionId } from "../../src/ui/state/view.js"
 import { $侧边会话id } from "../../src/ui/state/side-chat.js"
-import { $tempSessions, setTempSessions, setSessionState } from "../../src/ui/state/catalog.js"
+import { $tempSessions, setTempSessions, setSessionState, $sessionModels } from "../../src/ui/state/catalog.js"
 import { ConversationView } from "../../src/ui/views.js"
 import type { SessionSummary } from "../../src/protocol/index.js"
 
@@ -14,15 +14,16 @@ beforeEach(() => { $sessionRecovery.set({}); $activeSessionId.set("A"); $侧边�
 describe("原会话恢复", () => {
   it("旧 alive 快照不能覆盖较新退出推送", async () => {
     let resolve!: (value: unknown) => void
-    const client={get:()=>new Promise(r=>{resolve=r}),expectRevision:vi.fn()} as never
+    const client={get:(op:string)=>op==="getContextUsage"?Promise.resolve({model:"saved-model",provider:"saved-provider",bytes:{system:0,tools:0,history:0}}):new Promise(r=>{resolve=r}),expectRevision:vi.fn()} as never
     const p=resyncSession(client,"A")
     setSessionState("A","exited")
     resolve({sessionId:"A",state:"alive",items:[],terminal:"",revision:1})
     await p
     expect($tempSessions.get()[0]?.state).toBe("exited")
+    expect($sessionModels.get().A).toEqual({model:"saved-model",provider:"saved-provider"})
   })
   it("失败原因按会话保留；成功重试校正名单并清除错误", async () => {
-    const client = { get: vi.fn().mockRejectedValueOnce(new Error("服务器连接超时")).mockResolvedValueOnce({sessionId:"A", state:"alive", items:[], terminal:"", revision:1}), expectRevision: vi.fn() } as never
+    const client = { get: vi.fn().mockRejectedValueOnce(new Error("服务器连接超时")).mockResolvedValueOnce({sessionId:"A", state:"alive", items:[], terminal:"", revision:1}).mockResolvedValue({bytes:{system:0,tools:0,history:0}}), expectRevision: vi.fn() } as never
     await resyncSession(client, "A")
     expect($sessionRecovery.get().A).toMatchObject({ pending:false, error:"服务器连接超时" })
     await resyncSession(client, "A")

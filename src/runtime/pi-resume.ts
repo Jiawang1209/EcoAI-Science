@@ -11,7 +11,7 @@
  *   过滤防不了什么，只会在普通对话选了文件夹之后**一份都对不上、悄悄新开一段**：界面上话还在，模型全忘了。
  * - **不变式挂在**：`tests/ui/design-contract.test.ts`「续接不走 continueRecent」——`src/` 里不许再出现它。
  */
-import { closeSync, openSync, readdirSync, readSync, statSync } from "node:fs"
+import { closeSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { SessionManager } from "@earendil-works/pi-coding-agent"
 
@@ -62,6 +62,21 @@ export function 读最后模型切换(path: string): { provider: string; model: 
   } catch {
     return undefined
   }
+}
+
+/** 只读本会话：有转录时按当前分支；首个回复前 SDK 可能还未落转录，读隔离的设置。 */
+export function 读会话模型(sessionDir: string): { provider: string; model: string } | undefined {
+  const path = 续接哪份(join(sessionDir, "pi", "sessions"))
+  const recorded = path ? 读最后模型切换(path) : undefined
+  if (recorded) return recorded
+  try {
+    const saved = JSON.parse(readFileSync(join(sessionDir, "pi", "settings.json"), "utf8"))
+    if (typeof saved.defaultProvider === "string" && saved.defaultProvider.trim() &&
+        typeof saved.defaultModel === "string" && saved.defaultModel.trim()) {
+      return { provider: saved.defaultProvider, model: saved.defaultModel }
+    }
+  } catch { /* 没有设置或损坏：沿用明确传入的 agent 配置，不读全局默认。 */ }
+  return undefined
 }
 
 /** 头一个读得出的行是 `type: "session"`。坏行 pi 跳过接着找，这里同样 */
