@@ -142,13 +142,6 @@ function 我们的版本(): string {
   return typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : app.getVersion()
 }
 
-/**
- * 接上一版交来的凭证（规格 U5）。
- *
- * **先看自己解不解得开**：解得开就说明钥匙串认这个二进制（签过名、或者根本没换过包），
- * 那份交接文件用不上，直接删掉——留着它等于让一份能解开的密文在盘上多待一天。
- */
-
 function mac的app路径(): string | undefined {
   if (!app.isPackaged) return undefined
   const exe = app.getPath("exe")

@@ -128,7 +128,7 @@ it.each(['unlocked', 'unreadable'] as const)('曾完成引导者凭证核验为 
     ? { configured: ['deepseek'], encrypted: true, verified: true }
     : { configured: [], encrypted: false, verified: true, broken: ['deepseek'] }))
   expect(screen.queryByRole('heading', { name: '欢迎使用 EcoAI-Science' })).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: '导航栏', exact: true }))
+  fireEvent.click(screen.getByRole('button', { name: '导航栏' }))
   expect(screen.getByRole('heading', { name: '欢迎使用 EcoAI-Science' })).toBeTruthy()
   expect(读引导完成()).toBe(true); expect(读跳过()).toBe(true)
   if (result === 'unreadable') {
