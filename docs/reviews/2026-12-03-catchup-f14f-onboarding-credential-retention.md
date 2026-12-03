@@ -1,4 +1,4 @@
-# F14f 引导保留与凭据交接验收（进行中）
+# F14f 引导保留与凭据交接验收（分支通过，待main复验）
 
 起点main 5bd34a80，分支codex/onboarding-credential-retention，固定DAWN f8f0caab。使用原生工具创建隔离工作树，正式配置/凭据/数据库不作材料，不推送发布。
 
@@ -12,8 +12,8 @@
 
 - 基线15文件150项通过；交接7项5失败2通过，修复后11文件114项通过；引导41项13失败28通过，修复后3文件41项通过。独立审查4文件48项通过，无新增P0/P1/P2，夹具增量复审同结论。
 - 首次类型检查发现测试ByRoleOptions误用exact，已改；随后完整构建通过。夹具getter类型的undefined已用显式guard处理，最终类型通过。
-- 首次16桌面14通过2失败：重启后fixture固定app成员还指旧已关进程；直接IPC保存未刷新界面。已将app成员改为当前闭包getter，并由第三步实际UI保存key验证向导保持。修复后5桌面39.5s通过；完整16桌面最终回归正在运行。
-- 首次完整Node/UI756文件中755通过，7465项通过、2失败、10既有条件跳过。错误为新工作树构建产物尚不存在，science-batch两个子进程MODULE_NOT_FOUND；是验证启动先于构建完成的顺序错误。构建后完整回归正在运行，原日志保留，不当作产品缺陷已修。
+- 首次16桌面14通过2失败：重启后fixture固定app成员还指旧已关进程；直接IPC保存未刷新界面。已将app成员改为当前闭包getter，并由第三步实际UI保存key验证向导保持。修复后5桌面39.5s通过；最终同批16桌面全部通过（1.1m）。
+- 首次完整Node/UI756文件中755通过，7465项通过、2失败、10既有条件跳过。错误为新工作树构建产物尚不存在，science-batch两个子进程MODULE_NOT_FOUND；是验证启动先于构建完成的顺序错误。构建后完整756文件7467项通过，10项既有条件跳过，269.92s；原日志保留，不当作产品缺陷已修。
 - 真实Electron交接测试只写自身私有profile，合成旧坏密文及真实safeStorage加密的新用户值，通过真实机器交接派生与AES箱写入、重启/预热/收取/清理，读取实际落盘并解密核对模型/视觉/MCP/SSH/飞书及删除项；再重启核对配置。不会访问正式App数据。这不等于验证生产签名、钥匙串ACL跨二进制换包、Windows DPAPI或Linux keyring。
 
-外部证据：/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14f/，保留baseline、red/green-handoff、red/green-onboarding、初次及修正类型、build-first、desktop/desktop-fixed/desktop-final、full-node-ui/full-node-ui-built的日志及桌面截图/失败trace。不以先前视觉/性能/内核或已安装App证据冒充新跑结果。待完整回归后合本地main并复验，F14其余全部适用差异及goal继续。
+外部证据：/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14f/，保留baseline、red/green-handoff、red/green-onboarding、初次及修正类型、build-first、desktop/desktop-fixed/desktop-final、full-node-ui/full-node-ui-built的日志及桌面截图/失败trace。不以先前视觉/性能/内核或已安装App证据冒充新跑结果。分支完整回归已通过，接着合本地main并复验，F14其余全部适用差异及goal继续。

@@ -8,6 +8,13 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-12-03 — F14f 引导保留与凭据交接
+
+- **Type**: feat / fix / test / docs
+- **What**: 当前用户配置长期记住完成/跳过并迁移旧安装键；首次等待凭证元数据只判一次，手动重开不撤长期接受，已出现向导不被后台刷新关闭。交接逐条恢复仍存但不可读的模型/视觉/MCP/SSH/飞书凭据，保留新值/空串/删除，原预热/清理时机保持。
+- **Verification**: 交接5失败/引导13失败反例先红后绿，独立48项复核无新增P0/P1/P2。完整756文件7467 Node/UI通过、10既有条件跳过，16真实桌面/类型/构建通过；原缺构建产物与两处桌面夹具失败和修正证据保留。待本地main合并复验。
+- **Impact**: 仅合成凭据/私有数据根，真实Electron/HTTP/重启/safeStorage/交接文件验证；未验生产签名/跨二进制ACL及Windows/Linux，身份/品牌/协议/包/依赖不变，不推送发布。见[F14f](reviews/2026-12-03-catchup-f14f-onboarding-credential-retention.md)，F14其余全部适用范围继续。
+
 ### 2026-12-03 — F14e MCP 多块案例结果
 
 - **Type**: feat / fix / test / docs
