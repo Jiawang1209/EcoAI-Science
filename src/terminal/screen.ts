@@ -42,8 +42,19 @@ export class TerminalScreen {
     const lines: string[] = []
     for (let i = start; i < end; i++) lines.push(buffer.getLine(i)?.translateToString(true) ?? '')
     const full = lines.join('\n').trimEnd()
+    // A long prompt can wrap while the physical cursor row is blank. Keep public
+    // physical line coordinates; only the controller uses this bounded logical text.
+    const cursorRow = buffer.baseY + buffer.cursorY
+    let startRow = cursorRow, before = ''
+    while (startRow > 0 && buffer.getLine(startRow)?.isWrapped && before.length < 24_000) {
+      startRow--
+      before = (buffer.getLine(startRow)?.translateToString(false) ?? '') + before
+    }
+    const promptLine = (before + (buffer.getLine(cursorRow)?.translateToString(true) ?? '')).slice(-24_000)
+    const promptPrefix = (before + (buffer.getLine(cursorRow)?.translateToString(true, 0, buffer.cursorX) ?? '')).slice(-24_000)
     return {
       text: full.slice(-24_000), truncated: start > 0 || full.length > 24_000,
+      promptLine, promptPrefix,
       cursorLine: buffer.getLine(buffer.baseY + buffer.cursorY)?.translateToString(true) ?? '',
       cursorPrefix: buffer.getLine(buffer.baseY + buffer.cursorY)?.translateToString(true, 0, buffer.cursorX) ?? '',
       cols: this.terminal.cols, rows: this.terminal.rows, revision: this.revision,

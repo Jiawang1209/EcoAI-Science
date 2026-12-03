@@ -11,8 +11,10 @@ export function terminalCommand(mode: TerminalMode, code: string, token: string,
   if (mode === 'shell') {
     if (['powershell', 'pwsh'].includes(shell)) {
       const receipt = (code: number) => `[Console]::Write([char]27 + ']7777;dawn;${token};${code}' + [char]7)`
-      // Test $? before running another statement; don't overwrite the human's variables.
-      return `try {\n${code}\nif ($?) { ${receipt(0)} } else { ${receipt(1)} }\n} catch { Write-Error -ErrorRecord $_ -ErrorAction Continue; ${receipt(1)} }\r`
+      // Parse inside try and dot-source into the same scope. An inner return cannot
+      // bypass the outer receipt; check the final status before the call resets $?.
+      const source = Buffer.from(code + "\nif (!$?) { throw 'EcoAI terminal command failed' }", "utf8").toString("base64")
+      return `try { . ([ScriptBlock]::Create([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${source}')))); ${receipt(0)} } catch { Write-Error -ErrorRecord $_ -ErrorAction Continue; ${receipt(1)} }\r`
     }
     return `eval ${quote(code)}; printf '\\033]7777;dawn;${token};%s\\007' "$?"\r`
   }

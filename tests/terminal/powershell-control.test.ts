@@ -16,10 +16,12 @@ it.each(['C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe','C:\\P
  const {control,write}=fixture(program)
  try{
   expect(await control.detectMode('ps')).toBe('shell');expect(control.grant('owner','ps','shell').controlled).toBe(true)
+  expect(await control.snapshot('owner','ps')).not.toHaveProperty('promptLine')
   const code='$value = "中文 and \'quote\'"\n$value\n# preserve trailing comment'
   const task=await control.execute('owner','ps',code,async()=>{})
   const sent=write.mock.calls[0]![0] as string
-  expect(sent).toContain(code);expect(sent).toContain('[Console]::Write');expect(sent).toContain(`dawn;${task.id};`)
+  const payload = /FromBase64String\('([A-Za-z0-9+/=]+)'\)/.exec(sent)![1]!
+  expect(Buffer.from(payload,'base64').toString('utf8')).toContain(`$value = "中文 and 'quote'"\n$value\n# preserve trailing comment`);expect(sent).toContain('[Console]::Write');expect(sent).toContain(`dawn;${task.id};`)
   expect(sent).not.toContain('eval ');expect(sent).not.toContain('printf ')
   expect((await control.wait('owner','ps',1)).task?.state).toBe('running')
   control.output('ps',`\x1b]7777;dawn;foreign-token;0\x07`);expect((await control.wait('owner','ps',1)).task?.state).toBe('running')
@@ -69,4 +71,12 @@ it('does not send a PowerShell wrapper to a different foreground shell after app
   await vi.waitFor(()=>expect(asked).toBe(true));program='bash';control.output('ps','\r\x1b[K$ ');answer.resolve()
   await expect(execution).rejects.toThrow(/程序|变化/);expect(write).not.toHaveBeenCalled()
  }finally{answer.resolve();await execution?.catch(()=>{});control.dispose()}
+})
+it('accepts a PowerShell prompt which wraps across physical terminal rows',async()=>{
+ const control=new TerminalControl(),write=vi.fn()
+ try{
+  control.register({id:'ps',pid:42,cwd:'C:\\work',command:'pwsh.exe',cols:20,rows:10,write,resize:()=>{}})
+  control.output('ps','PS C:\\very long data directory\\nested> ')
+  await control.launchCli('ps');expect(write.mock.calls).toEqual([['ecoai\r']])
+ }finally{control.dispose()}
 })
