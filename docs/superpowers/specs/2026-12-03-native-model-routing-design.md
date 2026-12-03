@@ -1,0 +1,11 @@
+# F14k 模型选择贯穿恢复与派工
+
+基线main905fe224，固定DAWN f8f0caab，codex/native-model-routing。先完整build再5文件75项基线通过。F14j已完成启动/停止完整结果；本片解决Native选择持久化、恢复前真实provider凭据、异步选择代次与默认派工路线，rehome并发/新任务偏好另片。
+
+明确选择写SDK每会话agentDir的defaultProvider/defaultModel，等待flush并检查drainErrors，不能把队列完成当落盘成功。SDK已改变活跃路由而保存/收尾失败时仍按实际路由更新UI并拒绝成功回执，不用旧值冒充当前值。恢复先读本会话当前分支最后显式model_change/实际回复，再读本会话pi/settings.json（首个回复前转录可能未落盘）；不读其他会话或全局默认。SessionManager凭据准入与Native.start统一选择恢复路由，原provider key删除不妨碍已选provider恢复，选中provider无key则清楚拒绝。
+
+异步lookup阶段按owner对象/停止代核对，取消/替换/方案处理中不能提交。SDK.setModel内部还会await鉴权后才改状态，因此已进入提交阶段用每会话提交屏障：同会话并发选择明确拒绝，stop先排空已进入SDK的提交/设置队列，不允许旧写跨到新代；未进入提交的lookup不阻塞stop且稍后拒绝。提交阶段按实际model readback，abort不回滚已经提交的偏好，但中止/停止期间不会发送新轮或向替换owner发模型事件。方案处理/压缩/回退及公共新轮在SDK提交期不得交叉写同一上下文，保留既有冻结授权、只读和取消守卫。
+
+普通子agent/团队当前路线getter与准入快照已有实现，先以实际子进程和output锁等待反例核对；仅补适用差异，已排队/显式成员模型/批准方案冻结模型不因parent后续切换而改变，不覆盖F11/F13强保护。
+
+仅私有根、合成provider/key、localhost模型服务或不通端口的纯路由fixture；真实SDK、文件持久化/目录写入失败、实际子进程参数、重开及适当Electron验证。分次提交、独立审查、相关/全回归后本地main合并复验，协议/依赖/包/品牌/身份保持，不推送发布。
