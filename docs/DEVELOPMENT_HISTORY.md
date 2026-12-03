@@ -12,7 +12,7 @@
 
 - **Type**: fix / test / docs
 - **What**: POSIX长UTF8地址回退到独占0700短目录、socket0600；仅一次关闭，连接排空后空rmdir，监听失败尝试清理、意外文件保留；Windows管道/令牌/会话工具不改。
-- **Verification**: 126字节实际OS反例，新8例7红1绿后115项ACP/runtime、类型重建/独立14项及6不同真实桌面通过。旧队列宽选择器重复计数问题修为唯一执行行，4/1并发、锁等待、四真实Pi和预算/退出断言不放松，2项9.9s及独立复核通过；5次提交后待main验收，见[F14r](reviews/2026-12-03-catchup-f14r-acp-short-private-socket.md)。
+- **Verification**: 126字节实际OS反例，新8例7红1绿后115项ACP/runtime、类型重建/独立14项及6不同真实桌面通过。旧队列宽选择器重复计数问题修为唯一执行行，4/1并发、锁等待、四真实Pi和预算/退出断言不放松，2项9.9s及独立复核通过；5次提交以b13b29f3合本地main且树一致，main115项/4桌面14.6s/类型重建/index通过；见[F14r](reviews/2026-12-03-catchup-f14r-acp-short-private-socket.md)。
 - **Impact**: 私有测试根和合成凭据，正式App/系统TMPDIR/共享临时文件未动，不推送发布；macOS实际MCP/socket，Windows/Linux未实跑。Jupyter与其余全差异池和goal继续。
 
 ### 2026-12-03 — F14q 网页下载开始项目快照
