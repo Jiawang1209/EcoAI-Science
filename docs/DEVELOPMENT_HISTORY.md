@@ -8,6 +8,14 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-12-03 — F14c 人工文件目录导航
+
+- **Type**: feat / fix / test / docs
+- **Why**: 文件面板缺少可信历史/地址栏和项目外人工浏览；不能靠放宽Agent工作区守卫补功能。
+- **What**: 四项独立人工浏览协议8.51，本机/已连接远端canonical目录、前进后退/上级/地址/路径复制、项目外预览及Markdown媒体，保留cwd、原工具和编辑CAS/稳定上下文。补canonical链接子项、owner待写记忆、短窗可滚工具栏及异步结果观察，保留较强传输降级。详见[F14c验收](reviews/2026-12-03-catchup-f14c-file-browser-navigation.md)。
+- **Verification**: 入口/状态、alias/记忆、实际短窗及异步观察有反例与修复；完整Node/UI753文件7446项通过（10既有条件跳过）、累计38不同桌面已有通过证据，真实SFTP15项、真实R/Python/SSH编辑3项通过；独立多轮复核无新增P0/P1/P2。14原视觉/3原性能通过，输入p95 16.7ms、IPC36225字节、重画均3；保留4xCPU最长547ms边界。本地main验收继续。
+- **Impact**: 包0.0.7/schema20/依赖/品牌与历史身份保持，协议增加四项人工入口到8.51；正式App配置/凭据/数据未作材料，不推送/发布。其余F14适用差异继续。
+
 ### 2026-12-03 — F14b 外部 CLI 队列与资源排空
 
 - **Type**: feat / fix / test / docs
