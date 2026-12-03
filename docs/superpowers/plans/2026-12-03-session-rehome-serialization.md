@@ -1,0 +1,12 @@
+# F14l Session Rehome Serialization Implementation Plan
+
+> **For agentic workers:** Use superpowers:executing-plans to implement task-by-task in this authorized dedicated worktree.
+
+**Goal:** Same-session directory changes preserve history and runtime ownership in request order.
+**Architecture:** Per-session Promise tail around the existing rehome operation; read records only after predecessors settle, clear only the current tail, enforce existing shutdown admission.
+**Tech Stack:** TypeScript, Vitest, SQLite, Node filesystem, Electron Playwright.
+
+- [x] 核对固定参考和当前生命周期；2文件43项基线通过，设计自查完成。
+- [ ] 新建tests/session/rehome-serialization.test.ts；用私有真实文件和可控runtime复现并发/失败/跨会话/关闭准入，运行并保留红灯，单独提交。
+- [ ] 最小修改src/session/manager.ts，队列和准入守卫；运行新例/相邻测试、类型/完整构建，分次提交。
+- [ ] 独立审查、适当真实桌面/回归；报告/历史/差距台账更新，本地main合并复验。其余goal保持active。
