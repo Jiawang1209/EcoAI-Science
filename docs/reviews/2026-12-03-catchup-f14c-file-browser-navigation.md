@@ -1,6 +1,6 @@
 # F14c 人工文件导航验收
 
-起点EcoAI `8f3065ad`，分支`codex/file-browser-navigation`，固定参考DAWN `f8f0caab`。实现及缺陷修复已分次提交，完整分支验收通过，准备本地main合并复验。总F14和总goal继续。
+起点EcoAI `8f3065ad`，分支`codex/file-browser-navigation`，固定参考DAWN `f8f0caab`。13次分步提交以78ad9e92合入本地main；合并树与d866b993分支一致，main类型/重建、27文件413项6.86s及9真实桌面34.2s通过。总F14和总goal继续。
 
 ## 行为与边界
 
@@ -43,8 +43,10 @@
 
 外部根`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14c/`：baseline/red-browser/red-backend-entry、red-directory-memory/red-owner-alias/red-legacy-pending、red-sftp-listing保留反例；desktop-before与desktop-regression保留失败截图/trace/退出诊断，desktop-layout-regressions为9场景复验。`probe-search-layout-observer.mjs`与red/green-search-layout-observer.json可重放24/73实序；desktop-navigation-short保存同帧geometry JSON和亮暗/owner/真实SFTP截图。
 
-实际系统为macOS。Windows盘符/UNC是平台无关路径函数验证，不冒充Windows文件系统运行；所有文件、SSH账号/凭据、数据库、模型服务均为私有合成夹具，正式App配置/凭据/数据未作材料。未改内核或Native实现，真实编辑/原视觉性能结果后续单列。尚未合main，不推送或发布，不关闭F14其他适用审计。
+实际系统为macOS。Windows盘符/UNC是平台无关路径函数验证，不冒充Windows文件系统运行；所有文件、SSH账号/凭据、数据库、模型服务均为私有合成夹具，正式App配置/凭据/数据未作材料。未改内核或Native实现，真实编辑/原视觉性能结果后续单列。已完成本地main验收，不推送或发布，不关闭F14其他适用审计。
 
 最终上传补记：新工具栏可滚动后，收起摘要能正常放下，固定窗口强制data-tight=true成为过时实现断言。独立审查看过失败截图确认摘要/总进度完整；改以实际按钮边界及trial点击、外层溢出必须tight/auto、内层溢出必须可滚或完全容纳验收。实际滚动后在同一帧计算bar与details/footer裁剪区域交集，记录height=5、visible=5，原面板底部/半高度/各模式及列对齐门槛保留。此后无生产代码变化，完整Node/UI证据仍对应最终生产实现。
 
 最终分支验收补记：真实运行累计38不同场景有通过证据（35导航/文件/脚本/传输＋3实际内核/SSH编辑）；35批34通过，上传随后按更明确实际可视/滚动门槛单项通过，未声称一批35全绿。最终独立复核包含c287b9cf上传断言，无P0/P1/P2。原Native/process-tree/CodeEditingContext/code-document/依赖文件与起点无差异。perf-data保留三份原始性能JSON，正式数据未动；下一步main树核对、定向与9真实桌面复验。
+
+本地main最终补记：merge78ad9e92，树6bc194e0d0050ce65c7d8ad2f31ce270b26a1c4a与验收分支一致，main-types/main-build/main-targeted/main-desktop日志保留全部复验证据。仅清理本轮已合并干净worktree，保留codex/file-browser-navigation及外部证据。下一独立功能为原生文字右键菜单，F14余项仍未关闭。
