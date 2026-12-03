@@ -1,13 +1,44 @@
 import {afterEach,expect,it,vi} from 'vitest'
 import {EventEmitter} from 'node:events'
+import {mkdtempSync,rmSync,writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
 import type {ChildProcess} from 'node:child_process'
 import {trackCliProcess} from '../../../src/runtime/cli/process.js'
 import {ClaudeDriver} from '../../../src/runtime/cli/claude.js'
 import {CodexDriver} from '../../../src/runtime/cli/codex.js'
 import {CliRuntime} from '../../../src/runtime/cli/runtime.js'
 import type {AgentEvent} from '../../../src/runtime/types.js'
+import {withDeadline} from './cleanup-deadline.js'
 
 afterEach(()=>vi.useRealTimers())
+
+it('a rejected Claude model change keeps the last confirmed model when a later turn retries cleanup',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'ecoai-cli-model-retry-')),script=join(dir,'cli.mjs'),events:AgentEvent[]=[]
+ writeFileSync(script,`process.stdin.setEncoding('utf8');process.stdin.on('data',()=>{process.stdout.write(JSON.stringify({type:'assistant',message:{content:[{type:'text',text:process.argv.join(' ')}]}})+'\\n');process.stdout.write(JSON.stringify({type:'result',is_error:false})+'\\n')})`)
+ const driver=new ClaudeDriver({sessionId:'s',command:process.execPath,args:[script],cwd:dir,emit:event=>events.push(event)})
+ try{
+  await driver.setModel('old-model')
+  const stop=vi.fn<()=>Promise<void>>().mockRejectedValueOnce(new Error('injected drain timeout')).mockResolvedValue(undefined)
+  ;(driver as unknown as {stopChild:()=>Promise<void>}).stopChild=stop
+  await expect(driver.setModel('new-model')).rejects.toThrow('injected drain timeout')
+  await withDeadline(driver.startTurn('after failed model selection'))
+  expect(stop).toHaveBeenCalledTimes(2)
+  const output=events.filter(event=>event.kind==='output').map(event=>event.data).join('')
+  expect(output).toContain('--model old-model');expect(output).not.toContain('--model new-model')
+ }finally{try{await withDeadline(driver.close())}finally{rmSync(dir,{recursive:true,force:true})}}
+})
+
+it('Codex thread receipts belong only to the current live binding and cannot arrive after stop',async()=>{
+ const onThreadId=vi.fn(),rt=new CliRuntime({commandOf:()=>({command:'/not-executed',args:[],family:'codex'}),onThreadId})
+ const spec={sessionId:'s',workspace:process.cwd(),sessionDir:'/not-used'}
+ const options=()=>((rt as unknown as {sessions:Map<string,{driver:{opts:{onThreadId:(id:string)=>void}}}>}).sessions.get('s')!.driver.opts)
+ await rt.start(spec);const old=options();old.onThreadId('first-current')
+ await rt.start({...spec,cli:{threadId:'new-thread'}});const current=options()
+ old.onThreadId('stale-thread');current.onThreadId('new-current')
+ await rt.stop('s');current.onThreadId('after-stop')
+ expect(onThreadId.mock.calls).toEqual([['s','first-current'],['s','new-current']])
+})
 function deferred(){let resolve!:()=>void;const promise=new Promise<void>(r=>{resolve=r});return{promise,resolve}}
 it('a tracker timeout allows another actual close wait instead of retaining a poisoned rejection',async()=>{
  vi.useFakeTimers()

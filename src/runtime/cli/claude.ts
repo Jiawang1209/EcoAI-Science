@@ -96,10 +96,11 @@ export class ClaudeDriver {
    * 这里只放下模型并把进程停掉，重开发生在下一次 `startTurn`。
    */
   async setModel(model: string): Promise<void> {
-    this.model = model
     this.child = undefined
     // The replacement can start only after this process and its inherited pipes drain.
     await this.drainChild()
+    // A rejected switch must not silently affect a later turn after cleanup retries.
+    this.model = model
   }
 
   abortTurn(): Promise<void> {

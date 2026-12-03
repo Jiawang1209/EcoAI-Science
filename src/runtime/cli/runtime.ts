@@ -103,7 +103,10 @@ export class CliRuntime implements AgentRuntime {
     } else if (kind === "codex") {
       driver = new CodexDriver({
         ...common,
-        onThreadId: (id) => this.opts.onThreadId?.(spec.sessionId, id),
+        onThreadId: (id) => {
+          if (!live || live.stopped || this.sessions.get(spec.sessionId) !== live) return
+          this.opts.onThreadId?.(spec.sessionId, id)
+        },
         ...(spec.cli?.threadId ? { threadId: spec.cli.threadId } : {}),
       })
     } else {
