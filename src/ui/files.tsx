@@ -444,7 +444,7 @@ function DirNode({
               e.kind === "dir" ? (
                 <DirNode
                   key={e.name}
-                  path={path ? absoluteFilePath(e.name, path) : e.name}
+                  path={listing.path ? absoluteFilePath(e.name, listing.path) : e.name}
                   name={e.name}
                   depth={depth + 1}
                   selected={selected}
@@ -462,7 +462,7 @@ function DirNode({
               ) : (
                 <FileRow
                   key={e.name}
-                  path={path ? absoluteFilePath(e.name, path) : e.name}
+                  path={listing.path ? absoluteFilePath(e.name, listing.path) : e.name}
                   entry={e}
                   depth={depth}
                   selected={selected}

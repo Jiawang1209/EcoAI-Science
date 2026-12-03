@@ -7,6 +7,14 @@ function 假存储() {
 }
 
 describe("文件面板的记忆", () => {
+  it('reads its own pending location before the debounce completes when switching owners quickly', () => {
+    const storage=假存储(),other=假存储(),memory={expanded:[''],directory:'/outside',selected:'/outside/report.md'}
+    try{
+      记记忆('pending-owner',memory,'',storage)
+      expect(读记忆('pending-owner','',storage)).toEqual(memory)
+      expect(读记忆('pending-owner','',other)).toEqual({expanded:['']})
+    }finally{立刻写完()}
+  })
   it("reads legacy project memory only when an explicit compatible fallback identity is supplied", () => {
     const s = 假存储()
     s.setItem("dawn.files.本机:p1.memory", JSON.stringify({ expanded: ["", "results"], selected: "results/a.csv" }))
@@ -14,6 +22,10 @@ describe("文件面板的记忆", () => {
     expect(读记忆("本机:p1:/other-session", "", s)).toEqual({ expanded: [""] })
     s.setItem("dawn.files.本机:p1:/work.memory", JSON.stringify({ expanded: [""], directory: "/sibling" }))
     expect(读记忆("本机:p1:/work", "", s, "本机:p1").directory).toBe("/sibling")
+    try {
+      记记忆('本机:p1',{expanded:[''],directory:'/stale-legacy'},'',s)
+      expect(读记忆('本机:p1:/work','',s,'本机:p1').directory).toBe('/sibling')
+    } finally { 立刻写完() }
     expect(s.getItem("dawn.files.本机:p1.memory")).toContain("results")
   })
   it("persists the browser directory separately from selection and rejects malformed locations", () => {
