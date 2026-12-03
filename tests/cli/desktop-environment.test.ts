@@ -44,7 +44,7 @@ it.each([
     const env = await host.environment('terminal-owned')
     shimRoot = dirname(env.DAWN_CLI_DESCRIPTOR!)
     expect(env.PATH).toBe(shimRoot + separator + inherited)
-    expect(env.PATH!.split(separator).slice(1).join(separator)).toBe(inherited)
+    expect(env.PATH!.slice(shimRoot.length + separator.length)).toBe(inherited)
     expect(env.DAWN_TERMINAL_ID).toBe('terminal-owned')
     const descriptor = JSON.parse(readFileSync(env.DAWN_CLI_DESCRIPTOR!, 'utf8'))
     expect(descriptor).toMatchObject({ version: 1, token: expect.stringMatching(/^[a-f0-9]{64}$/) })
