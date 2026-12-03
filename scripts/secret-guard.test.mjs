@@ -174,3 +174,27 @@ test('the actual pre-push hook blocks a local bare receiver without changing its
   assert.notEqual(r.status,0);assert.match(r.stdout+r.stderr,/secret:/);assert.ok(!(r.stdout+r.stderr).includes(canary()))
   assert.equal(git('--git-dir',receiver,'rev-parse','refs/heads/topic').trim(),before)
 }))
+
+test('new refs do not trust stale tracking refs after the actual destination was reset or removed', () => repo(({dir,git}) => {
+  const receiver=join(dir,'.git','empty-receiver.git');git('init','--bare','-q',receiver)
+  writeFileSync(join(dir,'file.ts'),`const apiKey = "${canary()}"\n`);git('add','file.ts');git('commit','-qm','unsafe')
+  writeFileSync(join(dir,'file.ts'),'safe again');git('commit','-qam','removed');const tip=git('rev-parse','HEAD').trim()
+  git('remote','add','origin',receiver);git('update-ref','refs/remotes/origin/main',tip)
+  const r=spawnSync(process.execPath,[guard,'--pre-push','origin',receiver],{cwd:dir,encoding:'utf8',input:`refs/heads/new ${tip} refs/heads/new ${'0'.repeat(40)}\n`})
+  assert.equal(r.status,1);assert.match(r.stdout+r.stderr,/secret:/);assert.ok(!(r.stdout+r.stderr).includes(canary()))
+}))
+test('index symbolic-link target blobs are scanned literally without following the target', () => repo(({dir,git,scan}) => {
+  writeFileSync(join(dir,'link-data'),canary())
+  const blob=git('hash-object','-w','link-data').trim();git('update-index','--add','--cacheinfo',`120000,${blob},pointer`)
+  const r=scan('--staged')
+  assert.equal(r.status,1);assert.match(r.stdout+r.stderr,/secret:/);assert.ok(!(r.stdout+r.stderr).includes(canary()))
+}))
+for(const annotation of ['lightweight','annotated','nested'])test(`non-commit ${annotation} tags are rejected rather than treated as empty history`, () => repo(({dir,git}) => {
+  writeFileSync(join(dir,'blob-data'),canary())
+  const blob=git('hash-object','-w','blob-data').trim()
+  if(annotation==='lightweight')git('tag','snapshot',blob)
+  else {git('tag','-a','snapshot',blob,'-m','fixture annotation');if(annotation==='nested')git('tag','-a','outer','snapshot','-m','outer fixture')}
+  const tip=git('rev-parse',annotation==='nested'?'outer':'snapshot').trim()
+  const r=spawnSync(process.execPath,[guard,'--pre-push'],{cwd:dir,encoding:'utf8',input:`refs/tags/snapshot ${tip} refs/tags/snapshot ${'0'.repeat(40)}\n`})
+  assert.equal(r.status,1);assert.match(r.stdout+r.stderr,/commit.*object|non-commit/i);assert.ok(!(r.stdout+r.stderr).includes(canary()))
+}))
