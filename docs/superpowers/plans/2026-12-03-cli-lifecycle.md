@@ -37,9 +37,9 @@ Files: `src/runtime/cli/runtime.ts`，扩展两份cleanup测试及必要新反�
 
 Files: 新增 `e2e/cli-lifecycle.spec.ts`；按实际已有夹具结构放置专用fake CLI；本切片review、总台账、差距追加及唯一DEVELOPMENT_HISTORY。
 
-- [x] 专用cli-lifecycle假CLI与6项真实Electron场景16.7秒通过：原UI/IPC、连续输出/无重叠、两种resume及实际模型参数、停止/中断撤销、嵌套进程组PID退出。账本/thread_id持久化另由既有CLI场景回归。外部desktop-lifecycle-protocol保留截图/PIDJSON；前批次暴露错误tab定位/缺projectId的测试选择器，已按实际临时会话协议修正，不改产品来适配测试。
-- [ ] 完整`--project node --maxWorkers=3`及类型/构建；实际CLI与现有cli-agent/codex/终端桥接相关文件回归。仅当实现涉及UI/内核/Native性能路径时追加对应检查，保持原门槛。
-- [x] 独立三轮审查，模型清理失败、并发模型提交及既存旧thread回写均先红后绿，最终复审107项CLI通过，无新增P0/P1/P2；E2E夹具另行复核。
+- [x] 专用假CLI与原UI/IPC共6项真实Electron场景，补强后15.4s、变异恢复后15.0s通过；同步spawn/stdin记录消除提前派发假绿，返回立即检查PID、150ms后检查最新日志；Claude后代跨result存活直至换模型。原账本/thread_id另由既有场景回归。前批次tab定位/缺projectId测试选择器已修正，产品无适配改动。
+- [x] 构建后冻结实现完整Node500文件5037项通过、10既有条件跳过188.70s；类型/构建通过，原7文件31桌面场景通过。无UI/CSS、Native性能、内核实现改动，相关平台边界明确记录。
+- [x] 独立核心/模型/夹具增量均复核无新增P0/P1/P2；生成bundle两种变异在两家族4断言正确失败后原字节恢复，恢复6桌面通过；永久挂起IPC/坏尾日志纯内存探针确认2000ms后仍救援，无真实OS信号。
 - [ ] 文档/多次提交后no-ff合本地main、核对树并定向与真实桌面复验，仅清理本轮已合并干净worktree。继续F14其余全部适用变化，总goal保持active。
 
 计划自查：Task1–4覆盖所有设计要求；实际路径已盘点，测试绝不使用正式CLI账号/配置/数据，不修改共享process-tree较强语义。
