@@ -321,3 +321,5 @@ F14c最终补记：13次分步提交以78ad9e92合本地main，合并树一致�
 F14d最终补记：原生文字菜单6次分步提交经d054504c/3c7a5796合本地main，树一致；main类型/重建、201项及3真实桌面通过，修改前可恢复性验证后4项/类型/2桌面再次通过。多item/任意格式剪贴板夹具P2先修后独立复核；macOS原生角色与Chromium命令验证，不声称点击OS弹窗。保留分支证据，清理已合并干净worktree；下一切片MCP案例卡多文本/structuredContent，F14及总goal继续。
 
 F14e：按每个MCP文本块独立提取案例卡，识别现有structuredContent可见投影，保留坏块后续结果与原字段白名单，并清除历史同call替换后的旧卡。完整Node5055、定向Node/UI36、12真实桌面/类型/构建及独立审查通过，待本地main复验；见[F14e验收](../../reviews/2026-12-03-catchup-f14e-mcp-case-results.md)。F14其余全部适用范围继续。
+
+F14e最终补记：7次分步提交以c74c8642合本地main，合并树与验收分支5e69066a一致；main类型/重建、36项Node/UI及4真实案例卡桌面19.5s通过。保留codex/mcp-case-results及外部日志/截图，清理已合并干净worktree。下一项安装/引导保留与凭据交接；F14全池和总goal继续。
