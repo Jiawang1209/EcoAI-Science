@@ -1,0 +1,13 @@
+# Standard Pipe Guard Implementation Plan
+
+> **For agentic workers:** Use superpowers:executing-plans inline; independent review only is delegated.
+
+**Goal:** Closed launcher stdout/stderr never become an application error; unrelated errors preserve their policy.
+**Architecture:** Minimal typed error-emitter guard installed before first startup log, reporting each stream once through existing file logger.
+**Tech Stack:** TypeScript, Node streams/events/IPC, Vitest, Electron/Playwright.
+
+- [ ] Build unmodified baseline and run existing exit-diagnostics tests; add `e2e/standard-pipes.spec.ts`, close real parent stdout/stderr, trigger logging, assert no captured error boxes; record actual red before production edit.
+- [ ] Add `tests/electron/standard-pipes.test.ts`: real EventEmitters for once-per-stream and original error identity/cleanup, plus real Node subprocess closed OS pipes with IPC liveness. Run and observe missing function red.
+- [ ] Add `src/electron/standard-pipes.ts` typed StandardPipe with on/off; `guardStandardPipes` returns removal closure, throws non-EPIPE, reports first EPIPE once per stream. In `src/electron/main.ts` import and call `guardStandardPipes(process.stdout,process.stderr,stream=>启动日志(...))` before first startup log. Keep global exception policy unchanged. Commit test and implementation separately.
+- [ ] Run new/neighbor tests, typecheck/full build; rerun true closed-pipe Electron plus shutdown/terminal lifecycle serially, verify continued actual mock conversation, saved history and normal exit; preserve failed evidence, no snapshots updated.
+- [ ] Independent read-only review, fix verified findings with counterexamples; docs/history/ledger/master plan then feature commit; merge local main, tree comparison and appropriate test/type/build/index/desktop repeat. Preserve branch/external evidence and archive worktree later. Whole goal active.
