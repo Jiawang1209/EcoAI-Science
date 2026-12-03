@@ -1,6 +1,6 @@
 # F14b 外部 CLI 生命周期验收
 
-起点 EcoAI `e8357257`，独立分支 `codex/cli-lifecycle`；固定 DAWN 参考 `f8f0caab`。本切片完成分支验收，准备本地 main 合并复验。F14 其余适用差异及总目标继续，不推送或发布。
+起点 EcoAI `e8357257`，独立分支 `codex/cli-lifecycle`；固定 DAWN 参考 `f8f0caab`。10次分步提交以 `b3a8fc8f` 合入本地 main，合并树与分支一致；main类型/重建、163项定向及17项真实Electron复验通过。F14其余适用差异及总目标继续，不推送或发布。
 
 ## 行为与保留边界
 
@@ -44,4 +44,4 @@ POSIX 根以独立进程组启动，运行根仍使用本仓较强的 `killOwned
 
 `mutate-desktop-validation.py`为生成bundle变异及finally恢复脚本，`mutation-validation.json`记录同一SHA256和预期失败；`probe-cleanup-rescue.mjs`保留纯内存故障救援探针。所有测试根由夹具finally移除，正式App配置/凭据/数据未作材料。
 
-分步提交：设计、真实红灯、初始实现、失败反例、收尾/准入、模型确认/thread绑定、并发模型锁、桌面夹具、严格故障救援及最终记录。下一步本地no-ff合并、核对树、定向与真实桌面复验；仅清理已合并且干净的本切片worktree，保留分支与外部证据。F14其余审计不关闭。
+分步提交：设计、真实红灯、初始实现、失败反例、收尾/准入、模型确认/thread绑定、并发模型锁、桌面夹具、严格故障救援及最终记录。10次提交以b3a8fc8f本地no-ff合并，树哈希5bba214582cf041da2597fef5a9c8a3dbfdd433b与分支一致；main类型/重建、13文件163项4.34s及17真实Electron通过。仅清理已合并且干净的本切片worktree，保留分支与外部证据。main日志均在外部f14b根，F14其余审计不关闭。
