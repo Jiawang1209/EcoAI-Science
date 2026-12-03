@@ -16,6 +16,22 @@ const dirs: string[] = []
 afterEach(() => dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true })))
 
 describe("案例字段跨运行时和转录", () => {
+  it.each(['live','history'] as const)('%s collects independent text blocks and structured projections without losing later cards',mode=>{
+    const content=[
+      {type:'text' as const,text:'[mlai-science] not JSON'},
+      {type:'text' as const,text:JSON.stringify({case_id:'first',title:'First'})},
+      {type:'text' as const,text:'[mlai-science] MCP structuredContent: '+JSON.stringify({matches:[{case_id:'second',title:'Second'}]})},
+    ]
+    if(mode==='history'){
+      const items=消息转历史([{role:'toolResult',toolCallId:'multi',toolName:name,content}])
+      expect(items[0]).toMatchObject({caseResults:[{case_id:'first',title:'First'},{case_id:'second',title:'Second'}]})
+    }else{
+      const events:AgentEvent[]=[],rt=new NativeRuntime({})
+      rt.attach('s',event=>events.push(event))
+      ;(rt as any).translate('s',{type:'tool_execution_end',toolName:name,toolCallId:'multi',result:{content}})
+      expect(events.find(event=>event.kind==='tool_end')).toMatchObject({caseResults:[{case_id:'first',title:'First'},{case_id:'second',title:'Second'}]})
+    }
+  })
   it.each([false, true])('retains upstream truncation and the original output path (event budget exceeded=%s)', overBudget => {
     const rt = new NativeRuntime({}), events: AgentEvent[] = []
     const dir = mkdtempSync(join(tmpdir(), 'dawn-upstream-output-')); dirs.push(dir)
