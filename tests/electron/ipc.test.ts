@@ -12,6 +12,10 @@ function backend(): WorkbenchBackend {
     totalRunCount: 0, totalSessionCount: 0, unresolvedProblemCount: 0,
   }
   return {
+    browseDirectory: async () => { throw new Error('Human browser unavailable in this fixture') },
+    readBrowserFile: async () => { throw new Error('Human browser unavailable in this fixture') },
+    searchBrowserFiles: async () => { throw new Error('Human browser unavailable in this fixture') },
+    openBrowserFile: async () => { throw new Error('Human browser unavailable in this fixture') },
     ...createArtifactOperations({session:()=>undefined}),
     getTerminalAgentAttachments: async () => ({ revision: 0, pending: [] }),
     updateTerminalAgentAttachments: async () => { throw new Error('Terminal unavailable in this fixture') },
