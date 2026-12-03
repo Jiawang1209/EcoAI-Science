@@ -1,20 +1,27 @@
 import type { ElectronApplication } from "@playwright/test"
 import type { Menu } from "electron"
+import { preserveClipboard } from "./clipboard-state.js"
 import { test, expect, 在项目里开会话, 进坞 } from "./fixtures.js"
 
-type MenuState = { textMenu?: Menu; popupCount: number; clipboardBuffers: [string, Buffer][] }
+type MenuState = { textMenu?: Menu; popupCount: number; originalPopup: Menu["popup"] }
 
 async function captureMenus(app: ElectronApplication) {
-  await app.evaluate(({ Menu, clipboard }) => {
-    const state: MenuState = {
-      popupCount: 0,
-      clipboardBuffers: clipboard.availableFormats().map(format => [format, clipboard.readBuffer(format)]),
-    }
-    Object.assign(globalThis, { textMenuState: state })
-    clipboard.writeText("右键粘贴测试")
-    // Inspect real native menus without showing an OS popup over the user's desktop.
-    Menu.prototype.popup = function () { state.textMenu = this; state.popupCount++ }
-  })
+  const restore=await preserveClipboard()
+  try {
+    await app.evaluate(({ Menu, clipboard }) => {
+      const state: MenuState = { popupCount: 0, originalPopup: Menu.prototype.popup }
+      Object.assign(globalThis, { textMenuState: state })
+      clipboard.writeText("右键粘贴测试")
+      Menu.prototype.popup = function () { state.textMenu = this; state.popupCount++ }
+    })
+  } catch(error) { await restore(); throw error }
+  return async()=>{
+    try {
+      await app.evaluate(({ Menu })=>{
+        Menu.prototype.popup=(globalThis as unknown as {textMenuState:MenuState}).textMenuState.originalPopup
+      })
+    } finally { await restore() }
+  }
 }
 
 async function items(app: ElectronApplication) {
@@ -50,7 +57,8 @@ async function clickRole(app: ElectronApplication, role: string) {
 
 test("选中文字右键出现原生编辑菜单，复制剪切粘贴与撤销同步草稿", async ({ dawn: { page, app } }) => {
   await 在项目里开会话(page)
-  await captureMenus(app)
+  test.skip(process.platform!=="darwin", "Complete clipboard preservation fixture is macOS-only")
+  const restore=await captureMenus(app)
   try {
     await 进坞(page, "对话")
     const side = page.locator("aside.right-dock")
@@ -94,11 +102,7 @@ test("选中文字右键出现原生编辑菜单，复制剪切粘贴与撤销�
       await expect(area.locator(".send-btn")).toBeEnabled()
     }
   } finally {
-    await app.evaluate(({ clipboard }) => {
-      const state = (globalThis as unknown as { textMenuState: MenuState }).textMenuState
-      clipboard.clear()
-      for (const [format, data] of state.clipboardBuffers) clipboard.writeBuffer(format, data)
-    })
+    await restore()
   }
 })
 
@@ -109,7 +113,8 @@ test("正文选区右键只能复制，原有会话右键菜单继续可用", as
   await input.press("Enter")
   const text = page.locator(".turn.user .text").last()
   await expect(text).toBeVisible()
-  await captureMenus(app)
+  test.skip(process.platform!=="darwin", "Complete clipboard preservation fixture is macOS-only")
+  const restore=await captureMenus(app)
   try {
     await text.selectText()
     await text.click({ button: "right" })
@@ -123,10 +128,6 @@ test("正文选区右键只能复制，原有会话右键菜单继续可用", as
     await expect(page.getByRole("menu", { name: /分栏操作/ })).toBeVisible()
     expect(await app.evaluate(() => (globalThis as unknown as { textMenuState: MenuState }).textMenuState.popupCount)).toBe(1)
   } finally {
-    await app.evaluate(({ clipboard }) => {
-      const state = (globalThis as unknown as { textMenuState: MenuState }).textMenuState
-      clipboard.clear()
-      for (const [format, data] of state.clipboardBuffers) clipboard.writeBuffer(format, data)
-    })
+    await restore()
   }
 })
