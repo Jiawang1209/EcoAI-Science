@@ -1455,6 +1455,7 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
       const generation = credentialGeneration.get(providerId)
       const connection = registry.providers?.[providerId]
       const relevant = () => credentialGeneration.get(providerId) === generation && !registry.agents[providerId] &&
+        !Object.values(registry.agents).some(agent => agent.kind === "native" && agent.provider === providerId) &&
         registry.providers?.[providerId] === connection &&
         (credentials.configured().includes(providerId) || Boolean(registry.providers?.[providerId]))
       let list: string[]
@@ -2540,8 +2541,11 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
       const used = [...new Set(nativeAgents.map((d) => d.provider))].sort()
       const agentEntries = Object.entries(registry.agents)
       const hasDeclaredNative = agentEntries.some(([id, def]) => def.kind === "native" && 自动造的.get(id) !== def)
-      const defaultProvider = preferredProvider ?? (!hasDeclaredNative
-        ? [...credentials.configured()].reverse().find(id => nativeAgents.some(agent => agent.provider === id))
+      const usable = (provider: string) =>
+        (credentials.configured().includes(provider) || Boolean(registry.providers?.[provider])) &&
+        !credentials.broken?.().includes(provider) && key验证结果.get(provider)?.kind !== "hard" && !建不出agent的理由.has(provider)
+      const defaultProvider = preferredProvider && usable(preferredProvider) ? preferredProvider : (!hasDeclaredNative
+        ? [...credentials.configured()].reverse().find(id => usable(id) && nativeAgents.some(agent => agent.provider === id))
         : undefined)
       return {
         agents: agentEntries.sort(([, a], [, b]) =>
@@ -2696,7 +2700,7 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
       if (!registry.providers?.[providerId] && registry.agents[providerId] === 自动造的.get(providerId)) {
         delete registry.agents[providerId]
       }
-      自动造的.delete(providerId)
+      if (registry.agents[providerId] !== 自动造的.get(providerId)) 自动造的.delete(providerId)
       return {}
     },
 

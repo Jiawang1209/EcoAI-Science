@@ -2044,6 +2044,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
             model: choice.model,
           })
           setSessionModel(t.sessionId, choice.model, choice.provider)
+          if (choice.provider) await loadProviders(client)
         }
       } catch (error) {
         await client.get("deleteTask", { taskId: t.taskId }).catch(() => {})
