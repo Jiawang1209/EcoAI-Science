@@ -8,7 +8,7 @@
 
 POSIX CLI根使用独立进程组，复用本仓`killOwnedProcessTree`，不改变更强的共享树清理实现。根已退出但继承输出管道仍开时只定位保留的负PGID；根PID不可重新用作正PID杀进程。停止等待close有界；超时/失败必须出声，重复停止不能把仍未清理的资源说成成功。Windows保留现有受控进程树路径，实际平台边界单独记录。
 
-Claude保留长驻stream-json协议，Codex保留每轮新进程/thread_id。stdout、stderr、error、close回调只接纳对应child；换模型或停止后的迟到事件不覆盖新进程/新轮次。CliRuntime按会话代次关闭队列准入；模型切换的迟到结果也核对会话身份/代次。
+Claude保留长驻stream-json协议，Codex保留每轮新进程/thread_id。stdout、stderr、error、close回调只接纳对应child；换模型或停止后的迟到事件不覆盖新进程/新轮次。CliRuntime按会话代次撤销已排队调用，并在停止/中断排空期间拒绝新输入和换模型。模型结果及thread_id回写核对精确Live身份和stopped状态；不能用队列epoch否定仍有效的空闲Codex模型选择。Claude用独立changingModel等待完整排空及模型提交，失败不提交，新输入等待整个切换，连续模型选择串行。
 
 ## 实现选择
 
@@ -20,7 +20,7 @@ Claude保留长驻stream-json协议，Codex保留每轮新进程/thread_id。std
 
 干净CLI基线6文件80项通过。先以真实Node假CLI复现两种driver连续发送、停止/中断撤销、继承管道、根先退出、独立进程组和Claude换模型；所有红灯等待均有期限，finally只清理该夹具已记录PID并删除临时根，避免旧实现挂起导致遗留进程。
 
-加入清理失败/重复停止及迟到模型结果的必要反例，确保失败不被下一次调用变成假成功。罕见失败注入与真实OS进程证据分开记录。实际Electron使用私有假CLI脚本和隔离配置，验证原IPC/会话管理/转录/停止及真实PID排空，不登录真实账号。
+加入`cleanup-failure.test.ts`覆盖清理失败/重复停止、迟到模型/thread_id、结束后的准入、模型失败后重试及真实OS模型切换并发，确保失败不被下一次调用变成假成功。罕见失败注入与真实OS进程证据分开记录。实际Electron使用私有假CLI脚本和隔离配置，验证原IPC/会话管理/转录/停止及真实PID排空，不登录真实账号。新增错误沿用已有原文诊断通道；未改全局错误传输，也未加入无调用的孤立翻译键。
 
 运行完整非内核Node、相邻生命周期和类型/构建，实际CLI桌面与原CLI交互回归。UI/CSS、Native流式性能及内核实现没有修改时，沿其明确边界记录已有验收，不重复无关套件。独立只读审查后分次提交、no-ff合本地main并定向复验；保留分支与外部证据，仅移除已合并干净worktree。F14其余审计与总goal保持active。
 

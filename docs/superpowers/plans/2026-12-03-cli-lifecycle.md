@@ -13,33 +13,33 @@
 Files: 新增 `tests/runtime/cli/{process-cleanup,runtime-cleanup}.test.ts`。
 
 - [x] `npx vitest run --project node tests/runtime/cli --maxWorkers=2`，6文件80项通过，保存baseline.log。
-- [ ] 从固定参考迁入两份真实进程回归；将可能永不返回的旧close/abort/model/stop包在1.5秒Promise.race内，例如`await expect(withDeadline(driver.close())).resolves.toBe('done')`；finally先kill已记录夹具PID，再有界等待close/turn并删除私有临时根。不得靠Vitest超时离开未执行finally的进程。
-- [ ] `npx vitest run --project node tests/runtime/cli/process-cleanup.test.ts tests/runtime/cli/runtime-cleanup.test.ts --maxWorkers=1`，保存red-cli.log；预期连续输出/真实PID/撤销断言失败。记录失败分支及清理结果。
-- [ ] 将有效红灯回归单独提交。
+- [x] 从固定参考迁入两份真实进程回归，新增cleanup-deadline.ts；所有可能挂住的收尾均有1.5秒期限，finally只清理记录的私有PID。
+- [x] 两文件13项真实进程红灯：连续输出/真实PID/撤销均暴露旧缺陷，保存red-cli.log，finally执行清理。
+- [x] 有效红灯独立提交79c4cfc8。
 
 ## Task 2: tracker和driver
 
 Files: 新增 `src/runtime/cli/process.ts`；修改 `src/runtime/cli/{claude,codex}.ts`。
 
-- [ ] tracker监听真实close；stop共享正在进行的清理，运行根调用`killOwnedProcessTree(child)`；已退出根只用`process.kill(-child.pid,'SIGKILL')`。等待close与1000ms期限竞争，timer在finally清理。失败保留可见状态，重试不冒充已排空。
-- [ ] 两driver POSIX spawn加入`detached:true`，保存tracker stop；所有stdout/stderr/error/close回调验证`this.child===child`。清理和模型替换等待实际drain，旧进程事件不改新轮次；Codex保留thread_id代次，Claude保留resume及中断结束会话。
-- [ ] 运行进程清理测试及全部原driver/models测试，类型检查；有实际失败再修正最小边界。分别提交tracker/driver实现及回归。
+- [x] tracker按真实close/1000ms期限排空，保留本仓killOwnedProcessTree更强语义；失败后清除仅在途的缓存，使重试仍等待实际close。
+- [x] 两driver POSIX detached、child身份守卫、清理重试和诚实的idle/exited；Claude完整模型提交锁及resume，Codex当前Live thread_id守卫。
+- [x] 真实清理/原driver/model测试及类型检查通过，9b778dcc、2a49731f及后续审查修复分次提交。
 
 ## Task 3: 队列、撤销和失败语义
 
 Files: `src/runtime/cli/runtime.ts`，扩展两份cleanup测试及必要新反例文件。
 
-- [ ] Live增加epoch/stopped，调用排队`const run=s.pending?s.pending.then(invoke):invoke(); s.pending=run.finally(()=>s.inFlight--)`；invoke只在原代次有效时调用driver。abort/stop先撤销队列再等待当前driver和pending。
-- [ ] 加入并验证重复停止/清理失败不假成功、模型切换等待期间会话停止后拒绝迟到model事件的反例。停止准入和精确Live身份保持，沿用现有UserFacingError/失败通知，无静默回退。
-- [ ] 全部CLI、SessionManager及原进程树/Native清理定向通过，类型/构建；分次提交队列与明确修复。
+- [x] Live队列调用真正串行，epoch撤销旧排队调用；stop/abort排空期间关闭新准入，资源失败可重试。
+- [x] cleanup-failure.test.ts最终14项含注入失败与真实模型并发，初始六项/追加生命周期/中断准入/审查发现均保存红绿；模型验证精确Live而非队列epoch。
+- [x] 最终相邻13文件163项及类型/构建通过；失败恢复/模型确认/并发切换分别提交。
 
 ## Task 4: 实际桌面与完整Node
 
 Files: 新增 `e2e/cli-lifecycle.spec.ts`；按实际已有夹具结构放置专用fake CLI；本切片review、总台账、差距追加及唯一DEVELOPMENT_HISTORY。
 
-- [ ] 在夹具自己的providersYaml中指定fake claude/codex；经原UI/IPC连续发话、停止、中断/后续，检查完整输出、账本、只记录的PID全部退出、旧回执不覆盖新轮次。所有故障程序在finally清理，证据仓库外f14b。
+- [x] 专用cli-lifecycle假CLI与6项真实Electron场景16.7秒通过：原UI/IPC、连续输出/无重叠、两种resume及实际模型参数、停止/中断撤销、嵌套进程组PID退出。账本/thread_id持久化另由既有CLI场景回归。外部desktop-lifecycle-protocol保留截图/PIDJSON；前批次暴露错误tab定位/缺projectId的测试选择器，已按实际临时会话协议修正，不改产品来适配测试。
 - [ ] 完整`--project node --maxWorkers=3`及类型/构建；实际CLI与现有cli-agent/codex/终端桥接相关文件回归。仅当实现涉及UI/内核/Native性能路径时追加对应检查，保持原门槛。
-- [ ] 按requesting-code-review做独立只读审查，明确问题先红后绿并复核；报告实际/注入/平台边界。
+- [x] 独立三轮审查，模型清理失败、并发模型提交及既存旧thread回写均先红后绿，最终复审107项CLI通过，无新增P0/P1/P2；E2E夹具另行复核。
 - [ ] 文档/多次提交后no-ff合本地main、核对树并定向与真实桌面复验，仅清理本轮已合并干净worktree。继续F14其余全部适用变化，总goal保持active。
 
 计划自查：Task1–4覆盖所有设计要求；实际路径已盘点，测试绝不使用正式CLI账号/配置/数据，不修改共享process-tree较强语义。
