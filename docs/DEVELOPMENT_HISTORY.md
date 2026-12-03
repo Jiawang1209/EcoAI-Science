@@ -8,6 +8,13 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-12-03 — F14o 跨平台 CLI 查找路径
+
+- **Type**: fix / test / docs
+- **What**: DesktopCliHost使用平台PATH分隔符，Windows临时CLI目录成为独立查找段；保留EcoAI/dawn双别名/.cmd、原继承顺序/兜底和DAWN兼容环境名。生产仅两行。
+- **Verification**: Windows分号反例先2FAIL/2PASS后179相邻项、类型/完整重建、6真实桌面1.1m通过；原生Shell实际查找两个入口，带引号/空格/Unicode的路径及参数保真，私有目录收尾验证。独立21项通过，Windows盘符测试P2已验证修正并复核闭合；5次提交后待main复验，见[F14o](reviews/2026-12-03-catchup-f14o-cross-platform-cli-shims.md)。
+- **Impact**: Windows.cmd只模拟生成，未实跑cmd.exe；无系统PATH/profile/正式App数据/推送发布；closed pipe、预览归属、ACP/Jupyter和全goal继续。
+
 ### 2026-12-03 — F14n PowerShell 终端控制与回执
 
 - **Type**: feat / fix / test / docs
