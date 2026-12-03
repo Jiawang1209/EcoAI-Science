@@ -2236,6 +2236,7 @@ pre {
  */
 .files-view {
   --file-transfer-max-height: 33vh;
+  --file-toolbar-max-height: none;
   display: grid;
   /**
    * 显式安排工具栏、提示、目录、预览、底部传输。
@@ -2325,7 +2326,7 @@ pre {
  */
 .files-where {
   display: flex;
-  max-height: var(--file-toolbar-max-height, none);
+  max-height: var(--file-toolbar-max-height);
   overflow: auto;
   /**
    * **放不下就折行，按钮一个都不许丢**（2026-08-21 作者：窗口没最大化时

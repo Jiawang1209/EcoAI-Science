@@ -16,6 +16,7 @@
  * 一个漏网的中文串在英文界面上很刺眼，而刺眼正是它该有的样子。
  */
 export const EN: Readonly<Record<string, string>> = {
+  "当前宿主只读，不能用系统程序打开文件": "This host is read-only; files cannot be opened with system applications.",
   "前往路径": "Go to path",
   "当前位置": "Current location",
   "输入目录路径": "Enter directory path",

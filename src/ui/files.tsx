@@ -1097,7 +1097,12 @@ export function FilesView({
         return height + Math.max(child.scrollHeight, child.getBoundingClientRect().height) + px(style.marginTop) + px(style.marginBottom)
       }, 0) + px(cardStyle.paddingTop) + px(cardStyle.paddingBottom) + px(cardStyle.borderTopWidth) + px(cardStyle.borderBottomWidth)
         + px(cardStyle.marginTop) + px(cardStyle.marginBottom) + Math.max(0, card.children.length - 1) * px(cardStyle.rowGap) : 0
-      const toolbarHeight = el.querySelector<HTMLElement>(':scope > .files-where')?.getBoundingClientRect().height ?? 0
+      const toolbar = el.querySelector<HTMLElement>(':scope > .files-where')
+      const toolbarHeight = toolbar?.getBoundingClientRect().height ?? 0
+      const toolbarStyle = toolbar ? getComputedStyle(toolbar) : undefined
+      const toolbarMinimum = !toolbar || toolbar.hidden ? 0 : Math.ceil((toolbar.querySelector('.files-navigation-controls, .btn')?.getBoundingClientRect().height || 32)
+        + px(toolbarStyle?.paddingTop ?? '') + px(toolbarStyle?.paddingBottom ?? '')
+        + px(toolbarStyle?.borderTopWidth ?? '') + px(toolbarStyle?.borderBottomWidth ?? ''))
       const tree = el.querySelector<HTMLElement>('.file-tree')
       const treeStyle = tree ? getComputedStyle(tree) : undefined
       const treePx = (key: keyof CSSStyleDeclaration) => treeStyle ? px(String(treeStyle[key])) : 0
@@ -1105,11 +1110,13 @@ export function FilesView({
       const treeMinimumHeight = Math.ceil((tree?.querySelector('.tree-row')?.getBoundingClientRect().height || 24)
         + treePx('marginTop') + treePx('marginBottom') + treePx('paddingTop') + treePx('paddingBottom')
         + treePx('borderTopWidth') + treePx('borderBottomWidth') + scrollbar)
-      const bodyMinimum = treeMinimumHeight + 96
+      const bodyMinimum = (el.querySelector<HTMLElement>('.file-tree-box')?.hidden ? 0 : treeMinimumHeight)
+        + (el.querySelector('.file-preview') ? 96 : 0)
       // Scroll the address/actions instead of sacrificing the directory viewport or preview.
       // Keep the existing natural footer measurement and transferTight fallback.
-      const toolbarMaxHeight = Math.max(0, el.clientHeight - (fixed - toolbarHeight - footerHeight) - bodyMinimum
-        - Math.min(el.clientHeight / 2, chromeHeight + (details ? detailMinimum : 0)))
+      const footerBudget = Math.min(el.clientHeight / 2, Math.max(0, el.clientHeight - (fixed - toolbarHeight - footerHeight) - bodyMinimum - toolbarMinimum))
+      const toolbarMaxHeight = Math.max(toolbarMinimum, el.clientHeight - (fixed - toolbarHeight - footerHeight) - bodyMinimum
+        - Math.min(footerBudget, chromeHeight + (details ? detailMinimum : 0)))
       const availableHeight = Math.max(0, el.clientHeight - fixed + footerHeight)
       const transferMaxHeight = Math.min(el.clientHeight / 2, Math.max(Math.min(32, el.clientHeight / 2), Math.min(
         Math.max(0, availableHeight - bodyMinimum),
@@ -1117,7 +1124,7 @@ export function FilesView({
       )))
       // 极窄短窗里元数据可能占掉大半高度。详情连按钮都放不下时，让整个传输区滚动，
       // 不把内层压成 0 再由 overflow:hidden 永久挡住。按子卡自身内容算，避免随裁剪高度来回切换。
-      const transferTight = transferMaxHeight < chromeHeight + (details ? 64 : 0)
+      const transferTight = transferMaxHeight < chromeHeight + (details ? Math.max(64, detailMinimum) : 0)
       const next = { width: el.clientWidth, height: Math.max(0, el.clientHeight - fixed), transferMaxHeight, transferTight, toolbarMaxHeight, treeMinimumHeight }
       设可用(prev => prev.width === next.width && prev.height === next.height && prev.transferMaxHeight === next.transferMaxHeight && prev.transferTight === next.transferTight && prev.toolbarMaxHeight === next.toolbarMaxHeight && prev.treeMinimumHeight === next.treeMinimumHeight ? prev : next)
     }
@@ -1127,7 +1134,8 @@ export function FilesView({
     const footerContent = el.querySelector(":scope > .files-transfers")
     const contentObserver = typeof MutationObserver === "undefined" ? undefined : new MutationObserver(measure)
     if (footerContent) contentObserver?.observe(footerContent, { childList: true, subtree: true, characterData: true })
-    const treeContent = el.querySelector('.file-tree')
+    // This wrapper survives the empty/loading/result search transition.
+    const treeContent = el.querySelector('.file-tree-box')
     if (treeContent) contentObserver?.observe(treeContent, { childList: true, subtree: true, characterData: true })
     window.addEventListener("resize", measure)
     measure()

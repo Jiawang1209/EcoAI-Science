@@ -126,10 +126,10 @@ test('canonical selections survive owner switches, suppress outside actions and 
  await page.getByRole('button',{name:/^导航甲(?: |$)/}).click()
  await expect(files.locator('.files-breadcrumbs [aria-current="location"]')).toHaveText('outside-owner')
  await expect(files.locator('.file-preview h1')).toHaveText('Canonical outside owner proof')
+ await page.setViewportSize({width:1000,height:620})
  await files.getByRole('button',{name:'搜文件名',exact:true}).click()
  await files.getByRole('textbox',{name:'搜文件名',exact:true}).fill('report')
  await expect(files.getByRole('button',{name:/^report\.md/})).toBeVisible()
- await page.setViewportSize({width:1000,height:620})
  const readGeometry=()=>files.evaluate(el=>{
   const panel=el.getBoundingClientRect(),node=el.querySelector<HTMLElement>('.file-tree')!,tree=node.getBoundingClientRect(),preview=el.querySelector('.file-preview')!.getBoundingClientRect(),css=getComputedStyle(node)
   const row=node.querySelector('.tree-row')?.getBoundingClientRect().height??24
