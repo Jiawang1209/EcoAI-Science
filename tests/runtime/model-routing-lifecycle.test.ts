@@ -103,7 +103,7 @@ it.each(['auth','flush'] as const)('stop drains an admitted SDK %s before reopen
  const original=target[key].bind(target)
  const spy=vi.spyOn(target,key).mockImplementationOnce(async(...args:unknown[])=>{entered=true;await gate.promise;return original(...args)})
  const changing=rt.setModel('owner',selected.provider,selected.model).then(()=>undefined,error=>error)
- let stopping:Promise<void>|undefined,reopening:Promise<unknown>|undefined
+ let stopping:Promise<void>|undefined
  try{
   await vi.waitFor(()=>expect(entered).toBe(true),{timeout:1000})
   expect(rt.currentModel('owner')).toEqual(phase==='auth'?initial:selected)
@@ -111,11 +111,11 @@ it.each(['auth','flush'] as const)('stop drains an admitted SDK %s before reopen
   expect(()=>rt.compact('owner')).toThrow(/模型/)
   await expect(rt.setModel('owner',initial.provider,initial.model)).rejects.toThrow(/模型/)
   stopping=rt.stop('owner');let stopped=false;void stopping.then(()=>{stopped=true})
-  reopening=rt.start({...spec,resume:true});let reopened=false;void reopening.then(()=>{reopened=true})
-  await new Promise(resolve=>setTimeout(resolve,25));expect(stopped).toBe(false);expect(reopened).toBe(false)
-  gate.resolve();await changing;await stopping;await reopening
+  await expect(rt.start({...spec,resume:true})).rejects.toThrow(/停止/)
+  await new Promise(resolve=>setTimeout(resolve,25));expect(stopped).toBe(false)
+  gate.resolve();expect(await changing).toBeInstanceOf(Error);await stopping;await rt.start({...spec,resume:true})
   expect(rt.currentModel('owner')).toEqual(selected)
- }finally{gate.resolve();await changing;await stopping;await reopening;spy.mockRestore();await rt.stop('owner')}
+ }finally{gate.resolve();await changing;await stopping;spy.mockRestore();await rt.stop('owner')}
 })
 it('reports the active SDK route but rejects durable success when the real settings write fails',async()=>{
  const {rt,spec,selected}=await fixture(),session=(rt as any).sessions.get('owner').session,events:any[]=[]

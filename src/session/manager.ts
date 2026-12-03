@@ -27,7 +27,7 @@ import type {
 } from "../runtime/types.js"
 import { UserFacingError } from "../errors.js"
 import { LeaseManager, type Holder } from "./lease.js"
-import { 读最后模型切换, 续接哪份 } from "../runtime/pi-resume.js"
+import { 读会话模型, 读最后模型切换, 续接哪份 } from "../runtime/pi-resume.js"
 
 export type PtyAgentDef = Extract<AgentDef, { kind: "pty" }>
 
@@ -479,8 +479,9 @@ export class SessionManager {
     if (def.kind !== "native") {
       throw new UserFacingError(`「${rec.agentId}」这类会话还不支持接着上一次聊`)
     }
-    if (this.hasCredential && !this.hasCredential(def.provider)) {
-      throw new UserFacingError(`provider "${def.provider}" 未配置凭证——请在设置里填写它的 API key`)
+    const native = 读会话模型(rec.sessionDir) ?? { provider: def.provider, model: def.model }
+    if (this.hasCredential && !this.hasCredential(native.provider)) {
+      throw new UserFacingError(`provider "${native.provider}" 未配置凭证——请在设置里填写它的 API key`)
     }
 
     const botPath = join(rec.sessionDir, "bot-context.json")
@@ -491,7 +492,7 @@ export class SessionManager {
       ...(bot ? {bot} : {}),
       workspace: rec.workspace,
       sessionDir: rec.sessionDir,
-      native: { provider: def.provider, model: def.model },
+      native,
       resume: true,
       ...(remote ? { remote: { ...remote } } : {}),
     }
