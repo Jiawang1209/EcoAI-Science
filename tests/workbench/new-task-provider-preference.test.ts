@@ -32,14 +32,14 @@ it('a successful session choice changes only its route and the future task prefe
 })
 it('late credential validation cannot replace a newer provider intent',async()=>{
  const gate=Promise.withResolvers<{text:string;model:string}>();let entered=false
- const f=fixture({ask:async target=>{if(target.provider==='beta'){entered=true;return gate.promise}return{text:'ok',model:target.model}}})
+ const f=fixture({ask:async target=>{if(!('provider' in target))throw new Error('expected provider key check');if(target.provider==='beta'){entered=true;return gate.promise}return{text:'ok',model:target.model}}})
  const old=f.backend.setCredential({providerId:'beta',secret:'fixture-old'})
  try{await vi.waitFor(()=>expect(entered).toBe(true));await f.backend.setCredential({providerId:'alpha',secret:'fixture-new'});gate.resolve({text:'ok',model:'b'});await old;expect(await f.first()).toBe('alpha');expect(f.saved()).toBe('alpha')}
  finally{gate.resolve({text:'ok',model:'b'});await old}
 })
 it.each(['replace','delete'] as const)('an old failed validation cannot restore a warning after credential %s',async mode=>{
  vi.spyOn(console,'error').mockImplementation(()=>{});const gate=Promise.withResolvers<{text:string;model:string}>();let entered=false,first=true
- const f=fixture({ask:async target=>{if(first){first=false;entered=true;return gate.promise}return{text:'ok',model:target.model}}})
+ const f=fixture({ask:async target=>{if(!('provider' in target))throw new Error('expected provider key check');if(first){first=false;entered=true;return gate.promise}return{text:'ok',model:target.model}}})
  const old=f.backend.setCredential({providerId:'alpha',secret:'fixture-old'})
  try{
   await vi.waitFor(()=>expect(entered).toBe(true))
@@ -51,7 +51,7 @@ it.each(['replace','delete'] as const)('an old failed validation cannot restore 
 })
 it('hard key failure and rejected model switches keep the previous preference',async()=>{
  vi.spyOn(console,'error').mockImplementation(()=>{});let fail=false
- const f=fixture({ask:async target=>{if(fail)throw new Error('401 Incorrect API key');return{text:'ok',model:target.model}},setModel:async()=>{throw new Error('busy')}})
+ const f=fixture({ask:async target=>{if(!('provider' in target))throw new Error('expected provider key check');if(fail)throw new Error('401 Incorrect API key');return{text:'ok',model:target.model}},setModel:async()=>{throw new Error('busy')}})
  await f.backend.setCredential({providerId:'beta',secret:'fixture-good'});expect(f.saved()).toBe('beta');fail=true
  await f.backend.setCredential({providerId:'alpha',secret:'fixture-bad'});expect(f.saved()).toBe('beta')
  await expect(f.backend.setSessionModel({sessionId:'owner',provider:'alpha',model:'a'})).rejects.toThrow('busy');expect(f.saved()).toBe('beta')
@@ -62,10 +62,10 @@ it('a model selection takes precedence over a previously started credential chec
  try{await vi.waitFor(()=>expect(entered).toBe(true));await f.backend.setSessionModel({sessionId:'owner',provider:'alpha',model:'a'});gate.resolve({text:'ok',model:'b'});await old;expect(f.saved()).toBe('alpha');expect(await f.first()).toBe('alpha')}
  finally{gate.resolve({text:'ok',model:'b'});await old}
 })
-it('a catalog request suspended before deletion cannot resurrect an automatic agent',async()=>{
+it.each(['success','failure'])('a catalog request suspended before deletion cannot resurrect an automatic agent or warning (%s)',async mode=>{
  const gate=Promise.withResolvers<string[]>();let entered=false,first=true
  const f=fixture({available:async id=>{if(id==='alpha'&&first){first=false;entered=true;return gate.promise}return[id==='alpha'?'a':'b']}})
  const loading=f.backend.getProviders({})
- try{await vi.waitFor(()=>expect(entered).toBe(true));await f.backend.deleteCredential({providerId:'alpha'});gate.resolve(['a']);await loading;expect(((await f.backend.getProviders({})) as any).agents.map((a:any)=>a.provider)).toEqual(['beta'])}
+ try{await vi.waitFor(()=>expect(entered).toBe(true));await f.backend.deleteCredential({providerId:'alpha'});if(mode==='success')gate.resolve(['a']);else gate.reject(new Error('obsolete catalog failure'));const result=await loading;expect((result as any).unusable).toEqual([]);expect(((await f.backend.getProviders({})) as any).agents.map((a:any)=>a.provider)).toEqual(['beta'])}
  finally{gate.resolve(['a']);await loading}
 })

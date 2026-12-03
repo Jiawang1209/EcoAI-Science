@@ -180,8 +180,13 @@ export const loadContextUsage = async (
     .catch(fail)
 }
 
-export const loadProviders = (c: WorkbenchClient): Promise<void> =>
-  c.get<Providers>("getProviders").then(setProviders).catch(fail)
+let providerCatalogGeneration = 0
+export const loadProviders = (c: WorkbenchClient): Promise<void> => {
+  const generation = ++providerCatalogGeneration
+  return c.get<Providers>("getProviders")
+    .then(value => { if (generation === providerCatalogGeneration) setProviders(value) })
+    .catch(error => { if (generation === providerCatalogGeneration) fail(error) })
+}
 
 export const loadSessions = (c: WorkbenchClient, projectId: string): Promise<void> => {
   const merge = sessionTitleSnapshotMerger<SessionSummary>()

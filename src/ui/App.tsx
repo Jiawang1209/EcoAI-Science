@@ -4613,6 +4613,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           .then(() => {
             setSwitchProblem(s.sessionId, undefined)
             setSessionModel(s.sessionId, 第一个, providerId)
+            void loadProviders(client)
           })
           .catch((e: unknown) => {
             setSwitchProblem(s.sessionId, e instanceof Error ? e.message : String(e))
@@ -4657,6 +4658,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           .then(() => {
             setSwitchProblem(s.sessionId, undefined)
             setSessionModel(s.sessionId, c.model, c.provider)
+            if (c.provider) void loadProviders(client)
           })
           .catch((e: unknown) => {
             setSwitchProblem(s.sessionId, e instanceof Error ? e.message : String(e))
