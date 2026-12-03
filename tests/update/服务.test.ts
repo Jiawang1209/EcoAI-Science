@@ -45,7 +45,7 @@ describe("更新服务", () => {
 })
 
 describe("下载取消与重试的并发", () => {
-  const 起下载 = async (换包: 安装器["换包"] = async () => {}) => {
+  const 起下载 = async (换包: 安装器["换包"] = async () => {}, 同步失败?: Error) => {
     let 盘: 更新盘面 = { auto: true }
     const 下载们: Array<ReturnType<typeof Promise.withResolvers<string>> & { signal: AbortSignal; 进度: Parameters<安装器["下载"]>[1] }> = []
     const 发布: 发布一条 = {
@@ -63,6 +63,7 @@ describe("下载取消与重试的并发", () => {
       推: (r) => { 推们.push(r.状态.阶段) },
       安装器: {
         下载: (_资源, 进度, signal) => {
+          if (同步失败) throw 同步失败
           const 待下载 = Promise.withResolvers<string>()
           下载们.push({ ...待下载, signal, 进度 })
           return 待下载.promise
@@ -99,24 +100,59 @@ describe("下载取消与重试的并发", () => {
     expect(服务.状态().自动检查).toBe(false)
   })
 
-  it.each(["完成", "取消报错", "网络报错"])("取消后立刻可重试，旧下载%s不污染新下载", async (旧结果) => {
+  it.each(["完成", "取消报错", "网络报错"])("取消后立刻接受重试，等待旧下载%s收尾才启动新请求", async (旧结果) => {
     const { 服务, 下载们, 推们, 读盘 } = await 起下载()
     expect(服务.取消().状态.阶段).toBe("available")
     expect(下载们[0]!.signal.aborted).toBe(true)
     await 服务.下载()
-    下载们[1]!.进度({ 已下: 60, 共: 100 })
+    expect(服务.状态().状态.阶段).toBe("downloading")
+    expect(下载们).toHaveLength(1)
     const 推数 = 推们.length
     下载们[0]!.进度({ 已下: 90, 共: 100 })
     if (旧结果 === "完成") 下载们[0]!.resolve("/tmp/old.zip")
     else 下载们[0]!.reject(new Error(旧结果 === "取消报错" ? "已取消" : "网络错误"))
     await new Promise<void>((resolve) => setImmediate(resolve))
-    expect(服务.状态().状态).toMatchObject({ 阶段: "downloading", 已下: 60 })
+    expect(下载们).toHaveLength(2)
+    expect(服务.状态().状态).toMatchObject({ 阶段: "downloading", 已下: 0 })
     expect(推们).toHaveLength(推数)
     expect(读盘().ready).toBeUndefined()
 
+    下载们[1]!.进度({ 已下: 60, 共: 100 })
+    expect(服务.状态().状态).toMatchObject({ 阶段: "downloading", 已下: 60 })
     下载们[1]!.resolve("/tmp/new.zip")
     await new Promise<void>((resolve) => setImmediate(resolve))
     expect(服务.状态().状态).toMatchObject({ 阶段: "ready", 包路径: "/tmp/new.zip" })
     expect(读盘().ready?.包路径).toBe("/tmp/new.zip")
   })
+
+  it("当前错误文字带取消也必须显示失败，不能冒充人主动取消", async () => {
+    const { 服务, 下载们 } = await 起下载()
+    下载们[0]!.reject(new Error("服务端取消策略失败"))
+    await new Promise<void>(resolve => setImmediate(resolve))
+    expect(服务.状态().状态).toMatchObject({ 阶段: "failed", 原话: "服务端取消策略失败", 失败于: "下载" })
+  })
+
+  it("旧下载收尾前取消排队重试，不会启动已过期请求", async () => {
+    const { 服务, 下载们 } = await 起下载()
+    服务.取消(); await 服务.下载(); 服务.取消()
+    expect(下载们).toHaveLength(1)
+    下载们[0]!.reject(new Error("旧下载已取消"))
+    await new Promise<void>(resolve => setImmediate(resolve))
+    expect(下载们).toHaveLength(1)
+    expect(服务.状态().状态.阶段).toBe("available")
+    await 服务.下载()
+    await new Promise<void>(resolve => setImmediate(resolve))
+    expect(下载们).toHaveLength(2)
+    下载们[1]!.resolve("/tmp/final.zip")
+    await new Promise<void>(resolve => setImmediate(resolve))
+    expect(服务.状态().状态).toMatchObject({ 阶段: "ready", 包路径: "/tmp/final.zip" })
+  })
+
+  it("安装器同步抛错同样结束downloading并允许检查后重试", async () => {
+    const { 服务 } = await 起下载(async () => {}, new Error("同步下载失败"))
+    await new Promise<void>(resolve => setImmediate(resolve))
+    expect(服务.状态().状态).toMatchObject({ 阶段: "failed", 原话: "同步下载失败", 失败于: "下载" })
+    expect((await 服务.检查(true)).状态.阶段).toBe("available")
+  })
+
 })

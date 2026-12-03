@@ -31,7 +31,7 @@ export interface 下载参数 {
 
 export async function 下载到({ 资源, 目录, 进度, signal, fetch: 取 = fetch }: 下载参数): Promise<string> {
   // 文件名来自发布源，不能让它越出本次下载独占的目录。
-  if (!资源.name || 资源.name === "." || 资源.name === ".." || /[/\\\0]/.test(资源.name)) {
+  if (!资源.name || 资源.name === "." || 资源.name === ".." || /[/\\:\0]/.test(资源.name)) {
     throw new Error("下载失败：资源文件名不合法")
   }
   await mkdir(目录, { recursive: true })
