@@ -118,6 +118,12 @@ export class CredentialStore {
     return this.加密可用
   }
 
+  /** 交接只恢复仍存有记录的凭证；不触发系统解密，也不复活已删除项。 */
+  hasStored(endpointId: string): boolean {
+    const data = this.read()
+    return Object.hasOwn(data.entries, endpointId) || Object.hasOwn(data.undecrypted ?? {}, endpointId)
+  }
+
   get(endpointId: string): string | undefined {
     const data = this.read()
     const raw = data.entries[endpointId]
