@@ -12,3 +12,5 @@
 - [ ] Independent review and appropriate desktop integration; retain platform limitations, docs/history/ledger, local main merge/repeat acceptance. Full parity goal stays active.
 
 进度：b9bdcc74，取得官方PS7.7便携引擎并校验SHA后，真实9engine+1PS PTY及其他终端共62项通过；Base64/return/parse与长提示软换行修复、独立48项复核通过，类型重建通过，完整Node/UI接入真实引擎运行中，桌面/main待验。WinPS5.1/ConPTY尚未实跑。
+
+最终补齐自动回复直通及严格白名单，真实Workbench引擎租约保持、人输入才接回。11文件80项/独立64项通过；完整Node/UI显式接入私有真实PS引擎，773文件7575项通过、10既有条件跳过，222.24s；最终14项桌面2.5m通过，类型/完整重建通过，待main复验。早期62/7558记录为中间版本。
