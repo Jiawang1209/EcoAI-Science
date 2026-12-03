@@ -1,3 +1,4 @@
+import { textContextMenuItems } from "./text-context-menu.js"
 /**
  * Electron 主进程（Task 2.7）。
  *
@@ -330,6 +331,12 @@ function createWindow(): void {
       // 隐藏窗口不该被降频——见上面 `show` 那段
       backgroundThrottling: false,
     },
+  })
+
+  win.webContents.on("context-menu", (_event, params) => {
+    const items = textContextMenuItems(params)
+    if (items.length === 0) return
+    Menu.buildFromTemplate(items).popup({ window: win, x: params.x, y: params.y })
   })
 
   /**
