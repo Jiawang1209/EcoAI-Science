@@ -8,6 +8,13 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-12-03 — F14d 原生文字右键菜单
+
+- **Type**: feat / fix / test / docs
+- **What**: 原生编辑角色沿Chromium editFlags，只读选区仅复制，空白无菜单，自定义会话右键保持；生产仅独立模板/窗口接线24行。
+- **Verification**: 相邻200项/类型/构建通过，8桌面含CLI通过；独立审查剪贴板夹具逐格式恢复会覆盖，补全item/type/raw bytes单次恢复与命名pasteboard4项验证，2菜单桌面5.5s重跑通过、复审关闭。macOS构造原生角色和Chromium命令分别验证，未点击OS弹窗。准备本地main复验。
+- **Impact**: 品牌/身份/协议/数据/依赖不变，正式App数据未作材料，不推送发布。详见[F14d](reviews/2026-12-03-catchup-f14d-native-text-menu.md)。
+
 ### 2026-12-03 — F14c 人工文件目录导航
 
 - **Type**: feat / fix / test / docs
