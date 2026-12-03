@@ -45,6 +45,7 @@ it.each([false, true])('uses real closed OS pipes and preserves child liveness o
   // Compile the exact helper source for a standalone real Node child; no Electron or app data.
   const helper = transformSync(readFileSync(new URL('../../src/electron/standard-pipes.ts', import.meta.url), 'utf8'), { loader: 'ts', format: 'cjs' }).code
   const program = helper + `
+    process.on('uncaughtExceptionMonitor', error => process.send({kind:'fatal',code:error.code}));
     if (${guarded}) module.exports.guardStandardPipes(process.stdout, process.stderr, stream => process.send({kind:'closed',stream}));
     process.on('message', message => {
       if(message==='write') {
@@ -56,7 +57,7 @@ it.each([false, true])('uses real closed OS pipes and preserves child liveness o
     process.send({kind:'ready'});
   `
   const child = spawn(process.execPath, ['-e', program], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'], env: {} })
-  const messages: { kind: string; stream?: string }[] = []
+  const messages: { kind: string; stream?: string; code?: string }[] = []
   child.on('message', message => messages.push(message as typeof messages[number]))
   const exited = once(child, 'exit')
   try {
@@ -66,11 +67,13 @@ it.each([false, true])('uses real closed OS pipes and preserves child liveness o
     child.send('write')
     if (!guarded) {
       expect(await exited).toEqual([1, null])
+      expect(messages).toContainEqual({ kind: 'fatal', code: 'EPIPE' })
       expect(messages.filter(message => message.kind === 'closed')).toEqual([])
       return
     }
     await vi.waitFor(() => expect(messages.filter(message => message.kind === 'closed').map(message => message.stream).sort()).toEqual(['stderr', 'stdout']))
     await vi.waitFor(() => expect(messages.some(message => message.kind === 'alive')).toBe(true))
+    expect(messages.filter(message => message.kind === 'fatal')).toEqual([])
     expect(child.exitCode).toBeNull(); child.send('exit')
     expect(await exited).toEqual([0, null])
   } finally {
