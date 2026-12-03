@@ -1,4 +1,4 @@
-# F14q 网页下载项目归属冻结（分支通过）
+# F14q 网页下载项目归属冻结（已合本地main）
 
 基线main6e34be5b，固定DAWN f8f0caab。web-preview在will-download旁捕获项目ID字符串/undefined，done只读该下载快照；生产两行（增加const/替换spread）。URL、落点、字节、失败状态、无项目不记、sandbox/file守卫与身份/协议不改。
 
@@ -9,3 +9,5 @@
 地址门11项、类型/完整构建通过；独立地址11项/静态审查通过，无P0/P1/P2。原网页预览6项（地址/文件守卫/弹窗/权限/下载目录与账本）13.8s通过，合计10个不同桌面场景；4次分步提交后待main复验。本片未重复完整Node/UI，不把前片完整结果称成本片执行。Windows/Linux原生下载句柄未实跑。全部配置/DB/userData/下载只在私有fixture，localhost服务、无正式App数据/凭据/外网模型/全局改动/推送发布。
 
 证据：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14q/`，首夹具失败desktop-red、真实四例desktop-corrected-red、通过desktop-green及ownership-result.json保留。ACP/Jupyter和其余完整差异池仍待审计，总goal active。
+
+4次提交以b50c6705合本地main，树d0cb8b8c与分支4832e9a1一致；main地址11项、类型/完整重建/index及5真实桌面12.0s（四延迟归属+旧无项目不记）通过。保留分支和外部证据，F14q关闭，ACP/Jupyter与其余全池/goal保持active。
