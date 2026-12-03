@@ -49,11 +49,11 @@ export function 读记忆(身份: string, 根 = "", storage: Pick<Storage, "getI
   try {
     // The user may return before the per-owner debounce has reached localStorage.
     const pending = 待写.get(身份)
-    if (pending && pending.storage === storage) return 清洗记忆({ ...pending.m, rootClosed: !pending.m.expanded.includes(根) }, 根)
+    if (pending && Object.is(pending.storage, storage)) return 清洗记忆({ ...pending.m, rootClosed: !pending.m.expanded.includes(根) }, 根)
     const current = storage.getItem(KEY(身份))
     if (current !== null) return 清洗记忆(JSON.parse(current), 根)
     const legacy = legacyIdentity ? 待写.get(legacyIdentity) : undefined
-    if (legacy && legacy.storage === storage) return 清洗记忆({ ...legacy.m, rootClosed: !legacy.m.expanded.includes(根) }, 根)
+    if (legacy && Object.is(legacy.storage, storage)) return 清洗记忆({ ...legacy.m, rootClosed: !legacy.m.expanded.includes(根) }, 根)
     const raw = legacyIdentity ? storage.getItem(KEY(legacyIdentity)) : null
     if (!raw) return { expanded: [根] }
     return 清洗记忆(JSON.parse(raw), 根)

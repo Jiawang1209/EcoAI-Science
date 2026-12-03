@@ -22,11 +22,11 @@ describe("文件面板的记忆", () => {
     expect(读记忆("本机:p1:/other-session", "", s)).toEqual({ expanded: [""] })
     s.setItem("dawn.files.本机:p1:/work.memory", JSON.stringify({ expanded: [""], directory: "/sibling" }))
     expect(读记忆("本机:p1:/work", "", s, "本机:p1").directory).toBe("/sibling")
+    expect(s.getItem("dawn.files.本机:p1.memory")).toContain("results")
     try {
       记记忆('本机:p1',{expanded:[''],directory:'/stale-legacy'},'',s)
       expect(读记忆('本机:p1:/work','',s,'本机:p1').directory).toBe('/sibling')
     } finally { 立刻写完() }
-    expect(s.getItem("dawn.files.本机:p1.memory")).toContain("results")
   })
   it("persists the browser directory separately from selection and rejects malformed locations", () => {
     const s = 假存储()
