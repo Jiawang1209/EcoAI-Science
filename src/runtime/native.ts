@@ -1008,8 +1008,8 @@ export class NativeRuntime implements AgentRuntime {
   /**
    * 正在启动的那一段(审查 debug E4)。`start()` 有一长串 await(解析模型、起 MCP、建 pi 会话),
    * 重复对同一 sessionId 调 start——双击、resubscribe 竞态——会各跑一遍,第二遍的 `sessions.set`
-   * 覆盖第一遍,第一段 pi 会话 + 订阅 + MCP 池成孤儿(事件翻倍、账本重复计数)。记住"起中"promise:
-   * 并发第二次调用等同一个,而不是再起一段。
+   * 覆盖第一遍,第一段 pi 会话 + 订阅 + MCP 池成孤儿(事件翻倍、账本重复计数)。
+   * 原始初始化供stop等待，所有start调用共享包含取消/失败清理的完整结果。
    */
   private readonly 起中 = new Map<SessionId, Promise<SessionHandle>>()
   /** Includes cancellation/failure cleanup; every concurrent caller observes this result. */
@@ -1019,7 +1019,7 @@ export class NativeRuntime implements AgentRuntime {
   /**
    * 启动还没完成时就有人请求停(审查 debug E5)。此前 `stop()` 里 `sessions.get` 拿不到
    * 尚未登记的会话就直接返回,可等 `start()` 跑完把会话登记上去,那一段就永远没人停了——
-   * pi 会话不 dispose、订阅常驻。记一笔,让 `start()` 收尾时把刚起来的立刻停掉。
+   * pi 会话不 dispose、订阅常驻。记一笔使完整启动结果取消，由stop在初始化结束后回收。
    */
   private readonly 已请求停 = new Set<SessionId>()
   /**
@@ -2027,7 +2027,7 @@ export class NativeRuntime implements AgentRuntime {
   private async 完成启动(id: SessionId, p: Promise<SessionHandle>): Promise<SessionHandle> {
     try {
       const handle = await p
-      // 启动过程中有人请求停 → 立刻把刚起来的这段停掉,别让它漏成孤儿(E5)
+      // 所有并发调用共享取消结果；stop在初始化结束后负责回收这段(E5)。
       if (this.已请求停.delete(id)) {
         // stop owns disposal and awaits this complete result after initialization;
         // waiting back on stop here would create a cycle.
