@@ -961,7 +961,8 @@ export const test = base.extend<{ dawnOptions: DawnOptions; dawn: DawnFixture }>
     }
 
     await use({
-      app,
+      // Reopen replaces the Electron process; expose its current handle.
+      get app() { if (!app) throw new Error("Isolated Electron app is not running"); return app },
       page,
       dir,
       dbPath,

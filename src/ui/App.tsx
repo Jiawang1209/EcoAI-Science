@@ -139,7 +139,7 @@ import { ContentSearchResults, type 搜到的一段, type 搜到的一处 } from
 import { 拆词, type 跳转目标 } from "../protocol/search-match.js"
 import { $kernels, setKernels as setKernelsAtom, setQueued } from "./state/transcript.js"
 import { NotebookPanel, type 语言 as 内核语言 } from "./notebook.js"
-import { SetupWizard, 读跳过, 记跳过, 记引导完成, type 探测结果 } from "./setup-wizard.js"
+import { SetupWizard, 读跳过, 记跳过, 读引导完成, 记引导完成, type 探测结果 } from "./setup-wizard.js"
 import { 对话agent顺序 } from "./agent-order.js"
 import { MemoryPanel } from "./memory-panel.js"
 import { buildCommands, type Actions } from "./commands.js"
@@ -1091,19 +1091,30 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     }).catch(error => setInterpreterRead({ loaded: false, error: error instanceof Error ? error.message : String(error) }))
   }, [client])
   useEffect(() => { if (ready) refreshInterpreters() }, [ready, refreshInterpreters])
-  /**
-   * 本次安装尚未明确完成或跳过时，首帧就显示四步引导。
-   * 系统能恢复旧凭证不等于用户已看过这次安装的引导。
-   */
+  // 先等待非敏感凭证元数据，只在启动判定一次；已进入的向导保持到明确结束。
   const [跳过向导, 设跳过向导] = useState(读跳过)
-  /**
-   * 保持到明确完成或跳过。解锁钥匙串、保存 key 和目录刷新都不能自动关掉它。
-   */
-  const [向导中, 设向导中] = useState(() => !读跳过())
+  const [向导中, 设向导中] = useState(false)
+  const 引导启动已判定 = useRef(false)
+  useEffect(() => {
+    if (引导启动已判定.current) return
+    if (读引导完成() || 读跳过()) {
+      引导启动已判定.current = true
+      return
+    }
+    if (!凭证到手) return
+    引导启动已判定.current = true
+    if (creds.configured.length > 0 || (creds.broken?.length ?? 0) > 0) {
+      记引导完成()
+      return
+    }
+    invalidateAppNavigation()
+    设向导中(true)
+  }, [凭证到手, creds.configured, creds.broken])
   const 显示向导 = !跳过向导 && 向导中
   const 打开配置向导 = () => {
+    引导启动已判定.current = true
     设向导中(true)
-    记跳过(false); 设跳过向导(false)
+    设跳过向导(false)
     invalidateAppNavigation()
   }
   const 探测解释器 = useCallback(() => client.get<探测结果>("probeInterpreters", {}), [client])
