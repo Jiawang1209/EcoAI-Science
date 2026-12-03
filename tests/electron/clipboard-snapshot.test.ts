@@ -10,6 +10,9 @@ it.skipIf(process.platform!=='darwin')('preserves multiple pasteboard items, arb
  try{
   await nativeClipboard({operation:'restore',name,items:snapshot})
   expect(await nativeClipboard({operation:'snapshot',name})).toEqual(snapshot)
+  await nativeClipboard({operation:'validate',name,items:snapshot})
+  await expect(nativeClipboard({operation:'validate',name,items:[[['fixture','invalid!']]]})).rejects.toThrow()
+  expect(await nativeClipboard({operation:'snapshot',name})).toEqual(snapshot)
   await expect(nativeClipboard({operation:'restore',name,items:[[['fixture','not base64!']]]})).rejects.toThrow()
   expect(await nativeClipboard({operation:'snapshot',name})).toEqual(snapshot)
   await nativeClipboard({operation:'restore',name,items:[]})
