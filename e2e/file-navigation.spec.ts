@@ -118,7 +118,7 @@ test('canonical selections survive owner switches, suppress outside actions and 
  const menu=page.getByRole('menu',{name:'文件操作：report.md',exact:true})
  await expect(menu.getByRole('menuitem',{name:'删除',exact:true})).toHaveCount(0)
  await expect(menu.getByRole('menuitem',{name:'插进输入框',exact:true})).toHaveCount(0)
- await page.keyboard.press('Escape')
+ await page.locator('.menu-scrim').click({position:{x:5,y:5}})
  await address(page,realpathSync(outside));await expect(files.locator('.files-breadcrumbs [aria-current="location"]')).toHaveText('outside-owner')
  await page.getByRole('button',{name:/^导航乙(?: |$)/}).click()
  await expect(files.locator('.files-breadcrumbs [aria-current="location"]')).toHaveText('other-owner')
@@ -130,12 +130,16 @@ test('canonical selections survive owner switches, suppress outside actions and 
  await files.getByRole('textbox',{name:'搜文件名',exact:true}).fill('report')
  await expect(files.getByRole('button',{name:/^report\.md/})).toBeVisible()
  await page.setViewportSize({width:1000,height:620})
- const geometry=await files.evaluate(el=>{
-  const panel=el.getBoundingClientRect(),tree=el.querySelector('.file-tree')!.getBoundingClientRect(),preview=el.querySelector('.file-preview')!.getBoundingClientRect()
-  return{panel:{top:panel.top,bottom:panel.bottom},tree:{top:tree.top,bottom:tree.bottom,height:tree.height},preview:{top:preview.top,bottom:preview.bottom,height:preview.height}}
+ const readGeometry=()=>files.evaluate(el=>{
+  const panel=el.getBoundingClientRect(),node=el.querySelector<HTMLElement>('.file-tree')!,tree=node.getBoundingClientRect(),preview=el.querySelector('.file-preview')!.getBoundingClientRect(),css=getComputedStyle(node)
+  const row=node.querySelector('.tree-row')?.getBoundingClientRect().height??24
+  return{panel:{top:panel.top,bottom:panel.bottom},tree:{top:tree.top,bottom:tree.bottom,height:tree.height,content:node.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom),row},preview:{top:preview.top,bottom:preview.bottom,height:preview.height}}
  })
- expect(geometry.tree.height).toBeGreaterThanOrEqual(24);expect(geometry.preview.height).toBeGreaterThanOrEqual(64)
+ await expect.poll(async()=>{const g=await readGeometry();return g.tree.height>=24&&g.tree.content>=g.tree.row&&g.preview.height>=96&&g.preview.bottom<=g.panel.bottom+1}).toBe(true)
+ const geometry=await readGeometry()
+ expect(geometry.tree.height).toBeGreaterThanOrEqual(24);expect(geometry.tree.content).toBeGreaterThanOrEqual(geometry.tree.row);expect(geometry.preview.height).toBeGreaterThanOrEqual(96)
  expect(geometry.preview.bottom).toBeLessThanOrEqual(geometry.panel.bottom+1)
+ writeFileSync(info.outputPath('canonical-owner-short-window.json'),JSON.stringify(geometry,null,2))
  await page.screenshot({path:info.outputPath('canonical-owner-short-window.png')})
 })
 

@@ -2325,6 +2325,8 @@ pre {
  */
 .files-where {
   display: flex;
+  max-height: var(--file-toolbar-max-height, none);
+  overflow: auto;
   /**
    * **放不下就折行，按钮一个都不许丢**（2026-08-21 作者：窗口没最大化时
    * 「收窄 / 搜索 / 恢复」根本看不见——此前 `nowrap` 让它们被裁在右边外面）。
