@@ -57,6 +57,7 @@ export class CodexDriver {
   private child: ChildProcessWithoutNullStreams | undefined
   private stopChild: (() => Promise<void>) | undefined
   private stopping: Promise<void> | undefined
+  private closeNeedsIdle = false
   private generation = 0
   private buf = ""
   private stderrTail = ""
@@ -77,6 +78,7 @@ export class CodexDriver {
 
   async startTurn(text: string): Promise<void> {
     if (this.stopping) await this.stopping
+    if (!this.child && this.stopChild) await this.close()
     const generation = ++this.generation
     const before = this.st.threadId
     // **有 thread_id 就 resume**：没有的话每一轮都是全新的对话，
@@ -157,16 +159,22 @@ export class CodexDriver {
    * 之后仍然可以再说话——这正是它与 claude 的形状差异。
    */
   async close(): Promise<void> {
+    if (this.stopping) return this.stopping
     const stop = this.stopChild
     this.child = undefined
-    this.stopChild = undefined
     if (!stop) return this.stopping
-    const needsIdle = !this.settled
+    this.closeNeedsIdle ||= !this.settled
     this.settled = true
     const stopping = stop()
     this.stopping = stopping
-    try { await stopping } finally { if (this.stopping === stopping) this.stopping = undefined }
-    if (needsIdle) this.opts.emit({ kind: "idle", sessionId: this.opts.sessionId })
+    try {
+      await stopping
+      if (this.stopChild === stop) this.stopChild = undefined
+    } finally { if (this.stopping === stopping) this.stopping = undefined }
+    if (this.closeNeedsIdle) {
+      this.closeNeedsIdle = false
+      this.opts.emit({ kind: "idle", sessionId: this.opts.sessionId })
+    }
   }
 
   private onStdout(chunk: string): void {

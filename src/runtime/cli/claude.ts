@@ -50,6 +50,7 @@ export class ClaudeDriver {
   private child: ChildProcessWithoutNullStreams | undefined
   private stopChild: (() => Promise<void>) | undefined
   private stopping: Promise<void> | undefined
+  private closeNeedsExit = false
   private buf = ""
   private readonly st: ClaudeTranslateState = { unknownKinds: new Map(), toolNames: new Map() }
   /** 当前这一轮的收尾钩子。**一轮至多一个**——claude 的 stdin 是串行的 */
@@ -63,6 +64,7 @@ export class ClaudeDriver {
 
   async startTurn(text: string): Promise<void> {
     if (this.stopping) await this.stopping
+    if (!this.child && this.stopChild) await this.drainChild()
     if (this.dead) {
       // **死过之后要明确失败**，不静静地什么都不做——
       // 后者的表现是「我说了话它没反应」，而用户无从知道进程早没了
@@ -95,14 +97,9 @@ export class ClaudeDriver {
    */
   async setModel(model: string): Promise<void> {
     this.model = model
-    const stop = this.stopChild
     this.child = undefined
-    this.stopChild = undefined
     // The replacement can start only after this process and its inherited pipes drain.
-    if (!stop) return this.stopping
-    const stopping = stop()
-    this.stopping = stopping
-    try { await stopping } finally { if (this.stopping === stopping) this.stopping = undefined }
+    await this.drainChild()
   }
 
   abortTurn(): Promise<void> {
@@ -112,13 +109,9 @@ export class ClaudeDriver {
   }
 
   async close(): Promise<void> {
-    const stop = this.stopChild
     this.child = undefined
-    this.stopChild = undefined
+    this.closeNeedsExit ||= !this.dead || !!this.pending
     this.dead = true
-    if (!stop) return this.stopping
-    const stopping = stop()
-    this.stopping = stopping
     /**
      * **杀完进程要亲手收口**（审查 debug H3）。SIGKILL 之后 `on("close")` 因
      * `this.dead` 提前 return（那是对的——不该把用户主动的停当成坏消息报错），
@@ -127,10 +120,24 @@ export class ClaudeDriver {
      * 「这一轮还没说完」、`waitForIdle` 永挂、账本那条回合永远 running。
      * 先释放 pending；资源排空后再发 exited，让观察者收到的是实际停止。
      */
-    const needsExit = !!this.pending
     this.settle()
-    try { await stopping } finally { if (this.stopping === stopping) this.stopping = undefined }
-    if (needsExit) this.opts.emit({ kind: "exited", sessionId: this.opts.sessionId, exitCode: 0 })
+    await this.drainChild()
+    if (this.closeNeedsExit) {
+      this.closeNeedsExit = false
+      this.opts.emit({ kind: "exited", sessionId: this.opts.sessionId, exitCode: 0 })
+    }
+  }
+
+  private async drainChild(): Promise<void> {
+    if (this.stopping) return this.stopping
+    const stop = this.stopChild
+    if (!stop) return
+    const stopping = stop()
+    this.stopping = stopping
+    try {
+      await stopping
+      if (this.stopChild === stop) this.stopChild = undefined
+    } finally { if (this.stopping === stopping) this.stopping = undefined }
   }
 
   private spawnChild(): void {

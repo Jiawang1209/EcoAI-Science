@@ -67,6 +67,8 @@ interface Live {
   /** Abort/stop revoke queued invocations before the driver can be called again. */
   epoch: number
   stopped: boolean
+  stopping?: Promise<void> | undefined
+  aborting?: Promise<void> | undefined
 }
 
 export class CliRuntime implements AgentRuntime {
@@ -81,12 +83,18 @@ export class CliRuntime implements AgentRuntime {
     const { command, args, family } = this.opts.commandOf(spec)
     const kind = family ?? familyOf(command)
 
+    let live: Live | undefined
     const common = {
       sessionId: spec.sessionId,
       command,
       args,
       cwd: spec.workspace,
-      emit: (e: AgentEvent) => this.emit(e),
+      emit: (e: AgentEvent) => {
+        if (!live || e.sessionId !== spec.sessionId || this.sessions.get(spec.sessionId) !== live) return
+        // Explicit stop publishes one terminal receipt after its whole queue drains.
+        if (e.kind === 'exited' && live.stopped) return
+        this.emit(e)
+      },
     }
 
     let driver: Driver
@@ -112,7 +120,8 @@ export class CliRuntime implements AgentRuntime {
       )
     }
 
-    this.sessions.set(spec.sessionId, { driver, pending: undefined, inFlight: 0, epoch: 0, stopped: false })
+    live = { driver, pending: undefined, inFlight: 0, epoch: 0, stopped: false }
+    this.sessions.set(spec.sessionId, live)
     const pid = this.nextPid++
     this.emit({ kind: "started", sessionId: spec.sessionId, pid })
     return { sessionId: spec.sessionId, pid }
@@ -133,13 +142,15 @@ export class CliRuntime implements AgentRuntime {
   write(sessionId: SessionId, data: string): void {
     const s = this.sessions.get(sessionId)
     if (!s) throw new Error(`会话 "${sessionId}" 未启动`)
+    if (s.stopped) throw new UserFacingError('外部 CLI 会话正在停止，请等待清理完成')
+    if (s.aborting) throw new UserFacingError('外部 CLI 这一轮正在中断，请等待清理完成')
     // **不 await**：见文件头。失败经事件流出声，不静默吞
     const epoch = s.epoch
     s.inFlight += 1
     const invoke = async () => {
-      if (s.stopped || s.epoch !== epoch) return
+      if (this.sessions.get(sessionId) !== s || s.stopped || s.epoch !== epoch) return
       try { await s.driver.startTurn(data) } catch (err: unknown) {
-        if (s.stopped || s.epoch !== epoch) return
+        if (this.sessions.get(sessionId) !== s || s.stopped || s.epoch !== epoch) return
         this.emit({
           kind: "notice",
           sessionId,
@@ -176,6 +187,8 @@ export class CliRuntime implements AgentRuntime {
   async setModel(sessionId: SessionId, _provider: string, model: string): Promise<void> {
     const s = this.sessions.get(sessionId)
     if (!s) throw new Error(`会话 "${sessionId}" 未启动`)
+    if (s.stopped) throw new UserFacingError('外部 CLI 会话正在停止，请等待清理完成')
+    if (s.aborting) throw new UserFacingError('外部 CLI 这一轮正在中断，请等待清理完成')
     /**
      * **这一轮还没说完就不许换。**
      *
@@ -186,6 +199,9 @@ export class CliRuntime implements AgentRuntime {
       throw new Error("这一轮还没说完，说完再换模型")
     }
     await s.driver.setModel(model)
+    if (this.sessions.get(sessionId) !== s || s.stopped) {
+      throw new UserFacingError('外部 CLI 模型切换已取消，请在当前会话重新选择模型')
+    }
     /**
      * **发一条 `model` 事件**，不让界面自己记一份。
      * 换模型可能来自界面、命令面板、将来的 CLI——**只有事件能让三处保持一致**。
@@ -196,24 +212,40 @@ export class CliRuntime implements AgentRuntime {
   async abort(sessionId: SessionId): Promise<void> {
     const s = this.sessions.get(sessionId)
     if (!s) return
+    if (s.stopped) return this.stop(sessionId)
+    if (s.aborting) return s.aborting
     s.epoch += 1
     const pending = s.pending
-    await s.driver.abortTurn()
-    await pending
+    const aborting = (async () => {
+      await s.driver.abortTurn()
+      await pending
+    })()
+    s.aborting = aborting
+    try { await aborting } finally { if (s.aborting === aborting) s.aborting = undefined }
   }
 
   async stop(sessionId: SessionId): Promise<void> {
     const s = this.sessions.get(sessionId)
     if (!s) return
+    if (s.stopping) return s.stopping
     s.stopped = true
     s.epoch += 1
-    this.sessions.delete(sessionId)
-    await s.driver.close()
-    await s.pending
-    this.emit({ kind: "exited", sessionId, exitCode: 0 })
+    const stopping = (async () => {
+      await s.driver.close()
+      await s.pending
+      if (this.sessions.get(sessionId) !== s) return
+      this.sessions.delete(sessionId)
+      this.emit({ kind: "exited", sessionId, exitCode: 0 })
+    })()
+    s.stopping = stopping
+    try { await stopping } finally { if (s.stopping === stopping) s.stopping = undefined }
   }
 
   private emit(event: AgentEvent): void {
+    if (event.kind === 'exited') {
+      const live = this.sessions.get(event.sessionId)
+      if (live && !live.stopped) this.sessions.delete(event.sessionId)
+    }
     for (const sink of [...(this.sinks.get(event.sessionId) ?? [])]) sink(event)
   }
 }

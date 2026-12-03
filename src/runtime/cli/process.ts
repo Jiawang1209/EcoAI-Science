@@ -9,7 +9,8 @@ export function trackCliProcess(child: ChildProcess): { stop(): Promise<void> } 
   return {
     stop() {
       if (closed) return Promise.resolve()
-      return stopping ??= (async () => {
+      if (stopping) return stopping
+      const run = (async () => {
         // Snapshot descendants while their parent still exists; inherited pipes belong to them too.
         if (child.exitCode === null && child.signalCode === null) killOwnedProcessTree(child)
         else if (process.platform !== "win32" && child.pid) {
@@ -24,6 +25,9 @@ export function trackCliProcess(child: ChildProcess): { stop(): Promise<void> } 
           })])
         } finally { clearTimeout(timer) }
       })()
+      const attempt = run.finally(() => { if (stopping === attempt) stopping = undefined })
+      stopping = attempt
+      return attempt
     },
   }
 }
