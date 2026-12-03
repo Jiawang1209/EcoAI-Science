@@ -347,3 +347,5 @@ F14j最终补记：5次分步提交经ee962d2a/b5aab323合本地main，最终树
 F14k分支通过：每会话模型持久化/磁盘读回、恢复真实provider凭据、lookup代次/SDK提交屏障和冷会话UI订阅水合；765文件7507项Node/UI、8真实桌面及类型/重建通过，独立P2修复复核。待本地main复验，见[F14k](../../reviews/2026-12-03-catchup-f14k-native-model-routing.md)。搬目录串行/新任务偏好及全部F14余项继续，总goal active。
 
 F14k最终补记：6次分步提交以70b95d77合本地main，树095305d1与验收分支一致；main类型/完整重建、106项、8真实桌面19.9s及index凭据扫描通过。保留分支证据，模型持久化/恢复/冷会话显示切片关闭，搬目录串行与新任务偏好和其余F14全池继续，goal active。
+
+F14l分支通过：每会话目录移动FIFO/重读record/前驱失败继续/关闭准入检查，13行生产增量；116项/7UI/10不同桌面、类型重建及独立审查通过，待main复验。见[F14l](../../reviews/2026-12-03-catchup-f14l-session-rehome-serialization.md)，新任务provider偏好及其余全池继续。
