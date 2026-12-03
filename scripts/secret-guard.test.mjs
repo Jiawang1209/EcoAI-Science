@@ -160,3 +160,17 @@ test('keys in pushed ref names are blocked but deletion is allowed', () => repo(
   const deletion=spawnSync(process.execPath,[guard,'--pre-push'],{cwd:dir,encoding:'utf8',input:`(delete) ${'0'.repeat(40)} ${ref} ${tip}\n`})
   assert.equal(deletion.status,0)
 }))
+
+test('the actual pre-push hook blocks a local bare receiver without changing its ref', () => repo(({dir,git}) => {
+  writeFileSync(join(dir,'safe.md'),'fixture');git('add','safe.md');git('commit','-qm','base')
+  const before=git('rev-parse','HEAD').trim(), receiver=join(dir,'.git','receiver.git')
+  git('init','--bare','-q',receiver);git('push',receiver,'HEAD:refs/heads/topic')
+  writeFileSync(join(dir,'unsafe.ts'),`const apiKey = "${canary()}"\n`);git('add','unsafe.ts');git('commit','-qm','unsafe')
+  git('rm','unsafe.ts');git('commit','-qm','removed')
+  mkdirSync(join(dir,'scripts'))
+  for(const name of ['secret-guard.mjs','security-tool.mjs'])copyFileSync(resolve('scripts',name),join(dir,'scripts',name))
+  copyFileSync(resolve('.gitleaks.toml'),join(dir,'.gitleaks.toml'));git('config','core.hooksPath',resolve('.githooks'))
+  const r=spawnSync('git',['push',receiver,'HEAD:refs/heads/topic'],{cwd:dir,encoding:'utf8'})
+  assert.notEqual(r.status,0);assert.match(r.stdout+r.stderr,/secret:/);assert.ok(!(r.stdout+r.stderr).includes(canary()))
+  assert.equal(git('--git-dir',receiver,'rev-parse','refs/heads/topic').trim(),before)
+}))
