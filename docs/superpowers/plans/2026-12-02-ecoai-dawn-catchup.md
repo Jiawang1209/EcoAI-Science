@@ -365,3 +365,5 @@ F14o分支通过：两行平台PATH修复保留EcoAI/dawn双入口，Windows分�
 F14o最终补记：5次提交以44ec595e合本地main，树946ed2ba与分支2afb4804一致；main179项43.11s、类型/完整重建/index及2真实桌面9.7s通过。保留分支和外部证据，F14o关闭，其余全池/goal继续。下一独立切片为标准日志管道关闭保护。
 
 F14p分支通过：仅标准输出/错误EPIPE文件通知、非EPIPE原策略与精确监听清理。真实Electron raw双EPIPE缺日志先红后绿，Node有/无guard OS管道对照、31项/5桌面32.1s/类型重建/独立7项通过；旧Electron并未观察到崩溃。5次提交待main合并复验；见[F14p](../../reviews/2026-12-03-catchup-f14p-standard-pipe-guard.md)。全goal继续。
+
+F14p最终补记：5次提交以e8342b7e合本地main，树376368df与分支220565af一致；main31项、类型/完整重建/index及3真实桌面24.3s通过（含真实双管道关闭/继续对话/重启和两类双终端退出）。保留分支/外部证据，F14p关闭，全池和goal active。下一片为web-preview下载开始时的项目归属冻结。

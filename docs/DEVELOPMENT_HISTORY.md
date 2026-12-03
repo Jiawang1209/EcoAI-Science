@@ -12,7 +12,7 @@
 
 - **Type**: fix / test / docs
 - **What**: 只接stdout/stderr的EPIPE，逐流首次关闭写安全启动文件日志；保留其他错误原对象抛出及全局异常策略，卸载不碰其他监听。main在首条启动日志前装配。
-- **Verification**: 真实Electron raw双EPIPE缺文件通知先红后绿；Node OS管道对照明确无guard fatal:EPIPE/exit1、有guard双流closed/alive/exit0。31相邻项/类型重建、5真实桌面32.1s及独立7项通过，无待修问题；5次分步提交后待main复验，见[F14p](reviews/2026-12-03-catchup-f14p-standard-pipe-guard.md)。
+- **Verification**: 真实Electron raw双EPIPE缺文件通知先红后绿；Node OS管道对照明确无guard fatal:EPIPE/exit1、有guard双流closed/alive/exit0。31相邻项/类型重建、5真实桌面32.1s及独立7项通过，无待修问题；5次提交以e8342b7e合本地main且树一致，main31项/3桌面24.3s/类型重建/index通过；见[F14p](reviews/2026-12-03-catchup-f14p-standard-pipe-guard.md)。
 - **Impact**: 未观察到原Electron崩溃，不扩大解释；Windows/Finder启动器未实跑。私有fixture与localhost假模型，无正式App数据/全局设置/推送发布；预览归属、ACP/Jupyter与全goal继续。
 
 ### 2026-12-03 — F14o 跨平台 CLI 查找路径
