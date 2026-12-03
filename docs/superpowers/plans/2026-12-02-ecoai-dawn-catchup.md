@@ -367,3 +367,5 @@ F14o最终补记：5次提交以44ec595e合本地main，树946ed2ba与分支2afb
 F14p分支通过：仅标准输出/错误EPIPE文件通知、非EPIPE原策略与精确监听清理。真实Electron raw双EPIPE缺日志先红后绿，Node有/无guard OS管道对照、31项/5桌面32.1s/类型重建/独立7项通过；旧Electron并未观察到崩溃。5次提交待main合并复验；见[F14p](../../reviews/2026-12-03-catchup-f14p-standard-pipe-guard.md)。全goal继续。
 
 F14p最终补记：5次提交以e8342b7e合本地main，树376368df与分支220565af一致；main31项、类型/完整重建/index及3真实桌面24.3s通过（含真实双管道关闭/继续对话/重启和两类双终端退出）。保留分支/外部证据，F14p关闭，全池和goal active。下一片为web-preview下载开始时的项目归属冻结。
+
+F14q分支通过：下载开始项目ID快照，两行修复；A→B/A→none/none→B/取消A→B四真实延迟下载全部红绿，真实DB/内容核对，共10不同桌面、地址11项/类型重建和独立审查通过。4次提交待main合并复验；见[F14q](../../reviews/2026-12-03-catchup-f14q-web-download-project-snapshot.md)，ACP/Jupyter及全差异池和goal继续。
