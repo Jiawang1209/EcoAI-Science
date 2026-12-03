@@ -66,10 +66,10 @@ describe('same real PTY process', () => {
     await vi.waitFor(() => expect(readFileSync(join(x.workspace, 'python-manual.txt'), 'utf8')).toBe('42'))
   })
 
-  it.skipIf(!existsSync('/Library/Frameworks/R.framework/Resources/bin/R'))('continues in an already-open R without a Jupyter kernel', async () => {
+  it.skipIf(!existsSync('/usr/local/bin/R'))('continues in an already-open R without a Jupyter kernel', async () => {
     const x = await setup()
     x.control.reclaim('t')
-    x.runtime.write('t', '/Library/Frameworks/R.framework/Resources/bin/R --vanilla --quiet\r')
+    x.runtime.write('t', '/usr/local/bin/R --vanilla --quiet\r')
     await x.prompt(/^> ?$/)
     x.runtime.write('t', 'dawn_number <- 40; cat("R_READY\\n")\r')
     await x.prompt(/^> ?$/, 'R_READY')

@@ -61,3 +61,12 @@ it.each([['C:\\Python313\\python.exe','>>> ','python'],['C:\\R\\bin\\Rterm.exe',
  const {control}=fixture('powershell.exe',()=>program)
  try{control.output('ps','\r\x1b[K'+prompt);expect(await control.detectMode('ps')).toBe(mode)}finally{control.dispose()}
 })
+it('does not send a PowerShell wrapper to a different foreground shell after approval',async()=>{
+ let program='powershell.exe';const {control,write}=fixture('powershell.exe',()=>program),answer=Promise.withResolvers<void>();let asked=false
+ let execution:Promise<unknown>|undefined
+ try{
+  control.grant('owner','ps','shell');execution=control.execute('owner','ps','Get-Location',async()=>{asked=true;await answer.promise});void execution.catch(()=>{})
+  await vi.waitFor(()=>expect(asked).toBe(true));program='bash';control.output('ps','\r\x1b[K$ ');answer.resolve()
+  await expect(execution).rejects.toThrow(/程序|变化/);expect(write).not.toHaveBeenCalled()
+ }finally{answer.resolve();await execution?.catch(()=>{});control.dispose()}
+})
