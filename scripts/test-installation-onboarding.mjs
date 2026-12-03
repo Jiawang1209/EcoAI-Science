@@ -57,7 +57,7 @@ try {
   await page.evaluate(async () => {
     localStorage.setItem('dawn.global.setupSkipped', '1')
     localStorage.setItem('dawn.global.onboardingDone', '1')
-    const result = await window.dawn.invoke('setCredential', { providerId: 'deepseek', secret: 'sk-synthetic-packaged-install' })
+    const result = await window.dawn.invoke('setCredential', { providerId: 'deepseek', secret: 'fixture-packaged-key' })
     if (!result.ok) throw new Error('Unable to save synthetic isolated credential')
   })
   await page.reload()

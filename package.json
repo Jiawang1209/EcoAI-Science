@@ -12,6 +12,9 @@
   },
   "scripts": {
     "postinstall": "node scripts/fix-node-pty.mjs && node scripts/fix-minimatch-compat.mjs",
+    "security:setup": "node scripts/setup-secret-guard.mjs",
+    "security:check": "node scripts/secret-guard.mjs --all",
+    "security:test": "node --test scripts/secret-guard.test.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
