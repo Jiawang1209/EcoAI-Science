@@ -361,3 +361,5 @@ F14n分支通过：PowerShell接管/作用域/唯一回执、长提示与严格�
 F14n最终补记：7次提交以2f160699合本地main，树f1eed483一致；main真实80项17.34s、7关键桌面1.1m、类型/完整构建/index均通过。manifest指定便携工具根已删除，保留分支/外部证据，下一项跨平台PATH与双CLI shim。WinPS5.1/ConPTY未实跑，全池和总goal active。
 
 F14o分支通过：两行平台PATH修复保留EcoAI/dawn双入口，Windows分号红例后179相邻项/6真实桌面1.1m/类型重建/独立21项通过，盘符测试P2修复复核。5次分步提交待main合并复验；Windows.cmd生成模拟不等于实跑；见[F14o](../../reviews/2026-12-03-catchup-f14o-cross-platform-cli-shims.md)，全goal继续。
+
+F14o最终补记：5次提交以44ec595e合本地main，树946ed2ba与分支2afb4804一致；main179项43.11s、类型/完整重建/index及2真实桌面9.7s通过。保留分支和外部证据，F14o关闭，其余全池/goal继续。下一独立切片为标准日志管道关闭保护。
