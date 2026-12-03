@@ -8,6 +8,13 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-12-03 — F14q 网页下载开始项目快照
+
+- **Type**: fix / test / docs
+- **What**: will-download冻结项目ID，done不再读取后续导航上下文；A项目下载切到B或无项目后仍记A，无项目下载不硬挂后来的项目，取消失败也保持开始归属。生产两行，URL/路径/字节/错误及沙箱守卫不改。
+- **Verification**: 4种真实延迟下载全部先红后绿，真实私有DB及文件内容核对，4桌面9.1s+6旧预览桌面13.8s/地址11项/类型重建及独立审查通过。首夹具字段错误证据单列；4次提交后待main复验，见[F14q](reviews/2026-12-03-catchup-f14q-web-download-project-snapshot.md)。
+- **Impact**: 用真实web IPC切上下文，非UI点击；Windows/Linux句柄未实跑，正式App数据/全局设置未动，不推送发布。ACP/Jupyter及其余差异全池继续。
+
 ### 2026-12-03 — F14p 标准日志管道关闭保护
 
 - **Type**: fix / test / docs
