@@ -20,7 +20,7 @@
 | F14d 原生文字菜单 | Chromium编辑权限与原生角色，空白/只读/自定义菜单兼容 | 已6次分步提交合本地main；夹具P2与修改前可恢复性验证修复且复核通过，main类型/重建、201项及3桌面通过，增量2桌面复验通过 |
 | F14f 安装/引导保留及凭据交接 | 用户长期接受状态/旧键迁移、首次元数据判定、逐条恢复不可读扩展凭据 | 分支完整Node/UI7467、16真实桌面、类型/构建及独立审查通过；保留EcoAI身份与自动换包绑定，8次提交以5046f541合本地main，main类型/重建、163项及5桌面复验通过，见[F14f](2026-12-03-catchup-f14f-onboarding-credential-retention.md) |
 | F14g 更新失败保护 | 12模块语义核对、取消串行收尾/失败显示、AppImage暂存rename与文件名 | 分支242项/类型/构建、2真实桌面及独立42项复核通过；现有偏好/ready锁/独占下载/已安装回调保留，5次提交以bd7ded99合本地main，main类型/重建、242项及2桌面复验通过，见[F14g](2026-12-03-catchup-f14g-update-recovery.md) |
-| F14h Git凭据保护 | index/完整历史/ref/tag/metadata、hooks/CI前置门与脱敏 | 分支31真实Git/扫描器测试及index/type/build/静态发布检查通过；三P2修复复核，主仓hooksPath未改，待main复验，见[F14h](2026-12-03-catchup-f14h-git-credential-guard.md) |
+| F14h Git凭据保护 | index/完整历史/ref/tag/metadata、hooks/CI前置门与脱敏 | 分支31真实Git/扫描器测试及index/type/build/静态发布检查通过；三P2修复复核，主仓hooksPath未改，8次提交以174d14e0合本地main，main31项/index/类型/重建/静态检查通过，见[F14h](2026-12-03-catchup-f14h-git-credential-guard.md) |
 | Native会话/模型可靠性 | startup结果收尾、setModel代次/CAS/持久化、会话搬目录串行、实际恢复路由凭据、新任务provider偏好 | 待逐项红绿与运行验收；保留F10/F11/F13本仓更强取消、存档与冻结授权 |
 | F14e MCP案例卡 | 每块独立提取、structuredContent可见投影、历史替换清旧卡及重启恢复 | 分支完整Node5055、定向Node/UI36、12桌面/类型/构建通过，独立审查通过；已7次分步提交以c74c8642合本地main，main类型/重建、36项/4真实桌面复验通过，见[F14e](2026-12-03-catchup-f14e-mcp-case-results.md) |
 | 终端/桌面边界 | PowerShell控制帧与提示、跨平台PATH、closed标准日志管道、web-preview下载项目归属 | 待逐项核对；保留EcoAI/dawn双CLI名及旧身份 |

@@ -12,7 +12,7 @@
 
 - **Type**: feat / fix / test / docs
 - **What**: 固定官方扫描器、暂存完整index/文件名/历史/merge/作者/消息/tag/ref检查及脱敏，新增hooks/CI并在打包和release显式要求扫描成功；保留原trailer、品牌与打包自测。当前仓库仅no-hooks工具准备，既有hooksPath不变。
-- **Verification**: 核心/hook先红后绿；独立审查3项P2（过期tracking、symlink blob、非commit tag）均补反例修复复核。最终31项44.49s、当前index/类型/构建/发布和YAML静态核验通过；真实临时Git commit和本机bare push被拦截、接收ref不变。精确历史合成fixture兼容不放行其他路径/key/metadata。main复验待执行。
+- **Verification**: 核心/hook先红后绿；独立审查3项P2（过期tracking、symlink blob、非commit tag）均补反例修复复核。最终31项44.49s、当前index/类型/构建/发布和YAML静态核验通过；真实临时Git commit和本机bare push被拦截、接收ref不变。精确历史合成fixture兼容不放行其他路径/key/metadata。8次提交以174d14e0合本地main，树一致，main31项/index/类型/完整重建/品牌发布与workflow静态检查通过，hooksPath不变；保留分支/外部证据，原生归档干净已合worktree。
 - **Impact**: 无真实远程推送/历史改写/正式App数据访问，CI仅定义未运行，不声称跨平台安装实测。旧打包引导脚本仅改fixture、预期对账仍待独立处理；见[F14h](reviews/2026-12-03-catchup-f14h-git-credential-guard.md)，全goal继续。
 
 ### 2026-12-03 — F14g 更新失败与原子换包

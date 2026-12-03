@@ -153,3 +153,5 @@ F14g分支通过：取消下载后等待owned清理再实际重试、当前失�
 F14g最终补记：5次分步提交以bd7ded99合本地main，树a5540b7a与验收分支一致；main类型/完整重建、242相邻测试和2真实更新桌面24.0s通过。保留分支与外部证据，原生归档干净已合工作树；下一项Git凭据保护，F14全池与总goal保持active，不推送发布。
 
 F14h分支通过：暂存全文/历史/ref/tag/metadata与脱敏、可显式安装hooks及CI/release前置门；保留本仓打包品牌自测。31真实Git/扫描器测试、当前index/类型/构建/发布静态检查通过，独立三P2均补反例修复并复核，主仓hooks配置未改，待本地main复验。见[F14h验收](2026-12-03-catchup-f14h-git-credential-guard.md)。旧手动打包引导脚本预期对账与其余F14全池继续，goal active。
+
+F14h最终补记：8次分步提交以174d14e0合本地main，树794e0fbd与验收分支一致；main31项真实Git/扫描器、当前index、类型/完整重建、品牌发布及workflow静态核验通过，core.hooksPath摘要不变。保留分支和外部证据，原生归档干净已合worktree；后续旧打包引导脚本与其余F14全池继续，总goal active，不推送真实远程或发布。

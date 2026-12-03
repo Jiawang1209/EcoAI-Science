@@ -1,4 +1,4 @@
-# F14h Git凭据保护验收（分支通过，待main复验）
+# F14h Git凭据保护验收（已合本地main）
 
 起点main73951761，codex/git-credential-guard；固定参考DAWN f8f0caab。Gitleaks8.30.1由官方发布地址下载并匹配固定平台SHA，安装到EcoAI独立.cache工具目录；不增加依赖、不随App打包。
 
@@ -19,3 +19,7 @@ CI可复用secrets工作流使用contents:read；package显式needs secrets，re
 最终31项全部通过44.49s；最终当前index扫描通过，类型/完整构建及EcoAI发布静态核验通过。独立多轮审查无未关闭P0/P1/P2。此为真实Git/扫描器/临时本机bare运行，不声称Windows/Linux或远端CI已实测；App执行代码未改，不把前轮Node/UI/Electron/视觉/内核成绩冒充本轮新跑。
 
 外部证据/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14h/保留各red/green、index、setup-no-hooks、types/build/release-static、workflow-static及hooks前后摘要。旧scripts/test-installation-onboarding.mjs仅改测试占位符，尚未重放，其F14f之前引导预期需后续独立对账；不作为本轮产品验收成绩。其余F14全池与goal仍active，接着本地main合并与复验，不推送发布。
+
+## 本地main验收
+
+F14h最终补记：8次分步提交以174d14e0合本地main，树794e0fbd与验收分支一致；main31项真实Git/扫描器、当前index、类型/完整重建、品牌发布及workflow静态核验通过，core.hooksPath摘要不变。保留分支和外部证据，原生归档干净已合worktree；后续旧打包引导脚本与其余F14全池继续，总goal active，不推送真实远程或发布。
