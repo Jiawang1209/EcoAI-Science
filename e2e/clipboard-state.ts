@@ -1,7 +1,7 @@
 import {execFile} from 'node:child_process'
 
 export type ClipboardSnapshot = [string,string][][]
-type Request={operation:'snapshot'|'restore'|'release';name?:string;items?:ClipboardSnapshot}
+type Request={operation:'snapshot'|'restore'|'validate'|'release';name?:string;items?:ClipboardSnapshot}
 // Constant code only in argv. Pasteboard data travels solely through pipes and memory.
 const script=String.raw`
 ObjC.import('AppKit');
@@ -26,7 +26,7 @@ function run(){
   }
   return JSON.stringify(result);
  }
- if(req.operation!=='restore'||!Array.isArray(req.items))throw Error('Invalid operation');
+ if(!['restore','validate'].includes(req.operation)||!Array.isArray(req.items))throw Error('Invalid operation');
  const batch=$.NSMutableArray.alloc.init;
  for(const row of req.items){
   if(!Array.isArray(row)||row.length===0)throw Error('Invalid item');
@@ -40,6 +40,7 @@ function run(){
   }
   batch.addObject(item);
  }
+ if(req.operation==='validate')return 'null';
  // Validate/build every representation before changing the destination.
  pb.clearContents;
  if(batch.count&&!pb.writeObjects(batch))throw Error('Cannot restore pasteboard');
@@ -62,6 +63,7 @@ export function nativeClipboard(request:Request):Promise<ClipboardSnapshot|null>
 export async function preserveClipboard():Promise<()=>Promise<void>>{
  const original=await nativeClipboard({operation:'snapshot'})
  if(!Array.isArray(original))throw new Error('Cannot preserve clipboard before test')
+ await nativeClipboard({operation:'validate',items:original})
  return async()=>{
   await nativeClipboard({operation:'restore',items:original})
   const restored=await nativeClipboard({operation:'snapshot'})
