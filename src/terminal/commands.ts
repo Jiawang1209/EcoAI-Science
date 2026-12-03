@@ -3,12 +3,19 @@ import type { TerminalMode } from '../protocol/terminal.js'
 const quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`
 
 /** Execute in the existing interpreter; no new interpreter, kernel or script file. */
-export function terminalCommand(mode: TerminalMode, code: string, token: string): string {
+export function terminalCommand(mode: TerminalMode, code: string, token: string, shell = 'sh'): string {
   if (!code.trim() || code.length > 32_000 || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(code)) {
     throw new Error('终端代码不能为空、超过32000字符或包含控制字符')
   }
   const marker = `\x1b]7777;dawn;${token};`
   if (mode === 'shell') {
+    if (['powershell', 'pwsh'].includes(shell)) {
+      const receipt = (code: number) => `[Console]::Write([char]27 + ']7777;dawn;${token};${code}' + [char]7)`
+      // Parse inside try and dot-source into the same scope. An inner return cannot
+      // bypass the outer receipt; check the final status before the call resets $?.
+      const source = Buffer.from(code + "\nif (!$?) { throw 'EcoAI terminal command failed' }", "utf8").toString("base64")
+      return `try { . ([ScriptBlock]::Create([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${source}')))); ${receipt(0)} } catch { Write-Error -ErrorRecord $_ -ErrorAction Continue; ${receipt(1)} }\r`
+    }
     return `eval ${quote(code)}; printf '\\033]7777;dawn;${token};%s\\007' "$?"\r`
   }
   if (mode === 'python') {
@@ -25,5 +32,5 @@ export function readyPrompt(mode: TerminalMode, line: string, alternate: boolean
   const text = line.trimEnd()
   if (mode === 'python') return /(?:^|\s)>>>$/.test(text)
   if (mode === 'R') return /^>$/.test(text.trim())
-  return /[$#%]$/.test(text)
+  return /[$#%]$/.test(text) || /^PS [^\r\n]*>$/.test(text)
 }

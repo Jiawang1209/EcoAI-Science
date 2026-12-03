@@ -1,3 +1,4 @@
+import { isTerminalReply } from '../terminal/replies.js'
 import {projectAcceptedArtifacts,checkAcceptedArtifact} from '../orchestration/accepted-artifacts.js'
 import {readToolRecord} from './tool-record.js'
 import {TeamSnapshotSchema} from '../protocol/events.js'
@@ -4102,6 +4103,9 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
         if (as !== 'user' || images?.length || behavior) throw new Error('终端 AI 输入只接受当前用户的文字请求')
         sessions.leases.acquire(sessionId, 'user')
       }
+      // A terminal's automatic response is transport traffic, never a human turn
+      // or permission takeover. The terminal validates the complete bounded frame.
+      if (as === 'user' && !terminalId && !images?.length && !behavior && isTerminalReply(data) && opts.terminals?.reply(sessionId, data)) return {}
       if (as === 'user' && opts.terminals?.has(sessionId)) {
         const remoteInput = opts.terminalInput?.(sessionId)
         const cliMode = remoteInput?.presenting ? 'dawn' : opts.terminalAgentMode?.state(sessionId).mode
