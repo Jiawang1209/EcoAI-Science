@@ -33,6 +33,7 @@ import { getInstallationId } from "./installation-id.js"
 import { randomUUID } from "node:crypto"
 import { 收凭证交接 } from "./credential-handoff.js"
 import { installationOnboardingScope, preserveUpdatedOnboarding } from "./onboarding-installation-state.js"
+import { guardStandardPipes } from "./standard-pipes.js"
 
 const exitDiagnostic=installAppExitDiagnostics(app,process.env.ECOAI_ELECTRON_EXIT_DIAGNOSTICS_DIR??process.env.DAWN_ELECTRON_EXIT_DIAGNOSTICS_DIR)
 const showProductName = applyProductIdentity(app)
@@ -162,6 +163,7 @@ function 启动日志(行: string): void {
     /* 见上 */
   }
 }
+guardStandardPipes(process.stdout, process.stderr, stream => 启动日志(`启动器的 ${stream} 管道已关闭，继续使用文件日志`))
 启动日志(`主进程模块已加载 · ${process.platform}/${process.arch} · electron ${process.versions.electron} · packaged=${app.isPackaged} · exe=${process.execPath}`)
 // 必须在迁移、打开数据库和启动对账之前；第二实例不能写第一实例的状态。
 if (!acquireDatabaseInstance(app, DB)) {
