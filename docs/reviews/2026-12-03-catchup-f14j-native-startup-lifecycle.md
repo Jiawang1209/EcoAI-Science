@@ -1,4 +1,4 @@
-# F14j Native启动与停止收尾（分支通过，待main复验）
+# F14j Native启动与停止收尾（已合本地main）
 
 起点main3c3266ea，codex/native-startup-lifecycle；工作树沿准备阶段名native-model-lifecycle，不能据此误认模型persist/resume/rehome已做。固定DAWN f8f0caab，仅最小Native生命周期逻辑，不整份替换参考。
 
@@ -17,3 +17,7 @@ startup失败一开始捕获projection/control/coordinator，异步等待后按�
 新增SDK/localhost、回调和私有状态替换反例验证公共方法与实际组装，控制依赖只用于可重复定位清理竞态；合成凭据、私有临时根，不触碰正式App数据或调用真实供应商。Native handle.pid是合成标识，未作OS进程kill。模型持久化、实际恢复路由凭据、newTask偏好和rehome串行仍列后续，不在此片声称完成。
 
 外部/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14j/保留native-reference-preflight.diff、build-baseline/baseline、red-start/red-cleanup/red-stop-admission及fixture-transform-error、green-first/types-first/build-green/full-node-ui/desktop日志和截图。main合并树核对/定向/真实桌面复验后保留分支证据、原生归档干净已合worktree；全F14/goal active，不推送发布。
+
+## 本地main验收与夹具输出修正
+
+F14j最终补记：5次分步提交经ee962d2a/b5aab323合本地main，最终树410e6ca8与验收分支一致；main类型/完整重建、7文件42项、8真实桌面43.4s和当前index凭据扫描通过。旧epoch桌面夹具默认写入源码验证目录的3个本轮新文件曾误入文档提交，已原样保存外部证据后精确删除，默认改TestInfo输出、1桌面20.8s及独立复核通过，main复验后工作树干净；历史不改写，旧基线未触及。保留分支证据，原生归档已合干净worktree，模型持久化/恢复路由等下一独立切片，全F14与goal继续。
