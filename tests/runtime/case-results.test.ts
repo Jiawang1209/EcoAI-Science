@@ -8,6 +8,8 @@ import { SessionTranscripts } from "../../src/workbench/events.js"
 import { 还原成条目 } from "../../src/workbench/restored-items.js"
 import { TranscriptItemSchema } from "../../src/protocol/events.js"
 import type { AgentEvent } from "../../src/runtime/types.js"
+import {projectMcpResult} from '../../src/mcp/results.js'
+import {提取案例字段} from '../../src/cases/results.js'
 
 const name = "mlai-science__search_cases"
 const raw = [{ case_id: "20251016-layout", title: "网络布局浅览", language: "r", cover: "figures/1.png", notes: "额外内容".repeat(8000) }]
@@ -16,6 +18,26 @@ const dirs: string[] = []
 afterEach(() => dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true })))
 
 describe("案例字段跨运行时和转录", () => {
+  it('does not retain case cards when the same historical call receives a replacement result without cases',()=>{
+    const items=消息转历史([
+      {role:'assistant',content:[{type:'toolCall',id:'repeat',name,arguments:{}}]},
+      {role:'toolResult',toolCallId:'repeat',toolName:name,content:[{type:'text',text:JSON.stringify({case_id:'old',title:'Old'})}]},
+      {role:'toolResult',toolCallId:'repeat',toolName:name,content:[{type:'text',text:'replacement without cases'}]},
+    ])
+    expect(items).toHaveLength(1)
+    expect(items[0]).not.toHaveProperty('caseResults')
+  })
+  it('uses the real MCP model projection, merges complementary fields and never includes App-only content',async()=>{
+    const result=await projectMcpResult({content:[
+      {type:'text',text:JSON.stringify({case_id:'shared',title:'First title',notes:'NOT_A_CARD_FIELD'})},
+      {type:'text',text:JSON.stringify({case_id:'hidden',title:'USER_ONLY'}),annotations:{audience:['user']}},
+    ],structuredContent:{matches:[{case_id:'shared',title:'',language:'r'},{case_id:'structured',title:'Structured'}]},_meta:{secret:'APP_ONLY'}})
+    expect(提取案例字段(name,result.content)).toEqual([
+      {case_id:'shared',title:'First title',language:'r',summary:undefined,cover:undefined},
+      {case_id:'structured',title:'Structured',language:undefined,summary:undefined,cover:undefined},
+    ])
+    expect(提取案例字段('unrelated__read',result.content)).toBeUndefined()
+  })
   it.each(['live','history'] as const)('%s collects independent text blocks and structured projections without losing later cards',mode=>{
     const content=[
       {type:'text' as const,text:'[mlai-science] not JSON'},

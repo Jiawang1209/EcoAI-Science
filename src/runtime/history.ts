@@ -138,6 +138,7 @@ export function 消息转历史(消息: readonly 历史消息[]): RestoredItem[]
       }
       条.result = 取文本(m.content)
       delete 条.skillRead
+      delete 条.caseResults
       Object.assign(条, metadata)
     }
   }

@@ -18,6 +18,45 @@ import { test, expect, 开一段临时会话, 等进了对话 } from "./fixtures
 let 子进程: ChildProcess | undefined
 let 端口 = 0
 
+test.describe('multiple MCP blocks and structured result cards',()=>{
+  test.use({dawnOptions:async({},use)=>use({
+    toolCall:{toolName:'mlai-science__search_cases',args:{query:'multi-block-case-cards'}},
+    providersYaml:`mcp:
+  mlai-science:
+    url: http://127.0.0.1:${端口}/mcp
+agents:
+  ds-chat:
+    kind: native
+    provider: deepseek
+    model: deepseek-flash
+    capabilities: [chat]
+`,
+  })})
+  test('real HTTP MCP retains text and structured cards before budget truncation and after app restart',async({dawn},info)=>{
+    await 开一段临时会话(dawn.page,'多块结构化案例卡片')
+    const cards=dawn.page.locator('.case-card')
+    await expect(cards).toHaveCount(2)
+    await expect(cards.nth(0)).toContainText('DESeq2')
+    await expect(cards.nth(1)).toContainText('Mantel')
+    await expect.poll(()=>cards.locator('img').evaluateAll(images=>images.length===2&&images.every(img=>(img as HTMLImageElement).naturalWidth>0))).toBe(true)
+    const process=dawn.page.locator('.completed-process-head')
+    if(await process.getAttribute('aria-expanded')==='false')await process.click()
+    await dawn.page.locator('.tool-head').click()
+    await expect(dawn.page.locator('.tool-spill')).toContainText('已截断')
+    await process.click()
+    await dawn.page.screenshot({path:info.outputPath('multi-block-live.png')})
+    const page=await dawn.重开()
+    await page.locator('.session-list .sess-item .row').first().click()
+    const restored=page.locator('.case-card')
+    await expect(restored).toHaveCount(2)
+    await expect(restored.nth(0)).toContainText('DESeq2');await expect(restored.nth(1)).toContainText('Mantel')
+    await expect.poll(()=>restored.locator('img').evaluateAll(images=>images.length===2&&images.every(img=>(img as HTMLImageElement).naturalWidth>0))).toBe(true)
+    await page.screenshot({path:info.outputPath('multi-block-restored.png')})
+    await restored.nth(1).getByRole('button',{name:'照这篇做',exact:true}).click()
+    await expect(page.locator('.turn.user').last()).toContainText('case_id: 20251019-xacaaee-python-mantel-butterfly')
+  })
+})
+
 test.beforeAll(async () => {
   端口 = await new Promise<number>((res) => {
     const s = createServer()
