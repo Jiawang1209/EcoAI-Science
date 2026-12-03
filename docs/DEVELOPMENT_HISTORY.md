@@ -12,7 +12,7 @@
 
 - **Type**: fix / test / docs
 - **What**: 保存每会话provider/model并读回核验；恢复准入按保存provider检查凭据；异步lookup核对owner/停止代，SDK已准入提交经停止屏障排空；保存失败仍显示实际route但拒绝成功。冷会话订阅后恢复模型按钮，保留用量未知、较新选择与会话身份守卫。
-- **Verification**: 持久化/取消/提交/设置损坏重试/冷UI反例先红后绿，独立P2修复复核；765文件7507项Node/UI通过、10既有条件跳过，8真实Electron桌面21.6s及类型/完整构建通过，14最终UI通过。普通子agent/team当前route及已准入冻结已有强实现保留。完整证据见[F14k](reviews/2026-12-03-catchup-f14k-native-model-routing.md)，待main复验。
+- **Verification**: 持久化/取消/提交/设置损坏重试/冷UI反例先红后绿，独立P2修复复核；765文件7507项Node/UI通过、10既有条件跳过，8真实Electron桌面21.6s及类型/完整构建通过，14最终UI通过。普通子agent/team当前route及已准入冻结已有强实现保留。6次分步提交以70b95d77合本地main，树一致；main106项/8桌面19.9s/类型重建/index通过。完整证据见[F14k](reviews/2026-12-03-catchup-f14k-native-model-routing.md)。
 - **Impact**: 私有根/合成凭据/localhost，未读写正式App数据，无协议/依赖/品牌变化，不推送发布。搬目录串行和新任务provider偏好下一切片，总goal继续。
 
 ### 2026-12-03 — F14j Native 启动与停止收尾
