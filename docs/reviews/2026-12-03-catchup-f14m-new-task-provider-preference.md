@@ -6,6 +6,6 @@
 
 基线3文件17项通过。新后端9项先失败，前端最初通知atom名称错误先修夹具，再取得2项真正竞态失败，最小实现后11项通过；目录删除后迟到错误新增1FAIL后修复。类型检查先修新测试askOnce联合目标的窄化（非生产错误），相关29项/类型/构建通过。独立审查发现3个新增P2和1个原竞态未封完整：删除偏好key仍提升手写agent、connection自动agent失去ownership被误当手写、ACP路径漏刷新、不同agentId但同provider声明在await期间到来未保护。逐项复现：Node红3项+ownership1项；再补hard新key借legacy fallback抢默认的1项反例后修复。ACP真实Electron仅临时去掉刷新行构建旧UI，后续任务请求llama而非已选deepseek，红1项；finally恢复源码并重建。所有原始日志均保留。
 
-最终8文件81相关项（含批准方案冻结）/类型/完整构建通过；独立4文件61项复核通过，四项问题关闭，无新增P0/P1/P2。9个真实Electron场景25.1s通过，覆盖原跨provider恢复/菜单/配key、真实UI加Groq后原会话保持deepseek、新任务实际请求Groq、关App重开后偏好保持、明确切换后新任务及ACP转内置立即新任务。新桌面初轮7旧项通过，新例失败因夹具预期Groq首模型写成groq-mock而实际目录首项llama-3.1-8b-instant；已按真实目录修正断言，不改模型选择产品规则。已目视最终截图。完整Node/UI仍运行，本地main合并复验待完成。
+最终8文件81相关项（含批准方案冻结）/类型/完整构建通过；独立4文件61项复核通过，四项问题关闭，无新增P0/P1/P2。9个真实Electron场景25.1s通过，覆盖原跨provider恢复/菜单/配key、真实UI加Groq后原会话保持deepseek、新任务实际请求Groq、关App重开后偏好保持、明确切换后新任务及ACP转内置立即新任务。新桌面初轮7旧项通过，新例失败因夹具预期Groq首模型写成groq-mock而实际目录首项llama-3.1-8b-instant；已按真实目录修正断言，不改模型选择产品规则。已目视最终截图。完整Node/UI 768文件7530项通过、10既有条件跳过，214.21s；本地main合并复验待完成。
 
 私有内存SQLite/合成凭据与本机mock HTTP，Electron夹具隔离且finally清理，不使用正式App数据。无协议/依赖/品牌变化，不推送发布。证据`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14m/`。终端/ACP/Jupyter及其余F14全池继续，不据本切片关闭总goal。
