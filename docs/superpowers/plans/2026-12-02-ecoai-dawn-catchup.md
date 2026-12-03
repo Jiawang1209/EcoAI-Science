@@ -353,3 +353,5 @@ F14l分支通过：每会话目录移动FIFO/重读record/前驱失败继续/关
 F14l最终补记：5次提交以56b87581合本地main，树365bcd45与验收分支一致；main类型/完整重建、123项、10真实桌面22.6s及index扫描通过。保留分支/外部证据，原生归档已合干净worktree；下一项新任务provider偏好，其余F14全池与goal active。
 
 F14m分支通过：新任务provider非秘密偏好、意图/凭据/目录请求代次、可用性/手写声明与自动agent所有权保护、普通native与ACP接线。768文件7530项Node/UI（10既有跳过）/9真实桌面/81相关项/类型构建及独立61项通过，四项审查问题修复复核，待main复验。见[F14m](../../reviews/2026-12-03-catchup-f14m-new-task-provider-preference.md)，终端/ACP/Jupyter及其余全池/goal继续。
+
+F14m最终补记：6次提交以da8d1918合本地main，树7e0bddb4与验收分支一致；main类型/完整重建、81相关项、9真实桌面25.2s及index凭据扫描通过。保留分支与外部证据，原生归档已合干净worktree；下一项PowerShell终端接管/执行回执，PATH/日志管道/预览下载/ACP/Jupyter与其余F14全池继续，goal active。
