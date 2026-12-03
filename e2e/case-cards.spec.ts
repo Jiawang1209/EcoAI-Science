@@ -12,11 +12,52 @@
 import { spawn, type ChildProcess } from "node:child_process"
 import { createServer } from "node:net"
 import { join } from "node:path"
-import { mkdirSync, readFileSync } from "node:fs"
+import { readFileSync } from "node:fs"
 import { test, expect, 开一段临时会话, 等进了对话 } from "./fixtures.js"
 
 let 子进程: ChildProcess | undefined
 let 端口 = 0
+
+test.describe('multiple MCP blocks and structured result cards',()=>{
+  test.use({dawnOptions:async({},use)=>use({
+    toolCall:{toolName:'mlai-science__search_cases',args:{query:'multi-block-case-cards'}},
+    providersYaml:`mcp:
+  mlai-science:
+    url: http://127.0.0.1:${端口}/mcp
+agents:
+  ds-chat:
+    kind: native
+    provider: deepseek
+    model: deepseek-flash
+    capabilities: [chat]
+`,
+  })})
+  test('real HTTP MCP retains text and structured cards before budget truncation and after app restart',async({dawn},info)=>{
+    await 开一段临时会话(dawn.page,'多块结构化案例卡片')
+    const cards=dawn.page.locator('.case-card')
+    await expect(cards).toHaveCount(2)
+    await expect(cards.nth(0)).toContainText('DESeq2')
+    await expect(cards.nth(1)).toContainText('Mantel')
+    await expect.poll(()=>cards.locator('img').evaluateAll(images=>images.length===2&&images.every(img=>(img as HTMLImageElement).naturalWidth>0))).toBe(true)
+    const process=dawn.page.locator('.completed-process-head')
+    if(await process.getAttribute('aria-expanded')==='false')await process.click()
+    await dawn.page.locator('.tool-head').click()
+    await expect(dawn.page.locator('.tool-spill')).toContainText('已截断')
+    await process.click()
+    await dawn.page.locator('.case-cards').scrollIntoViewIfNeeded()
+    await dawn.page.screenshot({path:info.outputPath('multi-block-live.png')})
+    const page=await dawn.重开()
+    await page.locator('.session-list .sess-item .row').first().click()
+    const restored=page.locator('.case-card')
+    await expect(restored).toHaveCount(2)
+    await expect(restored.nth(0)).toContainText('DESeq2');await expect(restored.nth(1)).toContainText('Mantel')
+    await expect.poll(()=>restored.locator('img').evaluateAll(images=>images.length===2&&images.every(img=>(img as HTMLImageElement).naturalWidth>0))).toBe(true)
+    await page.locator('.case-cards').scrollIntoViewIfNeeded()
+    await page.screenshot({path:info.outputPath('multi-block-restored.png')})
+    await restored.nth(1).getByRole('button',{name:'照这篇做',exact:true}).click()
+    await expect(page.locator('.turn.user').last()).toContainText('case_id: 20251019-xacaaee-python-mantel-butterfly')
+  })
+})
 
 test.beforeAll(async () => {
   端口 = await new Promise<number>((res) => {
@@ -60,7 +101,7 @@ agents:
     },
   })
 
-  test("超预算结果、只写标题：封面与选择可用，真正重启后仍显示", async ({ dawn }) => {
+  test("超预算结果、只写标题：封面与选择可用，真正重启后仍显示", async ({ dawn }, info) => {
     await 开一段临时会话(dawn.page, "大结果标题案例卡片")
     await 等进了对话(dawn.page)
     const cards = dawn.page.locator(".case-card")
@@ -76,10 +117,9 @@ agents:
     await dawn.page.locator(".tool-head").click()
     await expect(dawn.page.locator(".tool-spill")).toContainText("已截断")
     await process.click()
-    mkdirSync("artifacts/case-cards", { recursive: true })
     await dawn.page.mouse.move(1100, 35)
     await dawn.page.locator(".case-cards").scrollIntoViewIfNeeded()
-    await dawn.page.screenshot({ path: "artifacts/case-cards/live-light.png" })
+    await dawn.page.screenshot({ path: info.outputPath("live-light.png") })
     await cards.nth(0).locator(".case-open").click()
     await expect.poll(async () => (await 视图(dawn.app))?.url ?? "").toContain("/gallery/case/20251016-network-layout")
     const page = await dawn.重开()
@@ -90,13 +130,21 @@ agents:
     await expect.poll(async () => restored.locator("img").evaluateAll((images) => images.every((x) => (x as HTMLImageElement).naturalWidth > 0))).toBe(true)
     await page.mouse.move(1100, 35)
     await page.locator(".case-cards").scrollIntoViewIfNeeded()
-    await page.screenshot({ path: "artifacts/case-cards/restored-light.png" })
+    await page.screenshot({ path: info.outputPath("restored-light.png") })
     await restored.nth(1).getByRole("button", { name: "照这篇做", exact: true }).click()
     await expect(page.locator(".turn.user").last()).toContainText("case_id: 20250825-network-wgcna")
   })
 })
-test.afterAll(() => {
-  子进程?.kill()
+test.afterAll(async () => {
+  const child=子进程
+  if(!child || child.exitCode!==null || child.signalCode!==null)return
+  let timer:ReturnType<typeof setTimeout>|undefined
+  try {
+    const closed=new Promise<void>(resolve=>child.once('close',()=>resolve()))
+    child.kill('SIGTERM')
+    timer=setTimeout(()=>child.kill('SIGKILL'),2000)
+    await closed
+  }finally{clearTimeout(timer)}
 })
 
 test.describe("科研分析向导的路线与卡片接线", () => {
@@ -121,7 +169,7 @@ agents:
     },
   })
 
-  test("两步查询产生对应卡片，选择回传完整 ID，技能引用随构建发布", async ({ dawn }) => {
+  test("两步查询产生对应卡片，选择回传完整 ID，技能引用随构建发布", async ({ dawn }, info) => {
     const { page } = dawn
     await 开一段临时会话(page)
     await page.getByPlaceholder(/输入问题/).fill("/skill:analyze-like-case 科研分析路线验收：已有ASV表，请先给路线和案例，暂不运行")
@@ -145,10 +193,9 @@ agents:
     expect(requests).toContain("references/comprehensive-analysis.md")
     const reference = "skills/analyze-like-case/references/comprehensive-analysis.md"
     expect(readFileSync(join(process.cwd(), "dist", reference), "utf8")).toBe(readFileSync(join(process.cwd(), reference), "utf8"))
-    mkdirSync("artifacts/research-guide", { recursive: true })
     await page.mouse.move(1100, 35)
-    await route.screenshot({ path: "artifacts/research-guide/route-table.png" })
-    await page.locator(".case-cards").screenshot({ path: "artifacts/research-guide/route-cards.png" })
+    await route.screenshot({ path: info.outputPath("route-table.png") })
+    await page.locator(".case-cards").screenshot({ path: info.outputPath("route-cards.png") })
     await cards.nth(1).getByRole("button", { name: "照这篇做", exact: true }).click()
     await expect(page.locator(".turn.user").last()).toContainText("case_id: 20251017-e2e-beta-diversity")
   })
@@ -183,7 +230,7 @@ agents:
     },
   })
 
-  test("**工具查到的、正文提到的才出卡；封面真的显示；点卡片右侧开详情；「照这篇做」替你发出带 case_id 的话**", async ({ dawn }) => {
+  test("**工具查到的、正文提到的才出卡；封面真的显示；点卡片右侧开详情；「照这篇做」替你发出带 case_id 的话**", async ({ dawn }, info) => {
     const { app, page } = dawn
     await 开一段临时会话(page, "给我几个案例卡片")
     await 等进了对话(page)

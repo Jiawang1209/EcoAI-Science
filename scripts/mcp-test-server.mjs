@@ -98,7 +98,13 @@ server.registerTool("search_cases", {
   description: "假的案例检索。测试用。",
   inputSchema: { query: z.string().optional(), ...(process.argv.includes("--changed-search") ? { execute: z.boolean().optional() } : {}) },
   annotations: process.argv.includes("--deny-search") ? { readOnlyHint: false } : legacyMlai ? {} : { readOnlyHint: true },
-}, async ({ query }) => ({
+}, async ({ query }) => query === 'multi-block-case-cards' ? ({
+  content: [
+    {type:'text',text:'Non-JSON diagnostic '+ 'extra output '.repeat(3000)},
+    {type:'text',text:JSON.stringify({case_id:'e2e-deseq2-full-id',title:'R包DESeq2作差异基因分析',language:'r',cover:'figures/1.preview.png'})},
+  ],
+  structuredContent:{matches:[{case_id:'20251019-xacaaee-python-mantel-butterfly',title:'Python Mantel 蝴蝶状热图',language:'python',cover:'figures/2.preview.png'}]},
+}) : ({
   content: [
     {
       type: "text",
