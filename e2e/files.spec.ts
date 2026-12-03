@@ -8,7 +8,7 @@
  */
 import { test, expect, 进坞, 在项目里开会话 } from "./fixtures.js"
 import { tmpdir } from "node:os"
-import { mkdirSync, writeFileSync } from "node:fs"
+import { mkdirSync, writeFileSync, realpathSync } from "node:fs"
 import { join } from "node:path"
 import { PDFDocument, rgb } from "pdf-lib"
 
@@ -427,7 +427,7 @@ test("**树行的菜单：复制路径、插进输入框**", async ({ dawn }) =>
   // ② 右键 → 复制绝对路径（工作区 + 相对）
   await 面板.getByRole("button", { name: /^样本\.csv/ }).click({ button: "right" })
   await page.getByRole("menu").getByRole("menuitem", { name: "复制绝对路径" }).click()
-  const 绝对 = join(workspace, "data", "样本.csv")
+  const 绝对 = realpathSync(join(workspace, "data", "样本.csv"))
   await expect(面板.locator(".files-row-note")).toHaveText(`已复制绝对路径：${绝对}`)
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(绝对)
 
@@ -600,7 +600,9 @@ test("**坞宽过了窗口能给的：坞被压进窗口里，按钮都看得见
       .toBeLessThanOrEqual(1000)
   }
   // 缝贴着坞此刻的左缘（不是按 720 算出来的位置）
-  const 缝框 = (await page.getByRole("separator", { name: "调整面板宽度" }).boundingBox())!
-  const 坞框 = (await 坞.boundingBox())!
-  expect(Math.abs(缝框.x + 缝框.width / 2 - 坞框.x)).toBeLessThanOrEqual(3)
+  await expect.poll(() => page.evaluate(() => {
+    const separator=document.querySelector('[role="separator"][aria-label="调整面板宽度"]')!.getBoundingClientRect()
+    const dock=document.querySelector('.right-dock')!.getBoundingClientRect()
+    return Math.abs(separator.x+separator.width/2-dock.x)
+  })).toBeLessThanOrEqual(3)
 })

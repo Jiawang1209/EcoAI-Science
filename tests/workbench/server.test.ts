@@ -52,6 +52,10 @@ const 更新桩 = { 状态: { 阶段: "idle" as const, 当前: "0.0.2" }, 自动
 
 function backend(over: Partial<WorkbenchBackend> = {}): WorkbenchBackend {
   return {
+    browseDirectory: async () => { throw new Error('Human browser unavailable in this fixture') },
+    readBrowserFile: async () => { throw new Error('Human browser unavailable in this fixture') },
+    searchBrowserFiles: async () => { throw new Error('Human browser unavailable in this fixture') },
+    openBrowserFile: async () => { throw new Error('Human browser unavailable in this fixture') },
     ...createArtifactOperations({session:()=>undefined}),
     getTerminalAgentAttachments: async () => ({ revision: 0, pending: [] }),
     updateTerminalAgentAttachments: async () => { throw new Error('Terminal unavailable in this fixture') },

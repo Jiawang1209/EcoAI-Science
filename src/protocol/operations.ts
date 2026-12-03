@@ -1,3 +1,4 @@
+import { fileBrowserOperations } from "./file-browser.js"
 import {TaskArtifactSchema,TaskArtifactCheckSchema} from './task-artifacts.js'
 import {ToolRecordRequestSchema,ToolRecordResponseSchema} from './tool-record.js'
 import {SubagentControlActionSchema,SubagentControlStateSchema} from './subagent-control.js'
@@ -276,6 +277,7 @@ export type InterpreterCandidate = z.infer<typeof InterpreterCandidateSchema>
 
 export const OPERATIONS = {
   ...codeDocumentOperations,
+  ...fileBrowserOperations,
   ...localToolOperations,
   ...artifactHistoryOperations,
   listBots: {

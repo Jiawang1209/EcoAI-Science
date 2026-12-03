@@ -16,7 +16,8 @@
 |---|---|---|
 | F14a 失败恢复 | `state/view.ts`与`views.tsx`的普通/附件/plan/compact/首句失败；IME、owner与新输入合并 | 已以`c88f3121`合本地main并复验；补齐owner窗口附件草稿/等待标记，完整记录见[F14a](2026-12-03-catchup-f14a-composer-failure-recovery.md) |
 | F14b 外部CLI生命周期 | 进程组/管道真实排空、连续写队列、停止/中断准入、清理重试、模型确认/并发及旧thread绑定 | 已以b3a8fc8f合本地main；完整Node5037、相邻163及37不同桌面通过，main类型/重建、163及17桌面复验通过，独立复核/夹具变异通过；见[F14b](2026-12-03-catchup-f14b-cli-lifecycle.md)，保留较强进程树 |
-| 人工文件目录导航 | 参考`files/browser.ts`、`protocol/file-browser.ts`、`ui/file-navigation-bar.tsx`和state；文字原生菜单 | 待核对本地/远端、父目录/路径复制、POSIX反斜杠；不扩大Agent文件权限 |
+| F14c 人工文件目录导航 | 本机/已连接远端canonical目录、历史/地址/路径复制、项目外预览与原工具守卫隔离 | 分支实现及完整Node/UI7446、累计38不同桌面有通过证据，原视觉14/性能3通过，准备main复验；见[F14c](2026-12-03-catchup-f14c-file-browser-navigation.md) |
+| 原生文字菜单 | Electron原生撤销/剪贴板角色 | 留待独立切片，F14c未改全局菜单 |
 | 安装/引导保留 | 参考onboarding-installation、credential-handoff及App/setup-wizard；本仓已有独立安装身份 | 待语义比较；保留EcoAI安装/加密兼容身份，测试只用隔离根 |
 | 更新失败保护 | update检查/服务/换包/本机安装器/下载及升级交接 | 待核对并发偏好、失败状态、原子AppImage及现有较强下载保护 |
 | Git凭据保护 | secret-guard、Git hooks、工作流及历史/new-ref检查 | 待独立分支；只在隔离Git仓库注入测试凭据，不读取正式凭据 |

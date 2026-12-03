@@ -100,17 +100,38 @@ test("多文件确认可取消，统一任务保留每个文件与源文件，�
  expect(await page.locator(".transfer-batches").evaluate(el=>el.getBoundingClientRect().height)).toBeLessThan(90)
  await page.screenshot({path:info.outputPath("upload-summary-narrow.png")})
  await dawn.app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0]!.setSize(900,620))
- await expect.poll(()=>page.locator('.files-transfers').getAttribute('data-tight')).toBe('true')
+ // The scrolling address bar can make a collapsed summary fit without tight mode.
+ // Assert actual reachability; a pixel-rounded internal mode is not a visibility contract.
+ await expect.poll(()=>page.locator('.files-transfers').evaluate(el=>{
+  const button=el.querySelector('.transfer-summary button')??el.querySelector('button')
+  if(!button)return false
+  const b=button.getBoundingClientRect(),f=el.getBoundingClientRect()
+  return b.height>0&&b.top>=f.top-1&&b.bottom<=f.bottom+1
+ })).toBe(true)
  await page.getByRole('button',{name:'传输任务',exact:true}).click({trial:true})
  await setTransferExpanded(page,true)
  await expect.poll(()=>page.locator('.files-transfers').evaluate(el=>{
   const details=el.querySelector<HTMLElement>('.transfer-scroll')
-  return el.getAttribute('data-tight')==='true'&&el.scrollHeight>el.clientHeight&&!!details&&details.clientHeight>0
+  const outerOverflow=el.scrollHeight>el.clientHeight+1
+  const innerOverflow=!!details&&details.scrollHeight>details.clientHeight+1
+  const innerScrollable=!!details&&['auto','scroll'].includes(getComputedStyle(details).overflowY)
+  return !!details&&details.clientHeight>0&&(outerOverflow
+    ? el.getAttribute('data-tight')==='true'&&getComputedStyle(el).overflowY==='auto'
+    : !innerOverflow||innerScrollable)
  })).toBe(true)
  if(await job.getByRole("button").first().getAttribute("aria-expanded")!=="true")await job.getByRole("button").first().click()
  await expect(job.locator(".transfer-entry-line")).toHaveCount(3)
  await expectAlignedColumns(job)
  expect(await job.locator(".transfer-entry-line").evaluateAll(rows=>rows.every(row=>row.scrollWidth<=row.clientWidth+1))).toBe(true)
+ const firstProgress=job.locator(':scope > .transfer-progress')
+ await firstProgress.scrollIntoViewIfNeeded()
+ const progressVisibility=await firstProgress.evaluate(el=>{
+  const bar=el.getBoundingClientRect(),details=el.closest('.transfer-scroll')!.getBoundingClientRect(),footer=el.closest('.files-transfers')!.getBoundingClientRect()
+  return{height:bar.height,visible:Math.max(0,Math.min(bar.bottom,details.bottom,footer.bottom)-Math.max(bar.top,details.top,footer.top))}
+ })
+ expect(progressVisibility.height).toBeGreaterThan(0)
+ expect(progressVisibility.visible,'任务进度可通过实际滚动完整显示').toBeCloseTo(progressVisibility.height,1)
+ writeFileSync(info.outputPath('short-transfer-progress.json'),JSON.stringify(progressVisibility,null,2))
  await page.screenshot({path:info.outputPath("upload-tasks-dark-tight.png")})
  await page.getByRole("button",{name:"传输任务",exact:true}).click()
  await page.getByRole("button",{name:"收起侧边栏",exact:true}).click();

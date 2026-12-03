@@ -9,6 +9,20 @@ import { startLoopbackSsh } from '../helpers/loopback-ssh.js'
 import { readRemoteCodeDocument, saveRemoteCodeDocument } from '../../src/remote/code-document.js'
 import { createHash } from 'node:crypto'
 
+it('browses actual SFTP directory batches inside the isolated server and refuses parent escapes',async()=>{
+ const fixture=await startLoopbackSsh(),executor=new RemoteExecutor({config:fixture,createClient:()=>new Client()})
+ try{
+  await mkdir(join(fixture.workspace,'中文目录'));await writeFile(join(fixture.workspace,'result.txt'),'data')
+  await executor.connect();const entries=await executor.readdir(fixture.workspace)
+  expect(entries).toEqual(expect.arrayContaining([
+   expect.objectContaining({name:'中文目录',directory:true}),expect.objectContaining({name:'result.txt',directory:false,size:4,mtimeMs:expect.any(Number)}),
+  ]))
+  await expect(executor.readdir(join(fixture.workspace,'..'))).rejects.toThrow()
+  await expect(executor.readdir(join(fixture.workspace,'result.txt'))).rejects.toThrow()
+  expect(fixture.connections).toBe(1)
+ }finally{executor.close();await fixture.close()}
+})
+
 it('reads and writes Chinese temporary paths over real loopback SFTP on the existing SSH connection', async () => {
   const fixture = await startLoopbackSsh()
   const executor = new RemoteExecutor({ config: fixture, createClient: () => new Client() })

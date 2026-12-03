@@ -16,6 +16,17 @@
  * 一个漏网的中文串在英文界面上很刺眼，而刺眼正是它该有的样子。
  */
 export const EN: Readonly<Record<string, string>> = {
+  "当前宿主只读，不能用系统程序打开文件": "This host is read-only; files cannot be opened with system applications.",
+  "前往路径": "Go to path",
+  "当前位置": "Current location",
+  "输入目录路径": "Enter directory path",
+  "复制当前目录完整路径": "Copy current directory's full path",
+  "复制路径": "Copy path",
+  "项目：{0}": "Project: {0}",
+  "回到项目": "Return to project",
+  "项目外 · 会话工作目录保持不变": "Outside project · Session working directory unchanged",
+  "在此处浏览：{0}": "Browse folder: {0}",
+  "打开所在目录": "Open containing folder",
   "当前宿主只读，不能保存脚本": "This host is read-only; scripts cannot be saved.",
   "保存冲突：文件已改变或已存在，请重新打开后再保存": "Save conflict: the file changed or already exists. Reopen it before saving.",
   "没有会话，跑不了": "No conversation is available to run code",
