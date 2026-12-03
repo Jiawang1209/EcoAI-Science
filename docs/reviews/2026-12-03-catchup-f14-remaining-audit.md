@@ -28,7 +28,8 @@
 | F14e MCP案例卡 | 每块独立提取、structuredContent可见投影、历史替换清旧卡及重启恢复 | 分支完整Node5055、定向Node/UI36、12桌面/类型/构建通过，独立审查通过；已7次分步提交以c74c8642合本地main，main类型/重建、36项/4真实桌面复验通过，见[F14e](2026-12-03-catchup-f14e-mcp-case-results.md) |
 | F14n PowerShell终端 | 程序/提示/grant/CLI/cwd/回执、解析/return/Unicode、长提示及自动回应租约 | 分支真实PS7.7官方校验引擎/PTY/Workbench租约80项、完整7575项（10既有跳过）/14桌面/类型构建/独立64项通过，审查P2均补反例修复；7次提交以2f160699合本地main且树一致，main80项/7桌面/类型重建/index通过，owned便携根清理；WinPS5.1/ConPTY另列边界，见[F14n](2026-12-03-catchup-f14n-powershell-terminal-control.md) |
 | F14o 跨平台CLI入口 | 平台PATH分隔符、EcoAI/dawn双入口与.cmd保留 | 两行生产修复，179相邻/6真实桌面/类型重建通过，独立21项及测试P2闭合；5次提交以44ec595e合本地main且树一致，main179项/2桌面/类型重建/index通过；Windows仅模拟非cmd.exe实跑，见[F14o](2026-12-03-catchup-f14o-cross-platform-cli-shims.md) |
-| 终端/桌面其余边界 | closed标准日志管道、web-preview下载项目归属 | 待逐项核对；保留EcoAI/dawn双CLI名及旧身份 |
+| F14p 标准日志管道 | stdout/stderr EPIPE仅一次文件报告，其他异常保留 | 31相邻/真实Node OS反例/5桌面32.1s/类型重建及独立7项通过，待main复验；未观察到原Electron崩溃，见[F14p](2026-12-03-catchup-f14p-standard-pipe-guard.md) |
+| 桌面其余边界 | web-preview下载项目归属 | 待核对下载开始时捕获项目，不能用结束时选择项目 |
 | ACP/Jupyter可靠性 | 短私有Unix socket回退、退出/队列清理、ZMQ残留与跨进程R启动观察 | 待真实隔离复现；串行通过不宣称并发安全 |
 | F14i 打包引导验收入口 | 对账F14f长期接受与物理身份、私有克隆/profile和真实打包页面 | 分支旧实包红灯后修复、5预检/类型/index和独立复核通过；最终故意错误环境仍6真实包内启动/正常退出通过，4次提交以007021ea合本地main，main49项/5预检/类型/重建和6实包复验通过，owned测试包已清理，见[F14i](2026-12-03-catchup-f14i-packaged-onboarding-acceptance.md) |
 | 其余差异池 | checkpoint、递归远端软链接、交付模块、协议/调度说明、只读工具门、UI和打包脚本等所有剩余差异 | 待完整矩阵；部分当前已是本仓更强修复或等价重构，不能整文件覆盖 |
