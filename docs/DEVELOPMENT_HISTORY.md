@@ -8,6 +8,13 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-12-03 — F14j Native 启动与停止收尾
+
+- **Type**: fix / test / docs
+- **What**: 并发start共享完整取消/失败结果、停止意图不污染重试；stop先登记门防同步回调重入，等待完整启动清理且不循环等待；异步清理按捕获对象身份释放，停中公共新轮拒绝。保留较强协调/Notebook告警/冻结授权/存档路径。
+- **Verification**: 并发/身份/重入及localhost实际SDK新轮反例先红后绿，39项/类型/构建通过；完整762文件7487 Node/UI、10既有条件跳过，8真实桌面45.4s及独立33项复核通过。fixture初始转换错误原证据保留。待main合并复验。
+- **Impact**: 生产仅Native最小生命周期与发送门，不改协议/依赖/品牌；合成凭据/私有根，无正式App数据或真实供应商调用，不推送发布。模型persist/resume/rehome另片，见[F14j](reviews/2026-12-03-catchup-f14j-native-startup-lifecycle.md)，全goal继续。
+
 ### 2026-12-03 — F14i 打包引导验收入口对账
 
 - **Type**: test / fix / docs

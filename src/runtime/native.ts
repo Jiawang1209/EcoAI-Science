@@ -1008,16 +1008,18 @@ export class NativeRuntime implements AgentRuntime {
   /**
    * 正在启动的那一段(审查 debug E4)。`start()` 有一长串 await(解析模型、起 MCP、建 pi 会话),
    * 重复对同一 sessionId 调 start——双击、resubscribe 竞态——会各跑一遍,第二遍的 `sessions.set`
-   * 覆盖第一遍,第一段 pi 会话 + 订阅 + MCP 池成孤儿(事件翻倍、账本重复计数)。记住"起中"promise:
-   * 并发第二次调用等同一个,而不是再起一段。
+   * 覆盖第一遍,第一段 pi 会话 + 订阅 + MCP 池成孤儿(事件翻倍、账本重复计数)。
+   * 原始初始化供stop等待，所有start调用共享包含取消/失败清理的完整结果。
    */
   private readonly 起中 = new Map<SessionId, Promise<SessionHandle>>()
+  /** Includes cancellation/failure cleanup; every concurrent caller observes this result. */
+  private readonly 启动结果 = new Map<SessionId, Promise<SessionHandle>>()
   /** A closing generation owns all cleanup until it drains; reopening cannot overwrite its maps or files. */
   private readonly 停中 = new Map<SessionId, Promise<void>>()
   /**
    * 启动还没完成时就有人请求停(审查 debug E5)。此前 `stop()` 里 `sessions.get` 拿不到
    * 尚未登记的会话就直接返回,可等 `start()` 跑完把会话登记上去,那一段就永远没人停了——
-   * pi 会话不 dispose、订阅常驻。记一笔,让 `start()` 收尾时把刚起来的立刻停掉。
+   * pi 会话不 dispose、订阅常驻。记一笔使完整启动结果取消，由stop在初始化结束后回收。
    */
   private readonly 已请求停 = new Set<SessionId>()
   /**
@@ -2013,31 +2015,38 @@ export class NativeRuntime implements AgentRuntime {
       throw new UserFacingError(`会话 "${id}" 已经在运行了，不能重复开(先停掉它再开)`)
     }
     // 已经有人在起同一段:并发第二次调用等同一个 promise,不再起第二段(E4)
-    const 在起 = this.起中.get(id)
+    const 在起 = this.启动结果.get(id)
     if (在起) return 在起
     const p = this.启动一次(spec)
     this.起中.set(id, p)
+    const result = this.完成启动(id, p)
+    this.启动结果.set(id, result)
+    return result
+  }
+
+  private async 完成启动(id: SessionId, p: Promise<SessionHandle>): Promise<SessionHandle> {
     try {
       const handle = await p
-      // 启动过程中有人请求停 → 立刻把刚起来的这段停掉,别让它漏成孤儿(E5)
+      // 所有并发调用共享取消结果；stop在初始化结束后负责回收这段(E5)。
       if (this.已请求停.delete(id)) {
-        await this.stop(id).catch(() => {})
+        // stop owns disposal and awaits this complete result after initialization;
+        // waiting back on stop here would create a cycle.
         throw new UserFacingError(`会话 "${id}" 在启动过程中被停止了`)
       }
       return handle
     } catch (error) {
-      const projection=this.pipelineProjections.get(id)
+      const projection=this.pipelineProjections.get(id),control=this.orchestrationControls.get(id),coordinator=this.orchestrations.get(id)
       await projection?.close()
       if(this.pipelineProjections.get(id)===projection)this.pipelineProjections.delete(id)
-      const control = this.orchestrationControls.get(id)
       control?.delivery.close()
       await control?.mailbox.close()
-      this.orchestrationControls.delete(id)
-      const coordinator = this.orchestrations.get(id)
+      if(this.orchestrationControls.get(id)===control)this.orchestrationControls.delete(id)
       if (coordinator) {await coordinator.close(); this.retireOrchestration(id,coordinator)}
       throw error
     } finally {
       this.起中.delete(id)
+      this.启动结果.delete(id)
+      this.已请求停.delete(id)
     }
   }
 
@@ -3145,6 +3154,7 @@ ${描述}`
     queueId?: string,
     replyTerminal = this.replySource.getStore() === sessionId,
   ): Promise<void> | undefined {
+    if(this.停中.has(sessionId))throw new UserFacingError('会话正在停止，请等待收尾完成后再发送')
     this.validateRouteMessage(sessionId, data)
     const s = this.sessions.get(sessionId)
     if (!s) throw new Error(`会话 "${sessionId}" 未启动`)
@@ -4849,11 +4859,15 @@ ${描述}`
   stop(sessionId: SessionId): Promise<void> {
     const closing = this.停中.get(sessionId)
     if (closing) return closing
-    const work = this.停止一次(sessionId).finally(() => {
-      if (this.停中.get(sessionId) === work) this.停中.delete(sessionId)
-    })
-    this.停中.set(sessionId, work)
-    return work
+    const starting = this.启动结果.get(sessionId)
+    const gate = Promise.withResolvers<void>()
+    // Cleanup dependencies may synchronously reenter stop; register before invoking them.
+    this.停中.set(sessionId, gate.promise)
+    void this.停止一次(sessionId).finally(async () => {
+      await starting?.catch(() => {})
+      if (this.停中.get(sessionId) === gate.promise) this.停中.delete(sessionId)
+    }).then(gate.resolve, gate.reject)
+    return gate.promise
   }
 
   private async 停止一次(sessionId: SessionId): Promise<void> {
@@ -4870,6 +4884,11 @@ ${描述}`
     let coordinationError: unknown
     try {this.stopBotTeam(sessionId)} catch (error) {coordinationError = error}
     const closedCoordinators = new Set<OrchestrationService>()
+    const closedControls = new Set<ReturnType<typeof this.orchestrationControls.get>>()
+    const releaseControls = () => {
+      const current = this.orchestrationControls.get(sessionId)
+      if(current && closedControls.has(current))this.orchestrationControls.delete(sessionId)
+    }
     const coordinationClosings: Promise<void>[] = []
     const closedProjections = new Set<SciencePipelineProjection>()
     const closeCoordination = () => {
@@ -4879,15 +4898,19 @@ ${描述}`
         coordinationClosings.push(projection.close().then(()=>{if(this.pipelineProjections.get(sessionId)===projection)this.pipelineProjections.delete(sessionId)}))
       }
       const controls = this.orchestrationControls.get(sessionId)
-      controls?.delivery.close()
+      if(controls && !closedControls.has(controls)){
+        closedControls.add(controls)
+        controls.delivery.close()
+        coordinationClosings.push(controls.mailbox.close().catch(error => {coordinationError ??= error}))
+      }
       const coordinator = this.orchestrations.get(sessionId)
       if (!coordinator || closedCoordinators.has(coordinator)) return
       closedCoordinators.add(coordinator)
-      coordinationClosings.push((controls ? controls.mailbox.close() : coordinator.close()).catch(error => {coordinationError ??= error}))
+      if(!controls)coordinationClosings.push(coordinator.close().catch(error => {coordinationError ??= error}))
     }
     closeCoordination()
     // 启动还没完成就被停(E5):会话还没登记进 sessions,直接返回会让它「起完就漏」。
-    // 记一笔并等启动结束——start() 的收尾会据此把刚起来的立刻停掉。
+    // 等原始初始化结束后由本停止路径回收；完整启动结果不反等stop。
     if (this.起中.has(sessionId) && !this.sessions.has(sessionId)) {
       this.已请求停.add(sessionId)
       await this.起中.get(sessionId)!.catch(() => {})
@@ -4895,10 +4918,10 @@ ${描述}`
       // Drain that generation too before deleting any ownership maps.
       try {this.stopBotTeam(sessionId)} catch (error) {coordinationError ??= error}
       closeCoordination()
-      // 到这里 start() 的收尾要么已经把它停干净(下面 get 拿不到直接返回),要么启动失败了
+      // 成功初始化的会话在下面回收；失败时仍由外层屏障等待完整启动清理。
     }
     const s = this.sessions.get(sessionId)
-    if (!s) { await Promise.all(coordinationClosings); for(const closed of closedCoordinators)this.retireOrchestration(sessionId,closed); this.orchestrationControls.delete(sessionId); await 内核收尾; if (coordinationError) throw coordinationError; return }
+    if (!s) { await Promise.all(coordinationClosings); for(const closed of closedCoordinators)this.retireOrchestration(sessionId,closed); releaseControls(); await 内核收尾; if (coordinationError) throw coordinationError; return }
     // **同步认领**:先从表里摘掉,一个并发的 stop() 就 get 不到、直接返回——避免两条路都 dispose
     // 同一段(start 启动期收尾的那次 stop 与外部那次 stop 会撞在一起)导致 double-dispose(E5 连带)。
     this.interruptAnalysisRoute(sessionId, '会话已停止')
@@ -4925,7 +4948,7 @@ ${描述}`
     try {s.收尾?.()} catch (error) {coordinationError ??= error}
     await Promise.all(coordinationClosings)
     for(const closed of closedCoordinators)this.retireOrchestration(sessionId,closed)
-    this.orchestrationControls.delete(sessionId)
+    releaseControls()
     this.产物们.delete(sessionId)
     // 这一轮的方案底（先出方案）：会话都停了，这一轮不会再收尾核对；方案簿本身不摘（见 `方案簿们`）
     this.轮基线.delete(sessionId)

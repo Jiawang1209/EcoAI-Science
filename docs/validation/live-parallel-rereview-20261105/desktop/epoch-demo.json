@@ -1,0 +1,18 @@
+{
+  "actualElectron": true,
+  "sameChildEpoch": 2,
+  "oldDraftNotDelivered": true,
+  "explicitReset": true,
+  "receipts": [
+    {
+      "id": "steer-128ad6281ca14f935b0722f2c9546e4a",
+      "childId": "child-5cb156143f3e42e1024907f143a5325b",
+      "requestId": "2d10f469-8157-4df2-93a5-5c1e047035cc",
+      "epoch": 2,
+      "text": "新轮次纠偏：请确认收到本轮指令",
+      "status": "applied",
+      "createdAt": 1796283184251,
+      "updatedAt": 1796283198339
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+# F14j Native启动与停止收尾
+
+基线main3c3266ea，固定参考DAWN f8f0caab。工作树名native-model-lifecycle，实际独立分支codex/native-startup-lifecycle；先完成模型恢复/切换依赖的启动生命周期，再另分支补模型持久化，不整份复制Native。基线build后2文件30项通过。
+
+并发start必须共用包含失败/取消清理的完整结果，不能第二位调用者拿到原始初始化成功而第一位失败。初始化promise仍独立供stop等待；完整启动收尾不反等stop，避免循环等待。失败/取消最终清除停止意图，重试不被旧状态污染。stop在进入任何可重入清理回调前登记屏障，排空初始化/完整启动清理和既有资源后才放行同id下一代；停止期间普通/图像发送走同一门拒绝。
+
+对startup失败和stop清理中的control/coordinator/projection做对象身份核对，await旧清理后不能删掉替换者。保留本仓更强closeCoordination晚创建循环、Notebook失败说明/按owner回收、冻结方案取消授权、检查点存档/进程树/10秒pending保护及caseResults等既有功能。仅最小Native生命周期与公共发送门，不迁移参考较弱内核/协调关闭实现。
+
+测试覆盖两个并发调用取消/失败重试、snapshot/started回调stop、同步清理回调重入、old cleanup gate及新对象身份、真实localhost推理链的停止准入。所有路径只私有根/合成凭据/假内核，实际SDK与子进程适当验收，不用正式App数据/不推送发布。适当相关/全回归与桌面、独立审查、本地main合并复验、分次提交；全F14和goal继续。
