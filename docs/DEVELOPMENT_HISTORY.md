@@ -12,7 +12,7 @@
 
 - **Type**: fix / test / docs
 - **What**: 同会话rehome按请求FIFO串行，执行时读最新目录，失败不毒化后续，身份清尾；关闭准入后新请求/排队/stop等待中的操作在移动前拒绝，不同会话仍可并行。保留F14k模型选择与原历史/权限/EXDEV行为。
-- **Verification**: 私有真实文件反例3FAIL/1PASS→4项通过，全部会话/公开工作目录116项、相邻UI7项、类型/完整构建通过；现有9桌面及新增真实三次并发搬目录/记忆/模型场景通过，独立12项及公开backend并发实验/审查通过。新桌面夹具3次导航/定位失败证据保留，按页面实际状态修正。见[F14l](reviews/2026-12-03-catchup-f14l-session-rehome-serialization.md)，待main复验。
+- **Verification**: 私有真实文件反例3FAIL/1PASS→4项通过，全部会话/公开工作目录116项、相邻UI7项、类型/完整构建通过；现有9桌面及新增真实三次并发搬目录/记忆/模型场景通过，独立12项及公开backend并发实验/审查通过。新桌面夹具3次导航/定位失败证据保留，按页面实际状态修正。5次提交以56b87581合本地main、树一致，main123项/10桌面22.6s/类型重建/index通过；见[F14l](reviews/2026-12-03-catchup-f14l-session-rehome-serialization.md)。
 - **Impact**: 生产仅SessionManager 13行，正式App数据未读写、不推送发布；本片未重跑完整Node/UI或跨盘设备。新任务provider偏好与其余F14继续。
 
 ### 2026-12-03 — F14k 会话模型选择与恢复

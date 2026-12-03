@@ -23,7 +23,7 @@
 | F14h Git凭据保护 | index/完整历史/ref/tag/metadata、hooks/CI前置门与脱敏 | 分支31真实Git/扫描器测试及index/type/build/静态发布检查通过；三P2修复复核，主仓hooksPath未改，8次提交以174d14e0合本地main，main31项/index/类型/重建/静态检查通过，见[F14h](2026-12-03-catchup-f14h-git-credential-guard.md) |
 | F14j Native启动/停止 | 完整公共启动结果、取消/失败重试、重入stop门及捕获身份清理 | 分支完整7487/8桌面/类型构建及独立33项通过，5次提交经ee962d2a/b5aab323合本地main，main42项/8桌面/类型重建及index通过，旧夹具输出迁外且复核；保留本仓强协调/内核说明，见[F14j](2026-12-03-catchup-f14j-native-startup-lifecycle.md) |
 | F14k Native模型选择与恢复 | setModel代次/持久化/提交排空、真实provider凭据、冷会话按钮与订阅水合 | 6次分步提交以70b95d77合本地main，完整7507/8桌面/类型构建及独立复核通过；main106项/8桌面/类型重建/index通过，见[F14k](2026-12-03-catchup-f14k-native-model-routing.md) |
-| F14l Native搬目录 | 同会话FIFO、重读最新目录、失败继续及关闭准入保护 | 分支116项/7UI/10不同真实桌面/类型构建及独立12项、公开并发实验通过，待main复验；见[F14l](2026-12-03-catchup-f14l-session-rehome-serialization.md) |
+| F14l Native搬目录 | 同会话FIFO、重读最新目录、失败继续及关闭准入保护 | 5次提交以56b87581合本地main，分支116项/7UI/10桌面与独立12项/并发实验通过；main123项/10桌面/类型重建/index通过；见[F14l](2026-12-03-catchup-f14l-session-rehome-serialization.md) |
 | 新任务provider偏好 | 新任务默认provider与配置变化 | 待独立后续分支；保留F10/F11/F13强取消、存档与冻结授权 |
 | F14e MCP案例卡 | 每块独立提取、structuredContent可见投影、历史替换清旧卡及重启恢复 | 分支完整Node5055、定向Node/UI36、12桌面/类型/构建通过，独立审查通过；已7次分步提交以c74c8642合本地main，main类型/重建、36项/4真实桌面复验通过，见[F14e](2026-12-03-catchup-f14e-mcp-case-results.md) |
 | 终端/桌面边界 | PowerShell控制帧与提示、跨平台PATH、closed标准日志管道、web-preview下载项目归属 | 待逐项核对；保留EcoAI/dawn双CLI名及旧身份 |
