@@ -39,6 +39,22 @@ it('Codex thread receipts belong only to the current live binding and cannot arr
  await rt.stop('s');current.onThreadId('after-stop')
  expect(onThreadId.mock.calls).toEqual([['s','first-current'],['s','new-current']])
 })
+
+it('input concurrent with a real Claude model replacement uses the newly confirmed model',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'ecoai-cli-model-concurrent-')),script=join(dir,'cli.mjs'),events:AgentEvent[]=[]
+ writeFileSync(script,`process.stdin.setEncoding('utf8');process.stdin.on('data',()=>{process.stdout.write(JSON.stringify({type:'assistant',message:{content:[{type:'text',text:process.argv.join(' ')}]}})+'\\n');process.stdout.write(JSON.stringify({type:'result',is_error:false,session_id:'t'})+'\\n')})`)
+ const rt=new CliRuntime({commandOf:()=>({command:process.execPath,args:[script],family:'claude'})})
+ rt.attach('s',event=>events.push(event))
+ try{
+  await rt.start({sessionId:'s',workspace:dir,sessionDir:dir})
+  await rt.setModel('s','external','old-model');rt.write('s','first');await withDeadline(rt.waitForIdle('s'))
+  const changing=rt.setModel('s','external','new-model');rt.write('s','concurrent')
+  await withDeadline(Promise.all([changing,rt.waitForIdle('s')]))
+  const output=events.filter(event=>event.kind==='output').map(event=>event.data)
+  expect(output).toHaveLength(2);expect(output[0]).toContain('--model old-model');expect(output[1]).toContain('--model new-model')
+  expect(events.filter(event=>event.kind==='model').at(-1)).toMatchObject({model:'new-model'})
+ }finally{try{await withDeadline(rt.stop('s'))}finally{rmSync(dir,{recursive:true,force:true})}}
+})
 function deferred(){let resolve!:()=>void;const promise=new Promise<void>(r=>{resolve=r});return{promise,resolve}}
 it('a tracker timeout allows another actual close wait instead of retaining a poisoned rejection',async()=>{
  vi.useFakeTimers()

@@ -50,6 +50,7 @@ export class ClaudeDriver {
   private child: ChildProcessWithoutNullStreams | undefined
   private stopChild: (() => Promise<void>) | undefined
   private stopping: Promise<void> | undefined
+  private changingModel: Promise<void> | undefined
   private closeNeedsExit = false
   private buf = ""
   private readonly st: ClaudeTranslateState = { unknownKinds: new Map(), toolNames: new Map() }
@@ -63,6 +64,7 @@ export class ClaudeDriver {
   constructor(private readonly opts: ClaudeDriverOptions) {}
 
   async startTurn(text: string): Promise<void> {
+    if (this.changingModel) await this.changingModel
     if (this.stopping) await this.stopping
     if (!this.child && this.stopChild) await this.drainChild()
     if (this.dead) {
@@ -96,11 +98,17 @@ export class ClaudeDriver {
    * 这里只放下模型并把进程停掉，重开发生在下一次 `startTurn`。
    */
   async setModel(model: string): Promise<void> {
-    this.child = undefined
-    // The replacement can start only after this process and its inherited pipes drain.
-    await this.drainChild()
-    // A rejected switch must not silently affect a later turn after cleanup retries.
-    this.model = model
+    const previous = this.changingModel
+    const changing = (async () => {
+      // Serialize overlapping choices; a later explicit choice may retry a failed drain.
+      if (previous) await previous.catch(() => {})
+      this.child = undefined
+      await this.drainChild()
+      // Commit only on success, before a waiting turn can spawn the replacement.
+      this.model = model
+    })()
+    this.changingModel = changing
+    try { await changing } finally { if (this.changingModel === changing) this.changingModel = undefined }
   }
 
   abortTurn(): Promise<void> {
