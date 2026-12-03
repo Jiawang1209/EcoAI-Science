@@ -2642,6 +2642,7 @@ export class NativeRuntime implements AgentRuntime {
   async setConfigOption(sessionId: SessionId, configId: string, value: string): Promise<void> {
     const s = this.sessions.get(sessionId)
     if (!s) throw new Error(`会话 "${sessionId}" 未启动`)
+    if (s.modelSelection?.committing) throw new UserFacingError("正在切换模型，请等待完成")
     if (configId === "dawn.permission") {
       const 档 = this.opts.permissionTier
       if (!档) throw new Error("这一版没有接按会话的权限档")
@@ -3777,6 +3778,11 @@ ${描述}`
         // flush 只代表队列结束；SDK 将实际文件错误收进 drainErrors，不会直接 reject。
         try { await s.session.settingsManager.flush() } catch { saveFailed = true }
         if (s.session.settingsManager.drainErrors().length) saveFailed = true
+        // SDK 的启动 load-error 会让后续 save 静默跳过；重试也必须核对真实落盘值。
+        try {
+          const saved = JSON.parse(readFileSync(join(s.sessionDir, "pi", "settings.json"), "utf8"))
+          if (saved.defaultProvider !== model.provider || saved.defaultModel !== model.id) saveFailed = true
+        } catch { saveFailed = true }
       }
       if (this.sessions.get(sessionId) !== s || this.停中.has(sessionId)) {
         throw new UserFacingError("会话已停止，模型提交已收尾")

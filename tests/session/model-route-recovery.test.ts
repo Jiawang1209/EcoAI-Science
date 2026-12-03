@@ -16,6 +16,8 @@ it('resume checks the saved provider credential, allowing removal of the origina
   mkdirSync(join(record.sessionDir,'pi'),{recursive:true});writeFileSync(join(record.sessionDir,'pi/settings.json'),JSON.stringify({defaultProvider:'deepseek',defaultModel:'deepseek-fixture'}))
   const starts:any[]=[];const start=runtime.start.bind(runtime);runtime.start=async spec=>{starts.push(spec);return start(spec)}
   const manager=new SessionManager({store,registry,runtimes:{native:runtime,pty:runtime},workspaceRoot:root,hasCredential:provider=>provider==='deepseek'})
+  expect(manager.contextUsage(record.id)).toMatchObject({provider:"deepseek",model:"deepseek-fixture"})
+  expect(manager.contextUsage(record.id)).not.toHaveProperty("usedTokens")
   await manager.resume(record.id)
   expect(starts.at(-1).native).toEqual({provider:'deepseek',model:'deepseek-fixture'})
   await manager.stop(record.id)

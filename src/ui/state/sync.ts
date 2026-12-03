@@ -41,6 +41,8 @@ import {
   setTempSessions,
   setProviders,
   setContextUsage,
+  setSessionModel,
+  $sessionModels,
   标记待批准,
   type ArtifactList,
   type CredentialState,
@@ -165,11 +167,16 @@ export const loadContextUsage = async (
   // 没有会话就把它清掉。**留着上一个会话的数字是最坏的一种**——
   // 它看起来是真的
   if (!sessionId) return setContextUsage(undefined)
+  const cachedModel = $sessionModels.get()[sessionId]
   await c
     .get<import("../panels.js").ContextUsage>("getContextUsage", { sessionId })
     // 身份守卫(审查 debug I3):快点两会话时,A 的用量回来晚了不许写进 B 的面板。
     // 与 resyncSession 同一道防线——比对这条响应属于的会话是否还是当前活跃的那个。
-    .then((v) => { if (sessionId === $activeSessionId.get()) setContextUsage(v) })
+    .then((v) => {
+      if (sessionId !== $activeSessionId.get()) return
+      setContextUsage(v)
+      if (v.model && $sessionModels.get()[sessionId] === cachedModel) setSessionModel(sessionId, v.model, v.provider)
+    })
     .catch(fail)
 }
 
@@ -268,6 +275,7 @@ export function resyncSession(c: WorkbenchClient, sessionId: string): Promise<vo
       标记待批准(sessionId, Boolean(snap.pendingPermission))
       标记待回答(sessionId, snap.items.some((x) => x.type === "question" && x.state === "pending"))
       c.expectRevision(sessionId, snap.revision)
+      return loadContextUsage(c, sessionId)
     })
     .catch((e: unknown) => {
       finishRecovery(e instanceof Error ? e.message : String(e))

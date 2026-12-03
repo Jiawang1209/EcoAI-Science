@@ -840,7 +840,13 @@ export class SessionManager {
    * 编一个零出来会让界面显示「上下文是空的」，那是假话。
    */
   contextUsage(sessionId: SessionId) {
-    return this.bound.get(sessionId)?.contextUsage?.(sessionId)
+    const runtime = this.bound.get(sessionId)
+    if (runtime) return runtime.contextUsage?.(sessionId)
+    // 冷会话尚未启动，仍可读回该会话保存的模型；不伪造 token 用量或上限。
+    const record = this.store.get(sessionId)
+    if (!record || this.registry.agents[record.agentId]?.kind !== "native") return undefined
+    const selected = 读会话模型(record.sessionDir)
+    return selected ? { ...selected, bytes: { system: 0, tools: 0, history: 0 } } : undefined
   }
 
   /** 这一段现在有哪些开关（没有这一问的运行时给 undefined） */

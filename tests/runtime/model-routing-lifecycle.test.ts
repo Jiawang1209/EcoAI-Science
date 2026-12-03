@@ -6,7 +6,7 @@ import {NativeRuntime} from '../../src/runtime/native.js'
 import {sharedTaskOutputLocks,outputLockScope} from '../../src/bot/output-locks.js'
 const roots:string[]=[]
 afterEach(()=>{for(const root of roots.splice(0))rmSync(root,{recursive:true,force:true})})
-async function fixture(){
+async function fixture(settingsText?:string){
  const root=mkdtempSync(join(tmpdir(),'ecoai-route-audit-'));roots.push(root)
  const initial={provider:'audit-kimi',model:'kimi-fixture'},selected={provider:'audit-deepseek',model:'deepseek-fixture'},modelsPath=join(root,'models.json'),entry=join(root,'child.cjs'),captured=join(root,'child-routes.jsonl')
  writeFileSync(modelsPath,JSON.stringify({providers:Object.fromEntries([initial,selected].map(r=>[r.provider,{baseUrl:'http://127.0.0.1:9/v1',api:'openai-completions',apiKey:'fixture-only',models:[{id:r.model,name:r.model,input:['text'],reasoning:false,contextWindow:8192,maxTokens:512,cost:{input:0,output:0,cacheRead:0,cacheWrite:0}}]}]))}))
@@ -15,6 +15,7 @@ async function fixture(){
  const runtimeOptions: ConstructorParameters<typeof NativeRuntime>[0] = {modelsPath,subagentChildEntry:entry,subagents:{自带目录:join(root,'empty')},credentials:{read:async id=>[initial.provider,selected.provider].includes(id)?{type:'api_key',key:'fixture-only'}:undefined,list:async()=>[initial,selected].map(r=>({providerId:r.provider,type:'api_key' as const})),modify:async()=>undefined,delete:async()=>{}}}
  const rt=new NativeRuntime(runtimeOptions)
  const spec={sessionId:'owner',workspace:root,sessionDir:join(root,'session'),native:initial}
+ if(settingsText!==undefined){mkdirSync(join(spec.sessionDir,'pi'),{recursive:true});writeFileSync(join(spec.sessionDir,'pi/settings.json'),settingsText)}
  await rt.start(spec)
  return{root,rt,spec,initial,selected,captured,runtimeOptions,tool:(name:string)=>(rt as any).sessions.get('owner').session.getToolDefinition(name)}
 }
@@ -109,6 +110,7 @@ it.each(['auth','flush'] as const)('stop drains an admitted SDK %s before reopen
   expect(rt.currentModel('owner')).toEqual(phase==='auth'?initial:selected)
   expect(()=>rt.write('owner','must not start a request')).toThrow(/模型/)
   expect(()=>rt.compact('owner')).toThrow(/模型/)
+  await expect(rt.setConfigOption('owner','dawn.plan','1')).rejects.toThrow(/模型/)
   await expect(rt.setModel('owner',initial.provider,initial.model)).rejects.toThrow(/模型/)
   stopping=rt.stop('owner');let stopped=false;void stopping.then(()=>{stopped=true})
   await expect(rt.start({...spec,resume:true})).rejects.toThrow(/停止/)
@@ -137,4 +139,31 @@ it('rejects a resolved lookup if a plan acquired the context in the meantime',as
   internal.方案答中.add('owner');gate.resolve(model)
   expect(await changing).toBeInstanceOf(Error);expect(rt.currentModel('owner')).toEqual(initial)
  }finally{gate.resolve(model);internal.方案答中.delete('owner');await changing;spy.mockRestore();await rt.stop('owner')}
+})
+
+it('abort drains an admitted SDK selection without rolling back the active preference',async()=>{
+ const {rt,spec,selected}=await fixture(),session=(rt as any).sessions.get('owner').session
+ const gate=Promise.withResolvers<void>();let entered=false
+ const original=session._modelRuntime.checkAuth.bind(session._modelRuntime)
+ const spy=vi.spyOn(session._modelRuntime,'checkAuth').mockImplementationOnce(async(...args:unknown[])=>{entered=true;await gate.promise;return original(...args)})
+ const changing=rt.setModel('owner',selected.provider,selected.model)
+ let aborting:Promise<void>|undefined
+ try{
+  await vi.waitFor(()=>expect(entered).toBe(true));aborting=rt.abort('owner')
+  let ended=false;void aborting.then(()=>{ended=true});await new Promise(resolve=>setTimeout(resolve,25));expect(ended).toBe(false)
+  expect(()=>rt.write('owner','must wait')).toThrow(/模型/)
+  gate.resolve();await changing;await aborting;expect(rt.currentModel('owner')).toEqual(selected)
+  await rt.stop('owner');await rt.start({...spec,resume:true});expect(rt.currentModel('owner')).toEqual(selected)
+ }finally{gate.resolve();await changing;await aborting;spy.mockRestore();await rt.stop('owner')}
+})
+
+it('never acknowledges durable success on repeated retries with corrupt session settings',async()=>{
+ const {rt,spec,selected}=await fixture('{corrupt')
+ try{
+  for(let attempt=0;attempt<2;attempt++){
+   await expect(rt.setModel('owner',selected.provider,selected.model)).rejects.toThrow(/保存/)
+   expect(rt.currentModel('owner')).toEqual(selected)
+   expect(readFileSync(join(spec.sessionDir,'pi/settings.json'),'utf8')).toBe('{corrupt')
+  }
+ }finally{await rt.stop('owner')}
 })
