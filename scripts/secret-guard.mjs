@@ -63,16 +63,7 @@ function scanAnnotations(ref) {
     if (!next) throw Error('Invalid tag object; check stopped.')
     object = next
   }
-}
-// Remote-tracking refs are useful only when they belong to this exact destination.
-// Direct URLs, divergent push URLs and unknown destinations scan the whole reachable history.
-function newBranchHistory(local) {
-  const [name, destination] = process.argv.slice(3)
-  if (name && destination && /^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(name)) {
-    const source = spawnSync('git', ['remote','get-url',name], {encoding:'utf8'})
-    if (source.status === 0 && source.stdout.trim() === destination) return `${local} --not --remotes=${name}`
-  }
-  return local
+  if (git('cat-file','-t',object).trim() !== 'commit') throw Error('Non-commit Git objects are not supported; check stopped.')
 }
 try {
   if (!existsSync(toolPath)) throw Error('Secret scanner missing. Run npm run security:setup before committing or pushing.')
@@ -84,9 +75,20 @@ try {
       : git('ls-files','-z').split('\0').filter(Boolean)
     checkPaths(paths)
     // Read the index rather than worktree files (including force-added ignored files).
-    if (paths.length) {
+    // Symlink targets are index blob text, not files to follow. Scan them
+    // directly, and never materialize their potentially external targets.
+    const selected = new Set(paths), links = new Set()
+    for (const entry of git('ls-files','--stage','-z').split('\0')) {
+      const link = /^120000 ([a-f\d]{40,64}) 0\t([\s\S]*)$/.exec(entry)
+      if (link && selected.has(link[2])) {
+        links.add(link[2])
+        scan(['stdin'], git('cat-file','blob',link[1]), fileId(link[2]))
+      }
+    }
+    const snapshots = paths.filter(path => !links.has(path))
+    if (snapshots.length) {
       const snapshot = join(temporary, 'snapshot'); mkdirSync(snapshot)
-      const result = spawnSync('git', ['checkout-index','--prefix',snapshot+'/', '--stdin','-z'], {input:paths.join('\0')+'\0',encoding:'utf8',maxBuffer:1024*1024})
+      const result = spawnSync('git', ['checkout-index','--prefix',snapshot+'/', '--stdin','-z'], {input:snapshots.join('\0')+'\0',encoding:'utf8',maxBuffer:1024*1024})
       if (result.status !== 0) throw Error('Unable to scan staged content; check stopped.')
       scan(['dir',snapshot])
     }
@@ -123,7 +125,8 @@ try {
       if (/^0+$/.test(local)) continue
       scan(['stdin'], `${localRef}\n${remoteRef}`, 'ref-names')
       scanAnnotations(local)
-      history(/^0+$/.test(remote) ? newBranchHistory(local) : `${remote}..${local}`)
+      // New destination refs have no trusted base; local tracking refs may be stale.
+      history(/^0+$/.test(remote) ? local : `${remote}..${local}`)
     }
   } else throw Error('Unknown secret check mode.')
   if (failed) process.exitCode = 1

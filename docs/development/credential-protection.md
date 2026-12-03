@@ -2,7 +2,7 @@
 
 `npm run security:setup` 下载官方Gitleaks 8.30.1并核对平台SHA-256，然后将本仓core.hooksPath设为.githooks。已有其他hooksPath时保留并拒绝覆盖，需由仓库维护者显式集成。只准备扫描器、不改变hooks时运行`npm run security:setup -- --no-hooks`；当前追平验收仅用这一模式，既有hooksPath原值保持。
 
-`npm run security:check` 检查已跟踪index的完整内容；`npm run security:test`在自动清理的临时Git仓库运行合成密钥反例。pre-commit扫描暂存全文/文件名，commit-msg在原trailer处理后扫描最终信息，pre-push检查实际ref更新及待发送历史，包含已删除密钥、merge、作者和嵌套tag。未知目的地或push URL与fetch URL不同不排除其他remote的历史。缺扫描器、无法读Git或报告异常均拒绝通过。
+`npm run security:check` 检查已跟踪index的完整内容；`npm run security:test`在自动清理的临时Git仓库运行合成密钥反例。pre-commit扫描暂存全文/文件名，commit-msg在原trailer处理后扫描最终信息，pre-push检查实际ref更新及待发送历史，包含已删除密钥、merge、作者和嵌套tag。所有新ref检查全部可达历史，不信任可能过期的本地远端跟踪引用。index符号链接按字面blob检查，不创建或跟随外部链接；不支持指向blob/tree的tag，失败封闭拒绝。缺扫描器、无法读Git或报告异常均拒绝通过。
 
 仅输出opaque文件标识、行号和规则id，不输出原路径、值或扫描器原始错误。不会修改源码、删除凭据或重写历史。扫描器独立缓存于用户.cache/ecoai-security，二进制不跟踪、不随App打包。项目配置/凭据仍由既有安全存储负责，正式数据不是扫描测试材料。
 

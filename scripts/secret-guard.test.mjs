@@ -198,3 +198,9 @@ for(const annotation of ['lightweight','annotated','nested'])test(`non-commit ${
   const r=spawnSync(process.execPath,[guard,'--pre-push'],{cwd:dir,encoding:'utf8',input:`refs/tags/snapshot ${tip} refs/tags/snapshot ${'0'.repeat(40)}\n`})
   assert.equal(r.status,1);assert.match(r.stdout+r.stderr,/commit.*object|non-commit/i);assert.ok(!(r.stdout+r.stderr).includes(canary()))
 }))
+test('a clean index link never follows a private untracked target file', () => repo(({dir,git,scan}) => {
+  const target=join(dir,'private-untracked.txt');writeFileSync(target,canary())
+  writeFileSync(join(dir,'link-data'),target)
+  const blob=git('hash-object','-w','link-data').trim();git('update-index','--add','--cacheinfo',`120000,${blob},pointer`)
+  const r=scan('--staged');assert.equal(r.status,0);assert.ok(!(r.stdout+r.stderr).includes(canary()))
+}))
