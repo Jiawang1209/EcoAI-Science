@@ -1,7 +1,7 @@
 /** Real SSH + PTY fixture. It owns only a temporary directory and a random loopback port. */
 import { generateKeyPairSync } from "node:crypto"
 import { mkdtemp, realpath, rm } from "node:fs/promises"
-import { closeSync, constants, fchmodSync, fstatSync, linkSync, lstatSync, openSync, readSync, renameSync, unlinkSync, writeSync, type Stats } from "node:fs"
+import { closeSync, constants, fchmodSync, fstatSync, linkSync, lstatSync, openSync, readSync, readdirSync, renameSync, unlinkSync, writeSync, type Stats } from "node:fs"
 import { tmpdir } from "node:os"
 import { isAbsolute, join, relative, resolve, sep } from "node:path"
 import { spawn } from "node:child_process"
@@ -33,6 +33,8 @@ function advertiseAtomicRename(sftp: SFTPWrapper) {
 function serveFiles(sftp: SFTPWrapper, workspace: string, fileModeChanges: boolean, stall: FileRequestStall, atomicRename: boolean): () => void {
   if (atomicRename) advertiseAtomicRename(sftp)
   const handles = new Map<string, number>()
+  const directories = new Map<string, {filename:string;longname:string;attrs:ReturnType<typeof attrs>}[]>()
+  let directoryId = 0
   const denied = () => Object.assign(new Error("Outside isolated SFTP workspace or symlink"), { code: "EACCES" })
   const checkedPath = (requested: string, create = false) => {
     const path = resolve(workspace, requested), rel = relative(workspace, path)
@@ -95,7 +97,9 @@ function serveFiles(sftp: SFTPWrapper, workspace: string, fileModeChanges: boole
     sftp.status(id, STATUS_CODE.OK)
   }))
   sftp.on("CLOSE", (id, handle) => request(id, () => {
-    closeSync(descriptor(handle)); handles.delete(handle.toString("hex"))
+    if (!directories.delete(handle.toString('hex'))) {
+      closeSync(descriptor(handle)); handles.delete(handle.toString("hex"))
+    }
     sftp.status(id, STATUS_CODE.OK)
   }, 'CLOSE'))
   sftp.on("FSTAT", (id, handle) => request(id, () => sftp.attrs(id, attrs(fstatSync(descriptor(handle))))))
@@ -105,6 +109,17 @@ function serveFiles(sftp: SFTPWrapper, workspace: string, fileModeChanges: boole
   sftp.on("REALPATH", (id, path) => request(id, () => {
     const absolute = checkedPath(path)
     sftp.name(id, [{ filename: absolute, longname: absolute, attrs: attrs(lstatSync(absolute)) }])
+  }))
+  sftp.on('OPENDIR',(id,path)=>request(id,()=>{
+    const directory=checkedPath(path)
+    if(!lstatSync(directory).isDirectory())throw denied()
+    const rows=readdirSync(directory).map(filename=>({filename,longname:filename,attrs:attrs(lstatSync(join(directory,filename)))}))
+    const handle=Buffer.from(`dir:${++directoryId}`)
+    directories.set(handle.toString('hex'),rows);sftp.handle(id,handle)
+  }))
+  sftp.on('READDIR',(id,handle)=>request(id,()=>{
+    const rows=directories.get(handle.toString('hex'));if(!rows)throw new Error('Unknown SFTP directory handle')
+    if(rows.length)sftp.name(id,rows.splice(0,128));else sftp.status(id,STATUS_CODE.EOF)
   }))
   // File-only SFTP v3 commit: refuse an existing destination, including concurrent creators.
   sftp.on("RENAME", (id, from, to) => request(id, () => {
@@ -132,12 +147,13 @@ function serveFiles(sftp: SFTPWrapper, workspace: string, fileModeChanges: boole
     if(offset!==data.length)throw new Error('Unexpected extension payload')
     renameSync(from,to);sftp.status(id,STATUS_CODE.OK)
   }))
-  for (const event of ["OPENDIR", "READDIR", "RMDIR", "READLINK", "SETSTAT", "MKDIR", "SYMLINK"]) {
+  for (const event of ["RMDIR", "READLINK", "SETSTAT", "MKDIR", "SYMLINK"]) {
     sftp.on(event, (id: number) => sftp.status(id, STATUS_CODE.OP_UNSUPPORTED))
   }
   const close = () => {
     for (const fd of handles.values()) { try { closeSync(fd) } catch {} }
     handles.clear()
+    directories.clear()
   }
   sftp.on("close", close)
   sftp.on("error", close)
