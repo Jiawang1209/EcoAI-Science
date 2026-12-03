@@ -1,4 +1,4 @@
-# F14i 打包版引导验收入口（分支通过，待main复验）
+# F14i 打包版引导验收入口（已合本地main）
 
 起点main1c57501c，codex/packaged-onboarding-acceptance；只改开发验收入口/文档，不改src、依赖、身份或协议。F14f后旧脚本仍要求全局完成标记无效/同版本重装重引导，按钮/首页名也过时。
 
@@ -21,3 +21,7 @@
 外部/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14i/保留package/build/baseline、red-packaged/red-startup/red-cleanup、red-output-boundaries/red-preflight/green-preflight、各green实包日志和verified-packaged-evidence四截图/acceptance.json、inherited-environment及源包关键摘要/签名回执。最终回执runId独立，stage completed/passed true，6/6/6、sourceUnchanged/sourceSignatureValid/privateRootRemoved均true。
 
 这是fresh当前源码本机macOS arm64的测试包，模拟的是克隆根替换及真实post-update绑定helper，不等于真实安装器/发布/ACL换二进制/Windows/Linux或正式已安装App验收；模型/发布源和所有凭据/路径均合成隔离，source原包只读。本地main复验后删除该明确owned测试包根，保留日志/截图和分支，原生归档worktree。F14 Native/终端/ACP/Jupyter及所有其余适用差异继续，goal active，不推送发布。
+
+## 本地main验收
+
+F14i最终补记：4次分步提交以007021ea合本地main，树51ba75f4与验收分支一致；main类型/完整重建、49相关项和5预检通过，main驱动再次6实包启动/6包内页面/6正常退出通过，故意注入的外部诊断路径未创建，源包签名/摘要不变。main回执completed/passed true，克隆/profile已清理，独立生成的owned测试包根也已删除，日志/截图/分支保留。下一项Native会话/模型可靠性，全池和goal继续，不安装/推送/发布。

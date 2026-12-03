@@ -25,7 +25,7 @@
 | F14e MCP案例卡 | 每块独立提取、structuredContent可见投影、历史替换清旧卡及重启恢复 | 分支完整Node5055、定向Node/UI36、12桌面/类型/构建通过，独立审查通过；已7次分步提交以c74c8642合本地main，main类型/重建、36项/4真实桌面复验通过，见[F14e](2026-12-03-catchup-f14e-mcp-case-results.md) |
 | 终端/桌面边界 | PowerShell控制帧与提示、跨平台PATH、closed标准日志管道、web-preview下载项目归属 | 待逐项核对；保留EcoAI/dawn双CLI名及旧身份 |
 | ACP/Jupyter可靠性 | 短私有Unix socket回退、退出/队列清理、ZMQ残留与跨进程R启动观察 | 待真实隔离复现；串行通过不宣称并发安全 |
-| F14i 打包引导验收入口 | 对账F14f长期接受与物理身份、私有克隆/profile和真实打包页面 | 分支旧实包红灯后修复、5预检/类型/index和独立复核通过；最终故意错误环境仍6真实包内启动/正常退出通过，待main复验，见[F14i](2026-12-03-catchup-f14i-packaged-onboarding-acceptance.md) |
+| F14i 打包引导验收入口 | 对账F14f长期接受与物理身份、私有克隆/profile和真实打包页面 | 分支旧实包红灯后修复、5预检/类型/index和独立复核通过；最终故意错误环境仍6真实包内启动/正常退出通过，4次提交以007021ea合本地main，main49项/5预检/类型/重建和6实包复验通过，owned测试包已清理，见[F14i](2026-12-03-catchup-f14i-packaged-onboarding-acceptance.md) |
 | 其余差异池 | checkpoint、递归远端软链接、交付模块、协议/调度说明、只读工具门、UI和打包脚本等所有剩余差异 | 待完整矩阵；部分当前已是本仓更强修复或等价重构，不能整文件覆盖 |
 | 评测开发工具 | `src/evaluation/`及research/evaluate脚本、未被运行界面引用的旧mode-advice模块 | 待引用/公开入口核对后判定适用性，不能仅凭文件名跳过 |
 
