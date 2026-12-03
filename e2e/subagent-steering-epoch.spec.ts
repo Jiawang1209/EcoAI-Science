@@ -3,8 +3,8 @@ import {mkdirSync,writeFileSync,readFileSync,readdirSync,existsSync} from 'node:
 import {resolve,join} from 'node:path'
 import {test,expect,在项目里开会话} from './fixtures.js'
 test.use({dawnOptions:{gitInit:true}})
-test('expired correction draft cannot cross a real child epoch and can be explicitly rewritten',async({dawn})=>{
- const {page,requests,workspace}=dawn,out=resolve(process.env.DAWN_SCIENCE_DEMO_DIR??'docs/validation/live-parallel-rereview-20261105/desktop')
+test('expired correction draft cannot cross a real child epoch and can be explicitly rewritten',async({dawn},info)=>{
+ const {page,requests,workspace}=dawn,out=resolve(process.env.DAWN_SCIENCE_DEMO_DIR??info.outputPath('epoch-evidence'))
  mkdirSync(out,{recursive:true});await 在项目里开会话(page)
  await page.locator('main.main .composer textarea').fill('派子agent慢慢看');await page.getByRole('button',{name:'发送',exact:true}).click()
  const chip=page.locator('main.main .chip-group .chip').last();await expect(chip.locator('.chip-activity')).toContainText('sleep 15');await chip.click()
