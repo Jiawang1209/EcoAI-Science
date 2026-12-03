@@ -7,20 +7,20 @@
 ## 1. 基线与红灯
 
 - [x] 分支codex/file-browser-navigation从8f3065ad创建，外部worktree，不安装依赖；8文件92项基线通过，baseline.log保留。
-- [ ] 迁入参考路径工具/导航hook/控件/根预览及协议反例；协议版本期待8.51，既有code-document定义不重复。保存缺入口/行为失败，独立提交。
-- [ ] 给现有backend.test.ts的私有SQLite/FakeRuntime夹具加入本机项目外读/搜索/系统打开/只读、远端canonical/非普通文件及旧工作区守卫反例，finally私有根清理。独立保存实际红灯。
+- [x] 迁入路径工具/导航hook/控件/根预览及协议反例；协议8.51，原code-document不重复。red-browser.log保留缺入口及行为红灯，7a1090c8独立提交。
+- [x] 用新增workbench/file-browser.test.ts最小权威owner夹具及真实物理文件检查项目外读/搜索/系统打开/只读、远端canonical/非普通文件和旧守卫，finally清理私有根；4项入口红灯red-backend-entry.log保留。
 
 ## 2. 人工浏览后端
 
-- [ ] 新增src/files/browser.ts和src/protocol/file-browser.ts四项浏览协议；operations注册，version递增8.51、events契约同步；不改现有readCodeDocument/saveCodeDocument位置或CAS/只读实现。
-- [ ] backend最小插入本机/已连接远端处理，沿用权威browserWorkspace和共享分类/搜索界限；openBrowserFile限本机普通文件并保留readonly副作用拒绝。
-- [ ] 定向文件/协议/后端及原编辑测试通过、类型检查；提交后端与边界证据。
+- [x] 四项人工协议注册8.51及events/operationNames契约同步，原code-document位置/CAS/只读保持。
+- [x] 本机/已连接远端沿权威owner和分类/搜索界限；本机普通文件系统打开有协议/后端双层readonly限制。
+- [x] 文件/协议/后端184项及服务/IPC30项通过，类型检查通过，3b74f61e独立提交；后续完整契约补正另记。
 
 ## 3. 导航状态与界面
 
-- [ ] 补file-navigation工具、state/file-navigation.ts、file-navigation-bar.tsx和files-memory目录字段；先验证失败留位/历史游标/迟到owner响应/剪贴板及IME。
-- [ ] FilesView与App按owner接通绝对目录和预览/搜索、回项目/定位父目录、动作工作区映射；保留稳定CodeEditing、脚本编辑/失败恢复和现有传输降级，不整文件覆盖参考。
-- [ ] 最小CSS/i18n与必要预览动作；定向UI、文件记忆、脚本编辑/Markdown/视觉预览及i18n通过，分次提交。
+- [x] 路径工具、导航hook/控件及目录记忆完成；Windows记忆..清洗、快速owner待写与旧fallback优先级均有红绿。
+- [x] App/FilesView按owner接通，原稳定CodeEditing、脚本改稿与权限保持；独立复审canonical子项缺口先红后绿补齐。
+- [x] 最小CSS/i18n及预览定位完成，原相邻40项/i18n6通过；完整首轮暴露CSS fallback/新增fault翻译/操作列表遗漏，修正后设计/协议/i18n等7文件185项通过。短窗真实裁剪与异步结果观察器反例已修，完整重新验证继续。
 
 ## 4. 实际验收与审查
 
