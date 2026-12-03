@@ -19,10 +19,12 @@ test('quitting with a shell tree, three lock waiters and a queued fifth drains p
   }
   await 进坞(page,'团队')
   const overview=page.getByRole('region',{name:'运行总览',exact:true})
-  await expect(overview.locator('[data-phase="queued"]')).toHaveCount(1)
-  await expect(overview.locator('[data-phase="running"]')).toHaveCount(4)
-  await expect(overview.locator('.run-activity').getByText('等待产物锁',{exact:true})).toHaveCount(3)
-  await expect(overview.locator('.run-activity').getByText('后端执行',{exact:true})).toHaveCount(1)
+  const rows=overview.locator('.run-overview-row[data-run]')
+  await expect(rows.filter({has:page.locator('.collaboration-state[data-phase="queued"]')})).toHaveCount(1)
+  const running=rows.filter({has:page.locator('.collaboration-state[data-phase="running"]')})
+  await expect(running).toHaveCount(4)
+  await expect(running.getByText('等待产物锁',{exact:true})).toHaveCount(3)
+  await expect(running.getByText('后端执行',{exact:true})).toHaveCount(1)
   await expect.poll(()=>collectTree(pid).pids.filter(id=>!baseline.has(id)).length).toBeGreaterThanOrEqual(4)
   owned.push(...collectTree(pid).pids.filter(id=>!baseline.has(id)))
   expect(owned.length).toBeGreaterThanOrEqual(4)
@@ -57,7 +59,8 @@ test.describe('four read-only Pi processes',()=>{
     await expect(page.locator('main.main').getByRole('button',{name:'停止',exact:true})).toHaveCount(0)
    }
    await 进坞(page,'团队');const overview=page.getByRole('region',{name:'运行总览',exact:true})
-   await expect(overview.locator('[data-phase="queued"]')).toHaveCount(1);await expect(overview.locator('[data-phase="running"]')).toHaveCount(4)
+   const rows=overview.locator('.run-overview-row[data-run]')
+   await expect(rows.filter({has:page.locator('.collaboration-state[data-phase="queued"]')})).toHaveCount(1);await expect(rows.filter({has:page.locator('.collaboration-state[data-phase="running"]')})).toHaveCount(4)
    await expect.poll(()=>collectTree(pid).pids.filter(id=>!baseline.has(id)).length).toBeGreaterThanOrEqual(4)
    const actualPiPids=()=>{
     const candidates=collectTree(pid).pids.filter(id=>!baseline.has(id));if(!candidates.length)return[]

@@ -371,3 +371,5 @@ F14p最终补记：5次提交以e8342b7e合本地main，树376368df与分支2205
 F14q分支通过：下载开始项目ID快照，两行修复；A→B/A→none/none→B/取消A→B四真实延迟下载全部红绿，真实DB/内容核对，共10不同桌面、地址11项/类型重建和独立审查通过。4次提交待main合并复验；见[F14q](../../reviews/2026-12-03-catchup-f14q-web-download-project-snapshot.md)，ACP/Jupyter及全差异池和goal继续。
 
 F14q最终补记：4次提交以b50c6705合本地main，树d0cb8b8c与分支4832e9a1一致；main地址11项、类型/完整重建/index及5真实桌面12.0s（四延迟归属+旧无项目不记）通过。保留分支和外部证据，F14q关闭，ACP/Jupyter与其余全池/goal保持active。下一切片ACP长UTF8 Unix socket路径与幂等收尾。
+
+F14r分支通过：完整UTF8地址>103独占短根，幂等close/连接排空/空目录清理，真实OS误报EADDRINUSE反例和7红1绿闭环；115项ACP/runtime、类型重建、独立14项及6不同桌面通过，旧队列选择器仅修重复计数并保留全部强断言。5次提交待main复验；见[F14r](../../reviews/2026-12-03-catchup-f14r-acp-short-private-socket.md)。Jupyter/余池及goal active。
