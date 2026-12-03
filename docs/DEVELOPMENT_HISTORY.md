@@ -8,6 +8,14 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-12-03 — F14b 外部 CLI 队列与资源排空
+
+- **Type**: feat / fix / test / docs
+- **Why**: 连发会提前调用driver，停止/中断后旧队列可能继续，继承管道和工具后代未排空；清理失败及模型切换并发还可产生假确认。
+- **What**: 独立`codex/cli-lifecycle`按Live/epoch串行及撤销调用，停止/中断排空期间关闭准入，复用本仓较强进程树并保留失败重试；绑定旧child/thread回执，Claude完整模型提交锁保留失败前选择及resume，Codex中断后显式新轮仍可用。详见[F14b验收](reviews/2026-12-03-catchup-f14b-cli-lifecycle.md)。
+- **Verification**: 13项真实进程初始红灯及追加失败/模型并发先红后绿；最终Node500文件5037项通过（10既有条件跳过）、相邻163、类型/构建及37不同桌面场景通过。独立核心/模型/夹具增量均复核；生成bundle两变异在两家族4断言正确失败且原字节恢复，再跑6桌面通过；挂起IPC/坏尾日志探针确认有界救援。准备本地main合并复验。
+- **Impact**: 协议/schema/包版本和依赖不变，生产仅四个CLI模块；未用正式App配置/凭据/数据，不推送/发布；macOS假CLI的真实进程证据不代表已验证供应商账号或Windows/Linux。F14其余适用审计继续。
+
 ### 2026-12-03 — F14a 草稿、附件及发送失败恢复
 
 - **Type**: fix / test / docs

@@ -32,7 +32,7 @@ import type {
 /** driver 的公共能力。**按能力定义，不按进程生命周期**（计划 §3） */
 interface Driver {
   startTurn(text: string): Promise<void>
-  abortTurn(): void
+  abortTurn(): void | Promise<void>
   close(): Promise<void>
   /** 换模型。**两个 driver 的代价完全不同**，差异留在各自实现里（Spike H） */
   setModel(model: string): Promise<void>
@@ -64,6 +64,11 @@ interface Live {
    * 于是**任何时候都换不了模型**，而界面只表现为「点了没反应」。
    */
   inFlight: number
+  /** Abort/stop revoke queued invocations before the driver can be called again. */
+  epoch: number
+  stopped: boolean
+  stopping?: Promise<void> | undefined
+  aborting?: Promise<void> | undefined
 }
 
 export class CliRuntime implements AgentRuntime {
@@ -78,12 +83,18 @@ export class CliRuntime implements AgentRuntime {
     const { command, args, family } = this.opts.commandOf(spec)
     const kind = family ?? familyOf(command)
 
+    let live: Live | undefined
     const common = {
       sessionId: spec.sessionId,
       command,
       args,
       cwd: spec.workspace,
-      emit: (e: AgentEvent) => this.emit(e),
+      emit: (e: AgentEvent) => {
+        if (!live || e.sessionId !== spec.sessionId || this.sessions.get(spec.sessionId) !== live) return
+        // Explicit stop publishes one terminal receipt after its whole queue drains.
+        if (e.kind === 'exited' && live.stopped) return
+        this.emit(e)
+      },
     }
 
     let driver: Driver
@@ -92,7 +103,10 @@ export class CliRuntime implements AgentRuntime {
     } else if (kind === "codex") {
       driver = new CodexDriver({
         ...common,
-        onThreadId: (id) => this.opts.onThreadId?.(spec.sessionId, id),
+        onThreadId: (id) => {
+          if (!live || live.stopped || this.sessions.get(spec.sessionId) !== live) return
+          this.opts.onThreadId?.(spec.sessionId, id)
+        },
         ...(spec.cli?.threadId ? { threadId: spec.cli.threadId } : {}),
       })
     } else {
@@ -109,7 +123,8 @@ export class CliRuntime implements AgentRuntime {
       )
     }
 
-    this.sessions.set(spec.sessionId, { driver, pending: undefined, inFlight: 0 })
+    live = { driver, pending: undefined, inFlight: 0, epoch: 0, stopped: false }
+    this.sessions.set(spec.sessionId, live)
     const pid = this.nextPid++
     this.emit({ kind: "started", sessionId: spec.sessionId, pid })
     return { sessionId: spec.sessionId, pid }
@@ -130,26 +145,29 @@ export class CliRuntime implements AgentRuntime {
   write(sessionId: SessionId, data: string): void {
     const s = this.sessions.get(sessionId)
     if (!s) throw new Error(`会话 "${sessionId}" 未启动`)
+    if (s.stopped) throw new UserFacingError('外部 CLI 会话正在停止，请等待清理完成')
+    if (s.aborting) throw new UserFacingError('外部 CLI 这一轮正在中断，请等待清理完成')
     // **不 await**：见文件头。失败经事件流出声，不静默吞
+    const epoch = s.epoch
     s.inFlight += 1
-    const run = s.driver
-      .startTurn(data)
-      .catch((err: unknown) => {
-      this.emit({
-        kind: "notice",
-        sessionId,
-        text: "外部 CLI 这一轮没跑起来",
-        rawError: err instanceof Error ? err.message : String(err),
-        failed: true,
-      })
+    const invoke = async () => {
+      if (this.sessions.get(sessionId) !== s || s.stopped || s.epoch !== epoch) return
+      try { await s.driver.startTurn(data) } catch (err: unknown) {
+        if (this.sessions.get(sessionId) !== s || s.stopped || s.epoch !== epoch) return
+        this.emit({
+          kind: "notice",
+          sessionId,
+          text: "外部 CLI 这一轮没跑起来",
+          rawError: err instanceof Error ? err.message : String(err),
+          failed: true,
+        })
         // **收口**：不发 idle 的话，账本上那条回合会永远 running
         this.emit({ kind: "idle", sessionId })
-      })
-      .finally(() => {
-        s.inFlight -= 1
-      })
-    // 串起来而不是覆盖：连发两轮时等待必须覆盖两轮
-    s.pending = s.pending ? s.pending.then(() => run) : run
+      }
+    }
+    // Queue the invocation itself, not a promise for a turn already launched.
+    const run = s.pending ? s.pending.then(invoke) : invoke()
+    s.pending = run.finally(() => { s.inFlight -= 1 })
     void s.pending
   }
 
@@ -172,6 +190,8 @@ export class CliRuntime implements AgentRuntime {
   async setModel(sessionId: SessionId, _provider: string, model: string): Promise<void> {
     const s = this.sessions.get(sessionId)
     if (!s) throw new Error(`会话 "${sessionId}" 未启动`)
+    if (s.stopped) throw new UserFacingError('外部 CLI 会话正在停止，请等待清理完成')
+    if (s.aborting) throw new UserFacingError('外部 CLI 这一轮正在中断，请等待清理完成')
     /**
      * **这一轮还没说完就不许换。**
      *
@@ -182,6 +202,9 @@ export class CliRuntime implements AgentRuntime {
       throw new Error("这一轮还没说完，说完再换模型")
     }
     await s.driver.setModel(model)
+    if (this.sessions.get(sessionId) !== s || s.stopped) {
+      throw new UserFacingError('外部 CLI 模型切换已取消，请在当前会话重新选择模型')
+    }
     /**
      * **发一条 `model` 事件**，不让界面自己记一份。
      * 换模型可能来自界面、命令面板、将来的 CLI——**只有事件能让三处保持一致**。
@@ -190,18 +213,42 @@ export class CliRuntime implements AgentRuntime {
   }
 
   async abort(sessionId: SessionId): Promise<void> {
-    this.sessions.get(sessionId)?.driver.abortTurn()
+    const s = this.sessions.get(sessionId)
+    if (!s) return
+    if (s.stopped) return this.stop(sessionId)
+    if (s.aborting) return s.aborting
+    s.epoch += 1
+    const pending = s.pending
+    const aborting = (async () => {
+      await s.driver.abortTurn()
+      await pending
+    })()
+    s.aborting = aborting
+    try { await aborting } finally { if (s.aborting === aborting) s.aborting = undefined }
   }
 
   async stop(sessionId: SessionId): Promise<void> {
     const s = this.sessions.get(sessionId)
     if (!s) return
-    this.sessions.delete(sessionId)
-    await s.driver.close()
-    this.emit({ kind: "exited", sessionId, exitCode: 0 })
+    if (s.stopping) return s.stopping
+    s.stopped = true
+    s.epoch += 1
+    const stopping = (async () => {
+      await s.driver.close()
+      await s.pending
+      if (this.sessions.get(sessionId) !== s) return
+      this.sessions.delete(sessionId)
+      this.emit({ kind: "exited", sessionId, exitCode: 0 })
+    })()
+    s.stopping = stopping
+    try { await stopping } finally { if (s.stopping === stopping) s.stopping = undefined }
   }
 
   private emit(event: AgentEvent): void {
+    if (event.kind === 'exited') {
+      const live = this.sessions.get(event.sessionId)
+      if (live && !live.stopped) this.sessions.delete(event.sessionId)
+    }
     for (const sink of [...(this.sinks.get(event.sessionId) ?? [])]) sink(event)
   }
 }
