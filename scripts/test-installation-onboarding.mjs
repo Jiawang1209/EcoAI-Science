@@ -1,25 +1,34 @@
 /** Real macOS packaged acceptance; only a private clone/profile may be changed. */
 import { _electron, expect } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, renameSync, realpathSync, rmSync } from 'node:fs'
+import { createHash, randomUUID } from 'node:crypto'
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, renameSync, realpathSync, rmSync, existsSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { startMockInferenceServer, mockModelsJson } from './mock-inference-server.mjs'
 import { startFakeReleaseFeed } from './fake-release-feed.mjs'
 import { getInstallationId } from '../src/electron/installation-id.ts'
 import { preserveUpdatedOnboarding } from '../src/electron/onboarding-installation-state.ts'
+import { fileURLToPath } from 'node:url'
 import { killOwnedProcessTree } from '../src/runtime/process-tree.ts'
 
 if (process.platform !== 'darwin' || !process.argv[2] || !isAbsolute(process.argv[3] ?? '')) {
   throw new Error('Pass a macOS packaged executable and an absolute external evidence directory')
 }
-const sourceExe = resolve(process.argv[2]), evidence = resolve(process.argv[3])
+const canonicalDestination = input => {
+  const missing = []; let current = resolve(input)
+  while (!existsSync(current)) { missing.unshift(basename(current)); current = dirname(current) }
+  return join(realpathSync(current), ...missing)
+}
+const sourceExe = realpathSync(resolve(process.argv[2])), evidence = canonicalDestination(process.argv[3])
 const sourceBundle = dirname(dirname(dirname(sourceExe)))
 if (!sourceBundle.endsWith('.app')) throw new Error('Expected an executable inside a .app bundle')
-const within = (parent, child) => { const part = relative(parent, child); return part === '' || (!part.startsWith('..') && !isAbsolute(part)) }
-if (within(sourceBundle, evidence) || within(resolve(import.meta.dirname, '..'), evidence)) throw new Error('Evidence must be outside the source bundle and checkout')
+const within = (parent, child) => { const part = relative(parent, child); return part === '' || (part !== '..' && !part.startsWith(`..${sep}`) && !isAbsolute(part)) }
+if (within(sourceBundle, evidence) || within(realpathSync(resolve(import.meta.dirname, '..')), evidence)) throw new Error('Evidence must be outside the source bundle and checkout')
+if (existsSync(evidence) && readdirSync(evidence).length) throw new Error('Evidence directory must be empty; choose a fresh run directory')
 mkdirSync(evidence, { recursive: true, mode: 0o700 })
+const receipt = { runId: randomUUID(), stage: 'preflight', passed: false, platform: process.platform, arch: process.arch, sourceUnchanged: false, privateRootRemoved: false, launches: 0, normalCloses: 0, packagedPageLoads: 0, sourceCheckCoverage: [] }
+writeFileSync(join(evidence, 'acceptance.json'), JSON.stringify(receipt, null, 2), { mode: 0o600 })
 const sourceResources = join(sourceBundle, 'Contents', 'Resources')
 const sourceEntry = join(sourceResources, 'app', 'dist', 'electron', 'main.js')
 const sourceIdentity = () => getInstallationId({ platform: 'darwin', executablePath: sourceExe, entryPath: sourceEntry, resourcesPath: sourceResources })
@@ -30,10 +39,11 @@ const sourceSignatureValid = () => {
 }
 if (!sourceSignatureValid()) throw new Error('Input package signature verification failed before acceptance')
 const initialIdentity = sourceIdentity(), initialBytes = sourceBytes()
+receipt.sourceCheckCoverage = Object.keys(initialBytes)
 const dir = mkdtempSync(join(tmpdir(), 'ecoai-packaged-install-onboarding-'))
 const bundle = join(dir, 'EcoAI-Science.app'), executablePath = join(bundle, 'Contents', 'MacOS', basename(sourceExe))
 let app, page, server, releases, profile, config, database, scenariosPassed = false
-const receipt = { passed: false, platform: process.platform, arch: process.arch, sourceUnchanged: false, privateRootRemoved: false, launches: 0, normalCloses: 0, sourceCheckCoverage: Object.keys(initialBytes) }
+
 const modelFile = join(dir, 'models.json'), workspace = join(dir, 'workspace')
 const selectProfile = name => {
   profile = join(dir, name); mkdirSync(profile, { recursive: true, mode: 0o700 })
@@ -63,7 +73,7 @@ const closeApp = async () => {
 }
 const launch = async () => {
   app = await _electron.launch({ timeout: 60_000, executablePath, args: [`--user-data-dir=${profile}`, '--use-mock-keychain', '--password-store=basic'], env: {
-    ...process.env, DAWN_CONFIG: config, DAWN_DB: database, DAWN_MODELS_JSON: modelFile,
+    ...process.env, DAWN_DEV_SERVER: '', ECOAI_ELECTRON_EXIT_DIAGNOSTICS_DIR: join(profile, 'exit-diagnostics'), DAWN_ELECTRON_EXIT_DIAGNOSTICS_DIR: join(profile, 'exit-diagnostics'), DAWN_CONFIG: config, DAWN_DB: database, DAWN_MODELS_JSON: modelFile,
     DAWN_SKIP_CREDENTIAL_GATE: '1', DAWN_HIDE_WINDOW: '1', DAWN_CREDENTIAL_SOURCE: '', DAWN_FAKE_NOTIFY: '1',
     DAWN_UPDATE_FEED: releases.url, DAWN_DEFAULT_WORKSPACE: workspace, DAWN_SCRATCH_ROOT: join(profile, 'scratch'),
     DAWN_DOWNLOADS: join(profile, 'downloads'), DAWN_CLI_HOME: join(profile, 'cli'), DAWN_SKILLS_DIR: join(profile, 'skills'),
@@ -77,6 +87,9 @@ const launch = async () => {
   page = await app.firstWindow()
   await page.addInitScript(() => localStorage.setItem('dawn.global.lang', 'zh'))
   await page.reload()
+  expect(new URL(page.url()).protocol).toBe('file:')
+  expect(realpathSync(fileURLToPath(page.url()))).toBe(realpathSync(join(bundle, 'Contents', 'Resources', 'app', 'dist', 'ui', 'index.html')))
+  receipt.packagedPageLoads++
 }
 const replaceBundle = label => {
   const previous = join(dir, `${label}.app`)
@@ -142,7 +155,8 @@ try {
     receipt.privateRootRemoved = true
     receipt.sourceSignatureValid = sourceSignatureValid()
     receipt.sourceUnchanged = initialIdentity === sourceIdentity() && JSON.stringify(initialBytes) === JSON.stringify(sourceBytes()) && receipt.sourceSignatureValid
-    receipt.passed = scenariosPassed && closeSucceeded && receipt.normalCloses === receipt.launches && services.every(result => result.status === 'fulfilled') && receipt.sourceUnchanged
+    receipt.passed = scenariosPassed && closeSucceeded && receipt.normalCloses === receipt.launches && receipt.packagedPageLoads === receipt.launches && services.every(result => result.status === 'fulfilled') && receipt.sourceUnchanged
+    receipt.stage = receipt.passed ? 'completed' : 'failed'
     writeFileSync(join(evidence, 'acceptance.json'), JSON.stringify(receipt, null, 2), { mode: 0o600 })
     expect(receipt.sourceUnchanged).toBe(true)
   }
