@@ -5,7 +5,7 @@
  */
 import { describe, expect, it, afterAll } from "vitest"
 import http from "node:http"
-import { mkdtempSync, readFileSync, readdirSync, existsSync } from "node:fs"
+import { mkdtempSync, readFileSync, readdirSync, existsSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { basename, dirname, join } from "node:path"
 import { 下载到 } from "../../src/update/下载.js"
@@ -41,9 +41,13 @@ const server = http.createServer((req, res) => {
 })
 server.listen(0, "127.0.0.1")
 const 根 = () => `http://127.0.0.1:${(server.address() as { port: number }).port}`
-afterAll(() => server.close())
+const roots: string[] = []
+afterAll(async () => {
+  await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
+  for (const root of roots) rmSync(root, { recursive: true, force: true })
+})
 
-const 临时 = () => mkdtempSync(join(tmpdir(), "dawn-dl-"))
+const 临时 = () => { const root = mkdtempSync(join(tmpdir(), "ecoai-dl-")); roots.push(root); return root }
 
 describe("下载到", () => {
   it("下得下来，落在指定目录，字节数对得上", async () => {
@@ -149,7 +153,7 @@ describe("每次下载的文件归属", () => {
     expect(readFileSync(已有包)).toEqual(Buffer.alloc(资源.size, 1))
   })
 
-  it.each(["../other.zip", "a/b.zip", "a\\b.zip", ".", "..", ""])("拒绝越出专属目录的资源文件名 %s", async (name) => {
+  it.each(["../other.zip", "a/b.zip", "a\\b.zip", ".", "..", "", "C:other.zip", "pkg.zip:stream", "bad\0name"])("拒绝越出专属目录的资源文件名 %s", async (name) => {
     // 即使对旧实现跑红灯，越界目标也仍在本测试拥有的临时目录内。
     const 目录 = mkdtempSync(join(临时(), "attempt-"))
     let 取过 = false
