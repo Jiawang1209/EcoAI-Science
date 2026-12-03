@@ -103,9 +103,12 @@ describe("AppImage", () => {
       },
       依赖,
     )
-    expect(账).toContain("拷贝 /tmp/dl/new.AppImage → /home/u/DAWN.AppImage")
-    // 少了执行位，下一次它就再也起不来了——而那时应用已经退了，人只看到「点了没反应」
-    expect(账).toContain("chmod 755 /home/u/DAWN.AppImage")
+    const staged = 账[0]!.replace("拷贝 /tmp/dl/new.AppImage → ", "")
+    expect(staged).toMatch(/^\/home\/u\/DAWN\.AppImage\.ecoai-update-[a-f\d-]{36}$/)
+    expect(账).toEqual([
+      `拷贝 /tmp/dl/new.AppImage → ${staged}`, `chmod 755 ${staged}`,
+      `改名 ${staged} → /home/u/DAWN.AppImage`, `删 ${staged}`,
+    ])
   })
 })
 
@@ -135,14 +138,16 @@ describe("应用路径归安装器管", () => {
       if (!success) throw new Error('test replacement failure')
     })
     vi.spyOn(本机换包依赖, 'chmod').mockImplementation(async () => { events.push('chmod') })
+    vi.spyOn(本机换包依赖, '改名').mockImplementation(async () => { events.push('rename') })
+    vi.spyOn(本机换包依赖, '删').mockImplementation(async () => { events.push('cleanup') })
     const installer = 本机安装器({ 下载目录: '/test', 应用路径: '/test/app', 重启: () => {}, 已安装: () => { events.push('preserve') } })
     const update = installer.换包({ 方式: 'appimage', 包路径: '/test/new', 期望版本: '2', 当前版本: '1' })
     if (success) {
       await update
-      expect(events).toEqual(['replace', 'chmod', 'preserve'])
+      expect(events).toEqual(['replace', 'chmod', 'rename', 'cleanup', 'preserve'])
     } else {
       await expect(update).rejects.toThrow('test replacement failure')
-      expect(events).toEqual(['replace'])
+      expect(events).toEqual(['replace', 'cleanup'])
     }
   })
 })
