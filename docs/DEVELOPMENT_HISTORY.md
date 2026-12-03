@@ -8,6 +8,13 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-12-03 — F14i 打包引导验收入口对账
+
+- **Type**: test / fix / docs
+- **What**: 修旧手动打包脚本的重引导/按钮/首页预期，实际UI保存、跨重启/模拟自动绑定/同版本重装/手动重开/独立新用户；源包只读克隆，外部截图/严格回执，owned临时根收尾。源签名/摘要、证据路径/旧回执与继承devURL/诊断隔离均加入成功条件。
+- **Verification**: 49项基线、旧实包红灯和5预检先红后绿；fresh macOS arm64 ad-hoc包，最终故意错误环境仍6启动/6包内页面/6正常退出通过，输入包不变、私有根清理。类型/index和独立审查通过，发现P2已修复复核。待本地main复验。
+- **Impact**: src/身份/依赖/协议未改，只测试克隆替换，未用正式App或真实凭据，不代表真实安装器/跨平台/发布验证。见[F14i](reviews/2026-12-03-catchup-f14i-packaged-onboarding-acceptance.md)，其余全goal继续。
+
 ### 2026-12-03 — F14h Git 凭据保护
 
 - **Type**: feat / fix / test / docs
