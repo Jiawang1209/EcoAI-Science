@@ -1,4 +1,4 @@
-# F14f 引导保留与凭据交接验收（分支通过，待main复验）
+# F14f 引导保留与凭据交接验收（已合本地main）
 
 起点main 5bd34a80，分支codex/onboarding-credential-retention，固定DAWN f8f0caab。使用原生工具创建隔离工作树，正式配置/凭据/数据库不作材料，不推送发布。
 
@@ -17,3 +17,7 @@
 - 真实Electron交接测试只写自身私有profile，合成旧坏密文及真实safeStorage加密的新用户值，通过真实机器交接派生与AES箱写入、重启/预热/收取/清理，读取实际落盘并解密核对模型/视觉/MCP/SSH/飞书及删除项；再重启核对配置。不会访问正式App数据。这不等于验证生产签名、钥匙串ACL跨二进制换包、Windows DPAPI或Linux keyring。
 
 外部证据：/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14f/，保留baseline、red/green-handoff、red/green-onboarding、初次及修正类型、build-first、desktop/desktop-fixed/desktop-final、full-node-ui/full-node-ui-built的日志及桌面截图/失败trace。不以先前视觉/性能/内核或已安装App证据冒充新跑结果。分支完整回归已通过，接着合本地main并复验，F14其余全部适用差异及goal继续。
+
+## 本地main验收
+
+F14f最终补记：8次分步提交以5046f541合本地main，树0b2382e7与验收分支一致；main类型/完整重建、16文件163定向Node/UI及5真实桌面36.9s通过。保留分支/外部证据，归档已合并干净隔离工作树；下一项更新失败与换包保护。F14全池和总goal仍active，不推送发布。
