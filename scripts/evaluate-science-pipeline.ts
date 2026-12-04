@@ -1,3 +1,4 @@
+import {withEvaluationRoot,prepareEvaluationOutput,withEvaluationSignals,interruptEvaluation} from './evaluation-scope.js'
 import {evaluateModeAdvice} from '../src/evaluation/mode-advice.js'
 import {runContextHandoffEvaluation} from './evaluate-context-handoff.js'
 import {runRunBudgetEvaluation} from './evaluate-run-budget.js'
@@ -5,8 +6,8 @@ import {runSubagentSteeringDemo} from './demo-subagent-steering.js'
 import {runScienceParallel} from './evaluate-science-parallel.js'
 import {runScienceIncremental} from './evaluate-science-incremental.js'
 /** Offline actual-Pi baseline. Never loads credentials or calls a remote inference provider. */
-import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,existsSync,rmSync} from 'node:fs'
-import {tmpdir} from 'node:os';import {join,resolve} from 'node:path'
+import {mkdirSync,writeFileSync,readFileSync,existsSync} from 'node:fs'
+import {join,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {SubagentExecutor} from '../src/subagent/executor.js'
 import {resolveTaskSettings} from '../src/subagent/task-tools.js'
@@ -26,22 +27,25 @@ import type {TaskObservation} from '../src/protocol/task-observation.js'
 import {startMockInferenceServer,mockModelsJson} from './mock-inference-server.mjs'
 // @ts-expect-error deterministic fixture
 import {scienceTemplateScenario} from './mock-science-template.mjs'
-async function until(test:()=>boolean,timeout=20000){const deadline=Date.now()+timeout;while(!test()){if(Date.now()>deadline)throw new Error('评测等待超时');await new Promise<void>(done=>setTimeout(done,10))}}
-export async function runScienceBaseline(outputDir:string){
+export async function runScienceBaseline(outputDir:string,signal?:AbortSignal){
+ prepareEvaluationOutput(outputDir,['baseline.json','baseline.md'])
+ signal?.throwIfAborted()
  const entry=resolve('dist/electron/subagent-child.js');if(!existsSync(entry))throw new Error('缺少 Pi 子进程构建；标准 npm run evaluate:science 命令会先重建')
  const rows:ScienceBaselineRow[]=[]
- const sourceFiles=['src/artifacts/task-versions.ts','src/team/science-pipeline.ts','src/team/scheduler.ts','src/subagent/executor.ts','scripts/mock-science-template.mjs','scripts/evaluate-science-pipeline.ts','src/team/science-templates.ts','src/protocol/science-template.ts','src/protocol/task-contract.ts','src/protocol/file-versions.ts','src/orchestration/task-submission.ts','src/subagent/task-tools.ts','src/subagent/child-task.ts','src/subagent/child.ts','src/team/runner.ts','src/bot/output-locks.ts']
+ const sourceFiles=['scripts/evaluation-scope.ts','src/artifacts/task-versions.ts','src/team/science-pipeline.ts','src/team/scheduler.ts','src/subagent/executor.ts','scripts/mock-science-template.mjs','scripts/evaluate-science-pipeline.ts','src/team/science-templates.ts','src/protocol/science-template.ts','src/protocol/task-contract.ts','src/protocol/file-versions.ts','src/orchestration/task-submission.ts','src/subagent/task-tools.ts','src/subagent/child-task.ts','src/subagent/child.ts','src/team/runner.ts','src/bot/output-locks.ts']
  const sourceFingerprint=baselineFingerprint(sourceFiles.map(p=>[p,readFileSync(p,'utf8')]))
- for(const scenario of SCIENCE_BASELINE_CASES)for(const mode of ['single','multi'] as const)rows.push(await run(scenario,mode,entry))
+ for(const scenario of SCIENCE_BASELINE_CASES)for(const mode of ['single','multi'] as const)rows.push(await run(scenario,mode,entry,signal))
  const report={version:1,generatedAt:new Date().toISOString(),sourceFiles,sourceFingerprint,childBuildFingerprint:baselineFingerprint(readFileSync(entry,'utf8')),configuration:{interventionsAreScripted:true,inputPreservationBaseline:'bytes after scripted external fault injection, before executor admission',provider:'deepseek',model:'deepseek-flash',endpoint:'localhost deterministic fixture',fixture:'x=1,2,3,4,5 m',method:'arithmetic mean',sameOutputs:true,parallelism:1},...summarizeScienceBaseline(rows)}
- mkdirSync(outputDir,{recursive:true});writeFileSync(join(outputDir,'baseline.json'),JSON.stringify(report,null,2)+'\n')
+ mkdirSync(outputDir,{recursive:true});writeFileSync(join(outputDir,'baseline.json'),JSON.stringify(report,null,2)+'\n',{flag:'wx'})
  const md=['# 单／多 agent 本地评测基线',...report.limitations,'','| 场景 | 模式 | 验收 | 独立真值通过 | 成功 | 错误放行 | 输入保留 | 请求数 | 阶段/尝试 | 重做 | 人工介入 | 可见 token | 未知用量任务 | 耗时 ms |','|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',...rows.map(r=>`| ${r.scenario} | ${r.mode} | ${r.accepted} | ${r.groundTruthPassed} | ${r.success} | ${r.falseAcceptance} | ${r.inputPreserved} | ${r.modelRequests} | ${r.stages} | ${r.rework} | ${r.interventions} | ${r.visibleTokens}${r.partialUsage?'（部分）':''} | ${r.unknownUsageTasks} | ${r.elapsedMs} |`),'',`Source fingerprint: ${sourceFingerprint}`].join('\n')+'\n'
- writeFileSync(join(outputDir,'baseline.md'),md)
+ writeFileSync(join(outputDir,'baseline.md'),md,{flag:'wx'})
  if(rows.some(r=>!r.success||r.falseAcceptance))throw new Error('评测存在失败或错误放行，请查看 baseline.json')
  return report
 }
-async function run(scenario:ScienceBaselineCase,mode:'single'|'multi',entry:string):Promise<ScienceBaselineRow>{
- const root=mkdtempSync(join(tmpdir(),'dawn-science-baseline-')),scenarioProvider=scienceTemplateScenario({mode:scenario==='reviewer-repair'?'revise':scenario==='missing-units'?'missing-units':'pass',delayMs:scenario==='stop-resume'?3000:0}),server=await startMockInferenceServer({scenario:scenarioProvider}),modelsPath=join(root,'models.json')
+async function run(scenario:ScienceBaselineCase,mode:'single'|'multi',entry:string,signal?:AbortSignal):Promise<ScienceBaselineRow>{
+ return withEvaluationRoot('ecoai-science-baseline-',signal,async scope=>{
+ const root=scope.root,until=scope.until,scenarioProvider=scienceTemplateScenario({mode:scenario==='reviewer-repair'?'revise':scenario==='missing-units'?'missing-units':'pass',delayMs:scenario==='stop-resume'?3000:0}),server=await startMockInferenceServer({scenario:scenarioProvider}),modelsPath=join(root,'models.json')
+ scope.defer(()=>server.close())
  const original='x\n1\n2\n3\n4\n5\n';writeFileSync(join(root,'in.csv'),original);writeFileSync(modelsPath,JSON.stringify(mockModelsJson(server.url)))
  const template={id:'tabular-ecology' as const,version:1 as const,language:'python' as const,method:'arithmetic mean',units:scenario==='missing-units'?'unknown; block':'m',missingValues:'block'}
  const recipe=scienceTemplate(template,'results',['in.csv']),versions=await captureFileVersions(root,['in.csv']),route=AnalysisRouteSchema.parse({routeId:'baseline',revision:1,updatedAt:1,title:'fixture',goal:'mean',dataContext:[],steps:[{id:'s',title:'mean',purpose:'approved mean',inputs:['in.csv'],outputs:recipe.outputs,dependencies:[],status:'pending',blockers:[],cases:[],deliverables:[],execution:{state:'not_run',note:'pending'},verification:{state:'unreviewed',note:'pending'},needsReview:true,notes:[]}]})
@@ -54,12 +58,11 @@ async function run(scenario:ScienceBaselineCase,mode:'single'|'multi',entry:stri
  if(mode==='single'){
   const contract=stageContract(definition,'analyze'),settings={...resolveTaskSettings(contract,'allow-all',definitions[1]!.tools),versions:{version:1 as const,inputs:versions}}
   const executor=new SubagentExecutor({context:{...context,agentDirOf:i=>join(root,'single',String(i))},prepareTask:()=>settings,childOf})
-  const execute=(signal?:AbortSignal,repair=false)=>executor.run({mode:'single',agent:'analyze',task:recipe.instructions+(repair?'\n修正轮次 1/1；共同宿主真值验收发现单位缺失，请补充单位说明后按同一方法重新执行。':'')},definitions,signal)
+  const execute=(localSignal?:AbortSignal,repair=false)=>executor.run({mode:'single',agent:'analyze',task:recipe.instructions+(repair?'\n修正轮次 1/1；共同宿主真值验收发现单位缺失，请补充单位说明后按同一方法重新执行。':'')},definitions,localSignal?AbortSignal.any([scope.signal,localSignal]):scope.signal)
   let result
   if(scenario==='stop-resume'){
-   const ctrl=new AbortController(),pending=execute(ctrl.signal)
-   await until(()=>scenarioProvider.executionRequested)
-   ctrl.abort();const stopped=await pending;observations.push(stopped.results[0]?.observation);stages++;interventions++;rework++
+   const stopped=await interruptEvaluation(localSignal=>execute(localSignal),()=>until(()=>scenarioProvider.executionRequested))
+   observations.push(stopped.results[0]?.observation);stages++;interventions++;rework++
    result=await execute()
   }else result=await execute()
   stages++;observations.push(result.results[0]?.observation)
@@ -87,26 +90,52 @@ async function run(scenario:ScienceBaselineCase,mode:'single'|'multi',entry:stri
  const judged=judgeScienceBaseline(scenario,accepted,actual,readFileSync(join(root,'in.csv'),'utf8')===expectedInput)
  const comparisonFingerprint=baselineFingerprint({scenario,input:original,versions,template,model:'deepseek-flash',provider:'deterministic-local',outputs:recipe.outputs,tools:['read','write','bash'],tier:'allow-all',source:'same-scenario-fixture',finalCriteria:{n:5,mean:3,unit:'m',preserveInput:true,expectedBlocking:['missing-units','changed-input']},maxCorrections:1,injectedFault:scenario==='reviewer-repair'?'same initial result lacks unit; same one-correction allowance':scenario})
  return{scenario,mode,comparisonFingerprint,accepted,...judged,elapsedMs:Date.now()-started,modelRequests:server.requests.length,stages,rework,interventions,...baselineUsage(observations)}
- }finally{if(scheduler&&teamId)scheduler.中止全部(teamId);await service?.close();await server.close();rmSync(root,{recursive:true,force:true})}
+ }finally{try{if(scheduler&&teamId)scheduler.中止全部(teamId)}finally{await service?.close()}}
+ })
+}
+export async function runScienceEvaluation(args:string[],signal?:AbortSignal){
+ const [command,output]=args
+ if(command==='--research-current-api')return (await import('./research-cli.js')).runCurrentApiResearch(args.slice(1),signal)
+ const defaults:Record<string,string>={
+  '--approved-plan':'docs/validation/plan-execution-workbench-20261108/evaluation',
+  '--auto-arrangement':'docs/validation/auto-arrangement-20261108/evaluation',
+  '--arrangement-scenarios':'docs/validation/collaboration-evidence-20261108/arrangement-scenarios',
+  '--mode-advice':'docs/validation/mode-member-workspace-20261108/evaluation',
+  '--research-fixture':'docs/validation/collaboration-evidence-20261108/research-fixture',
+ }
+ if(command?.startsWith('-')&&!Object.hasOwn(defaults,command))throw new Error('未知评测选项：'+command)
+ if(args.length>(command&&Object.hasOwn(defaults,command)?2:1)||args.some(arg=>!arg.trim()))throw new Error('评测参数无效：每条离线命令只接受一个输出目录')
+ signal?.throwIfAborted()
+ const destination=resolve(command&&Object.hasOwn(defaults,command)?output??defaults[command]!:command??'docs/validation/incremental-science-20261105/evaluation')
+ switch(command){
+  case '--approved-plan':return (await import('./evaluate-approved-plan.js')).runApprovedPlanEvaluation(destination,signal)
+  case '--auto-arrangement':return (await import('./evaluate-auto-arrangement.js')).runAutoArrangementEvaluation(destination)
+  case '--arrangement-scenarios':return (await import('./evaluate-arrangement-scenarios.js')).runArrangementScenarioEvaluation(destination,signal)
+  case '--mode-advice':{
+   prepareEvaluationOutput(destination,['mode-advice.json'])
+   const report=evaluateModeAdvice()
+   writeFileSync(join(destination,'mode-advice.json'),JSON.stringify(report,null,2)+'\n',{flag:'wx'})
+   if(report.rows.some(row=>!row.passed))throw new Error('模式建议评测未通过')
+   return{destination,rows:report.rows.length,passed:report.rows.filter(row=>row.passed).length,modelRequests:report.modelRequests}
+  }
+  case '--research-fixture':{
+   const r=await (await import('./evaluate-research-fixture.js')).runResearchFixtureEvaluation(destination,undefined,signal)
+   return{inference:r.inference,pairs:r.completePairs,qualifiedPairs:r.qualifiedPairs}
+  }
+  default:{
+   const r=await runScienceBaseline(destination,signal)
+   const incremental=await runScienceIncremental(destination,signal)
+   const parallel=await runScienceParallel(join(destination,'parallel'),signal)
+   const budget=await runRunBudgetEvaluation(join(destination,'budget'),signal)
+   const handoff=await runContextHandoffEvaluation(join(destination,'handoff'),signal)
+   const steering=await runSubagentSteeringDemo(join(destination,'steering'),signal)
+   return{destination,byMode:r.byMode,incrementalRows:incremental.rows.length,parallelRows:parallel.rows.length,parallelPairs:parallel.pairs,steeringModelRequests:steering.modelRequests,handoffObserved:handoff.observed,budgetObserved:budget.observed}
+  }
+ }
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- if(process.argv[2]==='--approved-plan'){
-  import('./evaluate-approved-plan.js').then(m=>m.runApprovedPlanEvaluation(resolve(process.argv[3]??'docs/validation/plan-execution-workbench-20261108/evaluation'))).then(r=>console.log(JSON.stringify(r))).catch(error=>{console.error(error);process.exitCode=1})
- }else if(process.argv[2]==='--auto-arrangement'){
-  import('./evaluate-auto-arrangement.js').then(m=>console.log(JSON.stringify(m.runAutoArrangementEvaluation(resolve(process.argv[3]??'docs/validation/auto-arrangement-20261108/evaluation'))))).catch(error=>{console.error(error);process.exitCode=1})
- }else if(process.argv[2]==='--arrangement-scenarios'){
-  import('./evaluate-arrangement-scenarios.js').then(m=>m.runArrangementScenarioEvaluation(resolve(process.argv[3]??'docs/validation/collaboration-evidence-20261108/arrangement-scenarios'))).then(r=>console.log(JSON.stringify(r))).catch(error=>{console.error(error);process.exitCode=1})
- }else if(process.argv[2]==='--mode-advice'){
-  const destination=resolve(process.argv[3]??'docs/validation/mode-member-workspace-20261108/evaluation')
-  const report=evaluateModeAdvice();mkdirSync(destination,{recursive:true});writeFileSync(join(destination,'mode-advice.json'),JSON.stringify(report,null,2)+'\n')
-  console.log(JSON.stringify({destination,rows:report.rows.length,passed:report.rows.filter(row=>row.passed).length,modelRequests:report.modelRequests}))
-  if(report.rows.some(row=>!row.passed))process.exitCode=1
- }else if(process.argv[2]==='--research-fixture'){
-  import('./evaluate-research-fixture.js').then(m=>m.runResearchFixtureCommand(resolve(process.argv[3]??'docs/validation/collaboration-evidence-20261108/research-fixture'))).then(r=>console.log(JSON.stringify({inference:r.inference,pairs:r.completePairs,qualifiedPairs:r.qualifiedPairs}))).catch(error=>{console.error(error);process.exitCode=1})
- }else if(process.argv[2]==='--research-current-api'){
-  import('./research-cli.js').then(m=>m.runCurrentApiResearch(process.argv.slice(3))).catch(()=>{console.error('真实科研评测入口未完成；请检查隔离报告与参数，不会自动重试。');process.exitCode=1})
- }else{
- const destination=resolve(process.argv[2]??'docs/validation/incremental-science-20261105/evaluation')
- runScienceBaseline(destination).then(async r=>{const incremental=await runScienceIncremental(destination);const parallel=await runScienceParallel(join(destination,'parallel'));const budget=await runRunBudgetEvaluation(join(destination,'budget'));const handoff=await runContextHandoffEvaluation(join(destination,"handoff"));const steering=await runSubagentSteeringDemo(join(destination,'steering'));console.log(JSON.stringify({destination,byMode:r.byMode,incrementalRows:incremental.rows.length,parallelRows:parallel.rows.length,parallelPairs:parallel.pairs,steeringModelRequests:steering.modelRequests,handoffObserved:handoff.observed,budgetObserved:budget.observed}))}).catch(error=>{console.error(error);process.exitCode=1})
- }
+ void withEvaluationSignals(signal=>runScienceEvaluation(process.argv.slice(2),signal)).then(result=>{if(result!==undefined)console.log(JSON.stringify(result))}).catch(error=>{
+  console.error(process.argv[2]==='--research-current-api'?'真实科研评测入口未完成；请检查隔离报告与参数，不会自动重试。':error)
+  process.exitCode=1
+ })
 }

@@ -22,3 +22,20 @@ it('dispatches mode advice to the requested external directory without model req
 it('invalid live invocation fails before any credential host build or output creation',async()=>{
  await expect(run(process.execPath,['--import','tsx',resolve('scripts/evaluate-science-pipeline.ts'),'--research-current-api'],{timeout:20000})).rejects.toMatchObject({code:1,stderr:expect.stringContaining('不会自动重试')})
 })
+it('refuses to overwrite a previous report through the public dispatcher',async()=>{
+ const root=mkdtempSync(join(tmpdir(),'ecoai-cli-retain-'))
+ try{
+  const {writeFileSync}=await import('node:fs');writeFileSync(join(root,'mode-advice.json'),'retained')
+  await expect(run(process.execPath,['--import','tsx',resolve('scripts/evaluate-science-pipeline.ts'),'--mode-advice',root],{timeout:20000})).rejects.toMatchObject({code:1})
+  expect(readFileSync(join(root,'mode-advice.json'),'utf8')).toBe('retained')
+ }finally{rmSync(root,{recursive:true,force:true})}
+})
+it('rejects excess offline arguments rather than silently ignoring them',async()=>{
+ const root=mkdtempSync(join(tmpdir(),'ecoai-cli-extra-'))
+ try{
+  await expect(run(process.execPath,['--import','tsx',resolve('scripts/evaluate-science-pipeline.ts'),'--mode-advice',root,'unexpected'],{timeout:20000})).rejects.toMatchObject({code:1})
+ }finally{rmSync(root,{recursive:true,force:true})}
+})
+it('rejects a misspelled option before creating an output directory or starting workers',async()=>{
+ await expect(run(process.execPath,['--import','tsx',resolve('scripts/evaluate-science-pipeline.ts'),'--research-current-ap'],{timeout:20000})).rejects.toMatchObject({code:1,stderr:expect.stringContaining('未知评测选项')})
+})

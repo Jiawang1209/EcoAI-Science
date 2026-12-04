@@ -1,6 +1,6 @@
+import {withEvaluationRoot,prepareEvaluationOutput,withEvaluationSignals} from './evaluation-scope.js'
 /** Offline software-path comparison. Pi, Python, files, reservations and receipts are real. */
-import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,existsSync,rmSync} from 'node:fs'
-import {tmpdir} from 'node:os'
+import {mkdirSync,writeFileSync,readFileSync,existsSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {join,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -46,7 +46,6 @@ export function summarizeParallelPair(serial:ComparableRun,bounded:ComparableRun
  if(!sameNumericOutputs)throw new Error('Actual numeric outputs differ')
  return{sameNumericOutputs,sameRequestCount:serial.modelRequests===bounded.modelRequests,wallTimeDifferenceMs:bounded.elapsedMs-serial.elapsedMs,serialToBoundedRatio:serial.elapsedMs/bounded.elapsedMs}
 }
-async function until(test:()=>boolean,timeout=40000){const deadline=Date.now()+timeout;while(!test()){if(Date.now()>deadline)throw new Error('Parallel fixture timed out');await new Promise<void>(r=>setTimeout(r,10))}}
 type Tool={execute(id:string,args:unknown):Promise<{isError?:boolean;content:{text?:string}[]}>}
 export function scienceBatchControl(session:{getToolDefinition(name:string):Tool},action:'resume'|'cancel'):Tool{return session.getToolDefinition(action+'_science_batch')}
 type Internal={botTeams:Map<string,{current:{id:string};scheduler:团队调度器}>;sessions:Map<string,{session:{getToolDefinition(name:string):Tool}}> ;routeBooks:Map<string,{book:AnalysisRouteBook}>}
@@ -54,8 +53,9 @@ const input='x\n1\n2\n3\n4\n5\n'
 const configuration={provider:'localhost deterministic fixture',actualPiPythonFiles:true,inputs:{'a.csv':input,'b.csv':input},method:'mean',required:{n:5,mean:3,unit:'m'},stages:['check','analyze','review'],maxRevisions:1,fixtureResponseDelayMs:180,analysisDelayMs:0,locks:'original read-path reservations and whole-workspace execution reservation; no relaxation',workload:'same two independent CSVs and required artifacts; concurrency is the treatment'}
 const comparisonFingerprint=baselineFingerprint(configuration)
 
-async function runFixture(concurrency:1|2,repeat:number,outputDir:string,intervention?:'stop-resume'|'cancel'){
- const root=mkdtempSync(join(tmpdir(),'dawn-science-parallel-')),started=Date.now(),intervals:TaskInterval[]=[],events:unknown[]=[],requests:{at:number;taskId?:string;resultType:string;inputs:string[]}[]=[]
+async function runFixture(concurrency:1|2,repeat:number,outputDir:string,intervention:'stop-resume'|'cancel'|undefined,signal?:AbortSignal){
+ return withEvaluationRoot('ecoai-science-parallel-',signal,async scope=>{
+ const root=scope.root,until=scope.until,started=Date.now(),intervals:TaskInterval[]=[],events:unknown[]=[],requests:{at:number;taskId?:string;resultType:string;inputs:string[]}[]=[]
  let internal:Internal|undefined,activeTeam:string|undefined
  const fixture=scienceTemplateScenario({delayMs:configuration.analysisDelayMs})
  const server=await startMockInferenceServer({firstChunkDelayMs:configuration.fixtureResponseDelayMs,scenario:{reply:fixture.reply,toolCall(body:unknown){
@@ -66,12 +66,14 @@ async function runFixture(concurrency:1|2,repeat:number,outputDir:string,interve
   }
   return fixture.toolCall(body)
  }}})
+ scope.defer(()=>server.close())
  for(const file of ['a.csv','b.csv'])writeFileSync(join(root,file),input)
  const modelsPath=join(root,'models.json');writeFileSync(modelsPath,JSON.stringify(mockModelsJson(server.url)));mkdirSync(join(root,'.dawn/agents'),{recursive:true})
  for(const name of ['check','analyze','review'])writeFileSync(join(root,'.dawn/agents',name+'.md'),`---\nname: ${name}\ndescription: offline fixture\ntools: read, write, bash\n---\nUse the frozen contract. Synthetic software fixture only.`)
  const lockReservations:{paths:readonly string[];queuedAt:number;grantedAt?:number;releasedAt?:number;cancelledAt?:number}[]=[],originalAcquire=sharedTaskOutputLocks.acquire
  sharedTaskOutputLocks.acquire=function(scope,paths,signal,resolver){const trace:{paths:readonly string[];queuedAt:number;grantedAt?:number;releasedAt?:number;cancelledAt?:number}={paths:(paths??['*']).map(p=>p.startsWith(root+'/')?p.slice(root.length+1):p),queuedAt:Date.now()-started};lockReservations.push(trace);return originalAcquire.call(sharedTaskOutputLocks,scope,paths,signal,resolver).then(release=>{trace.grantedAt=Date.now()-started;return()=>{release();trace.releasedAt=Date.now()-started}}).catch(error=>{trace.cancelledAt=Date.now()-started;throw error})}
- const runtime=new NativeRuntime({modelsPath,credentials:{read:async()=>({type:'api_key',key:'offline-mock'}),list:async()=>[],modify:async()=>undefined,delete:async()=>{}},subagentChildEntry:resolve('dist/electron/subagent-child.js')});internal=runtime as unknown as Internal
+ scope.defer(()=>{sharedTaskOutputLocks.acquire=originalAcquire})
+ const runtime=new NativeRuntime({skills:{},subagents:{},modelsPath,credentials:{read:async()=>({type:'api_key',key:'offline-mock'}),list:async()=>[],modify:async()=>undefined,delete:async()=>{}},subagentChildEntry:resolve('dist/electron/subagent-child.js')});internal=runtime as unknown as Internal
  const unsubscribe=runtime.attach('parallel',e=>{
   if(e.kind==='subagent_start'&&e.toolCallId.startsWith('team:')){const taskId=e.task,control=internal!.botTeams.get('parallel'),team=control?.scheduler.读(e.toolCallId.slice(5)),task=team?.tasks.find(t=>t.id===taskId),stage=task?.contract?.resultType==='data-summary'?'check':task?.contract?.resultType==='model-metrics'?'analyze':task?.contract?.resultType==='review'?'review':'aggregate';intervals.push({taskId,member:task?.assignee??e.agent,stage,queuedAt:Date.now()-started});events.push({at:Date.now()-started,kind:e.kind,index:e.index,taskId})}
   if(e.kind==='subagent_end'&&e.toolCallId.startsWith('team:')){const begin=events.findLast(x=>(x as {kind:string;index:number}).kind==='subagent_start'&&(x as {index:number}).index===e.index) as {taskId:string}|undefined,interval=intervals.findLast(i=>i.taskId===begin?.taskId&&i.endedAt===undefined);if(interval){interval.endedAt=Date.now()-started;interval.ok=e.ok}events.push({at:Date.now()-started,kind:e.kind,index:e.index,taskId:begin?.taskId,ok:e.ok})}
@@ -118,24 +120,26 @@ async function runFixture(concurrency:1|2,repeat:number,outputDir:string,interve
    if(evidence.modelRequests!==0||evidence.status!=='completed'||!evidence.reusedItems.every(m=>m==='reused')||evidence.aggregateAttempts!==1||!evidence.routeProjected||!evidence.sourcePreserved)throw new Error('All-reused bounded batch failed: '+JSON.stringify(evidence))
   }
   return row
- }finally{unsubscribe();await runtime.stop('parallel');sharedTaskOutputLocks.acquire=originalAcquire;await server.close();rmSync(root,{recursive:true,force:true})}
+ }finally{unsubscribe();await runtime.stop('parallel')}
+ })
 }
 
-export async function runScienceParallel(outputDir:string){
+export async function runScienceParallel(outputDir:string,signal?:AbortSignal){
+ prepareEvaluationOutput(outputDir,['parallel.json','parallel.md'])
  if(!existsSync(resolve('dist/electron/subagent-child.js')))throw new Error('Build the Pi child first (npm run build:electron)')
  mkdirSync(outputDir,{recursive:true});const rows:Awaited<ReturnType<typeof runFixture>>[]=[],pairs:unknown[]=[]
  for(let repeat=1;repeat<=2;repeat++){
   // Alternate ordering to reduce one-direction warm-up bias; no speed threshold is enforced.
   const order: (1|2)[]=repeat===1?[1,2]:[2,1]
-  for(const concurrency of order)rows.push(await runFixture(concurrency,repeat,outputDir))
+  for(const concurrency of order)rows.push(await runFixture(concurrency,repeat,outputDir,undefined,signal))
   const pair=rows.filter(r=>r.repeat===repeat&&!r.intervention) as (ComparableRun&{repeat:number})[];pairs.push({repeat,...summarizeParallelPair(pair.find(r=>r.concurrency===1)!,pair.find(r=>r.concurrency===2)!)})
  }
- const resumed=await runFixture(2,0,outputDir,'stop-resume'),cancelled=await runFixture(2,0,outputDir,'cancel')
- const sourceFiles=['scripts/evaluate-science-parallel.ts','scripts/mock-science-template.mjs','src/team/science-batch.ts','src/team/science-pipeline-tools.ts','src/team/scheduler.ts','src/bot/output-locks.ts','src/runtime/native.ts','src/protocol/science-batch.ts']
+ const resumed=await runFixture(2,0,outputDir,'stop-resume',signal),cancelled=await runFixture(2,0,outputDir,'cancel',signal)
+ const sourceFiles=['scripts/evaluation-scope.ts','scripts/evaluate-science-parallel.ts','scripts/mock-science-template.mjs','src/team/science-batch.ts','src/team/science-pipeline-tools.ts','src/team/scheduler.ts','src/bot/output-locks.ts','src/runtime/native.ts','src/protocol/science-batch.ts']
  const report={version:1,generatedAt:new Date().toISOString(),kind:'deterministic-local-software-path',configuration,comparisonFingerprint,sourceFiles,sourceFingerprint:baselineFingerprint(sourceFiles.map(p=>[p,readFileSync(p,'utf8')])),childBuildFingerprint:baselineFingerprint(readFileSync(resolve('dist/electron/subagent-child.js'),'utf8')),rows,pairs,interventions:{resumed,cancelled},limitations:['确定性 localhost provider 回复并施加每请求 180ms 延迟，只证明真实 Pi／Python／文件／冻结验收／锁／汇总和路线投影工程路径；不代表真实模型质量、费用或速度收益。','相同 CSV、方法、工具与验收；并发 2 为独立只读核查／审阅创建冻结的执行会话，分析成员仍共享且持原工作区执行锁。','backendStartedAt 是持锁后首个真实模型请求；queuedAt 是调度起轮，二者之间包含锁等待、进程启动与 SDK 准备，不能全称作锁等待。','lockReservations 直接观察原共享锁的 acquire/grant/release；lockWaitMs 为实际锁队列等待总和，不改变准入规则。','actualOverlapMs 只使用真实 provider 请求已开始且宿主已结束的完整任务区间；没有用 pending 或排队时间伪造并行。','重复两对并交替顺序仅降低部分抖动，样本不足以推断普遍性能收益；未上报用量维持 unknown/partial，不按零费用处理。']}
- writeFileSync(join(outputDir,'parallel.json'),JSON.stringify(report,null,2)+'\n')
+ writeFileSync(join(outputDir,'parallel.json'),JSON.stringify(report,null,2)+'\n',{flag:'wx'})
  const md=['# 有界并行实际执行评测',...report.limitations,'','| 重复 | 并发 | 墙钟 ms | 请求数 | backend 重叠 ms | 最大 backend 并发 | 分析重叠 ms | 实际锁等待 ms | 实际值正确 | 版本审阅／路线／单次汇总 | 可见 token（部分） | 未知任务用量 |','|---|---:|---:|---:|---:|---:|---:|---:|---|---|---:|---:|',...rows.map(r=>'numericOutputs' in r?`| ${r.repeat} | ${r.concurrency} | ${r.elapsedMs} | ${r.modelRequests} | ${r.actualOverlapMs} | ${r.maxBackendConcurrent} | ${r.analysisOverlapMs} | ${r.lockWaitMs} | ${r.groundTruthPassed} | ${r.accepted} | ${r.visibleTokens} | ${r.unknownUsageTasks} |`:''),'','## 真实时间线（相对单次夹具创建，ms）',...rows.flatMap(r=>['',`### 重复 ${r.repeat}／并发 ${r.concurrency}`,'','| 任务 | 阶段 | 成员 | 调度起轮 | 持锁后首请求 | 宿主结束 |','|---|---|---|---:|---:|---:|',...r.intervals.map(i=>`| ${i.taskId} | ${i.stage} | ${i.member} | ${i.queuedAt} | ${i.backendStartedAt??'无模型请求'} | ${i.endedAt??'未知'} |`)]),'','## 停止、取消与恢复','',`停止／恢复：${JSON.stringify('stopEvidence' in resumed?resumed.stopEvidence:undefined)}；最终完成=${'accepted' in resumed&&resumed.accepted}。`,`终态取消：${JSON.stringify('stopEvidence' in cancelled?cancelled.stopEvidence:undefined)}；无汇总=${'summaryAbsent' in cancelled&&cancelled.summaryAbsent}。`,'','完整复用派生批次见 all-reuse.json：零新增模型请求、单次宿主汇总及当前路线版本投影均作实际断言。','每次实际产物保存在 artifacts/；完整团队检查点、路线、汇总、请求和区间见同目录 JSON。'].join('\n')+'\n'
- writeFileSync(join(outputDir,'parallel.md'),md)
+ writeFileSync(join(outputDir,'parallel.md'),md,{flag:'wx'})
  return report
 }
-if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))runScienceParallel(resolve(process.argv[2]??'docs/validation/live-parallel-20261105/stage-c')).then(r=>console.log(JSON.stringify({pairs:r.pairs,rows:r.rows.map(x=>({repeat:x.repeat,concurrency:x.concurrency,elapsedMs:x.elapsedMs,requests:x.modelRequests,overlapMs:x.actualOverlapMs})),interventions:'passed'}))).catch(error=>{console.error(error);process.exitCode=1})
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))withEvaluationSignals(signal=>runScienceParallel(resolve(process.argv[2]??'docs/validation/live-parallel-20261105/stage-c'),signal)).then(r=>console.log(JSON.stringify({pairs:r.pairs,rows:r.rows.map(x=>({repeat:x.repeat,concurrency:x.concurrency,elapsedMs:x.elapsedMs,requests:x.modelRequests,overlapMs:x.actualOverlapMs})),interventions:'passed'}))).catch(error=>{console.error(error);process.exitCode=1})
