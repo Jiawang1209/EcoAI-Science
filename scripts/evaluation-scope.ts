@@ -1,7 +1,8 @@
 /** Ownership for disposable evaluation resources; no formal application state. */
-import {lstatSync,mkdtempSync,mkdirSync,rmSync,writeFileSync} from 'node:fs'
+import {lstatSync,mkdtempSync,mkdirSync,rmSync,writeFileSync,readFileSync} from 'node:fs'
+import {randomUUID} from 'node:crypto'
 import {tmpdir} from 'node:os'
-import {join} from 'node:path'
+import {join,isAbsolute} from 'node:path'
 
 export interface EvaluationScope {
  root:string
@@ -66,4 +67,21 @@ export async function interruptEvaluation<T>(start:(signal:AbortSignal)=>Promise
  if(errors.length===1)throw errors[0]
  if(errors.length)throw new AggregateError(errors,'evaluation interruption failed')
  return (result as {ok:true;value:T}).value
+}
+
+/** The Node parent removes this profile after Electron exits and finishes its shutdown writes. */
+export function createEvaluationHostLease(root:string):Record<string,string>{
+ const token=randomUUID()
+ writeFileSync(join(root,'.evaluation-host-owner.json'),JSON.stringify({kind:'ecoai-science-evaluation',token}),{flag:'wx',mode:0o600})
+ return{ECOAI_EVALUATION_HOST_ROOT:root,ECOAI_EVALUATION_HOST_TOKEN:token}
+}
+
+export function readEvaluationHostRoot(env:NodeJS.ProcessEnv=process.env):string{
+ const root=env.ECOAI_EVALUATION_HOST_ROOT,token=env.ECOAI_EVALUATION_HOST_TOKEN
+ if(!root||!isAbsolute(root)||!token||!lstatSync(root).isDirectory())throw new Error('需要 Node 评测父进程拥有的私有目录')
+ const file=join(root,'.evaluation-host-owner.json')
+ if(!lstatSync(file).isFile())throw new Error('评测宿主目录所有权无效')
+ const owner:unknown=JSON.parse(readFileSync(file,'utf8'))
+ if(!owner||typeof owner!=='object'||!('kind' in owner)||owner.kind!=='ecoai-science-evaluation'||!('token' in owner)||owner.token!==token)throw new Error('评测宿主目录所有权无效')
+ return root
 }

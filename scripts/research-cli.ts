@@ -6,6 +6,7 @@ import {build} from 'esbuild'
 import {spawn} from 'node:child_process'
 import {resolve} from 'node:path'
 import {createRequire} from 'node:module'
+import {withEvaluationRoot,createEvaluationHostLease} from './evaluation-scope.js'
 export async function runCurrentApiResearch(args:string[],signal?:AbortSignal){
  signal?.throwIfAborted()
  const [output,profile,provider,model,variant,requestLimitArg,batchFile]=args
@@ -19,9 +20,10 @@ export async function runCurrentApiResearch(args:string[],signal?:AbortSignal){
  const entry=resolve('dist/electron/evaluate-current-api.js')
  await build({entryPoints:['scripts/evaluate-current-api.ts'],outfile:entry,bundle:true,platform:'node',format:'esm',target:'node22',packages:'external'})
  signal?.throwIfAborted()
- const env={...process.env};delete env.ELECTRON_RUN_AS_NODE
  const binary:unknown=createRequire(import.meta.url)('electron')
  if(typeof binary!=='string')throw new Error('当前进程不是 Node 评测宿主')
+ await withEvaluationRoot('ecoai-research-host-',signal,async scope=>{
+ const env={...process.env,...createEvaluationHostLease(scope.root)};delete env.ELECTRON_RUN_AS_NODE
  const code=await new Promise<number>((resolve,reject)=>{
   const child=spawn(binary,[entry,resolvePath(output),resolvePath(profile),provider,model,...(variant?[variant,String(requestLimit),...(batchFile?[JSON.stringify(batch)]:[])]:[])],{env,stdio:'inherit'}),cancel=()=>child.kill('SIGINT')
   process.on('SIGINT',cancel);process.on('SIGTERM',cancel);signal?.addEventListener('abort',cancel,{once:true})
@@ -29,5 +31,6 @@ export async function runCurrentApiResearch(args:string[],signal?:AbortSignal){
   child.once('error',error=>{cleanup();reject(error)});child.once('close',code=>{cleanup();resolve(code??1)})
  })
  if(code)throw new Error('真实 API 试验未完成，保留报告；不自动重试')
+ })
 }
 const resolvePath=(path:string)=>resolve(path)

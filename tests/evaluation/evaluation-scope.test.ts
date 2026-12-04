@@ -2,7 +2,7 @@ import {expect,it} from 'vitest'
 import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
-import {withEvaluationRoot,prepareEvaluationOutput,withEvaluationSignals,interruptEvaluation} from '../../scripts/evaluation-scope.js'
+import {withEvaluationRoot,prepareEvaluationOutput,withEvaluationSignals,interruptEvaluation,createEvaluationHostLease,readEvaluationHostRoot} from '../../scripts/evaluation-scope.js'
 
 it('cleans every acquired resource and its private root after setup failure even if one close rejects',async()=>{
  let root='',closed=false
@@ -55,4 +55,12 @@ it('a failed intervention waits for the started executor to drain before releasi
   },async()=>{throw new Error('intervention failed')})
  })).rejects.toThrow('intervention failed')
  expect(drained).toBe(true);expect(existsSync(root)).toBe(false)
+})
+it('requires a matching parent ownership lease before the Electron host can use a profile',async()=>{
+ expect(()=>readEvaluationHostRoot({})).toThrow(/父进程/)
+ await withEvaluationRoot('ecoai-host-lease-',undefined,async scope=>{
+  const env=createEvaluationHostLease(scope.root)
+  expect(readEvaluationHostRoot(env)).toBe(scope.root)
+  expect(()=>readEvaluationHostRoot({...env,ECOAI_EVALUATION_HOST_TOKEN:'wrong-owner'})).toThrow(/所有权/)
+ })
 })
