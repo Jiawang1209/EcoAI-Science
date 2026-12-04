@@ -273,3 +273,11 @@ F14ai预算checkbox候选现已关闭：五次提交以8c26fa43合main，最终2
 确认候选：manager继承转录时spec.native沿用历史最后服务，但hasCredential仍查默认def.provider；参考8ffba22a先冻结route再查route.provider。跨服务历史会误拦默认服务已移除的有效继承，或未先拒绝缺少实际服务凭据的继承。下一独立分支先双向管理器反例和真实Electron/Native/历史/HTTP验收；已有resume凭据校验正确，F14ae模型缓存保护不替代本入口。
 
 另留待查：backend botBridge.recover缺参考reusedFrom跳过，recoverBotHistory确会读team.json并回传终态；须验证历史采用项是否产生伪新Bot回执，不能凭删除一行就判等或判故障。operations缺once/interval日期的describe元数据，需追工具参数生成消费者，不能直接当纯注释。其余已见本仓技能归属重验、远端lstat/partial、凭据generation、handoff绑定、readOnly及终端自动回复保护，仍按完整消费者逐项核对；不覆盖既有修复。
+
+## F14aj 继承实际服务凭据闭合与恢复链后续
+
+F14aj以 `40b6ed59` 合本地main，最终 `036df758`；分支4次提交，合并树 `ac62fd6f` 与 `8aa3430c` 一致。main46项1.30s、类型/完整重建/凭据扫描、完整7实际桌面18.74s通过，9正常退出（两真实重开）、两个指纹与分支一致，源历史/独立输入及私有根清理核对。历史实际Groq与默认DeepSeek双向管理器和真实Electron红例均闭合；公开继承会话使用同一次route解析做凭据检查与运行时启动，无历史默认与普通resume保持。夹具前置错误单独保存，不计缺陷红例；详见F14aj记录。此项pending关闭，不等于整个manager/backend/operations关闭。
+
+继续追踪Bot恢复：`science-pipeline-tools`重验历史项后把原任务复制为`reusedFrom`，`activateDerivedBatch`保留这些历史任务；`recoverBotTeam`不修改已终结任务；`subscribeSession`真正恢复时异步运行`recoverBotHistory`，它读取owner所有teams并调用`botBridge.recover`。当前recover按新team.id合成结果ID，现有outbox去重只识别同一个结果ID；`result`本身不检查reusedFrom，`BotDelivery`也只按结果ID/历史marker去重。参考明确跳过reusedFrom。已有F14ac实际Bot增量用例验证复用A/重跑B及原历史保持，但未做该派生批次真实重启，现有bot-result-receipts只验证普通恢复恰好一次。因此将该候选保留为下一独立切片，必须用恢复反例和实际Native/持久化/送达证据确认，不能把已有UI/增量验收当作重启闭环。
+
+刷新 `inventory-after-f14aj.json` / `remaining-after-f14aj.diff` 仅定位当前字节候选；固定参考仍为干净f8f0caab。本审阅分支相对main额外仅矩阵文档/计划及已有Team用量兼容验收；全部运行源码、构建和资源保持main。其余日期schema描述、完整styles/大文件/资源/入口矩阵和总goal仍active，无推送发布。
