@@ -210,3 +210,13 @@ F14ad已以独立分支/两真实红例/最小三文件修改闭环，同排与�
 `team-observation-fixtures/`和`team-observation-summary.json`保存实际账本、任务与子进程白名单信息。设置token限额后的blocked状态前三例为unknown-usage，完整例无阻塞；新增四例没有再次提交work，实际准入拒绝及排空另由既有budget测试覆盖。此为受控软件子进程，不是Pi模型或科学认证。初稿的phase字段位置、内部active与public budget投影两类夹具错误日志单列保留，不算业务红例。
 
 本次3文件14项通过（1.67s），相关Team、Bot、调度、普通子任务与预算6文件37项通过（4.44s），类型检查及独立只读review通过。没有生产源码更改，与main8fcc2b81的运行时代码树一致；不是本轮新Electron验收。保留取消后拒绝新call和最后NDJSON先收口的较强处理；只关闭Team runner此差异，不关闭调度顺序或其余整个矩阵。
+
+## 引用、顺序与新快照缺口
+
+完整读取参考独有`orchestration-advice-copy.ts`：只有旧人工任务块建议文案/草稿生成导出，参考当前src/scripts无消费该模块；自动安排现使用task-arrangement/PlanningContractSourceForm。其依赖mode-advice核心与评测在本仓已存在且逐字节相同，公开`evaluate:science --mode-advice`由F14t实际命令闭环；不能因这个未接入的旧UI辅助文件缺失判定用户功能缺口。自带writing-skills唯一差异仅DAWN/EcoAI网关产品名。
+
+恢复顺序已读到消费者：recoverBotTeam只把未完成Bot任务改为failed，完成/失败/取消不改；因此`存在非completed/cancelled任务`的暂停谓词在操作前后不变。publishBotInterruptions只加会话事件，不增加/删除任务；approvedPlan暂停分支不读Bot成员/消息状态，顺序差异不是缺失功能。调度预算准备顺序在公开合法团队中互不影响：批准方案从新团队物化且至少1项任务；startPipeline拒绝覆盖已有任务，startScienceBatch拒绝已有pipeline/batch/tasks；无科学状态时scienceBudgetPipelines为空，preparePipelineReviewReservations只读后无操作，批准预算函数也仅对approvedPlan生效。保留本仓严格契约缺冻结scope拒绝，以及childDiagnostics仅留验证后的trace/observation、绝不携带accepted输出/版本/receipt的取消处理。此结论针对公开创建的合法状态，不声称手改混合状态任意等价。
+
+catalog/sync完整diff确认下一独立候选：F14ae为模型显式选择代次和被动观测区分，含同模型重选、晚响应不得改全局用量、缺provider时保留当前服务、主/侧上下文读取同步模型；关联参考8ffba22a，保留本仓resync后的用量刷新。F14af为同会话产物刷新generation围栏，关联db07895f，旧成功/失败响应均不得覆盖新清单或清空状态。二者先做独立反例及实际运行，不混入本审计的兼容保留提交。
+
+恢复/审阅预留/严格契约的现有回归本次6文件45项通过（`recovery-reservation-closure.log`，3.61s），包含F14x真实持久恢复与显式单次派发。关闭这两处顺序差异本身；不把它们扩成对所有手改混合历史的保证。F14ae/F14af与其余128个大段/非src差异候选及额外资源引用继续active。
