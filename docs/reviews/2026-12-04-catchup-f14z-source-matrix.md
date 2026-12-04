@@ -50,6 +50,22 @@ spikes不能整体排除：package.json公开spike与smoke命令实际引用这�
 - `src/ui/bot-team-overview.tsx`：参考Bot总览显示科研流程、批量复用和宿主验收，本仓仅旧TeamPanel显示。先用公开Bot视图复现缺失，再独立功能分支补齐。
 - `src/ui/skills.tsx`：SubagentsView新load/刷新未清错误和旧数据，先验证失败后的恢复与新上下文等待，不以删除两行直接判定完整缺口。
 - `src/team/runner.ts`：参考会将无效observation直接判执行失败；本仓F11b从47b4a7c9起明确将无效观测降为未知，不丢任务正文。普通子任务已有实际NDJSON/预算未知测试；保留该设计，补同类Team路径证据，不直接覆盖。取消后拒绝call及末行先收口也属已有保护。
-- checkpoint完整内容身份/并发编辑保护、delivery文件模块重定位闭环及其余全部大/小差异仍未关闭。
+- checkpoint/delivery的完整差异与本次回归依据见下节；其余大/小差异和完整引用闭环继续，不据两模块通过关闭总矩阵。
+
+## 检查点及交付闭环补充
+
+已完整读取`src/project/checkpoints.ts`的624行diff。它是本仓内容身份/并发用户修改保护：同描述符有界SHA读取，起点小文件同步哈希/大文件强制COW快照，未知身份保留；归档对象以SHA命名并复核，最终挪动前再验内容；不为回退删除空目录，不挪走换下后新出现的用户文件；回退窗口并发编辑以`userChanged`持久保存，重开仍归用户。保留原始数据/方案目录、预算/路径及错误边界。不能替换成参考stat归属/空目录移除/新文件挪走逻辑。COW不支持、预算超限或读中变化时会保守保留，不宣称任意平台/竞态均可恢复。
+
+交付完整闭环：`src/delivery/files.ts`参考独有的两个export辅助函数与本仓`service.ts`对应源码正文逐字节相同（`delivery-helper-closure.json`）。`verify.ts`仅helper导入来源和type导入格式差异；辅助函数为可提升的函数声明，验证调用发生在模块初始化后，保留本仓布局。`service.ts`除helper内联/所需import外，另有有意义的更强保护：availableCopies以O_NOFOLLOW同一fd读取，核对字节数、size/mtime/ctime和SHA，参考只stat文件类型。此保护保留，不因模块拆分覆盖掉。
+
+本次实际运行2份checkpoint（含粗粒度ctime/COW失败）及全部delivery回归：11文件152项通过（`checkpoint-delivery.log`，3.31s）。涵盖同stat不同内容、用户文件/目录/新文件保留、重开归属、对象篡改、交付副本变化等私有文件系统案例。未作生产改动；这是本次实际Node/FS验收，不是本轮Electron或跨平台验收。
+
+## 三项独立只读复核结果（实现仍待独立功能分支）
+
+- Bot科研总览缺口已确认：App的Bot坞→BotPane→BotCollaboration→BotTeamOverview独立于TeamPanel，旧面板折叠卡和单任务详情不能替代Bot总览的流程/复用/宿主验收。最小补3导入/3调用；真实Bot端到端须以botId执行者运行，既有agent pipeline Electron不能冒称Bot总览验收。
+- 子Agent清单缺口已确认：新load未清错误，成功仍被旧error优先分支遮住；切作用域等待期间残留旧名册。参考来源e8047e6e的关联App修复也未覆盖：后台/另一窗口移除选中项目后，raw projectId仍非空，项目轮询仅更新列表，原子Agent查询/快照owner/导入/计数继续用失效id。应派生仅供子Agent资源的有效项目id，保留全局导航策略及本仓作者标签形式，不能只补两行就关闭整个切片。
+- 路线状态只读门缺口已确认：`routeTurnDenial`在Native外门先于讨论/方案门拒绝`science_pipeline_status`与本仓`science_batch_status`，仅影响带view/search路线标记的当前回合。补当前reads并集这两个名称，保留`subagent_context_sources`；start/resume/cancel等仍拒绝，状态handler原所有权和pipeline/batch类型守卫不变。先做纯门反例和真实Native注册工具链验收，不自动启动子任务。
+
+上述复核均只读，没有编辑、构建、模型/网络请求或正式App访问，不视为已运行红例或功能已完成。
 
 正式App配置、数据、Keychain和个人技能未用于审计；不推送发布。
