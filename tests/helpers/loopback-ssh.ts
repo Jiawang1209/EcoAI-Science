@@ -1,7 +1,7 @@
 /** Real SSH + PTY fixture. It owns only a temporary directory and a random loopback port. */
 import { generateKeyPairSync } from "node:crypto"
 import { mkdtemp, realpath, rm } from "node:fs/promises"
-import { closeSync, constants, fchmodSync, fstatSync, linkSync, lstatSync, openSync, readSync, readdirSync, renameSync, unlinkSync, writeSync, type Stats } from "node:fs"
+import { closeSync, constants, fchmodSync, fstatSync, linkSync, lstatSync, openSync, readSync, readdirSync, renameSync, unlinkSync, writeSync, realpathSync, statSync, rmdirSync, type Stats } from "node:fs"
 import { tmpdir } from "node:os"
 import { isAbsolute, join, relative, resolve, sep } from "node:path"
 import { spawn } from "node:child_process"
@@ -14,6 +14,8 @@ const { OPEN_MODE, STATUS_CODE } = ssh2.utils.sftp
 /** Test-only file transport: reject every symlink component, even links back inside. */
 type FileRequestEvent = 'OPEN' | 'READ' | 'CLOSE'
 type FileRequestStall = { next: Set<FileRequestEvent>; pending: (() => void)[] }
+/** Opt-in POSIX entry semantics for deletion tests, confined to this server's owned workspace. */
+type FileEntryOptions = { allowInternalSymlinks?: boolean; followListingLinks?: boolean }
 /** ssh2's test server advertises no extensions. For the opt-in fixture only,
  * append one honest VERSION capability and implement its actual wire request.
  * Production clients still negotiate and send posix-rename normally. */
@@ -30,13 +32,13 @@ function advertiseAtomicRename(sftp: SFTPWrapper) {
     return send(id,data)
   }
 }
-function serveFiles(sftp: SFTPWrapper, workspace: string, fileModeChanges: boolean, stall: FileRequestStall, atomicRename: boolean): () => void {
+function serveFiles(sftp: SFTPWrapper, workspace: string, fileModeChanges: boolean, stall: FileRequestStall, atomicRename: boolean, entryOptions: FileEntryOptions): () => void {
   if (atomicRename) advertiseAtomicRename(sftp)
   const handles = new Map<string, number>()
   const directories = new Map<string, {filename:string;longname:string;attrs:ReturnType<typeof attrs>}[]>()
   let directoryId = 0
   const denied = () => Object.assign(new Error("Outside isolated SFTP workspace or symlink"), { code: "EACCES" })
-  const checkedPath = (requested: string, create = false) => {
+  const checkedPath = (requested: string, create = false, finalEntry = false) => {
     const path = resolve(workspace, requested), rel = relative(workspace, path)
     if (isAbsolute(rel) || rel === ".." || rel.startsWith(`..${sep}`)) throw denied()
     // Synchronous validation and open run in one event-loop turn. O_NOFOLLOW also
@@ -46,7 +48,15 @@ function serveFiles(sftp: SFTPWrapper, workspace: string, fileModeChanges: boole
     if (lstatSync(current).isSymbolicLink()) throw denied()
     for (const [index, part] of parts.entries()) {
       current = join(current, part)
-      try { if (lstatSync(current).isSymbolicLink()) throw denied() }
+      try {
+        if (lstatSync(current).isSymbolicLink()) {
+          if (!entryOptions.allowInternalSymlinks) throw denied()
+          // LSTAT/REMOVE inspect/unlink the final link itself, including a dangling link.
+          if (finalEntry && index === parts.length - 1) continue
+          const target = relative(workspace, realpathSync(current))
+          if (isAbsolute(target) || target === '..' || target.startsWith(`..${sep}`)) throw denied()
+        }
+      }
       catch (error) {
         if (create && index === parts.length - 1 && (error as NodeJS.ErrnoException).code === "ENOENT") return path
         throw error
@@ -104,7 +114,10 @@ function serveFiles(sftp: SFTPWrapper, workspace: string, fileModeChanges: boole
   }, 'CLOSE'))
   sftp.on("FSTAT", (id, handle) => request(id, () => sftp.attrs(id, attrs(fstatSync(descriptor(handle))))))
   for (const event of ["STAT", "LSTAT"] as const) {
-    sftp.on(event, (id: number, path: string) => request(id, () => sftp.attrs(id, attrs(lstatSync(checkedPath(path))))))
+    sftp.on(event, (id: number, path: string) => request(id, () => {
+      const checked = checkedPath(path, false, event === 'LSTAT')
+      sftp.attrs(id, attrs(event === 'LSTAT' ? lstatSync(checked) : statSync(checked)))
+    }))
   }
   sftp.on("REALPATH", (id, path) => request(id, () => {
     const absolute = checkedPath(path)
@@ -112,8 +125,15 @@ function serveFiles(sftp: SFTPWrapper, workspace: string, fileModeChanges: boole
   }))
   sftp.on('OPENDIR',(id,path)=>request(id,()=>{
     const directory=checkedPath(path)
-    if(!lstatSync(directory).isDirectory())throw denied()
-    const rows=readdirSync(directory).map(filename=>({filename,longname:filename,attrs:attrs(lstatSync(join(directory,filename)))}))
+    if(!statSync(directory).isDirectory())throw denied()
+    const rows=readdirSync(directory).map(filename=>{
+      const entry=join(directory,filename)
+      let st=lstatSync(entry)
+      if(entryOptions.allowInternalSymlinks&&entryOptions.followListingLinks&&st.isSymbolicLink()){
+        try{st=statSync(checkedPath(entry))}catch{/* Preserve the entry metadata for dangling/outside links. */}
+      }
+      return{filename,longname:filename,attrs:attrs(st)}
+    })
     const handle=Buffer.from(`dir:${++directoryId}`)
     directories.set(handle.toString('hex'),rows);sftp.handle(id,handle)
   }))
@@ -130,9 +150,10 @@ function serveFiles(sftp: SFTPWrapper, workspace: string, fileModeChanges: boole
     sftp.status(id, STATUS_CODE.OK)
   }))
   sftp.on("REMOVE", (id, path) => request(id, () => {
-    unlinkSync(checkedPath(path))
+    unlinkSync(checkedPath(path, false, true))
     sftp.status(id, STATUS_CODE.OK)
   }))
+  sftp.on('RMDIR',(id,path)=>request(id,()=>{rmdirSync(checkedPath(path));sftp.status(id,STATUS_CODE.OK)}))
   sftp.on("FSETSTAT", (id, handle, changes) => request(id, () => {
     if (!fileModeChanges) { sftp.status(id, STATUS_CODE.OP_UNSUPPORTED); return }
     if (changes.mode === undefined) throw new Error("Unsupported attribute change")
@@ -147,7 +168,7 @@ function serveFiles(sftp: SFTPWrapper, workspace: string, fileModeChanges: boole
     if(offset!==data.length)throw new Error('Unexpected extension payload')
     renameSync(from,to);sftp.status(id,STATUS_CODE.OK)
   }))
-  for (const event of ["RMDIR", "READLINK", "SETSTAT", "MKDIR", "SYMLINK"]) {
+  for (const event of ["READLINK", "SETSTAT", "MKDIR", "SYMLINK"]) {
     sftp.on(event, (id: number) => sftp.status(id, STATUS_CODE.OP_UNSUPPORTED))
   }
   const close = () => {
@@ -160,7 +181,7 @@ function serveFiles(sftp: SFTPWrapper, workspace: string, fileModeChanges: boole
   return close
 }
 
-export async function startLoopbackSsh(options: { atomicRename?: boolean; fileModeChanges?: boolean; stallNextFileRequests?: readonly FileRequestEvent[] } = {}) {
+export async function startLoopbackSsh(options: { atomicRename?: boolean; fileModeChanges?: boolean; stallNextFileRequests?: readonly FileRequestEvent[] } & FileEntryOptions = {}) {
   const stall: FileRequestStall = { next: new Set(options.stallNextFileRequests), pending: [] }
   const workspace = await realpath(await mkdtemp(join(tmpdir(), "dawn-loopback-ssh-")))
   const host = "127.0.0.1", username = "dawn-test", password = "isolated-test-password"
@@ -250,7 +271,7 @@ export async function startLoopbackSsh(options: { atomicRename?: boolean; fileMo
           channel.on("error", stop)
         })
         session.on("sftp", acceptSftp => {
-          const sftp = acceptSftp(), close = serveFiles(sftp, workspace, options.fileModeChanges ?? true, stall, options.atomicRename ?? false), untrack = track(close)
+          const sftp = acceptSftp(), close = serveFiles(sftp, workspace, options.fileModeChanges ?? true, stall, options.atomicRename ?? false, options), untrack = track(close)
           sftp.on("close", untrack)
         })
       })
