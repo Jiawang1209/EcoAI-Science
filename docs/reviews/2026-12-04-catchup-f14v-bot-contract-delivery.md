@@ -1,6 +1,6 @@
 # F14v Bot宿主回执与验收产物回传
 
-状态：分支验收通过，待本地main复验。基线 `014a46ee`，分支 `codex/bot-contract-delivery`，参考仍为DAWN `f8f0caab`。
+状态：4次分步提交已以 `552245d7` 合入本地main并完成复验；合并树 `d20688aed49c48c973564f57ba5abe5220941a70` 与分支最终提交 `280dedb2` 一致。基线 `014a46ee`，保留分支 `codex/bot-contract-delivery`，参考仍为DAWN `f8f0caab`。
 
 ## 问题与实现
 
@@ -22,8 +22,12 @@
 - 相关Node/UI回归125文件1126项全部通过（`related-regression.log`，73.70s），覆盖Bot、Workbench、Team、orchestration、Bot界面及共享假推理服务。类型检查、完整构建、凭据扫描通过；构建保留原browser direct-eval和UI大chunk提示。
 - 独立只读复核对最终代码及测试无待修P0/P1/P2；未运行子进程、构建或读取正式配置/凭据。
 
+main复验：`typecheck-main.log`、`build-main.log`和`secret-main.log`通过；`main-acceptance.log`为12文件42项通过（7.70s）。`main-native/`再次记录6个实际Native/Pi/SQLite场景的回执/产物和全部自有根删除，版本化主会话转录接收标记成立。main最后补记仅改文档。
+
 ## 边界
 
 测试模型回复固定，验证执行/验收/持久收件箱/实际主会话接收链，不证明模型一般能力或科研准确率。实际环境为macOS arm64；远端路径规则做单测，现有远端文件校验保持原实现，未使用生产服务器。
 
 所有SQLite、会话、文件、凭据和推理服务均自建；测试投递只进入自有主会话或内存收件箱，不向真实外部用户、聊天服务或付费API发送消息。正式App/Keychain/科研数据未作测试材料，不推送、发布或替换安装App。整体剩余来源/功能矩阵继续，不能把本项关闭当成全部追平。
+
+下一项核对技能文件浏览：本仓已有`ownedSkillManifest`全组件校验，强于参考原来的入口检查；参考还在目录发现之后重查链接。需用私有目录替换探针判断目录扫描期间的归属变化能否影响读取，不能只看少了一段循环就认定缺功能，也不能直接覆盖既有legacy技能兼容。

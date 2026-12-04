@@ -24,5 +24,5 @@
 
 - [x] Independent read-only review; resolve actionable findings with regression evidence.
 - [x] Update history, remaining matrix and `docs/reviews/2026-12-04-catchup-f14v-bot-contract-delivery.md` with actual results and boundaries.
-- [ ] Verify clean feature/main and merge locally under existing authorization; run appropriate main acceptance and record its receipt.
+- [x] Verify clean feature/main and merge locally under existing authorization; run appropriate main acceptance and record its receipt.
 - [ ] Continue remaining functionality/source audit. No push/release/installed-App replacement.
