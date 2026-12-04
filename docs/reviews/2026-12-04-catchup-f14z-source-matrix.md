@@ -1,6 +1,6 @@
 # F14z 剩余源码语义矩阵（进行中）
 
-基线main `0d69940d`，固定参考DAWN `f8f0caab`。本记录只关闭已读差异的分类，完整来源/功能与导入闭环仍进行中；不能将字节/编译输出相同或下表视为总goal完成。
+初始基线main `0d69940d`，现已合并刷新至main `31787cc1`，固定参考DAWN `f8f0caab`。本记录只关闭已读差异的分类，完整来源/功能与导入闭环仍进行中；不能将字节/编译输出相同或下表视为总goal完成。
 
 ## 范围与证据
 
@@ -69,3 +69,82 @@ spikes不能整体排除：package.json公开spike与smoke命令实际引用这�
 上述复核均只读，没有编辑、构建、模型/网络请求或正式App访问，不视为已运行红例或功能已完成。
 
 正式App配置、数据、Keychain和个人技能未用于审计；不推送发布。
+
+## F14aa/ab/ac闭环及第二批64个差异
+
+三项已分别完成独立分支、有效反例、实际运行、独立复核、本地合并和main复验：路线只读状态F14aa、子Agent名册恢复/失效项目作用域F14ab、Bot科研三卡F14ac。详见各验收记录；本节前文“待实现”是旧检查点，并非当前状态。F14ac main67项/7实际桌面通过，Bot组件剩余仅导入位置/引号差异，保留本仓引用顺序。
+
+`inventory-after-f14ac.json`刷新完整898路径：587逐字节相同、268差异、32本仓独有、11参考独有。数量变化是测试mock批次脚本新增可选真实Bot模式，仍只是候选，不是功能覆盖。刷新脚本使用git ls-files -z，以免默认引用中文路径漏16份；初次错误解析快照单独留存，纠正后与原898路径集合一致。参考仍固定且clean，无远端拉取。
+
+下表逐个读取了小差异的全部hunk，物理路径/已验收结构化Bot产物、enqueue同事务、handoff/contract形参及schema迁移又读相应消费者；机器记录见`small-classification-64.json`。这是差异本身分类，仍不代表整个运行时引用图关闭。pending三项明确保留待核对，不能用注释、转译或已有普通任务测试替代Team及组合状态证明。
+
+| 路径 | 差异分类 | 依据 |
+|---|---|---|
+| `src/acp/kernel.ts` | identity | 仅品牌、人类命令名/说明或观测性服务标识；保留DAWN配置/协议/OSC兼容，scheduler另少一行说明注释。 |
+| `src/channels/feishu/channel.ts` | identity | 仅品牌、人类命令名/说明或观测性服务标识；保留DAWN配置/协议/OSC兼容，scheduler另少一行说明注释。 |
+| `src/channels/weixin/channel.ts` | identity | 仅品牌、人类命令名/说明或观测性服务标识；保留DAWN配置/协议/OSC兼容，scheduler另少一行说明注释。 |
+| `src/channels/weixin/ilink.ts` | identity | 仅品牌、人类命令名/说明或观测性服务标识；保留DAWN配置/协议/OSC兼容，scheduler另少一行说明注释。 |
+| `src/cli/desktop-images.ts` | identity | 仅品牌、人类命令名/说明或观测性服务标识；保留DAWN配置/协议/OSC兼容，scheduler另少一行说明注释。 |
+| `src/cli/history-picker.ts` | identity | 仅品牌、人类命令名/说明或观测性服务标识；保留DAWN配置/协议/OSC兼容，scheduler另少一行说明注释。 |
+| `src/config/loader.ts` | identity | 仅品牌、人类命令名/说明或观测性服务标识；保留DAWN配置/协议/OSC兼容，scheduler另少一行说明注释。 |
+| `src/config/mcp-writer.ts` | identity | 仅品牌、人类命令名/说明或观测性服务标识；保留DAWN配置/协议/OSC兼容，scheduler另少一行说明注释。 |
+| `src/config/writer.ts` | identity | 仅品牌、人类命令名/说明或观测性服务标识；保留DAWN配置/协议/OSC兼容，scheduler另少一行说明注释。 |
+| `src/env/local-tool-execution.ts` | identity | 仅品牌、人类命令名/说明或观测性服务标识；保留DAWN配置/协议/OSC兼容，scheduler另少一行说明注释。 |
+| `src/literature/request.ts` | identity | 仅品牌、人类命令名/说明或观测性服务标识；保留DAWN配置/协议/OSC兼容，scheduler另少一行说明注释。 |
+| `src/policy/science-layout.ts` | identity | 仅品牌、人类命令名/说明或观测性服务标识；保留DAWN配置/协议/OSC兼容，scheduler另少一行说明注释。 |
+| `src/runtime/acp/hands.ts` | identity | 仅品牌、人类命令名/说明或观测性服务标识；保留DAWN配置/协议/OSC兼容，scheduler另少一行说明注释。 |
+| `src/runtime/acp/runtime.ts` | identity | 仅品牌、人类命令名/说明或观测性服务标识；保留DAWN配置/协议/OSC兼容，scheduler另少一行说明注释。 |
+| `src/schedule/scheduler.ts` | identity | 仅品牌、人类命令名/说明或观测性服务标识；保留DAWN配置/协议/OSC兼容，scheduler另少一行说明注释。 |
+| `src/science/ncbi.ts` | identity | 仅品牌、人类命令名/说明或观测性服务标识；保留DAWN配置/协议/OSC兼容，scheduler另少一行说明注释。 |
+| `src/science/request.ts` | identity | 仅品牌、人类命令名/说明或观测性服务标识；保留DAWN配置/协议/OSC兼容，scheduler另少一行说明注释。 |
+| `src/subagent/context-handoff.ts` | identity | 仅品牌、人类命令名/说明或观测性服务标识；保留DAWN配置/协议/OSC兼容，scheduler另少一行说明注释。 |
+| `src/terminal/request.ts` | identity | 仅品牌、人类命令名/说明或观测性服务标识；保留DAWN配置/协议/OSC兼容，scheduler另少一行说明注释。 |
+| `src/tools/terminal.ts` | identity | 仅品牌、人类命令名/说明或观测性服务标识；保留DAWN配置/协议/OSC兼容，scheduler另少一行说明注释。 |
+| `src/ui/ErrorBoundary.tsx` | identity | 仅品牌、人类命令名/说明或观测性服务标识；保留DAWN配置/协议/OSC兼容，scheduler另少一行说明注释。 |
+| `src/ui/Settings.tsx` | identity | 仅品牌、人类命令名/说明或观测性服务标识；保留DAWN配置/协议/OSC兼容，scheduler另少一行说明注释。 |
+| `src/cli/context.ts` | identity-and-type-format | 仅EcoAI提示/命令名与executionTeamId类型空格，连接与审批调用未变。 |
+| `src/cli/desktop-client.ts` | identity-and-type-format | 仅EcoAI提示/命令名与executionTeamId类型空格，连接与审批调用未变。 |
+| `src/cli/tui.ts` | identity-and-width | EcoAI标题/输入前缀；gutter由同长ASCII常量的visibleWidth算出，与原7列相等且保留窄宽限制。 |
+| `src/artifacts/task-versions.ts` | local-path-protection | 新增可选宿主pathBindings；versionInputReceipt/finalize在异步核验前后重新检查物理路径和硬链接；taskPathIssue完整读取，非新增访问授权。 |
+| `src/protocol/task-contract.ts` | local-path-protection | 新增可选宿主pathBindings；versionInputReceipt/finalize在异步核验前后重新检查物理路径和硬链接；taskPathIssue完整读取，非新增访问授权。 |
+| `src/bot/context.ts` | accepted-structured-paths | 结构化receipt路径按字面处理，不重解释反引号/括号；backend仅accepted receipt传入且仍physical/stat及远端realpath/read核验，F14v实际Bot验收已覆盖。 |
+| `src/bot/delivery.ts` | native-delivery-guard | eligible可选门拒绝不支持dispatchBotTask的owner，backend以实际Native能力供给；后续未改回传内容与幂等。 |
+| `src/cases/results.ts` | equivalent-expression | 同样逐text块在拼接/预算截断前解析；仅局部变量命名、排版/注释变化。 |
+| `src/electron/preload.ts` | installation-identity-equivalent | 同步安装身份改由ecoai-installation-id参数提供installationId；与本仓main/client/onboarding闭环及F14f/F14i实包验收对应，不等待凭证/IPC。 |
+| `src/electron/tray-icon.ts` | brand-asset | 自有品牌生成托盘位图；不复制参考图标。 |
+| `src/evaluation/research-usage.ts` | cache-write-coverage | 本仓四字段含cacheWrite并保留partial/未知；初始coverageVersion2，固定宿主汇总明确四字段零；保留已完成用量闭环，不降回三字段。 |
+| `src/orchestration/agent-usage-totals.ts` | cache-write-coverage | 本仓四字段含cacheWrite并保留partial/未知；初始coverageVersion2，固定宿主汇总明确四字段零；保留已完成用量闭环，不降回三字段。 |
+| `src/orchestration/budget.ts` | cache-write-coverage | 本仓四字段含cacheWrite并保留partial/未知；初始coverageVersion2，固定宿主汇总明确四字段零；保留已完成用量闭环，不降回三字段。 |
+| `src/protocol/task-observation.ts` | cache-write-coverage | 本仓四字段含cacheWrite并保留partial/未知；初始coverageVersion2，固定宿主汇总明确四字段零；保留已完成用量闭环，不降回三字段。 |
+| `src/runtime/session-usage.ts` | cache-write-coverage | 本仓四字段含cacheWrite并保留partial/未知；初始coverageVersion2，固定宿主汇总明确四字段零；保留已完成用量闭环，不降回三字段。 |
+| `src/team/science-pipeline.ts` | cache-write-coverage | 本仓四字段含cacheWrite并保留partial/未知；初始coverageVersion2，固定宿主汇总明确四字段零；保留已完成用量闭环，不降回三字段。 |
+| `src/team/science-summary.ts` | cache-write-coverage | 本仓四字段含cacheWrite并保留partial/未知；初始coverageVersion2，固定宿主汇总明确四字段零；保留已完成用量闭环，不降回三字段。 |
+| `src/ui/agent-observation-view.tsx` | cache-write-coverage | 本仓四字段含cacheWrite并保留partial/未知；初始coverageVersion2，固定宿主汇总明确四字段零；保留已完成用量闭环，不降回三字段。 |
+| `src/ui/agent-observation.ts` | cache-write-coverage | 本仓四字段含cacheWrite并保留partial/未知；初始coverageVersion2，固定宿主汇总明确四字段零；保留已完成用量闭环，不降回三字段。 |
+| `src/orchestration/mailbox.ts` | atomic-resume | enqueue新增resumeChild=true与新消息入队同一次store.change清paused；重放existing分支提前返回，不解除新stop。store消费者已核对。 |
+| `src/orchestration/tools.ts` | equivalent-argument-order | 内部start的handoff/contract参数排列与src/subagent/orchestration.ts定义和Native装配一致；两字段公开schema仍命名传递，非功能删除。 |
+| `src/policy/execution-boundary.ts` | additive-read-only-status | 保留science_batch_status和subagent_context_sources只读入口；pipeline状态门F14aa已以真实Native全链验收；其余仅导入/类型排版。 |
+| `src/policy/plan-mode.ts` | additive-read-only-status | 保留science_batch_status和subagent_context_sources只读入口；pipeline状态门F14aa已以真实Native全链验收；其余仅导入/类型排版。 |
+| `src/runtime/analysis-route-evidence.ts` | additive-read-only-status | 保留science_batch_status和subagent_context_sources只读入口；pipeline状态门F14aa已以真实Native全链验收；其余仅导入/类型排版。 |
+| `src/protocol/file-browser.ts` | equivalent-module-relocation | readCodeDocument/saveCodeDocument移至code-document.ts，owner oneOf/严格schema/response/mutating相同，operations同时展开两个模块，backend实现保留。 |
+| `src/protocol/science-acceptance.ts` | equivalent-module-relocation | ScienceEnvironmentSchema从专用science-environment模块导入并旧路径重导出；正文严格schema/known约束相同。 |
+| `src/protocol/science-reuse.ts` | equivalent-module-relocation | ScienceEnvironmentSchema从专用science-environment模块导入并旧路径重导出；正文严格schema/known约束相同。 |
+| `src/protocol/subagent-control.ts` | epoch-guard | interrupt强制expectedEpoch，Native控制器核对safeinteger/current/running后才interrupt；保护旧界面迟到操作不停止新任务。 |
+| `src/protocol/task-delivery-notice.ts` | historical-attempt-binding | 当前taskAttempt缺失时仅允许同child+epoch唯一started事件且四元attempt绑定一致；有当前绑定不回退，不凭标题推断。 |
+| `src/remote/ssh.ts` | abort-cleanup | 临时写流settleOnAbort释放等待，失败用底层io unlink自有路径避免已abort外门妨碍清理；不扩大路径授权。 |
+| `src/runtime/cli/process.ts` | retryable-drain | stopping Promise仅当前attempt finally清空；失败排空允许下一次stop重试，现有已closed快速返回保持，F14b较强清理保留。 |
+| `src/runtime/history.ts` | fresh-result-metadata | 同toolCall新结果覆盖时先清caseResults，再赋本次metadata，避免已失效卡片残留；不删除新回包字段。 |
+| `src/runtime/kernel.ts` | detached-kernel-abandon | 掉线内核stop同步撤销分离/隧道claim并发exited，关闭待隧道，明确远端进程未确认停止；防迟到await重装，非声称远端已杀。 |
+| `src/subagent/handoff-sources.ts` | handoff-result-epoch | accepted历史来源要求resultEpoch===epoch，拒绝已重启新轮仍残留旧receipt。 |
+| `src/team/recovery.ts` | pending-recovery-order-review | recoverBotTeam与approvedPlan暂停判断顺序不同；需核对组合状态后再关闭，不凭行数判等。 |
+| `src/team/runner.ts` | pending-team-observation-proof | 无效observation降未知保留正文是F11b既有兼容；取消后拒绝call、最后NDJSON先收口保留。普通executor已有实际证据，Team反例仍需补。 |
+| `src/team/scheduler.ts` | pending-scheduler-order-review | 保留strict契约缺frozen scope拒绝和childDiagnostics，pipeline/approvedPlan预算准备顺序另需组合状态核对。 |
+| `src/team/science-execution.ts` | pre-dispatch-path-check | spawn前新增signal检查及beforeDispatch钩子，最终物理路径检查在受控科学执行前运行；不新增命令或放松规则。 |
+| `src/terminal/commands.ts` | powershell-receipt-protection | ScriptBlock在try内解析并同scope dot-source，内层return不能跳过外层回执，最后状态失败抛错；保留原OSC身份。实际Windows边界仍以既有验收记录为准。 |
+| `src/terminal/replies.ts` | bounded-terminal-replies | 新增完整且<=4096的xterm回复白名单，拒绝换行/任意OSC；不是任意终端输入授权。 |
+| `src/terminal/screen.ts` | wrapped-prompt-support | bounded24000逻辑promptLine/promptPrefix拼接wrapped行；公共physical cursor坐标与text仍保持。 |
+| `src/ui/app-home.tsx` | async-home-actions | 自有图标/标题；新建对话和打开项目经act等待并报告失败，Props允许Promise；保留原导航数据。 |
+
+新增待独立实际复现候选：参考6c4253ee输入栏工具与模型/发送在正常宽度同排，窄宽隐藏权限/上下文数字的视觉文本并保留ARIA和必要换行。本仓context-meter无span、permission-pill与CSS关联缺失，不能只补一行DOM；需在侧边编辑器打开的真实布局中验证，并保留280px多配置面板控制和菜单。先开独立分支、真实红例再修改。其余group09以后及大差异完整矩阵仍active。
+
+第二批相应现有回归本次实际运行15文件107项通过（`small-closure-regression.log`，2.86s），包括真实私有进程/文件清理、Bot交付路径、原子续发、参数传递、历史attempt通知、四字段用量、终端解析/回复和interrupt epoch。没有改生产源码或用静态推导冒称本轮桌面验收。下一独立候选F14ad只处理输入栏正常宽度同排及窄宽完整关联链。
