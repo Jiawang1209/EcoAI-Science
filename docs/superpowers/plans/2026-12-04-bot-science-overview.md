@@ -5,4 +5,4 @@
 - [x] Add actual isolated Bot template incremental desktop flow via public tools, verify blocked source and accepted derived reuse before UI assertions; retain old failure evidence.
 - [x] Commit tests/fixture work separately, minimally render three existing components; run appropriate related UI/mock/science regressions, actual desktop checks and screenshot/exit/cleanup review.
 - [x] Type/build/credential checks, independent read-only review; commit implementation and acceptance separately.
-- [ ] Local main merge/tree check and appropriate main acceptance; continue the complete source/functionality audit.
+- [x] Local main merge/tree check and appropriate main acceptance; continue the complete source/functionality audit.
