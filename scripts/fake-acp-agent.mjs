@@ -655,10 +655,12 @@ async function 调一次MCP(台, sessionId) {
     if (process.env["FAKE_ACP_SCHEDULE"]) {
       const 建 = await 问("tools/call", {
         name: "dawn_schedule_create",
-        arguments: { name: process.env["FAKE_ACP_SCHEDULE"], prompt: "每天看看数据", kind: "daily", time: "09:00" },
+        arguments: { name: process.env["FAKE_ACP_SCHEDULE"], prompt: "每天看看数据", ...(process.env["FAKE_ACP_SCHEDULE_AT"] ? {kind:"once",at:process.env["FAKE_ACP_SCHEDULE_AT"]} : {kind:"daily",time:"09:00"}) },
       })
       const 出 = 建.result?.content?.[0]?.text ?? 建.error?.message ?? "（没有内容）"
-      return `工具=[${名们}] 定时=${出}`
+      const schema = process.env["FAKE_ACP_REPORT_SCHEDULE_SCHEMA"] === "1"
+        ? ` 计划工具JSON=${JSON.stringify(列.result?.tools?.find(t=>t.name==="dawn_schedule_create"))} 计划工具END` : ""
+      return `工具=[${名们}] 定时=${出}${schema}`
     }
     const 调 = await 问("tools/call", {
       name: "dawn_record_note",
