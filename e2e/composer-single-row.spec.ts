@@ -1,7 +1,12 @@
 import {writeFileSync} from 'node:fs'
+import type {Page} from '@playwright/test'
 import {test,expect,在项目里开会话,进坞} from './fixtures.js'
 
 test.use({dawnOptions:{reply:'```python\nprint(42)\n```'}})
+async function settleLayout(page:Page){await page.locator('.body').evaluate(async el=>{
+ await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))
+ await Promise.all(el.getAnimations().map(animation=>animation.finished.catch(()=>{})))
+})}
 const selectors=['.attach-trigger','.dock-toggle','.perm-pill-trigger','.ctx-meter-trigger','.model-trigger','.send-btn']
 test('editor leaves composer tools and model controls on one row at normal desktop widths',async({dawn},info)=>{
  const {page,app}=dawn
@@ -13,6 +18,7 @@ test('editor leaves composer tools and model controls on one row at normal deskt
  for(const width of [1600,1280,1080]){
   await app.evaluate(({BrowserWindow},size)=>BrowserWindow.getAllWindows()[0]!.setContentSize(size,900),width)
   await expect.poll(()=>page.evaluate(()=>window.innerWidth)).toBe(width)
+  await settleLayout(page)
   for(const selector of selectors)await expect(footer.locator(selector)).toBeVisible()
   const sample=await footer.evaluate((el,selectors)=>{const bounds=el.getBoundingClientRect();return{width:innerWidth,cardWidth:el.clientWidth,left:bounds.left,right:bounds.right,overflows:el.scrollWidth>el.clientWidth,controls:selectors.map(selector=>{const r=el.querySelector(selector)!.getBoundingClientRect();return{selector,x:r.x,y:r.y,width:r.width,height:r.height}})}},selectors)
   measurements.push(sample)
@@ -37,6 +43,7 @@ test('narrow permission and context controls retain accessible names and menus w
  await expect(side.locator('.side-chat-head')).toBeVisible()
  await side.evaluate(el=>{el.style.width='280px';el.style.maxWidth='280px'})
  await expect.poll(()=>side.evaluate(el=>el.getBoundingClientRect().width)).toBe(280)
+ await settleLayout(page)
  const draft=side.getByPlaceholder(/输入问题/);await draft.fill('窄侧栏保留草稿')
  const footer=side.locator('.composer-footer'),permission=footer.locator('.perm-pill-trigger'),context=footer.locator('.ctx-meter-trigger')
  await expect(permission).toHaveAccessibleName(/请求批准|自动拦截|完全访问/);await expect(context).toHaveAccessibleName(/^上下文/)
