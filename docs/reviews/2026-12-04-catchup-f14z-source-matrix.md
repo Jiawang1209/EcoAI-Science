@@ -148,3 +148,57 @@ spikes不能整体排除：package.json公开spike与smoke命令实际引用这�
 新增待独立实际复现候选：参考6c4253ee输入栏工具与模型/发送在正常宽度同排，窄宽隐藏权限/上下文数字的视觉文本并保留ARIA和必要换行。本仓context-meter无span、permission-pill与CSS关联缺失，不能只补一行DOM；需在侧边编辑器打开的真实布局中验证，并保留280px多配置面板控制和菜单。先开独立分支、真实红例再修改。其余group09以后及大差异完整矩阵仍active。
 
 第二批相应现有回归本次实际运行15文件107项通过（`small-closure-regression.log`，2.86s），包括真实私有进程/文件清理、Bot交付路径、原子续发、参数传递、历史attempt通知、四字段用量、终端解析/回复和interrupt epoch。没有改生产源码或用静态推导冒称本轮桌面验收。下一独立候选F14ad只处理输入栏正常宽度同排及窄宽完整关联链。
+
+## F14ad闭环及小差异末批43项
+
+F14ad已以独立分支/两真实红例/最小三文件修改闭环，同排与窄宽标签在main147项及29真实桌面再次通过；原跟随主区行数和280px多配置保护保留，参见F14ad记录。现main`8fcc2b81`。`inventory-after-f14ad.json`898候选为588相同/267差异/32本仓独有/11参考独有；permission-pill现相同，数量不能用作剩余功能数。
+
+已经读完初始小差异全部135路径的完整diff：原集合中命中该清单的25项、后64+43队列，以及单独闭环的delivery/skills/Bot三处。末批机器记录`small-classification-last-43.json`如下；pending两项与上批Team/调度待核对项均明确保留。较大差异、额外路径/资源及完整消费者图仍未关闭。
+
+| 路径 | 差异分类 | 依据 |
+|---|---|---|
+| `src/ui/commands.ts` | identity | 仅产品名、说明或提示，不改工具名、权限/协议字段和调用。 |
+| `src/ui/desktop-notify-panel.tsx` | identity | 仅产品名、说明或提示，不改工具名、权限/协议字段和调用。 |
+| `src/ui/dock.tsx` | identity | 仅产品名、说明或提示，不改工具名、权限/协议字段和调用。 |
+| `src/ui/index.html` | identity | 仅产品名、说明或提示，不改工具名、权限/协议字段和调用。 |
+| `src/ui/orchestration-advisor.tsx` | identity | 仅产品名、说明或提示，不改工具名、权限/协议字段和调用。 |
+| `src/ui/remote-assistant.tsx` | identity | 仅产品名、说明或提示，不改工具名、权限/协议字段和调用。 |
+| `src/ui/review.tsx` | identity | 仅产品名、说明或提示，不改工具名、权限/协议字段和调用。 |
+| `src/ui/schedule.tsx` | identity | 仅产品名、说明或提示，不改工具名、权限/协议字段和调用。 |
+| `src/ui/skill-discovery.tsx` | identity | 仅产品名、说明或提示，不改工具名、权限/协议字段和调用。 |
+| `src/ui/state/rewind.ts` | identity | 仅产品名、说明或提示，不改工具名、权限/协议字段和调用。 |
+| `src/ui/update-panel.tsx` | identity | 仅产品名、说明或提示，不改工具名、权限/协议字段和调用。 |
+| `src/workbench/credential-store.ts` | identity | 仅产品名、说明或提示，不改工具名、权限/协议字段和调用。 |
+| `src/workbench/desktop-notify.ts` | identity | 仅产品名、说明或提示，不改工具名、权限/协议字段和调用。 |
+| `src/ui/bot-avatar.tsx` | identity-asset | captain头像改自有品牌PNG；其余稳定bot ID哈希与成员头像不变。 |
+| `src/ui/approved-plan-progress.tsx` | finish-settled-plan | 除了暂停计划，所有任务已completed/failed/cancelled也显示结束安排；仍同onFinish(planId)，非批准/重跑或伪造完成。 |
+| `src/ui/client.ts` | installation-client-identity | Window只读installationId与本仓preload同步参数闭环；其余brand提示、空行和同义runOverviewChanged过滤，F14f/F14i安装验收保留。 |
+| `src/ui/collaboration-member-panel.tsx` | explicit-missing-versions | 当前结算的输入/产物计数缺失显示未记录，保留epoch守卫，不把undefined或未知当零。 |
+| `src/ui/context-meter.tsx` | closed-f14ad | 与关联CSS在F14ad独立分支闭环，main147项及29实际桌面复验；permission现逐字节相同，context剩余仅品牌文案。 |
+| `src/ui/permission-pill.tsx` | closed-f14ad | 与关联CSS在F14ad独立分支闭环，main147项及29实际桌面复验；permission现逐字节相同，context剩余仅品牌文案。 |
+| `src/ui/installed-skill-detail.tsx` | legacy-manifest-name | 按实际filePath的末段初始及切换详情选文件，兼容legacy根.md；skills父视图按filePath作key，保留后端owned边界。 |
+| `src/ui/kernel-plot-gallery.tsx` | live-language-subscription | memoized子组件显式订阅$lang以即时更新现有翻译；不改图像/脚本输出处理。 |
+| `src/ui/kernel-plot-image.tsx` | live-language-subscription | memoized子组件显式订阅$lang以即时更新现有翻译；不改图像/脚本输出处理。 |
+| `src/ui/script-preview.tsx` | live-language-subscription | memoized子组件显式订阅$lang以即时更新现有翻译；不改图像/脚本输出处理。 |
+| `src/ui/kernel-plot-model.ts` | identity-download-name | 只改下载文件前缀ecoai-plot，扩展名及safe ID规则不变。 |
+| `src/ui/local-environment-overview.tsx` | selected-environment-retention | 异步探针早于保存时把当前工具选择补入候选列表，仅settings来源，无虚构版本；不让旧探针替代当前选择。 |
+| `src/ui/local-tools.tsx` | identity-and-browse-copy | 品牌说明及浏览工具按钮文案，原pick处理不变；与新建计算环境/选择文件按钮区分。 |
+| `src/ui/markdown.tsx` | live-editor-status | 订阅$lang与editing.editStatus/noScriptEdits以更新代码块状态；fallback atom与provider持有的实际编辑状态已核对；Streamdown高度0属性不变，仅说明改写。 |
+| `src/ui/plan-card.tsx` | explicit-unknown-acceptance | taskArtifactsIssue存在时计划已验收数显示未知，不用空清单误报0；现有完整结果路径计数不变。 |
+| `src/ui/plan-clarification.tsx` | independent-planning-drafts | 方案约束/澄清移至owner隔离的planning-constraints-view独立store，与协作阅读LRU/restore拆开；两个实际表单消费者已核对，防返回阅读偏好覆盖草稿。 |
+| `src/ui/planning-contract-source-form.tsx` | independent-planning-drafts | 方案约束/澄清移至owner隔离的planning-constraints-view独立store，与协作阅读LRU/restore拆开；两个实际表单消费者已核对，防返回阅读偏好覆盖草稿。 |
+| `src/ui/state/collaboration-view.ts` | independent-planning-drafts | 方案约束/澄清移至owner隔离的planning-constraints-view独立store，与协作阅读LRU/restore拆开；两个实际表单消费者已核对，防返回阅读偏好覆盖草稿。 |
+| `src/ui/run-budget.tsx` | cache-write-disclosure | 额外说明token含四字段且缺失回执保持未知，与本仓预算四字段结算一致。 |
+| `src/ui/setup-wizard.tsx` | identity-onboarding-copy | 步骤/标题/品牌和跳过按钮文案；完成函数及环境门不改，继续使用适配已有工作台恢复。 |
+| `src/ui/state/app-page.ts` | identity-window-page | window sessionStorage使用ecoai品牌key并导出常量；reload保留/新窗口home及实际showHome/showWorkbench消费者仍在。 |
+| `src/ui/state/index.ts` | pending-model-snapshot-index-closure | resetAllState在src无调用；本仓增加失败草稿/附件清理。sessionModelSnapshotWriter重导出移除需与catalog完整差异共同核对，未据静态类型通过宣告闭环。 |
+| `src/ui/state/transcript-slot.ts` | reset-presentation-order | 队列与停止展示标记均清空；setQueued(undefined)设队列后立即return，不读写停止标记，最终状态相同，通知次序不同不当作执行状态。 |
+| `src/ui/subagent-pane.tsx` | epoch-bound-interrupt | 只有当前epoch存在才中止并传expectedEpoch，与协议/Native当前轮守卫闭环，防旧界面停止新轮。 |
+| `src/ui/team-panel.tsx` | legacy-task-receipts | 旧任务展开追加TaskReceiptView，活动状态不传旧receipt，原trace显示；强化错误/结构化回执可见性，非执行授权。 |
+| `src/ui/tokens.css` | pending-conversation-layout-closure | 本仓84cqi留白/左右inset与参考动态scroll-gutter及三行高度不同；需结合styles/views/滚动测量全部消费者与既有布局选择核对，不当作品牌或直接覆盖。 |
+| `src/ui/use-run-overview.ts` | replace-observer-clears-facts | 不同live observer已替换旧服务时立即清旧事实并通知，再拉新读数；disk事件原语义保持，防新请求悬挂时把旧状态当当前。 |
+| `src/update/发布源.ts` | identity-update-source | 更新端点与UA指向EcoAI仓库；只静态核对，不访问更新接口/下载或发布。 |
+| `src/update/换包.ts` | identity-staging-name | 同目录AppImage暂存前缀ecoai-update与注释；原copy/chmod/rename/failure保留相同。 |
+| `src/workbench/key-validate.ts` | identity-key-check-contract | 验证提示EcoAI key check与mock整句常量相同；现有实际localhost请求用例核对整句匹配，不触碰正式key。 |
+
+末批对应现有回归本次实际运行11文件151项通过（`ui-small-closure-regression.log`，4.42s），含独立方案表单、旧技能文件名、环境当前选择、图片/脚本即时语言及代次观察替换和localhost key-check合同。未新增生产改动；static/Node/UI与前述实际桌面证据分开记录。接下来补Team无效观测的实际进程证明，并读余下大差异；总goal继续active。
