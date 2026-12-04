@@ -62,7 +62,7 @@ agents:
     await expect(last().locator('.case-card').nth(0)).toContainText('Mantel')
     await expect(last().locator('.case-card').nth(1)).toContainText('DESeq2')
     page=await dawn.重开()
-    await page.locator('.session-list .sess-item .row').first().click()
+    await page.locator('.proj-session-list .sess-item .row').first().click()
     await expect(last().locator('.case-card')).toHaveCount(2)
     await expect.poll(()=>last().locator('img').evaluateAll(images=>images.length===2&&images.every(img=>(img as HTMLImageElement).naturalWidth>0))).toBe(true)
     expect(await source()).toEqual(original);expect(readFileSync(input,'utf8')).toBe('preserve history input\n')
