@@ -12,7 +12,7 @@
 
 - **Type**: fix / test / docs
 - **What**: 远端统计/删除复用LSTAT，按条目类型unlink链接或递归目录；尾斜杠和终止点路径保护、递归子项重新核型、统计排队目录重检与partial/5000上限、英文错误补齐。默认测试服务链接拒绝边界保留，增加显式受限POSIX条目模式。
-- **Verification**: 新22项20红2绿，追加partial反例先红；7真实SSH/SFTP例6红1绿，3受控场景明确目标SHA变missing，修复后23单测+7实际例全部通过且目标SHA保留/自有根清理。相关85文件985项通过、8可选解释器用例跳过，类型/完整构建/凭据扫描及独立只读复核通过；分步提交待main复验，见[F14u](reviews/2026-12-04-catchup-f14u-remote-symlink-deletion.md)。
+- **Verification**: 新22项20红2绿，追加partial反例先红；7真实SSH/SFTP例6红1绿，3受控场景明确目标SHA变missing，修复后23单测+7实际例全部通过且目标SHA保留/自有根清理。相关85文件985项通过、8可选解释器用例跳过，类型/完整构建/凭据扫描及独立只读复核通过。4次提交以74f82e43合本地main且树一致，main117项（含7实际SFTP）、类型重建/凭据扫描和私有根清理通过，见[F14u](reviews/2026-12-04-catchup-f14u-remote-symlink-deletion.md)。
 - **Impact**: 自建临时loopback服务器、内存认证和合成文件，正式远端/App配置凭据未用；实际macOS，Windows/生产主机及SFTP原子竞态不作已验证承诺。其余全差异池和总goal继续，不推送发布。
 
 ### 2026-12-04 — F14t 科学评测 CLI 与隔离验收

@@ -23,5 +23,5 @@
 
 - [x] Independent read-only review, fix actionable findings with regression evidence.
 - [x] Write `docs/reviews/2026-12-04-catchup-f14u-remote-symlink-deletion.md`, update history and remaining parity ledger; record actual platform and non-atomic SFTP boundary.
-- [ ] Verify feature/main cleanliness and merge locally under the standing authorization. Rerun appropriate actual SFTP and neighboring checks on main and save receipt.
+- [x] Verify feature/main cleanliness and merge locally under the standing authorization. Rerun appropriate actual SFTP and neighboring checks on main and save receipt.
 - [ ] Continue the full remaining source/functionality matrix. No push/release/installed-App replacement.

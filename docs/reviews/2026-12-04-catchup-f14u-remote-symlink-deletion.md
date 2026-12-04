@@ -1,6 +1,6 @@
 # F14u 远端条目统计与删除
 
-状态：分支验收完成，待本地main合并复验。基线 `5ab56c19`；分支 `codex/remote-symlink-deletion`；参考固定DAWN `f8f0caab`。
+状态：4次分步提交已以 `74f82e43` 合入本地main并完成复验。合并树 `bc1314670aa277acdb1df510fcfb4a455c328593` 与分支最终提交 `5e6d8730` 一致。基线 `5ab56c19`；保留分支 `codex/remote-symlink-deletion`；参考固定DAWN `f8f0caab`。
 
 ## 实际问题和实现
 
@@ -25,8 +25,14 @@ Workbench的远端`pathInfo`和`deletePath`原先使用跟随链接的`stat`，�
 
 测试服务端只在显式`allowInternalSymlinks`模式允许自有workspace内部链接，默认仍拒绝所有链接组件；STAT与LSTAT有实际区别，RMDIR仅删除空目录。可选跟随列表属性用于复现“不应信任目录标记”的路径。服务端、认证/host key、数据及删除目标全部自建，不连接正式服务器。
 
+## main复验
+
+`typecheck-main.log`、`build-main.log`、`secret-main.log`通过；`main-acceptance.log`为6文件117项通过（11.23s），覆盖新条目用例、原Workbench/文件浏览/双语错误和原真实SFTP文件传输。`main-sftp/`与`main-summary.json`再次确认7个真实场景、每例一个连接、全部自有根删除，链接目标及兄弟文件SHA保留；普通选定目录正常删除。最终main补记只修改文档。
+
 ## 边界及后续
 
 实际在macOS arm64验收；POSIX真实链接测试在Windows条件跳过，未声称Windows或生产主机验收。SFTP的`lstat`与后续操作并非原子操作，仍存在远端并发替换窗口。本项没有更改全局`stat`行为或放宽工具/文件访问权限。
 
 检查点内容哈希/并发编辑保护、交付模块等其他差异池继续逐来源核对；本项不代表整体追平。不推送、发布、替换安装App，正式App/Keychain/远端配置和科研文件未作为测试材料。
+
+下一项只读确认：Bot团队结果回传当前仅从自由文本提取文件引用，未纳入已accepted宿主回执中的deliverables，也未回传宿主回执内容；参考已接入。将新开分支，使用自有任务/假推理和内存Bot收件箱验收，不向真实外部聊天或用户发送消息。
