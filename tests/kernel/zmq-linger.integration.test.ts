@@ -1,10 +1,11 @@
 import { expect, it } from 'vitest'
-import { spawn, spawnSync } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { collectTree } from '../../src/runtime/process-tree.js'
+import { stopOwnedKernelWorkers } from './owned-kernel-workers.js'
 
 const r = process.env.ECOAI_TEST_KERNEL_R, python = process.env.ECOAI_TEST_KERNEL_PYTHON
 const alive = (pid: number) => { try { process.kill(pid, 0); return true } catch { return false } }
@@ -55,16 +56,12 @@ async function wave(language: 'R' | 'python', executable: string, count: number)
     if (count > 1) expect(Math.max(...results.map(result => result.startedAt))).toBeLessThan(Math.min(...results.map(result => result.finishedAt)))
   } finally {
     clearTimeout(deadline); clearInterval(monitor); observe()
-    const forced: number[] = []
-    for (const pid of [...observed].reverse()) if (alive(pid)) {
-      const command = spawnSync('ps', ['-p', String(pid), '-o', 'command='], { encoding: 'utf8' }).stdout ?? ''
-      if (command.includes(parentRoot)) { try { process.kill(pid, 'SIGKILL'); forced.push(pid) } catch { /* Already exited. */ } }
-    }
-    await Promise.allSettled(workers.map(worker => worker.exit))
+    const cleanup = await stopOwnedKernelWorkers(workers.map(worker => worker.child), [...observed], parentRoot, workers.map(worker => worker.exit))
     rmSync(parentRoot, { recursive: true, force: true })
     const evidenceDir = process.env.ECOAI_KERNEL_EVIDENCE_DIR
-    if (evidenceDir) writeFileSync(join(evidenceDir, `cleanup-${language}-${waveId}.json`), JSON.stringify({ parentRoot, rootExists: existsSync(parentRoot), forced,
+    if (evidenceDir) writeFileSync(join(evidenceDir, `cleanup-${language}-${waveId}.json`), JSON.stringify({ parentRoot, rootExists: existsSync(parentRoot), ...cleanup,
       workers: workers.map(worker => ({ pid: worker.child.pid, exitCode: worker.child.exitCode, signalCode: worker.child.signalCode, messages: worker.messages, output: worker.output })) }, null, 2))
+    if (cleanup.timedOut) throw new Error('Owned worker exit did not drain within the cleanup bound')
   }
 }
 
