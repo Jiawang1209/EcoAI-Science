@@ -61,3 +61,80 @@ it("task supplements and their failure survive file navigation without changing 
  expect(screen.getByRole("alert").textContent).toBe("补充失败")
  expect(message).toHaveBeenCalledWith("t1","补充诊断")
 })
+
+let scienceSequence = 0
+const pipeline = (patch: Partial<NonNullable<TeamSnapshot['pipeline']>> = {}): NonNullable<TeamSnapshot['pipeline']> => ({
+ version:1,requestId:'science',status:'completed',stage:'review',round:1,maxRevisions:1,currentTaskId:'t1',taskIds:['t1'],stateRevision:3,startedAt:1,updatedAt:2,routeSync:'applied',route:{routeId:'route',revision:1,stepId:'s'},...patch,
+})
+function scienceTeam(patch: Partial<TeamSnapshot> = {}): TeamSnapshot {
+ return {...team,id:`science-overview-${++scienceSequence}`,conversation:[],tasks:[{...team.tasks[0]!,artifacts:[]}],...patch}
+}
+function showScience(value: TeamSnapshot) {
+ const props={team:value,ownerSessionId:'main',bots:[{id:'s',name:'统计助手'}],onView:async()=>{}}
+ return {props,...render(<BotCollaboration {...props}/>)}
+}
+
+it.each([
+ ['interrupted','已中断，待核对恢复'],['completed','交付检查通过'],['blocked','受阻'],
+] as const)('shows the host pipeline %s state in the Bot overview', (status,label) => {
+ showScience(scienceTeam({pipeline:pipeline({status,reason:'核对既有结果'})}))
+ const summary=within(screen.getByRole('region',{name:'团队进展摘要'}))
+ const statusText=summary.getByRole('status').textContent
+ expect(statusText).toContain(label);expect(statusText).toContain('审阅');expect(statusText).toContain('修正 1/1');expect(statusText).toContain('核对既有结果')
+ expect(summary.getByText(/任务已返回/)).toBeTruthy()
+})
+
+it.each([
+ ['pending','正在核验内容与写回路线'],['conflict','内容或路线版本冲突，结果待核对合并'],
+] as const)('keeps the completed pipeline route %s qualification visible', (routeSync,label) => {
+ showScience(scienceTeam({pipeline:pipeline({routeSync})}))
+ expect(within(screen.getByRole('region',{name:'团队进展摘要'})).getByRole('status').textContent).toContain(label)
+})
+
+it('shows reuse decisions and retained source identity without charging historical usage again',()=>{
+ const source={teamId:'pipeline-'+'a'.repeat(24),stateRevision:3,itemId:'a'}
+ const batch={version:1,template:{id:'tabular-ecology',version:1},status:'completed',stateRevision:5,index:1,total:2,completed:2,summaryOutputs:['summary.json','summary.md'],items:[
+  {id:'a',label:'样地 A',status:'completed',outputs:['old/result.json'],reuse:{mode:'reused',reason:'完整历史证明通过',source}},
+  {id:'b',label:'样地 B',status:'completed',reuse:{mode:'rerun',reason:'历史项受阻'}},
+ ]} satisfies NonNullable<TeamSnapshot['scienceBatch']>
+ const base={...team.tasks[0]!,artifacts:[],observation:{elapsedMs:1,submissionAttempts:1,invalidSubmissions:0,usage:{input:1,output:2,cacheRead:3,cacheWrite:4}}}
+ showScience(scienceTeam({pipeline:pipeline({taskIds:['historical','fresh']}),scienceBatch:batch,tasks:[
+  {...base,id:'historical',subject:'历史任务',reusedFrom:source,observation:{...base.observation,usage:{input:1000,output:1000,cacheRead:0,cacheWrite:0}}},
+  {...base,id:'fresh',subject:'本次任务'},
+ ]}))
+ const summary=within(screen.getByRole('region',{name:'团队进展摘要'})),reuse=within(summary.getByRole('region',{name:'本次复用与重跑'}))
+ expect(reuse.getByText('本次：复用 1 项，重跑 1 项')).toBeTruthy()
+ expect(reuse.getByText(/本次未重新分析/)).toBeTruthy();expect(reuse.getByText('样地 A：复用历史结果')).toBeTruthy()
+ expect(reuse.getByText(source.teamId)).toBeTruthy();expect(reuse.getByText('版本 3 · 项 a')).toBeTruthy();expect(reuse.getByText('old/result.json')).toBeTruthy()
+ expect(summary.getByRole('status').textContent).toContain('可见 token 10')
+ expect(summary.getByRole('status').textContent).not.toContain('2010')
+})
+
+it('shows actual host acceptance values and labels historical proofs separately',()=>{
+ const source={teamId:'pipeline-'+'a'.repeat(24),stateRevision:3,itemId:'a'}
+ const tasks=(['passed','blocked'] as const).map((state,index)=>({...team.tasks[0]!,id:`host-${index}`,subject:index?'当前阻塞':'历史验收',status:index?'failed' as const:'completed' as const,artifacts:[],...(index?{}:{reusedFrom:source}),receipt:{version:1 as const,state:index?'blocked' as const:'accepted' as const,summary:'host receipt',deliverables:[],acceptance:{version:1 as const,ruleVersion:1 as const,specHash:'b'.repeat(64),state,numericChecked:true,files:[{path:'out.csv',sha256:'a'.repeat(64),bytes:7}],checks:[{id:'numeric.mean',state,expected:'3',actual:index?'999':'3'}]}}}))
+ showScience(scienceTeam({pipeline:pipeline({status:'blocked'}),tasks}))
+ const host=within(within(screen.getByRole('region',{name:'团队进展摘要'})).getByRole('region',{name:'宿主验收'}))
+ expect(host.getByText(/宿主验收：1 项通过，1 项受阻/)).toBeTruthy()
+ expect(host.getByText('历史证明（本次未执行）')).toBeTruthy()
+ const blocked=host.getByText('当前阻塞').closest('details')!
+ expect(within(blocked).getByText(/均值核验/).textContent).toContain('期望 3，实际 999')
+ expect(host.getAllByText('a'.repeat(64))).toHaveLength(2)
+})
+
+it('keeps ordinary text tasks free of scientific status cards',()=>{
+ showScience(scienceTeam())
+ const summary=within(screen.getByRole('region',{name:'团队进展摘要'}))
+ expect(summary.queryByRole('status')).toBeNull()
+ expect(summary.queryByRole('region',{name:'宿主验收'})).toBeNull()
+ expect(summary.queryByRole('region',{name:'本次复用与重跑'})).toBeNull()
+ expect(summary.getByText(/任务已返回/)).toBeTruthy()
+})
+
+it('does not retain another owner’s scientific overview',()=>{
+ const view=showScience(scienceTeam({pipeline:pipeline()}))
+ expect(screen.getByRole('region',{name:'团队进展摘要'}).contains(screen.getByRole('status'))).toBe(true)
+ view.rerender(<BotCollaboration {...view.props} ownerSessionId="other"/>)
+ expect(screen.queryByRole('region',{name:'团队进展摘要'})).toBeNull()
+ expect(screen.queryByRole('status')).toBeNull()
+})
