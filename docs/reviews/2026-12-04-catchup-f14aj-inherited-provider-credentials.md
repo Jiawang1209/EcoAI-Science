@@ -20,4 +20,8 @@
 
 原夹具默认跳过凭据门，增加可选 `enforceCredentialGate`，默认行为保持；新用例断言实际Electron环境值为0。三个前置夹具尝试已分别保留，不计业务红证据：公开设置Groq后未刷新renderer目录；硬编码ds-chat与通用创建器选的自动agent不同；改用当前agent后发现自动选择了Groq，默认/历史相同。最终公开createTask明确ds-chat，断言实际tab ID、初始deepseek-flash及源agent，再真实UI切Groq。没有伪造历史或renderer状态。
 
-本片待本地main验收；完整来源/功能矩阵及总goal仍active。未推送、发布或替换安装App。
+## 本地main复验
+
+分支4次分步提交 `ff6cbed9` / `5f07158e` / `244c1ee3` / `8aa3430c`，以 `40b6ed59` 合本地main；合并树 `ac62fd6f` 与分支HEAD完全一致。main重新类型检查、完整构建、凭据扫描、4文件46项（1.30s）和完整7实际桌面（18.74s）全部通过，无跳过/flaky。源码与fixture两个SHA与分支验收一致；9正常退出、两真实重开、Groq实际请求/源上下文、缺Groq启动前拒绝、源历史/输入不变与全部私有根清理再次核对。
+
+本片关闭，保留功能分支及外部证据；完整来源/功能矩阵及总goal仍active。未推送、发布或替换安装App。
