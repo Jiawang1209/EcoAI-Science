@@ -222,3 +222,13 @@ catalog/sync完整diff确认下一独立候选：F14ae为模型显式选择代�
 恢复/审阅预留/严格契约的现有回归本次6文件45项通过（`recovery-reservation-closure.log`，3.61s），包含F14x真实持久恢复与显式单次派发。关闭这两处顺序差异本身；不把它们扩成对所有手改混合历史的保证。F14ae/F14af与其余128个大段/非src差异候选及额外资源引用继续active。
 
 F14ae已在独立分支闭环模型显式选择/被动观测完整调用链（含Bot入口）：main合并08d1da1f、最终a022e707，69相关项及10真实桌面复验通过，5源码指纹一致、11正常退出和私有根清理。catalog/index/sync关于模型snapshot writer的pending已关闭；sync的产物刷新generation仍作为F14af待独立红绿和main验收，不能合并为模型项已完成。其余大段/资源图仍active。
+
+## F14af合并后：布局与views完整差异检查点
+
+F14af已以94afbcf6合本地main，最终4adb3efa；79相关项、类型/完整重建/凭据扫描及8真实桌面复验通过，源码指纹一致、8正常退出和私有根删除。产物generation pending关闭；全局历史提示仍保留既有行为，非所有错误通知取消。
+
+完整读取当前views.tsx的494行diff、tokens全部diff，以及相关styles/ThreadGutter/输入组件/消费者后确认：本仓ThreadGutter已测量真实scroll宽差并加到turns左右padding（扣除border），同时覆盖窄侧边并在卸载清理；参考内联effect仅主区。保留本仓84cqi留白和原生content autosizing，不回退固定三行。前者对应既有chat-column对齐/留白合同，后者对应composer-sizing增高/上限滚动/清空恢复合同。回调独立useLatestCallback与参考内联useComposerCallback都使用layout effect和稳定函数，保留本仓独立复用及语言memo键；附件按会话内存保存、失败发送wait标识与仅恢复脚本指令均为既有增强，不覆盖。
+
+当前main额外实际Electron组12项中11通过/1失败（50.96s）：chat-column全部7项和composer-sizing全部3项通过；panel标签1项通过，另一项按钮/tooltip避让均通过，但900px短窗把滚轮放到原生滚动条处后scrollTop未减小，在panel-session-controls.spec.ts:95失败（181.5保持）。这不是产物刷新用例，且不能当作布局全通过；证据desktop-layout、report、cleanup完整保留。12次正常退出，所有fixture/外层自有根删除。2文件8项输入框/gutter UI通过（1.68s），仅模拟gutter尺寸，不宣称真实切换OS滚动条模式。原生滚轮命中/镜像长行滚动仍待完整核对，不能关闭整个styles/views矩阵。
+
+另确认独立功能缺口：参考58bb7154的会话历史案例恢复仍缺失。本仓views只收本轮工具结果，追问仅再次提及历史案例时无卡片；应保留真实MCP来源、当前轮结果优先、无明确提及/歧义不猜以及无未来数据的边界，独立分支补真实MCP/追问/重开验收。侧栏无agent提示差异还需核对既有onboarding意图。其余styles完整大段、资源和大文件消费者图仍active。
