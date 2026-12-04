@@ -105,3 +105,23 @@ it("an authoritative unallocated rejection permits a fresh request after configu
     return { teamId: "team", taskId: "task" }
   })
 })
+
+it('Bot model recovery cannot overwrite a same-model explicit reselection',async()=>{
+ const {resyncBot}=await import('../../src/ui/state/bots.js')
+ const {$sessionModels,setSessionModel}=await import('../../src/ui/state/catalog.js')
+ selectBotSession({sessionId:'bot-fence'} as never);setSessionModel('bot-fence','chosen','service')
+ let release!:(value:unknown)=>void
+ const client={expectRevision:vi.fn(),get:async(op:string)=>op==='subscribeSession'?{sessionId:'bot-fence',revision:1,items:[]}:new Promise(r=>{release=r})}
+ const pending=resyncBot(client as never,'bot-fence');await vi.waitFor(()=>expect(release).toBeTypeOf('function'))
+ setSessionModel('bot-fence','chosen','service');release({model:'stale',provider:'old-service'});await pending
+ expect($sessionModels.get()['bot-fence']).toEqual({model:'chosen',provider:'service'})
+})
+it('passive Bot recovery does not invalidate another current model observation',async()=>{
+ const {resyncBot}=await import('../../src/ui/state/bots.js')
+ const {$sessionModels,setSessionModel,sessionModelSnapshotWriter}=await import('../../src/ui/state/catalog.js')
+ selectBotSession({sessionId:'bot-passive'} as never);setSessionModel('bot-passive','chosen','service')
+ const apply=sessionModelSnapshotWriter('bot-passive')
+ await resyncBot({expectRevision:vi.fn(),get:async(op:string)=>op==='subscribeSession'?{sessionId:'bot-passive',revision:1,items:[]}:{model:'runtime',provider:'service'}} as never,'bot-passive')
+ expect(apply({model:'runtime'})).toBe(true)
+ expect($sessionModels.get()['bot-passive']).toEqual({model:'runtime',provider:'service'})
+})
