@@ -232,3 +232,5 @@ F14af已以94afbcf6合本地main，最终4adb3efa；79相关项、类型/完整�
 当前main额外实际Electron组12项中11通过/1失败（50.96s）：chat-column全部7项和composer-sizing全部3项通过；panel标签1项通过，另一项按钮/tooltip避让均通过，但900px短窗把滚轮放到原生滚动条处后scrollTop未减小，在panel-session-controls.spec.ts:95失败（181.5保持）。这不是产物刷新用例，且不能当作布局全通过；证据desktop-layout、report、cleanup完整保留。12次正常退出，所有fixture/外层自有根删除。2文件8项输入框/gutter UI通过（1.68s），仅模拟gutter尺寸，不宣称真实切换OS滚动条模式。原生滚轮命中/镜像长行滚动仍待完整核对，不能关闭整个styles/views矩阵。
 
 另确认独立功能缺口：参考58bb7154的会话历史案例恢复仍缺失。本仓views只收本轮工具结果，追问仅再次提及历史案例时无卡片；应保留真实MCP来源、当前轮结果优先、无明确提及/歧义不猜以及无未来数据的边界，独立分支补真实MCP/追问/重开验收。侧栏无agent提示差异还需核对既有onboarding意图。其余styles完整大段、资源和大文件消费者图仍active。
+
+F14ag已在独立分支完成上述历史案例缺口：五次提交以f8796650合main，最终99b0007f；main66相关项及8真实桌面58.31s、类型/完整重建/凭据扫描通过，2源码指纹一致，11正常退出（含3次真正重开）和私有根删除。真实MCP检索一次/两ID保留，追问0卡旧反例现恢复两卡、重开封面及选卡完整ID通过；独立复核无P0/P1/P2。case-cards与views的会话案例pending关闭，其余views/样式/原生滚轮及全部来源矩阵仍active。字节候选刷新仅供定位，不等于语义闭环。
