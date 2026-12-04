@@ -12,11 +12,66 @@
 import { spawn, type ChildProcess } from "node:child_process"
 import { createServer } from "node:net"
 import { join } from "node:path"
-import { readFileSync } from "node:fs"
-import { test, expect, 开一段临时会话, 等进了对话 } from "./fixtures.js"
+import { readFileSync, writeFileSync } from "node:fs"
+import { test, expect, 开一段临时会话, 在项目里开会话, 等进了对话 } from "./fixtures.js"
 
 let 子进程: ChildProcess | undefined
 let 端口 = 0
+
+test.describe('same-session historical case cards',()=>{
+  test.use({dawnOptions:async({},use)=>use({
+    toolCall:{toolName:'mlai-science__search_cases',args:{query:'multi-block-case-cards'},when:'CASE_HISTORY_LOOKUP'},
+    reply:'Consider 20251019-xacaaee and e2e-deseq2-full-id again.',
+    providersYaml:`mcp:
+  mlai-science:
+    url: http://127.0.0.1:${端口}/mcp
+agents:
+  ds-chat:
+    kind: native
+    provider: deepseek
+    model: deepseek-flash
+    capabilities: [chat]
+`,
+  })})
+  test('follow-up restores historical MCP cards without a new lookup, including after restart',async({dawn},info)=>{
+    const input=join(dawn.workspace,'history-input.txt');writeFileSync(input,'preserve history input\n')
+    let page=dawn.page
+    await 在项目里开会话(page)
+    await page.locator('main.main').getByRole('textbox').fill('CASE_HISTORY_LOOKUP')
+    await page.getByRole('button',{name:'发送',exact:true}).click()
+    await expect(page.locator('.case-card')).toHaveCount(2)
+    const owner=await page.getByRole('tablist',{name:'同一处的会话'}).getByRole('tab',{selected:true}).getAttribute('data-session');expect(owner).toBeTruthy()
+    const source=()=>page.evaluate(async owner=>{
+      const response=await window.dawn!.invoke('subscribeSession',{sessionId:owner})
+      if(!response.ok)throw Error('Actual session snapshot failed')
+      const data=response.data as {items:{type:string;name?:string;caseResults?:{case_id:string}[]}[]}
+      return data.items.filter(item=>item.type==='tool').map(item=>({name:item.name,ids:item.caseResults?.map(c=>c.case_id)??[]}))
+    },owner!)
+    const original=await source();expect(original).toHaveLength(1)
+    await page.locator('main.main').getByRole('textbox').fill('CASE_HISTORY_FOLLOWUP: explain those examples again without another search.')
+    await page.getByRole('button',{name:'发送',exact:true}).click()
+    const last=()=>page.locator('.turn.agent').last()
+    await expect(page.locator('.turn.agent')).toHaveCount(2)
+    await expect(last()).toContainText('Consider 20251019-xacaaee')
+    await expect(page.getByRole('button',{name:'发送',exact:true})).toBeEnabled()
+    const after=await source();expect(after).toEqual(original)
+    const receipt={original,after,followUpCards:await last().locator('.case-card').count(),filesPreserved:readFileSync(input,'utf8')==='preserve history input\n'}
+    writeFileSync(info.outputPath('history-cards.json'),JSON.stringify(receipt,null,2))
+    await last().scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('history-follow-up.png')})
+    await expect(last().locator('.case-card')).toHaveCount(2)
+    await expect(last().locator('.case-card').nth(0)).toContainText('Mantel')
+    await expect(last().locator('.case-card').nth(1)).toContainText('DESeq2')
+    page=await dawn.重开()
+    await page.locator('.session-list .sess-item .row').first().click()
+    await expect(last().locator('.case-card')).toHaveCount(2)
+    await expect.poll(()=>last().locator('img').evaluateAll(images=>images.length===2&&images.every(img=>(img as HTMLImageElement).naturalWidth>0))).toBe(true)
+    expect(await source()).toEqual(original);expect(readFileSync(input,'utf8')).toBe('preserve history input\n')
+    await last().scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('history-restored.png')})
+    writeFileSync(info.outputPath('history-cards.json'),JSON.stringify({...receipt,restoredCards:await last().locator('.case-card').count(),restoredSources:await source()},null,2))
+    await last().locator('.case-card').nth(1).getByRole('button',{name:'照这篇做',exact:true}).click()
+    await expect(page.locator('.turn.user').last()).toContainText('case_id: e2e-deseq2-full-id')
+  })
+})
 
 test.describe('multiple MCP blocks and structured result cards',()=>{
   test.use({dawnOptions:async({},use)=>use({
