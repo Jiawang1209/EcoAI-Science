@@ -202,3 +202,11 @@ F14ad已以独立分支/两真实红例/最小三文件修改闭环，同排与�
 | `src/workbench/key-validate.ts` | identity-key-check-contract | 验证提示EcoAI key check与mock整句常量相同；现有实际localhost请求用例核对整句匹配，不触碰正式key。 |
 
 末批对应现有回归本次实际运行11文件151项通过（`ui-small-closure-regression.log`，4.42s），含独立方案表单、旧技能文件名、环境当前选择、图片/脚本即时语言及代次观察替换和localhost key-check合同。未新增生产改动；static/Node/UI与前述实际桌面证据分开记录。接下来补Team无效观测的实际进程证明，并读余下大差异；总goal继续active。
+
+## Team观测兼容实际进程闭环
+
+`src/team/runner.ts`的pending观测反例现已补齐，经过完整Team调度器：真实spawn Node、stdin规格、stdout NDJSON（含无末尾换行）、持久team.json、编排epoch结算和磁盘预算重开。新增`tests/team/usage-observation-compat.test.ts`四例：异常usage保留成功正文，异常观测保留原失败原因；两者无observation且预算0已知/1未知；缺cacheWrite保留13已知/1未知，完整四字段17已知/0未知，均只派发、结算一次。输入SHA前后不变，四个自有根均删除。
+
+`team-observation-fixtures/`和`team-observation-summary.json`保存实际账本、任务与子进程白名单信息。设置token限额后的blocked状态前三例为unknown-usage，完整例无阻塞；新增四例没有再次提交work，实际准入拒绝及排空另由既有budget测试覆盖。此为受控软件子进程，不是Pi模型或科学认证。初稿的phase字段位置、内部active与public budget投影两类夹具错误日志单列保留，不算业务红例。
+
+本次3文件14项通过（1.67s），相关Team、Bot、调度、普通子任务与预算6文件37项通过（4.44s），类型检查及独立只读review通过。没有生产源码更改，与main8fcc2b81的运行时代码树一致；不是本轮新Electron验收。保留取消后拒绝新call和最后NDJSON先收口的较强处理；只关闭Team runner此差异，不关闭调度顺序或其余整个矩阵。
