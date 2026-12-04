@@ -2339,6 +2339,7 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
     },
     recover: async (owner, team) => {
       for (const task of team.tasks) {
+        if(task.reusedFrom)continue // Historical adoption is not a new Bot delivery.
         const member = team.members.find(m => m.name === task.assignee && m.botId)
         if (!member || !["completed", "failed", "cancelled"].includes(task.status)) continue
         if (task.status === "cancelled") {await botBridge.cancel?.(owner, {team, member, taskId: task.id, attemptId: `cancelled-${task.attempt}`});continue}
