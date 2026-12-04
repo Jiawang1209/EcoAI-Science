@@ -45,4 +45,10 @@ declare module "spawnteract" {
     kernelSpec: KernelSpec,
     spawnOptions?: Record<string, unknown>,
   ): Promise<LaunchedKernel>
+  export function launchSpecFromConnectionInfo(
+    kernelSpec: KernelSpec,
+    config: JupyterConnectionInfo,
+    connectionFile: string,
+    spawnOptions?: Record<string, unknown>,
+  ): LaunchedKernel
 }
