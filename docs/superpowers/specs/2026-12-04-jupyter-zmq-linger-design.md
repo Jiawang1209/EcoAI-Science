@@ -9,3 +9,7 @@
 验收：真实attach超时关闭后，在晚到复用端口Router检查旧HMAC kernel_info帧（故障前须可见，修后须无），验证进程close路径实际调用/新socket linger0/已有socket原值保持，child正常exit且无native signal。此协议模拟只假内核进程句柄，真实enchannel和ZMQ；另用私有环境及明确解释器起真实Python/R验证执行和退出。多Node进程同时起用户指定/usr/local/bin/R，保留每个PID/输出/退出码，不能把单进程启动队列当跨进程安全。
 
 所有连接信息/内核runtime/cache/config/报告只在owned临时根，finally清理，R --vanilla避免用户profile。分阶段串行跑native套件和Electron（并发R探针内部按用例显式并发），不与其他真实内核测试重叠。独立审查及main复验后关闭本片；Windows/Linux实际平台未跑和慢机限制如实保留，其余全差异池及goal继续。
+
+实际并发反例要求追加实现：三独立R host同时启动，即使linger0仍因spawnteract固定9000顺序探测混用当前活跃端口，IRkernel报wire_to_msg HMAC不匹配。首Python夹具禁usersite破坏所选解释器已安装包，已撤该额外开关；IPython/Jupyter配置仍私有。并发R原始错误单独保存，不放宽/删除用例。
+
+为修复已复现问题，增加Node core local-connection模块：同时持有5个listen(0)临时预留socket选出系统端口，写独占0700目录/0600连接文件和随机key，再释放预留、通过已有spawnteract.launchSpecFromConnectionInfo按同一发现/解释器argv启动。此API仍只在channel适配器，类型声明补齐；不引入第三方依赖或跨进程持久锁。进程exit/error和启动抛错删除自己的文件/空目录，意外内容保留。保留启动串行/显式bind碰撞最多3次重试，外部进程仍可能在释放后绑定，不能宣称数学上的无竞态；本片验证是多个独立host真实重叠启动并执行。

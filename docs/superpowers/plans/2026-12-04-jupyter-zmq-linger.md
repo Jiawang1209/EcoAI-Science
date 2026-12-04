@@ -12,3 +12,5 @@
 - [ ] Add/replay isolated real Python/R runner using explicit interpreter paths, private XDG/Jupyter/IPython roots and cleanup. Add explicit cross-process R starts with barrier, per-child output/PID/exit evidence, no inference from serial test. Stop owned children only.
 - [ ] Appropriate real Notebook/exit desktop acceptance serially, independent review and verified corrections. Save failures, do not replace visual snapshots.
 - [ ] Update report/history/remaining ledger/master plan; merge local main --no-ff/tree-equal, repeat appropriate tests/type/build/index/real runtime acceptance. Preserve branch/evidence; whole goal active.
+
+追加经证据确认的任务：新增src/kernel/local-connection.ts分配/同时预留5个OS端口并写私有文件，返回config/path/cleanup；channel改用spawnteract.launchSpecFromConnectionInfo并接exit/error/启动异常清理；spikes/types声明和launch-port-retry mock按真实API更新。tests/kernel/local-connection.test.ts先缺模块红灯，真实并发R的HMAC失败是实际行为红例。新/旧retry断言仍最多3次且不发execute，随后重新跑全部3真实用例，两轮三host均须实际通过。
