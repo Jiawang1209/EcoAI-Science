@@ -1,6 +1,6 @@
 # F14x Bot科研流水线的待执行阶段恢复
 
-状态：分支验收通过，待本地main合并复验。基线`748eb989`，分支`codex/bot-pipeline-recovery`，参考固定DAWN `f8f0caab`。
+状态：4次分步提交已以`e3091c5c`合入本地main并完成复验，合并树`8b8c1fcc0d3d41e82899b27f122ff3a4888ac544`与分支`3a9b6312`一致。基线`748eb989`，分支`codex/bot-pipeline-recovery`，参考固定DAWN `f8f0caab`。
 
 ## 问题与修复
 
@@ -18,6 +18,8 @@
 - claimed/in_progress两控制例在新旧实现均保持失败/无attempt；不确认不派发，确认后新增taskID，只执行新尝试一次，旧任务及前阶段回执不变。
 - `branch-summary.json`对账8份`green/`实际调度记录：输入/输出SHA保持、每例一次显式调度、自有根全部删除。实际使用新的调度器读取持久团队，不用内存替身替代存储或resume工具。
 - 相关Node回归41文件277项通过（`regression-branch.log`，34.37s）；另外2文件7项流水线状态/Bot团队UI通过（`ui-branch.log`，2.15s）。类型检查、完整Electron/CLI/UI构建、全库/暂存区凭据扫描通过。构建保留原direct-eval和大chunk提示。独立只读复核未发现待修P0/P1/P2。
+
+main复验：7文件41项通过（`acceptance-main.log`，5.87s，含2文件7项UI）。类型检查、完整构建、全库/暂存区凭据扫描通过；`main-summary.json`对账8例实际JSON/恢复/调度记录，均输入输出SHA保留、显式单次调度且自有根删除。main最后补记仅改文档。
 
 ## 边界
 

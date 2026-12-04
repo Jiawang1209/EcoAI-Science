@@ -12,7 +12,7 @@
 
 - **Type**: fix / test / docs
 - **What**: 恢复流水线pending任务在重启后的保留规则，沿用显式resume及状态/路线/文件版本守卫；claimed/in_progress和普通Bot队列继续按原规则中断。
-- **Verification**: 真实持久Team/调度器两恢复入口、三阶段6红2绿反例闭合，修复后34定向/277相关Node项通过；8例显式仅调度一次、SHA保留且根清理。类型/完整构建/凭据扫描及独立复核通过，待本地main复验；见[F14x](reviews/2026-12-04-catchup-f14x-bot-pipeline-recovery.md)。
+- **Verification**: 真实持久Team/调度器两恢复入口、三阶段6红2绿反例闭合，修复后34定向/277相关Node项通过；8例显式仅调度一次、SHA保留且根清理。类型/完整构建/凭据扫描及独立复核通过；4次提交以e3091c5c合本地main，main41项/类型重建/凭据扫描及8私有根清理复验通过；见[F14x](reviews/2026-12-04-catchup-f14x-bot-pipeline-recovery.md)。
 
 ### 2026-12-04 — F14w 技能目录发现后的归属重验
 

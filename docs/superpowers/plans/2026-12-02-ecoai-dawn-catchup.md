@@ -397,3 +397,5 @@ F14w分支复现真实SDK扫描后root/ancestor替换：旧公开读取/列表4�
 F14w最终补记：4次提交以8e93a0ae合本地main，树fb515601与2d4bd59f一致；main29项4.52s、类型/完整重建/凭据扫描通过，8份实际文件记录均原始/目标SHA保留、自有根删除。本片关闭，保留分支/外部证据；下一项继续核对checkpoint、delivery及剩余全部路径，已有较强/等价实现须有完整语义依据。总goal active，无推送发布。
 
 F14x分支补Bot科研流水线pending阶段重启保留：两恢复入口/三阶段实际Team JSON和新调度器6红2绿闭合，34定向/277相关Node项、类型/完整构建/凭据扫描及独立复核通过；8例一次显式调度、前阶段回执不变、SHA保留和根清理。仍interrupted须显式resume，claimed/in_progress和普通队列保护不变。待本地main复验；见[F14x](../../reviews/2026-12-04-catchup-f14x-bot-pipeline-recovery.md)。其余完整来源矩阵及总goal active，不推送发布。
+
+F14x最终补记：4次提交以e3091c5c合本地main，树8b8c1fcc与3a9b6312一致；main7文件41项5.87s、类型/完整重建/凭据扫描通过。8例实际持久恢复/调度均SHA保留、一次显式派发和自有根删除；本片关闭，分支/外部证据保留。下一项核对Markdown共享路径相对资源解析，仍先探针验证再修改；其余全部来源矩阵和总goal active，无推送发布。
