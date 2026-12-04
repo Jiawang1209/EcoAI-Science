@@ -248,3 +248,20 @@ F14ah以6f22d85e合main，最终bccd8000；main15真实桌面35.34s、类型/完
 完整styles大段及其余大文件/资源图仍active；下一独立项先验预算审阅预留checkbox的真实几何、可点击与后端保存一致性。
 
 F14ai预算checkbox候选现已关闭：五次提交以8c26fa43合main，最终21892392；main63相关项及最终4实际桌面24.92s、类型/完整重建/凭据扫描通过，独立复核无P0/P1/P2，2生产指纹一致、6正常退出/私有根清理。真实380/280坞旧宽328.5/228.5且标签掉行，补参考两规则后三阶段16×16并相邻；label点击/键盘、保存和真正重开limits保持，0新模型/原输入保持。未改预算协议或执行逻辑。本节93条声明差异是修复前定位快照，budget checkbox/label两条pending由本补记关闭；其余样式/大文件/公开入口完整图仍active，下一轮继续执行链及入口的大段实质审阅，不能只追样式或声明等同计数。
+
+## 当前大段队列第1组：协议/CLI/MCP/技能
+
+将旧大段队列重新按**当前**完整hunk检查，本批8路径全部读完，并追相应消费者与既有合同；不是根据emit相等或差异行数关闭。外部large-current-group01.diff、large-current-group01-classification.json保留双方SHA及当前main一致性；本仓整个src/scripts/agents/skills/packaging/bin及包定义与当前main无差异，审阅分支额外只有文档/独立Team验收。
+
+| 路径 | 当前差异与结论 |
+|---|---|
+| src/protocol/index.ts | 参考额外重导出观测/用量/产物schema，本仓直接从定义模块使用；package私有、main为Electron、无types/exports SDK入口，打包清单不交付src。属于内部barrel便利差异，现有运行协议和操作未缺失，不宣称其源码导出表与参考逐项相同。 |
+| src/cli/presentation.ts | EcoAI帮助与默认ecoai命令；DAWN_CONFIG/DAWN_CLI_HOME/API兼容保留，与双入口宿主对应。 |
+| src/cli/agent.ts | 冻结team执行先处理，不制造父会话执行消息/忙碌等待；保留本仓unsent清理及明确失败诊断。当前agent-state合同验证冻结执行无假父消息/无父模型等待，品牌差异保留。 |
+| src/protocol/agent-usage-totals.ts | 保留cacheWrite第四字段、coverageVersion=2与旧三字段向未知覆盖转换；不能回退参考三字段并把旧缺回执变零。严格partial/epoch一致性保留。 |
+| src/mcp/request-fetch.ts | 使用本仓共享redirect-fetch，HTTP协调器/SSE均接入；原caller signal、JSON body及同源转换保留。当前锁定/安装SDK=1.32.2，FetchLike输入为string或URL、Streamable HTTP实际JSON.stringify消息，不凭参考new Request形态误判缺失。保留本仓最多5跳（参考20）及拒绝重放已消费流的既有边界，非宣称两实现完全等价。 |
+| src/runtime/cli/codex.ts | stopChild保留到真正排空，失败close可重试、下轮先排旧owner、成功后补idle；保留本仓退出清理修复。 |
+| src/cli/desktop-host.ts | 同时创建ecoai/dawn shims及Windows cmd；保留平台PATH分隔符和旧DAWN握手字段，错误文案EcoAI。未据模拟声明真cmd.exe实测。 |
+| src/skills/installed.ts | 保留根目录旧md与嵌套SKILL管理，旧md只暴露自身；backend使用可见根/发现目录成员并在发现后再次验归属，自带只读。保留路径归属修复，不宣称任意目录或所有文件系统竞态等价。 |
+
+本批9文件115项42.02s通过：CLI会话/冻结执行/双入口、用量覆盖、真实loopback MCP同源跳转/原signal取消/未知结果不重放、Codex退出清理和技能安装/发现合同。该证据仅覆盖本批差异，未新增生产变更、未将这些测试当作全部执行链或跨平台实测。其余大段/资源/入口及两项界面候选仍active。
