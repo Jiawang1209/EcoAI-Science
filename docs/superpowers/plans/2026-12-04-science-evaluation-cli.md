@@ -31,5 +31,5 @@
 ## Task 4 — local integration
 
 - [x] Write review receipt and update the remaining parity ledger without claiming overall parity.
-- [ ] Verify the clean feature tree and local main base, merge locally, rerun appropriate main acceptance, record final commit/evidence paths.
+- [x] Verify the clean feature tree and local main base, merge locally, rerun appropriate main acceptance, record final commit/evidence paths.
 - [ ] Move to the next remaining source/functionality slice; no push or release.

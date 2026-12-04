@@ -1,6 +1,6 @@
 # F14t 科学评测 CLI
 
-状态：分支验收进行中，尚未合入本地 main。固定参考 DAWN `f8f0caabc0ba138c389b3b1edf1cc618c55acb42`，本项从 EcoAI `6cdd34a5` 开始；分支 `codex/science-evaluation-cli`。
+状态：7次分步提交已以 `822b2812` 合入本地main并完成复验。合并树 `76b29243e964a7c2072951b665384df2b0447cdb` 与分支最终提交 `1b4b2f80` 一致。固定参考 DAWN `f8f0caabc0ba138c389b3b1edf1cc618c55acb42`，本项从 EcoAI `6cdd34a5` 开始；保留分支 `codex/science-evaluation-cli`。
 
 ## 范围与实现
 
@@ -42,7 +42,9 @@
 - `red-guardrails.log`、`red-drain-failure.log`、`red-host-exit-cleanup.log`：保留修正前反例。`guardrails-actual.log`、`drain-failure-green.log`、`parent-owner-green.log`：对应局部通过记录。
 - `related-regression.log`：2worker、122文件932项通过，涵盖新增评测以及现有team、orchestration、subagent、Native科学/冻结规划/用量/扩展禁用相关测试。未把这次定向回归称作全仓或跨平台验收。
 - `research-table-final/`：排版修正后实际科研fixture重跑，4张表零结构问题、5合格/1待确认配对、72/300本地请求且完全排空；`final-source-binding.json`将最终源码与新报告/子进程构建指纹重新对账。
-- 最终类型检查、完整构建和凭据扫描通过；构建仍有原有browser工具direct-eval和UI大chunk提示。本地main复验待补记。
+- 最终类型检查、完整构建和凭据扫描通过；构建仍有原有browser工具direct-eval和UI大chunk提示。
+- `main-evaluation.log`：合并后34文件207项通过（145.76s）；`typecheck-main.log`、`build-main.log`和`secret-main.log`通过。
+- `main-cli/acceptance.json`：合并后全部7条命令重跑符合预期；科研5合格/1待确认配对，72/300本地请求、比较完整性成立，`inFlight=0`。14张保留报告表格无结构问题（`markdown-tables-main.json`）；`main-cli/cleanup.json`证实外层根删除、无强杀和残留进程。
 
 跟踪路径原始字节清单刷新为525相同、247差异、9参考独有、24本仓独有（`remaining-inventory-after-cli.json`，不包含未跟踪Finder元数据，未删除文件）。这是候选盘点，不是剩余语义矩阵的完成声明。
 
@@ -51,3 +53,5 @@
 真实Pi、Python、文件、Native调度、回执和Electron预检在macOS arm64实际运行；Windows/Linux及慢机未实跑。localhost推理决策固定，不证明真实模型能力、一般性科学正确性、价格或速度优势。真实API路径只校验参数/模型兼容、HTTPS、只读凭据适配和硬请求分组；本项未读取正式App/Keychain，也未发付费API请求。
 
 本项不宣称整体功能追平。F14剩余逐来源语义矩阵、checkpoint、递归远端软链接、交付模块等差异池继续核对；保留本仓较强保护和EcoAI身份，不推送、发布或替换安装App。
+
+下一项已只读定位到远端条目删除：当前`pathInfo`/删除及递归分支仍用跟随链接的`stat`或旧目录标记，参考使用`lstat`并处理尾斜杠、`.`/`..`。将在新分支用自有临时SSH/SFTP与合成文件验证，不能使用正式连接或真实科研文件。其他发现暂记外部`f14u/discovery.json`；交付函数体已逐字对齐而checkpoint保留较强SHA256/并发写入保护，仍需完成剩余引用/行为核对。
