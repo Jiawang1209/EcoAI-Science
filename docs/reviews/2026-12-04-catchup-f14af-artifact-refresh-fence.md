@@ -1,6 +1,6 @@
 # F14af 产物刷新旧响应保护
 
-基线main `a022e707`，分支`codex/artifact-refresh-fence`；固定参考DAWN `f8f0caab`，关联`db07895f`。分步提交后待本地main验收。
+基线main `a022e707`，分支`codex/artifact-refresh-fence`；固定参考DAWN `f8f0caab`，关联`db07895f`。五次分步提交以`94afbcf6`合本地main，树`6644298d`与分支`9736265e`一致，main验收通过。
 
 ## 实现与范围
 
@@ -22,4 +22,4 @@
 
 ## 后续
 
-本地main重建复验后关闭本片；完整F14z来源/功能矩阵及总goal仍active。
+main最终复验：八文件79项通过（3.33s），类型/完整Electron、CLI、UI重建及凭据扫描通过；完整八真实桌面再次通过（25.69s）。源码指纹与分支一致，八次正常退出、输入保持和fixture/外层根清理核对。本片关闭、分支保留；完整F14z来源/功能矩阵及总goal仍active，不推送发布。
