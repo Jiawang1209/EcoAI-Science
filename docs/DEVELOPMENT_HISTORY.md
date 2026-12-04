@@ -8,6 +8,13 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-12-04 — F14t 科学评测 CLI 与隔离验收
+
+- **Type**: feat / fix / test / docs
+- **What**: 补齐公开`evaluate:science`默认链和全部6个选项、31个缺失依赖；新增独立真值/配对/预算/阶段用量，保留缓存写入及已有冻结执行保护。拒绝未知参数、独占保留报告、启动失败及中断全路径排空；实际Electron退出空目录残留先红后绿，改由Node父进程在宿主关闭后清理私有根。
+- **Verification**: 7条实际命令符合预期退出码；基线10组/增量10行/两对并行及干预、预算、交接、纠偏通过；科研fixture5合格/1待确认配对，72/300本地请求、inFlight0。122文件932相邻项、类型/完整构建/凭据扫描及独立审查通过；缓存写入表排版修正后重跑科研批次，4表无结构问题、源码/构建指纹对账通过；分步提交待本地main复验，见[F14t](reviews/2026-12-04-catchup-f14t-science-evaluation-cli.md)。
+- **Impact**: 实际Node/Pi/Python/Native/Electron预检在macOS运行；真实API仅验证拒绝路径和防护，没有付费模型或正式凭据试验。私有根/进程均清理，不推送发布；全差异池和总goal继续。
+
 ### 2026-12-04 — F14s Jupyter 关闭残帧与独立启动端口
 
 - **Type**: fix / test / docs
