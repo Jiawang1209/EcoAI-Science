@@ -8535,7 +8535,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .composer-tools .enhance-word { display: inline; }
 .composer-footer .composer-status { display: flex; flex-wrap: nowrap; min-height: var(--composer-footer-row); margin-left: 0; padding: 0; gap: var(--dawn-space-1); }
 .composer-footer .composer-status:empty { display: none; }
-.composer-footer .composer-controls { flex: 1 1 auto; justify-content: flex-end; margin-left: auto; }
+.composer-footer .composer-controls { flex: 1 1 0; justify-content: flex-end; margin-left: auto; }
 .composer-tools .attach-trigger { width: 36px; height: 36px; }
 .composer-tools .attach-trigger > .icon,
 .composer-tools .dock-toggle > .icon { color: var(--dawn-accent); }
@@ -8578,6 +8578,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
   .composer-footer .model-trigger { padding-inline: var(--dawn-space-1); }
   .composer-footer .model-trigger .svc-mark { display: none; }
   .composer-footer .send-btn { margin-left: 0; }
+  .composer-footer .perm-pill-label, .composer-footer .ctx-meter-value { display: none; }
+  .composer-tools .perm-pill-trigger { padding-inline: var(--dawn-space-1); gap: var(--dawn-space-1); }
 }
 /* 极窄侧栏带推理/适配器开关时，为模型保留完整可点击空间。 */
 @container (max-width: 360px) {
@@ -8935,7 +8937,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .composer-controls > .ctx-meter { position: static; display: flex; align-items: center; flex: 0 0 auto; }
 .composer-controls > .ctx-meter .ctx-meter-pop { right: var(--dawn-space-3); width: min(20rem, calc(100% - var(--dawn-space-6))); }
 .composer-tools > .dock-toggle { flex: 0 0 auto; width: 36px; height: 36px; }
-@container (max-width: 600px) {
+@container (max-width: 320px) {
   .composer-footer:not([data-follow-main="one-row"]) { flex-wrap: wrap; }
   .composer-footer:not([data-follow-main="one-row"]) .composer-controls { flex-basis: 100%; margin-left: auto; }
 }

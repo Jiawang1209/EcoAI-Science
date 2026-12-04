@@ -159,6 +159,10 @@ test("项目目录、文件选择、方案提交、普通发送与亮暗主题",
 
 test("主侧对话输入区在窄栏可操作且不横向溢出", async ({ dawn }) => {
   const { page, app } = dawn
+  const settleLayout = () => page.locator('.body').evaluate(async el => {
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {})))
+  })
   mkdirSync(shots, { recursive: true })
   await 在项目里开会话(page)
   await 进坞(page, "对话")
@@ -167,16 +171,22 @@ test("主侧对话输入区在窄栏可操作且不横向溢出", async ({ dawn 
   await side.getByPlaceholder(/输入问题/).fill("侧边草稿")
   for (const viewportWidth of [1180, 1920]) {
   await app.evaluate(({ BrowserWindow }, width) => BrowserWindow.getAllWindows()[0]!.setContentSize(width, 850), viewportWidth)
+  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(viewportWidth)
+  await settleLayout()
   for (const width of viewportWidth === 1920 ? [480, 441, 440, 360, 300, 280] : [480, 280]) {
     // 复用已有宽度拖动手柄，真实触发布局。
     const sash = page.getByRole("separator", { name: "调整面板宽度" })
     const currentWidth = Number(await sash.getAttribute("aria-valuenow"))
+    const minimum = Number(await sash.getAttribute("aria-valuemin")), maximum = Number(await sash.getAttribute("aria-valuemax"))
+    const targetWidth = Math.min(maximum, Math.max(minimum, width))
     const handle = (await sash.boundingBox())!
     await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
     await page.mouse.down()
-    await page.mouse.move(handle.x + handle.width / 2 + currentWidth - width, handle.y + handle.height / 2)
+    await expect(sash).toHaveClass(/dragging/)
+    await page.mouse.move(handle.x + handle.width / 2 + currentWidth - targetWidth, handle.y + handle.height / 2, { steps: 8 })
     await page.mouse.up()
-    await expect(sash).toHaveAttribute("aria-valuenow", String(width))
+    await expect(sash).toHaveAttribute("aria-valuenow", String(targetWidth))
+    await settleLayout()
     await checkFit(page.locator("main.main"))
     await checkFit(side)
     await side.getByRole("button", { name: "添加内容", exact: true }).click()
