@@ -12,7 +12,7 @@
 
 - **Type**: fix / test / docs
 - **What**: 保留共享文档的双斜杠路径前缀，使相对图片读取和脚本预览收到正确路径；原URL/绝对引用/编码和宿主权限门保持。
-- **Verification**: 3红15绿反例闭合，254相关项/类型/完整构建/凭据扫描及独立复核通过；1真实Electron图片解码/脚本只读预览通过、私有根清理。Windows/SMB实际连接未验收，待本地main复验；见[F14y](reviews/2026-12-04-catchup-f14y-markdown-share-paths.md)。
+- **Verification**: 3红15绿反例闭合，254相关项/类型/完整构建/凭据扫描及独立复核通过；1真实Electron图片解码/脚本只读预览通过、私有根清理。4次提交以6c4bec16合本地main，main22项/类型重建/凭据扫描及1真实Electron复验通过。Windows/SMB实际连接未验收；见[F14y](reviews/2026-12-04-catchup-f14y-markdown-share-paths.md)。
 
 ### 2026-12-04 — F14x Bot科研流水线待执行阶段恢复
 

@@ -1,6 +1,6 @@
 # F14y Markdown共享文档的相对图片与链接
 
-状态：分支验收通过，待本地main合并复验。基线`9fe2ba89`，分支`codex/markdown-share-paths`，固定参考DAWN `f8f0caab`。
+状态：4次分步提交已以`6c4bec16`合入本地main并完成复验；合并树`cbe1058411e36af14ef64ea8dd9166a4d980b424`与分支`297e62e9`一致。基线`9fe2ba89`，分支`codex/markdown-share-paths`，固定参考DAWN `f8f0caab`。
 
 ## 问题与实现
 
@@ -18,6 +18,8 @@ Markdown文档位于`//server/share/...`时，旧`resolveMarkdownFile`保留单�
 - 项目现有真实Electron用例`Markdown 相对图片实际解码，分步脚本链接进入只读预览`通过（`desktop-branch.log`，4.2s）：私有目录生成PNG实际`naturalWidth=1000`，点击Python和R脚本进入只读预览，Notebook未执行。截图`desktop-branch/.../markdown-relative-files.png`已检查，灰色图为fixture生成的真实单色PNG。退出诊断正常，全部fixture根删除，外层仅有自有编译缓存并已清理（`desktop-branch-cleanup.json`）。
 - 首次桌面筛选以`^`锚定完整测试标题导致未选中测试（`invocation-desktop-branch.log`）；改成原测试名子串后实际执行通过，未修改用例或降低断言。
 - 独立只读复核未发现待修P0/P1/P2，确认最小改动、清洗/回调与既有守卫，未替代实际运行验收。
+
+main复验：2文件22项通过（`acceptance-main.log`，4.48s），类型/完整重建/全库与暂存区凭据扫描通过。真实Electron同一用例再次通过（`desktop-main.log`，3.6s），原图片解码/脚本不执行断言保留；`main-summary.json`确认分支/main正常退出、fixture根及外层自有根清理。外部`run-markdown-desktop.py`可重放。main最终补记仅文档。
 
 ## 边界
 
