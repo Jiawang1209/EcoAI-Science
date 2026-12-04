@@ -2,8 +2,8 @@
 
 **Goal:** Preserve never-started pipeline Bot stages across restart without weakening explicit recovery or unknown-effect protection.
 
-- [ ] Add real private Team JSON round-trip recovery tests for pending check/analyze/review and claimed/in_progress controls.
-- [ ] Drive the public resume tool through a new scheduler: no dispatch while interrupted, exactly one current attempt after explicit resume, prior receipts unchanged; record hashes and owned-root cleanup.
-- [ ] Commit red tests, minimally restore the reference pending guard, run targeted and relevant regressions, types/build/credential checks.
-- [ ] Independent read-only review, document exact scope/limits, commit implementation and acceptance separately.
+- [x] Add real private Team JSON round-trip recovery tests for pending check/analyze/review and claimed/in_progress controls.
+- [x] Drive the public resume tool through a new scheduler: no dispatch while interrupted, exactly one current attempt after explicit resume, prior receipts unchanged; record hashes and owned-root cleanup.
+- [x] Commit red tests, minimally restore the reference pending guard, run targeted and relevant regressions, types/build/credential checks.
+- [x] Independent read-only review, document exact scope/limits, commit implementation and acceptance separately.
 - [ ] Local main merge/tree check and appropriate main acceptance, then continue the complete remaining source matrix.
