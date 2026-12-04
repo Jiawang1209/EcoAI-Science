@@ -375,3 +375,5 @@ F14q最终补记：4次提交以b50c6705合本地main，树d0cb8b8c与分支4832
 F14r分支通过：完整UTF8地址>103独占短根，幂等close/连接排空/空目录清理，真实OS误报EADDRINUSE反例和7红1绿闭环；115项ACP/runtime、类型重建、独立14项及6不同桌面通过，旧队列选择器仅修重复计数并保留全部强断言。5次提交待main复验；见[F14r](../../reviews/2026-12-03-catchup-f14r-acp-short-private-socket.md)。Jupyter/余池及goal active。
 
 F14r最终补记：5次提交以b13b29f3合本地main，树0ba16785与分支074192d1一致；main115项26.42s、类型/完整重建/index及4真实桌面14.6s通过，包含真实ACP工具父账与两类队列退出/四Pi子进程。保留分支/外部证据，F14r关闭，Jupyter和全余池/goal继续。下一独立切片Jupyter ZMQ关闭残帧与跨进程R启动验证。
+
+F14s分支通过：新ZMQ linger0、真实旧key帧不再送入替换端；并发R活端口交叉签名错误促成OS端口整组分配/私有文件，既有close及有界启动重试保留。66项、8真实内核（两波3host）/5不同桌面/类型重建及独立38项通过；worker收尾P2修复闭合。完整2worker776文件7589项通过、21条件跳过，首轮旧SFTP100ms失败/15项单测复验单列；8次提交待main验收。手动cell冷恢复共同基线边界明确，不新增该能力声明；见[F14s](../../reviews/2026-12-04-catchup-f14s-jupyter-zmq-linger.md)。剩余全部差异池及goal active。

@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
+import { EventEmitter } from 'node:events'
 import { launchKernelChannel } from '../../src/kernel/channel.js'
 
 const state = vi.hoisted(() => ({ errors: [] as string[], attempts: [] as Array<{ closed: boolean; stderr: { emit: (event: string, data: string) => void }; sent: string[] }> }))
@@ -6,13 +7,12 @@ vi.mock('../../src/kernel/specs.js', () => ({
   argvForInterpreter: () => ['/fake-python'], diagnoseInterpreter: () => undefined,
   diagnoseLaunch: () => undefined, discoverKernelSpecs: () => ({ specs: [] }),
 }))
-vi.mock('spawnteract', () => ({ launchSpec: vi.fn(async () => {
+vi.mock('spawnteract', () => ({ launchSpecFromConnectionInfo: vi.fn((_spec: unknown, config: Record<string, unknown>) => {
   if (state.attempts.length) expect(state.attempts.at(-1)?.closed).toBe(true)
-  const { EventEmitter } = await import('node:events')
   const stderr = Object.assign(new EventEmitter(), { setEncoding: () => {} })
   const index = state.attempts.length
   state.attempts.push({ closed: false, stderr, sent: [] })
-  return { spawn: { pid: 100 + index, exitCode: 1, kill: vi.fn(), stderr }, config: { index } }
+  return { spawn: { pid: 100 + index, exitCode: 1, kill: vi.fn(), stderr }, config: { ...config, index } }
 }) }))
 vi.mock('@nteract/messaging', () => ({
   kernelInfoRequest: () => ({ header: { msg_id: 'handshake', msg_type: 'kernel_info_request' }, parent_header: {}, metadata: {}, content: {} }),

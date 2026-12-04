@@ -39,6 +39,7 @@
  */
 import { UserFacingError } from "../errors.js"
 import { randomUUID } from "node:crypto"
+import { createLocalKernelConnection } from "./local-connection.js"
 import {
   argvForInterpreter,
   diagnoseInterpreter,
@@ -659,10 +660,14 @@ export interface AttachOptions {
 export async function attachKernelChannel(
   opts: AttachOptions,
 ): Promise<KernelChannel & { ready(): Promise<void>; 连接信息: KernelConnectionInfo }> {
-  const [{ createMainChannel }, { executeRequest, kernelInfoRequest }] = await Promise.all([
+  const [{ createMainChannel }, { executeRequest, kernelInfoRequest }, { context }] = await Promise.all([
     import("enchannel-zmq-backend"),
     import("@nteract/messaging"),
+    import("zeromq"),
   ])
+  // Only new sockets get linger=0. Closed channels must not send old-key frames
+  // to replacement kernels reusing the endpoint; explicit socket close stays required.
+  context.blocky = false
   const channel = createKernelChannel({
     channel: (await createMainChannel(opts.连接信息 as never)) as unknown as RawChannel,
     process: opts.process,
@@ -707,8 +712,8 @@ export async function attachKernelChannel(
  * 症状恰恰是「等 kernel_info_reply 等到超时」，
  * 而真正的原因在 stderr 里躺着。只报「超时」等于把线索扔了。
  */
-// spawnteract probes free ports without reserving them until the child binds.
-// Keep launch + handshake serial; already-started kernels execute independently.
+// Keep local startup serial; OS-selected port sets also separate independent hosts.
+// Already-started kernels execute independently, with bounded bind-collision retry.
 let localLaunchQueue: Promise<void> = Promise.resolve()
 export function launchKernelChannel(opts: LaunchOptions): Promise<KernelChannel & { ready(): Promise<void>; 连接信息: KernelConnectionInfo }> {
   const pending = localLaunchQueue.then(() => launchKernelChannelOnce(opts))
@@ -726,9 +731,9 @@ async function launchKernelChannelOnce(
    *
    * `attachKernelChannel` 自己也会再 import 一次 `enchannel-zmq-backend` /
    * `@nteract/messaging`——这里其实用不上它俩，但 `spawnteract` 得留在这份
-   * `Promise.all` 里：`launchSpec` 只有这一处用得到。
+   * `Promise.all` 里：启动 API 只有这一处用得到。
    */
-  const [{ launchSpec }] = await Promise.all([import("spawnteract")])
+  const [{ launchSpecFromConnectionInfo }] = await Promise.all([import("spawnteract")])
 
   /**
    * 两条起法。**给了解释器路径就走那条**，不再查 kernelspec。
@@ -763,9 +768,10 @@ async function launchKernelChannelOnce(
     spawn: KernelProcess & { stderr?: NodeJS.ReadableStream; stdout?: NodeJS.ReadableStream }
     config: unknown
   }
+  let connection: Awaited<ReturnType<typeof createLocalKernelConnection>> | undefined
   try {
     /**
-     * **用 `launchSpec` 而不是 `launch(名字)`。**
+     * **按自有连接信息启动，而不是 `launch(名字)`。**
      *
      * `launch(名字)` 会走 spawnteract **自己那套发现**，与我们的
      * `discoverKernelSpecs` 是两条独立路径——于是「DAWN 看得见的内核」
@@ -774,9 +780,10 @@ async function launchKernelChannelOnce(
      *
      * 2026-08-10 实测撞上：我们的发现认 `DAWN_JUPYTER_ROOTS`，
      * spawnteract 不认，于是它报 `No spec available for broken`。
-     * 改用 `launchSpec` 之后**我们的发现是唯一的事实来源**。
+     * 显式传入 spec 后**我们的发现是唯一的事实来源**；端口也由宿主分配。
      */
-    kernel = (await launchSpec(
+    connection = await createLocalKernelConnection()
+    kernel = launchSpecFromConnectionInfo(
       /**
        * 只传 `argv`。**spawnteract 只替换 `{connection_file}` 一个占位符**
        * （实测读它的源码，`launchSpecFromConnectionInfo` 里只有那一处 `replace`）——
@@ -785,13 +792,20 @@ async function launchKernelChannelOnce(
        * 那时要在这里补，而不是去改发现那一层。
        */
       { argv, display_name: label, language: language ?? "" },
+      connection.config,
+      connection.connectionFile,
       {
         // **接住 stderr**：诊断全靠它。不接的话内核死于什么原因就永远不知道
         stdio: ["ignore", "pipe", "pipe"],
         ...(opts.cwd ? { cwd: opts.cwd } : {}),
       },
-    )) as typeof kernel
+    ) as typeof kernel
+    const spawned = kernel.spawn as import("node:child_process").ChildProcess
+    spawned.once?.("exit", connection.cleanup)
+    spawned.once?.("error", connection.cleanup)
+    if ((spawned.exitCode ?? null) !== null || (spawned.signalCode ?? null) !== null) connection.cleanup()
   } catch (err) {
+    connection?.cleanup()
     const d = diagnose(message(err))
     throw new UserFacingError(d ? d.message : `内核「${label}」起不来：${message(err)}`)
   }

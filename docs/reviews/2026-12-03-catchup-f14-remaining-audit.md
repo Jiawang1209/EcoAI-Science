@@ -31,7 +31,8 @@
 | F14p 标准日志管道 | stdout/stderr EPIPE仅一次文件报告，其他异常保留 | 31相邻/真实Node OS反例/5桌面32.1s/类型重建及独立7项通过，5次提交以e8342b7e合本地main且树一致，main31项/3桌面/类型重建/index通过；未观察到原Electron崩溃，见[F14p](2026-12-03-catchup-f14p-standard-pipe-guard.md) |
 | F14q 网页下载归属 | 下载开始时冻结项目，完成/取消不读新上下文 | 真实延迟HTTP四反例先红后绿、共10不同桌面/地址11项/类型重建/独立审查通过；4次提交以b50c6705合本地main且树一致，main11项/5桌面/类型重建/index通过，见[F14q](2026-12-03-catchup-f14q-web-download-project-snapshot.md) |
 | F14r ACP网关路径/收尾 | 长UTF8 socket短私有根、幂等关闭、连接排空及空目录清理 | 真实OS反例/新7红1绿后115项、6不同桌面/类型重建/独立14项及旧队列定位复核通过；5次提交以b13b29f3合本地main且树一致，main115项/4桌面/类型重建/index通过，见[F14r](2026-12-03-catchup-f14r-acp-short-private-socket.md) |
-| Jupyter可靠性 | ZMQ blocky/residual帧与跨进程R启动观察 | 待真实隔离复现；串行通过不宣称并发安全 |
+| F14s Jupyter可靠性 | ZMQ关闭残帧、独立host端口集与跨进程R启动 | 真实旧HMAC帧先红后绿；追加OS分配解决真实并发R签名错误，66项/实际8内核（含两波3host）/5不同桌面/类型重建及独立38项通过；完整2worker7589项通过、21条件跳过（含未提供PS工具），首轮旧SFTP100ms失败及复验单列，8次提交待main验收，见[F14s](2026-12-04-catchup-f14s-jupyter-zmq-linger.md) |
+| 共同基线边界：手动cell重启 | 手动Notebook cell存于内存，导出文件可保留 | 额外实际探针冷恢复0cell；对应events核心与固定参考仅空白差异，本片不新增或宣称内存cell持久恢复，最终矩阵须保留边界 |
 | F14i 打包引导验收入口 | 对账F14f长期接受与物理身份、私有克隆/profile和真实打包页面 | 分支旧实包红灯后修复、5预检/类型/index和独立复核通过；最终故意错误环境仍6真实包内启动/正常退出通过，4次提交以007021ea合本地main，main49项/5预检/类型/重建和6实包复验通过，owned测试包已清理，见[F14i](2026-12-03-catchup-f14i-packaged-onboarding-acceptance.md) |
 | 其余差异池 | checkpoint、递归远端软链接、交付模块、协议/调度说明、只读工具门、UI和打包脚本等所有剩余差异 | 待完整矩阵；部分当前已是本仓更强修复或等价重构，不能整文件覆盖 |
 | 评测开发工具 | `src/evaluation/`及research/evaluate脚本、未被运行界面引用的旧mode-advice模块 | 待引用/公开入口核对后判定适用性，不能仅凭文件名跳过 |
