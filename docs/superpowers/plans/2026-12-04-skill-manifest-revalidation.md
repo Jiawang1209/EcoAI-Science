@@ -12,5 +12,5 @@
 - [x] Run relevant existing skill/Workbench/UI regressions, typecheck/build/credential checks; commit implementation separately if changed.
 - [x] Independent read-only review and resolve actionable findings.
 - [x] Write `docs/reviews/2026-12-04-catchup-f14w-skill-manifest-revalidation.md`, update history and remaining source matrix with the actual classification.
-- [ ] Verify clean feature/main, merge locally under the standing authorization and save appropriate main acceptance.
+- [x] Verify clean feature/main, merge locally under the standing authorization and save appropriate main acceptance.
 - [ ] Continue the complete remaining functionality/source audit; no push/release/installed-App replacement.

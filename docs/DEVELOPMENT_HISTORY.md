@@ -12,7 +12,7 @@
 
 - **Type**: fix / test / docs
 - **What**: 技能文件读取/列表在真实目录发现和同名覆盖判断后，复用既有全组件归属检查；保留扫描前守卫、嵌套/legacy兼容和包内读取边界。
-- **Verification**: 私有root/ancestor替换使旧公开接口4红，修复后29定向及216相关项通过；原始/目标SHA保留且自有根删除。类型/完整构建/凭据扫描和独立只读复核通过；待本地main复验。非原子竞态边界见[F14w](reviews/2026-12-04-catchup-f14w-skill-manifest-revalidation.md)。
+- **Verification**: 私有root/ancestor替换使旧公开接口4红，修复后29定向及216相关项通过；原始/目标SHA保留且自有根删除。类型/完整构建/凭据扫描和独立只读复核通过；4次提交以8e93a0ae合本地main，main29项、类型重建、凭据扫描及8私有根清理复验通过。非原子竞态边界见[F14w](reviews/2026-12-04-catchup-f14w-skill-manifest-revalidation.md)。
 
 ### 2026-12-04 — F14v Bot宿主回执与验收产物回传
 

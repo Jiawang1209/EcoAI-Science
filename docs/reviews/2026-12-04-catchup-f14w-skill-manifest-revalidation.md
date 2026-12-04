@@ -1,6 +1,6 @@
 # F14w 技能发现后的目录归属重验
 
-状态：分支验收通过，待本地main合并复验。基线`1e3aa599`，分支`codex/skill-manifest-revalidation`，参考固定DAWN `f8f0caab`。
+状态：4次分步提交已以`8e93a0ae`合本地main并复验；合并树`fb515601568eff4f96f0487ee3d7d2860c0e3dca`与分支`2d4bd59f`一致。基线`1e3aa599`，分支`codex/skill-manifest-revalidation`，参考固定DAWN `f8f0caab`。
 
 ## 问题与实现
 
@@ -18,6 +18,8 @@
 - 技能/Workbench/协议/runtime/tools/ACP/subagent/UI相关回归32文件216项通过（`regression-branch.log`，14.71s），包含真实SDK发现链及原技能管理/文件预览。
 - 首次类型检查发现测试数组未声明tuple导致`string | undefined`；补`as const`后类型检查通过（`typecheck-branch-final.log`）。完整Electron/CLI/UI构建及全库/暂存区凭据扫描通过，保留原direct-eval/大chunk构建提示。一次扫描参数误写`--index`未执行检查，改用既有`--staged`后通过，原日志保留。
 - 独立只读复核未发现待修P0/P1/P2，确认入口预检、发现过滤、legacy兼容与哈希/清理断言；未额外启动构建或访问正式配置。
+
+main复验：3文件29项通过（`acceptance-main.log`，4.52s）；类型检查、完整构建、全库/暂存区凭据扫描通过。`main-summary.json`对账8份实际文件系统记录，均原始/目标SHA保留且自有根删除，四替换请求拒绝。main最后补记仅文档。
 
 ## 边界与剩余工作
 
