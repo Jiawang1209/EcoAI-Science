@@ -12,7 +12,7 @@
 
 - **Type**: fix / test / docs
 - **What**: 新ZMQ socket默认linger0，旧socket策略/显式close顺序不改；实际并发R仍复现活端口混用HMAC失败后，改为5个OS端口整组临时预留、私有连接文件和既有显式连接启动API，exit/error/启动失败清空自有文件/空目录。原启动期最多3次bind重试及不重发分析代码保留，无新依赖。
-- **Verification**: 真实attach旧key握手和3host R签名错误反例均闭环。66相邻、3实际用例含8内核/两波3R（15.05s）、5不同桌面及类型重建/独立38项通过；worker收尾P2补真实ps失效反例修复复核。完整2worker776文件7589项通过、21条件跳过，407.58s；首默认并发1旧SFTP100ms失败，单文件15项与完整复验通过且不改remote代码/期限。8次分步提交待main验收，见[F14s](reviews/2026-12-04-catchup-f14s-jupyter-zmq-linger.md)。
+- **Verification**: 真实attach旧key握手和3host R签名错误反例均闭环。66相邻、3实际用例含8内核/两波3R（15.05s）、5不同桌面及类型重建/独立38项通过；worker收尾P2补真实ps失效反例修复复核。完整2worker776文件7589项通过、21条件跳过，407.58s；首默认并发1旧SFTP100ms失败，单文件15项与完整复验通过且不改remote代码/期限。8次提交以7face382合本地main且树一致，main66项/8实际内核15.18s/5桌面21.1s/类型重建/index通过，私有根清理；见[F14s](reviews/2026-12-04-catchup-f14s-jupyter-zmq-linger.md)。
 - **Impact**: 正式App数据/凭据未作材料，私有profile/cache/connection根清理；Windows/Linux及慢机未实跑。手动cell冷恢复是共同内存基线边界，此处只验证导出文件保留。外部bind竞态窗口仍有原有界重试；全差异池和总goal继续，不推送发布。
 
 ### 2026-12-03 — F14r ACP 短私有 socket 与幂等关闭

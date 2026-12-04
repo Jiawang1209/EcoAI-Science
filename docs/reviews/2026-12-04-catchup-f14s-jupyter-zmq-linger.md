@@ -1,4 +1,4 @@
-# F14s Jupyter 残帧与跨进程 R 启动（分支通过）
+# F14s Jupyter 残帧与跨进程 R 启动（已合本地main）
 
 基线main67699a87；固定DAWN f8f0caab，独立codex/jupyter-zmq-linger。初始参考实质增量为attach创建新socket前设置zeromq.context.blocky=false；保留既有关停顺序/显式close/native drain、握手唯一msg_id与只重问kernel_info、启动期端口碰撞最多3次重试，不重发分析代码。
 
@@ -17,3 +17,5 @@
 完整Node/UI首轮默认并发1项SFTP旧100ms无进展deadline失败（775文件/7588项通过、21跳过，137.12s）；该remote生产/测试与基线未改，transfer-io blob1539eb4c一致。单文件15项1.47s通过后，2worker完整重跑776文件7589项通过、3文件/21项条件跳过，407.58s。21项包含11个未提供真实PowerShell工具的显式条件跳过及10既有跳过，不宣称这些运行过。高并发100ms测试边界与首失败记录保留，未改remote测试或期限。
 
 额外启动中停止桌面1项7.0s通过；显式/usr/bin/python3优先于个人kernelspec，包装器只为ipykernel_launcher记录PID/延迟，避免--version探测冒充实际启动。旧代码marker未生成、实际PID消失，独立静态复核无问题，最终类型通过。共5不同真实桌面；8次分步提交后待main复验。所有App配置/凭据/DB/userData、内核连接文件与缓存均为owned隔离根，测试结束finally清理；无真实供应商请求、正式App数据、全局环境改动/安装/推送发布。当前实际OS macOS arm64，Windows/Linux及慢机未实跑。证据目录：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14s/`。F14其余全部差异池和总goal active。
+
+8次提交以7face382合本地main，合并树c7466666与分支72088d07一致；main66相邻项、类型/完整重建/index、3项真实用例（8内核、两波3R）15.18s及5真实桌面21.1s全部通过。main4波cleanup均无强杀/超时且私有根删除，外层环境根也删除。保留分支/外部证据，F14s关闭；其余全部差异池和总goal active，不推送发布。
