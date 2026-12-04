@@ -287,20 +287,21 @@ export class SessionManager {
       ...(forkTranscript ? { forkFrom: forkTranscript } : {}),
     }
     if (def.kind === "native") {
-      // 凭证的有无在这里检查，而不是加载配置时：**桌面应用不该因为还没填 key 就起不来**，
-      // 但也不该带着空 key 去发请求。这里是真正要用它的时刻，报错也才有可操作性。
-      if (this.hasCredential && !this.hasCredential(def.provider)) {
-        // 已落库的记录要收尾，不能留在 starting
-        this.store.updateState(id, "exited", { exitCode: -1 })
-        throw new UserFacingError(
-          `provider "${def.provider}" 未配置凭证——请在设置里填写它的 API key`,
-        )
-      }
-      // provider 的合法性已由 config/loader 的 assertProviders 在加载期保证
-      spec.native = (forkTranscript ? 读最后模型切换(forkTranscript) : undefined) ?? {
+      const route = (forkTranscript ? 读最后模型切换(forkTranscript) : undefined) ?? {
         provider: def.provider,
         model: def.model,
       }
+      // 凭证的有无在这里检查，而不是加载配置时：**桌面应用不该因为还没填 key 就起不来**，
+      // 但也不该带着空 key 去发请求。这里是真正要用它的时刻，报错也才有可操作性。
+      if (this.hasCredential && !this.hasCredential(route.provider)) {
+        // 已落库的记录要收尾，不能留在 starting
+        this.store.updateState(id, "exited", { exitCode: -1 })
+        throw new UserFacingError(
+          `provider "${route.provider}" 未配置凭证——请在设置里填写它的 API key`,
+        )
+      }
+      // provider 的合法性已由 config/loader 的 assertProviders 在加载期保证
+      spec.native = route
     }
 
     /**
