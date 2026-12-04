@@ -8,6 +8,22 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-12-04 — F14ac Bot团队科研状态总览
+
+Bot总览接入现有流程、复用和宿主验收组件，保留owner隔离和普通团队展示。新增真实Bot批次/局部重跑桌面红绿验收；核对宿主999拦截、A历史复用/B真实重跑、原文件/源team保留、窄坞和历史证明。相关67项、类型/完整构建/凭据扫描及独立复核通过；详见[验收记录](reviews/2026-12-04-catchup-f14ac-bot-science-overview.md)。总goal及完整来源审计仍active，无推送发布。
+
+### 2026-12-04 — F14ab 子Agent名册与失效项目作用域恢复
+
+- **Type**: fix / test / docs
+- **What**: 子Agent资源以最新有效项目绑定查询/快照/导入/计数，后台移除后回全局；新load清旧data/error，保留迟到回包保护、导航选择和作者标签。
+- **Verification**: RTL2红2绿及2真实Electron失败反例闭合，相关71项、完整UI2427项/无跳过、类型/完整构建/凭据扫描和独立复核通过；新增桌面2项和全名册4项通过、原文件保留且私有根清理。4次提交以a11e63e4合本地main，main71项/4真实桌面/类型重建/凭据扫描及文件/私有根复验通过；见[F14ab](reviews/2026-12-04-catchup-f14ab-subagent-roster-context.md)。
+
+### 2026-12-04 — F14aa 路线只读科研状态查询
+
+- **Type**: fix / test / docs
+- **What**: 路线view/search门允许pipeline/batch状态查询，保留交接源和search元数据例外；所有权/对象类型校验及变更工具拒绝不变。
+- **Verification**: 6红24绿反例闭合，44定向/296相关项、类型/完整构建/凭据扫描/独立复核通过；两套真实Native注册链路各34调用，5文件SHA保留、模型0请求、无子执行且根清理。4次提交以988a5dd1合本地main，main44项/类型重建/凭据扫描及两实际Native环境复验通过；见[F14aa](reviews/2026-12-04-catchup-f14aa-route-science-status.md)。
+
 ### 2026-12-04 — F14y Markdown共享路径相对资源
 
 - **Type**: fix / test / docs

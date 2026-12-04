@@ -7,7 +7,7 @@ test('visibly reuses accepted A and reruns failed B through actual parent tools 
  const readTeam=()=>{for(const id of readdirSync(join(workspace,'.dawn','sessions'))){try{const session=join(workspace,'.dawn','sessions',id),current=readFileSync(join(session,'teams/current'),'utf8').trim();return{team:JSON.parse(readFileSync(join(session,'teams',current,'team.json'),'utf8')),file:join(session,'teams',current,'team.json')}}catch{}}}
  await 在项目里开会话(page);await page.getByPlaceholder(/输入问题/).fill('科研批量验收：先按批准的均值方法处理样地 A 和 B，结果须独立核验。');await page.getByRole('button',{name:'发送',exact:true}).click()
  await expect.poll(()=>readTeam()?.team.scienceBatch?.status,{timeout:45000}).toBe('blocked');const source=readTeam()!,sourceBytes=readFileSync(source.file,'utf8');expect(source.team.scienceBatch.items[0].completed.status).toBe('completed')
- await 进坞(page,'团队');await expect(page.locator('.science-acceptance-status').first()).toContainText('期望 3，实际 999');await page.screenshot({path:join(dir,'03-source-blocked.png'),fullPage:true})
+ await 进坞(page,'团队');await page.getByText('团队管理与原始记录',{exact:true}).click();await expect(page.locator('.science-acceptance-status').first()).toContainText('期望 3，实际 999');await page.screenshot({path:join(dir,'03-source-blocked.png'),fullPage:true})
  // Wait for the captain turn to finish before taking the actual incremental request delta.
  await expect(page.getByRole('button',{name:'发送',exact:true})).toBeEnabled();const before=dawn.requests.length
  await page.getByPlaceholder(/输入问题/).fill('局部重跑：B 的生成错误已修正，请派生新批次，复用满足全部条件的历史项，只重跑必要项。');await page.getByRole('button',{name:'发送',exact:true}).click()
