@@ -1,7 +1,7 @@
 /** Real backend, SQLite, Native/Pi Bot and localhost model; no provider calls. */
 import {expect,it,vi} from 'vitest'
 import Database from 'better-sqlite3'
-import {mkdtempSync,rmSync,writeFileSync,readFileSync} from 'node:fs'
+import {mkdtempSync,rmSync,writeFileSync,readFileSync,existsSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {migrate} from '../../src/store/schema.js'
@@ -17,6 +17,7 @@ import {createWorkbenchBackend} from '../../src/workbench/backend.js'
 import {NativeRuntime} from '../../src/runtime/native.js'
 import type {团队调度器} from '../../src/team/scheduler.js'
 import {memoryCredentials} from '../helpers/credentials.js'
+import {recordBotResultEvidence} from '../helpers/bot-result-evidence.js'
 // @ts-expect-error shared deterministic JavaScript model
 import {startMockInferenceServer,mockModelsJson} from '../../scripts/mock-inference-server.mjs'
 
@@ -34,7 +35,7 @@ it.each(['legacy','tool','versioned','acceptance-cancel'] as const)('handles the
  const {ArtifactCapture}=await import('../../src/artifacts/capture.js'),{ArtifactStore}=await import('../../src/artifacts/store.js'),{captureFileVersions}=await import('../../src/artifacts/task-versions.js')
  new ProjectStore(db).insert({projectId:'versions',name:'versions',workspace:root,createdAt:new Date().toISOString()});writeFileSync(join(root,'in.txt'),'immutable input')
  const inputVersions=await captureFileVersions(root,['in.txt']),artifactStore=new ArtifactStore(db),artifactCapture=new ArtifactCapture({store:artifactStore,scope:sessionId=>({projectId:'versions',workspace:root,sessionId})})
- const runtime=new NativeRuntime({artifactCapture,modelsPath,credentials:{read:async()=>({type:'api_key',key:'offline-mock'}),list:async()=>[],modify:async()=>undefined,delete:async()=>{}},subagentChildEntry:'/unused/child.js'})
+ const runtime=new NativeRuntime({skills:{},subagents:{},artifactCapture,modelsPath,credentials:{read:async()=>({type:'api_key',key:'offline-mock'}),list:async()=>[],modify:async()=>undefined,delete:async()=>{}},subagentChildEntry:'/unused/child.js'})
  const registry={agents:{native:{kind:'native' as const,provider:'deepseek',model:'deepseek-flash',capabilities:[]}}},store=new SessionStore(db),projectStore=new ProjectStore(db),runs=new RunStore(db),bots=new BotStore(db)
  const sessions=new SessionManager({store,registry,runtimes:{native:runtime,pty:runtime},workspaceRoot:root}),projects=new ProjectManager({projects:projectStore,sessions:store,runs,registry})
  const backend=createWorkbenchBackend({bots,configureBots:bridge=>runtime.configureBots(bridge),tasks:new TaskStore(db),sessions,projects,projectStore,runs,registry,credentials:memoryCredentials({deepseek:'offline-mock'}),events:new SessionTranscripts({terminalMaxChars:10000}),scratchRoot:root,注册收摊:dispose=>disposers.push(dispose)})
@@ -66,6 +67,10 @@ it.each(['legacy','tool','versioned','acceptance-cancel'] as const)('handles the
    const {localTaskOutputReservation}=await import('../../src/bot/output-locks.js')
    const release=await localTaskOutputReservation(root,['out.txt'],AbortSignal.timeout(1000));release()
    expect(readFileSync(join(root,'in.txt'),'utf8')).toBe('immutable input')
+   await vi.waitFor(()=>expect(bots.getResult(`${control.current.id}:${task.id}:${task.attemptId}`)).toBeDefined(),{timeout:3000})
+   const returned=bots.getResult(`${control.current.id}:${task.id}:${task.attemptId}`)!
+   recordBotResultEvidence('contract-'+mode,{taskStatus:task.status,receipt:task.receipt,returned,inputPreserved:true})
+   expect(returned.artifacts).toEqual([]);expect(returned.summary).not.toContain('宿主契约回执：')
    return
   }
   expect(task,JSON.stringify({output:task.output,receipt:task.receipt})).toMatchObject({status:'completed',receipt:{state:'accepted',deliverables:[{path:'out.txt',state:'observed'}]}})
@@ -75,5 +80,17 @@ it.each(['legacy','tool','versioned','acceptance-cancel'] as const)('handles the
   const transcript=internals.sessions.get(member.sessionId!)!.sessionManager.getSessionFile()!
   expect(readFileSync(transcript,'utf8')).toContain('先写文件，再交最终回执。')
   await vi.waitFor(()=>expect(bots.getResult(`${control.current.id}:${task.id}:${task.attemptId}`)).toBeDefined(),{timeout:3000})
- }finally{await sessions.stopAll();for(const dispose of disposers)dispose();await server.close();db.close();rmSync(root,{recursive:true,force:true})}
+  const returned=bots.getResult(`${control.current.id}:${task.id}:${task.attemptId}`)!
+  recordBotResultEvidence('contract-'+mode,{taskStatus:task.status,receipt:task.receipt,returned,inputPreserved:readFileSync(join(root,'in.txt'),'utf8')==='immutable input',output:readFileSync(join(root,'out.txt'),'utf8')})
+  expect(returned.summary.startsWith('宿主契约回执：')).toBe(true)
+  expect(JSON.parse(returned.summary.slice('宿主契约回执：'.length))).toEqual(task.receipt)
+  expect(returned.artifacts).toEqual([join(root,'out.txt')])
+  if(mode==='versioned')await vi.waitFor(()=>{
+   const parentFile=internals.sessions.get(main.sessionId)!.sessionManager.getSessionFile()!
+   const parent=readFileSync(parentFile,'utf8')
+   expect(parent).toContain(`[bot-result:${control.current.id}:${task.id}:${task.attemptId}]`)
+   expect(parent).toContain('宿主契约回执：')
+  },{timeout:5000})
+  if(mode==='versioned')recordBotResultEvidence('contract-versioned-parent',{receivedResultId:`${control.current.id}:${task.id}:${task.attemptId}`,receivedHostReceipt:true})
+ }finally{await sessions.stopAll();for(const dispose of disposers)dispose();await server.close();db.close();rmSync(root,{recursive:true,force:true});recordBotResultEvidence('contract-'+mode+'-cleanup',{rootExists:existsSync(root)})}
 },20000)

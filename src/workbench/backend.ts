@@ -2345,7 +2345,7 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
         const resultId = `${team.id}:${task.id}:${attemptId}`
         if (opts.bots?.getResult(resultId)) continue
         const output = task.output ?? "任务已中断，尚无可核验交付"
-        await botBridge.result(owner, {team, member, taskId: task.id, attemptId, result: {ok: task.status === "completed", output, ...(task.status === "failed" ? {error: output} : {})}})
+        await botBridge.result(owner, {team, member, taskId: task.id, attemptId, result: {ok: task.status === "completed", output, ...(task.receipt ? {receipt: task.receipt} : {}), ...(task.status === "failed" ? {error: output} : {})}})
       }
     },
     cancel: async (owner, {team, member, taskId, attemptId}) => {
@@ -2425,10 +2425,10 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
         const fs = await import("node:fs/promises"), paths = await import("node:path")
         const [root, target, stat] = await Promise.all([fs.realpath(record.workspace), fs.realpath(path), fs.stat(path)])
         return target.startsWith(root + paths.sep) && stat.isFile()
-      }, !!record.connectionId) : {artifacts: [], unverified: []}
+      }, !!record.connectionId, event.result.receipt?.state === 'accepted' ? event.result.receipt.deliverables.map(d=>d.path) : []) : {artifacts: [], unverified: []}
       opts.bots.enqueueResult({resultId: `${event.team.id}:${event.taskId}:${event.attemptId}`, ...(dispatch ? {requestId: dispatch.requestId} : {}), ownerSessionId: owner,
         botId: event.member.botId, teamId: event.team.id, taskId: event.taskId, attemptId: event.attemptId, ...(event.member.sessionId ? {memberSessionId: event.member.sessionId} : {}),
-        status: event.result.ok ? "completed" : "failed", summary: (event.result.ok ? event.result.output : event.result.error ?? "任务失败") + (refs.unverified.length ? `\n未核验产物：${refs.unverified.join("、")}` : ""), artifacts: refs.artifacts})
+        status: event.result.ok ? "completed" : "failed", summary: (event.result.receipt ? `宿主契约回执：${JSON.stringify(event.result.receipt)}` : event.result.ok ? event.result.output : event.result.error ?? "任务失败") + (refs.unverified.length ? `\n未核验产物：${refs.unverified.join("、")}` : ""), artifacts: refs.artifacts})
       ;(sessions.runtimeOf(owner) as NativeRuntime | undefined)?.botArtifacts?.(owner, event.team.id, event.taskId, event.attemptId, refs.artifacts)
       if (dispatch) opts.bots.updateDispatch(dispatch.requestId, {status: event.result.ok ? "completed" : "failed", ...(event.member.sessionId ? {memberSessionId: event.member.sessionId} : {})})
       void botDelivery?.flush(owner).catch(error => console.error("[Bot] 结果回传失败", error))
