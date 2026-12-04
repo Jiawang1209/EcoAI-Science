@@ -1,6 +1,6 @@
 # F14ab 子Agent名册恢复和后台项目移除
 
-状态：分支验收通过，待本地main合并复验。基线`186771f3`，分支`codex/subagent-roster-context`，固定参考DAWN `f8f0caab`，关联来源e8047e6e四文件闭环已核对。
+状态：4次分步提交已以`a11e63e4`合本地main并复验；合并树`e29aa9ae5f6b81130eb574770b9b514574bef7f4`与分支`70342289`一致。基线`186771f3`，分支`codex/subagent-roster-context`，固定参考DAWN `f8f0caab`，关联来源e8047e6e四文件闭环已核对。
 
 ## 问题与实现
 
@@ -19,6 +19,8 @@ SubagentsView首次加载失败后，新load即使成功，旧错误仍优先渲
 - 两真实Electron反例变为通过（`desktop-green.log`，17.6s）：全局22项/计数一致、旧项目角色和项目导入按钮消失，原文件保留。两张成功图已检查；`red-green-desktop-summary.json`核对四次正常退出、0新模型请求及所有fixture/外层根删除。
 - 整个名册真实Electron4项通过（`desktop-regression.log`，22.7s）：包含原分组/搜索、全局与自带启停/计数、输入框菜单和真正将角色人设送入本地假模型的路径。`branch-summary.json`确认4次正常退出和私有根清理；这部分原调用用例不属于0模型请求声明。
 - 类型、完整Electron/CLI/UI构建、全库/暂存区凭据扫描通过，保留原direct-eval/大chunk构建提示。独立只读复核未发现待修P0/P1/P2，确认一致作用域、回调依赖、旧回包保护、导入实体校验和测试归属。
+
+main复验：8文件71项通过（`acceptance-main.log`，7.59s），类型/完整重建/全库及暂存区凭据扫描通过；完整名册4项真实Electron再次通过（`desktop-main.log`，18.8s）。`main-summary.json`核对源码指纹与已验收分支一致、4次正常退出、两自有metadata删除的原文件/0模型请求证明及全部fixture/外层根删除。main最终补记仅文档，未重复完整UI套件。
 
 ## 边界
 

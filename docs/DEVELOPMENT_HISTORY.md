@@ -12,7 +12,7 @@
 
 - **Type**: fix / test / docs
 - **What**: 子Agent资源以最新有效项目绑定查询/快照/导入/计数，后台移除后回全局；新load清旧data/error，保留迟到回包保护、导航选择和作者标签。
-- **Verification**: RTL2红2绿及2真实Electron失败反例闭合，相关71项、完整UI2427项/无跳过、类型/完整构建/凭据扫描和独立复核通过；新增桌面2项和全名册4项通过、原文件保留且私有根清理。待本地main复验；见[F14ab](reviews/2026-12-04-catchup-f14ab-subagent-roster-context.md)。
+- **Verification**: RTL2红2绿及2真实Electron失败反例闭合，相关71项、完整UI2427项/无跳过、类型/完整构建/凭据扫描和独立复核通过；新增桌面2项和全名册4项通过、原文件保留且私有根清理。4次提交以a11e63e4合本地main，main71项/4真实桌面/类型重建/凭据扫描及文件/私有根复验通过；见[F14ab](reviews/2026-12-04-catchup-f14ab-subagent-roster-context.md)。
 
 ### 2026-12-04 — F14aa 路线只读科研状态查询
 
