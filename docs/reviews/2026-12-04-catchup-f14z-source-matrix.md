@@ -281,3 +281,11 @@ F14aj以 `40b6ed59` 合本地main，最终 `036df758`；分支4次提交，合�
 继续追踪Bot恢复：`science-pipeline-tools`重验历史项后把原任务复制为`reusedFrom`，`activateDerivedBatch`保留这些历史任务；`recoverBotTeam`不修改已终结任务；`subscribeSession`真正恢复时异步运行`recoverBotHistory`，它读取owner所有teams并调用`botBridge.recover`。当前recover按新team.id合成结果ID，现有outbox去重只识别同一个结果ID；`result`本身不检查reusedFrom，`BotDelivery`也只按结果ID/历史marker去重。参考明确跳过reusedFrom。已有F14ac实际Bot增量用例验证复用A/重跑B及原历史保持，但未做该派生批次真实重启，现有bot-result-receipts只验证普通恢复恰好一次。因此将该候选保留为下一独立切片，必须用恢复反例和实际Native/持久化/送达证据确认，不能把已有UI/增量验收当作重启闭环。
 
 刷新 `inventory-after-f14aj.json` / `remaining-after-f14aj.diff` 仅定位当前字节候选；固定参考仍为干净f8f0caab。本审阅分支相对main额外仅矩阵文档/计划及已有Team用量兼容验收；全部运行源码、构建和资源保持main。其余日期schema描述、完整styles/大文件/资源/入口矩阵和总goal仍active，无推送发布。
+
+## F14ak 复用历史恢复闭合与定时说明后续
+
+F14ak以 `f2a2772d` 合main，最终 `7e6b061d`；5次分步提交，合并树 `1e918b9d` 与 `91ccbdfe` 一致。main43项20.45s、类型/完整重建/凭据扫描及完整3真实桌面38.06s通过，4正常退出（一次真正重开）、生产指纹一致及私有根清理核对。真实源批次A通过/B999阻断、派生A复用/B重跑之后重启，旧8→11回执/2额外推理反例已闭合；普通Bot回执正向补回，历史新增0/额外推理0，源行/源team/输入/采用产物保持，public RunOverview历史三任务仍在。恢复只跳过reusedFrom，不改固定宿主汇总或普通终态/幂等能力。复核移除旧红例也为空的不敏感public转录marker断言，以持久化/实际HTTP为主要证据；两次夹具前置错误另列不作红证据。详见F14ak记录。此pending关闭，不等于backend全部消费者已关闭。
+
+日期说明追踪取得新证据：ScheduleSpecSchema直接用于协议解析/类型/UI请求，workbench/server握手只公开操作名、未向模型输出该Zod schema；协议at/anchor的describe当前不是模型运行参数来源。UI schedule.tsx使用toISOString构建once/interval，既有F01严格日历/偏移/时区行为保持。但模型可见 `dawn_schedule_create` 由acp/tools.工具清单产生，经electron/wiring装配到真实MCP gateway；它有独立schema，当前once.at仅“ISO时刻”，参考b9cdd10d明确UTC日期或带Z/offset的日期时间，且计划枚举说明当前仍错写“四选一”而实际有六种。这是直接影响模型输入指导的候选，不应把整个acp/tools差异按品牌/注释排除。此前小文件分类由本补记重新打开此两处说明，其他EcoAI身份/历史注释保留；下一独立切片同时补模型可见说明与协议字段元数据，验证真实gateway工具清单及既有严格时刻行为，不靠原始文案匹配宣称模型一定遵从。
+
+完整acp-schedule-guidance.diff及operations-after-f14ak.diff已外存，当前inventory-after-f14ak.json仅字节定位。审阅分支除矩阵/计划与既有Team用量兼容验收外，全部运行/构建/资源与main一致。其余完整backend/operations/manager、native/资源/样式及公开入口矩阵和总goal仍active，未推送发布。
