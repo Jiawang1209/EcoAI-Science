@@ -102,7 +102,7 @@ it('keeps ordinary nested and legacy root manifests readable and listable', asyn
   try {
     const legacy = join(f.global, 'legacy.md')
     writeFileSync(legacy, '---\nname: legacy\ndescription: Legacy\n---\nlegacy body')
-    for (const [filePath, path, text] of [[f.filePath, 'SKILL.md', 'original package'], [legacy, 'legacy.md', 'legacy body']]) {
+    for (const [filePath, path, text] of [[f.filePath, 'SKILL.md', 'original package'], [legacy, 'legacy.md', 'legacy body']] as const) {
       expect(await f.server.handle('readInstalledSkillFile', { filePath, path })).toMatchObject({ ok: true, data: { text: expect.stringContaining(text) } })
       expect(await f.server.handle('listInstalledSkillFiles', { filePath })).toMatchObject({ ok: true, data: { files: expect.arrayContaining([expect.objectContaining({ path })]) } })
     }
