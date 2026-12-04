@@ -2,9 +2,9 @@ import {expect,it} from 'vitest'
 import {summarizeResearchUsage} from '../../src/evaluation/research-usage.js'
 it('counts planning, execution and independent review once each and keeps cache reads separate',()=>{
  const result=summarizeResearchUsage([
-  {id:'planner',phase:'planning',usage:{input:6,output:4,cacheRead:1}},
-  {id:'task-1:attempt-1',phase:'execution',usage:{input:12,output:8,cacheRead:2}},
-  {id:'task-2:attempt-1',phase:'review',usage:{input:18,output:12,cacheRead:3}},
+  {id:'planner',phase:'planning',usage:{input:6,output:4,cacheRead:1,cacheWrite:0}},
+  {id:'task-1:attempt-1',phase:'execution',usage:{input:12,output:8,cacheRead:2,cacheWrite:0}},
+  {id:'task-2:attempt-1',phase:'review',usage:{input:18,output:12,cacheRead:3,cacheWrite:0}},
  ])
  expect(result.phases.planning).toMatchObject({visibleTokens:10,scopes:1,state:'recorded'})
  expect(result.phases.execution.visibleTokens).toBe(20);expect(result.phases.review.visibleTokens).toBe(30)
@@ -27,4 +27,13 @@ it('keeps malformed or overflowing numeric fields unknown instead of reporting i
  const bad=summarizeResearchUsage([{id:'bad',phase:'execution',usage:{input:NaN,output:-1}},{id:'large',phase:'execution',usage:{input:Number.MAX_SAFE_INTEGER,output:1}},{id:'overflow',phase:'execution',usage:{input:2}}])
  expect(bad.total.state).toBe('partial');expect(bad.total.partialFields).toContain('input')
  expect(bad.total.visibleTokens).toBeNull() // input + output cannot be represented exactly
+})
+it('preserves cache-write receipts separately and marks missing cache-write coverage as partial',()=>{
+ const result=summarizeResearchUsage([
+  {id:'planner',phase:'planning',usage:{input:6,output:4,cacheRead:1,cacheWrite:7}},
+  {id:'executor',phase:'execution',usage:{input:12,output:8,cacheRead:2}},
+ ])
+ expect(result.phases.planning).toMatchObject({cacheWrite:7,state:'recorded',visibleTokens:10})
+ expect(result.phases.execution).toMatchObject({cacheWrite:null,state:'partial',partialFields:['cacheWrite']})
+ expect(result.total).toMatchObject({cacheWrite:7,state:'partial',partialFields:['cacheWrite'],visibleTokens:30})
 })

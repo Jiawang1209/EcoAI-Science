@@ -54,7 +54,8 @@
     "rehearse:handoff": "node scripts/rehearse-handoff.mjs",
     "rehearse:real-update": "node scripts/rehearse-real-update.mjs",
     "build:cli": "node scripts/build-cli.mjs",
-    "ecoai": "tsx --env-file-if-exists=.env src/cli.ts"
+    "ecoai": "tsx --env-file-if-exists=.env src/cli.ts",
+    "evaluate:science": "npm run build:electron && tsx scripts/evaluate-science-pipeline.ts"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
