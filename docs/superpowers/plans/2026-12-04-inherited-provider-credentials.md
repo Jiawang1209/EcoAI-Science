@@ -6,7 +6,7 @@
 
 **Tech Stack:** TypeScript, existing Pi SDK transcript helper, Vitest/SQLite, Playwright/Electron and isolated inference server.
 
-- [ ] 双向管理器反例及无历史默认控制；用SDK记录真实分支，不手写JSONL；保存红证据。
-- [ ] 实际Electron旧版双向反例：公有模型选择/凭据操作、真实转录继承和实际请求；私有输入/源历史保持。
-- [ ] 最小route复用修复；相关单元/实际桌面、类型/完整构建/凭据扫描和独立复核，分步提交。
+- [x] 双向管理器反例及无历史默认控制；用SDK记录真实分支，不手写JSONL；保存红证据。
+- [x] 实际Electron旧版双向反例：公有模型选择/凭据操作、真实转录继承和实际请求；私有输入/源历史保持。
+- [x] 最小route复用修复；相关单元/实际桌面、类型/完整构建/凭据扫描和独立复核，分步提交。
 - [ ] 本地main合并/树/源码与验收对账；更新全矩阵，总goal active。
