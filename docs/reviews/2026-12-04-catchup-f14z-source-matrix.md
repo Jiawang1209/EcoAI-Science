@@ -234,3 +234,15 @@ F14af已以94afbcf6合本地main，最终4adb3efa；79相关项、类型/完整�
 另确认独立功能缺口：参考58bb7154的会话历史案例恢复仍缺失。本仓views只收本轮工具结果，追问仅再次提及历史案例时无卡片；应保留真实MCP来源、当前轮结果优先、无明确提及/歧义不猜以及无未来数据的边界，独立分支补真实MCP/追问/重开验收。侧栏无agent提示差异还需核对既有onboarding意图。其余styles完整大段、资源和大文件消费者图仍active。
 
 F14ag已在独立分支完成上述历史案例缺口：五次提交以f8796650合main，最终99b0007f；main66相关项及8真实桌面58.31s、类型/完整重建/凭据扫描通过，2源码指纹一致，11正常退出（含3次真正重开）和私有根删除。真实MCP检索一次/两ID保留，追问0卡旧反例现恢复两卡、重开封面及选卡完整ID通过；独立复核无P0/P1/P2。case-cards与views的会话案例pending关闭，其余views/样式/原生滚轮及全部来源矩阵仍active。字节候选刷新仅供定位，不等于语义闭环。
+
+## F14ah与styles声明定位
+
+F14ah以6f22d85e合main，最终bccd8000；main15真实桌面35.34s、类型/完整重建/凭据扫描通过，15正常退出与私有根删除。五个生产指纹与旧红/诊断/分支绿完全相同。旧横坐标在布局变化后分别落外层turns和右坞按钮；当前原生gutter实际wheel可滚。修正测试布局同步与命中前提，保留原全部断言，无生产修改。滚轮失败pending关闭；不能据此宣称真实OS滚动条模式切换或整个样式矩阵完成。
+
+用本地PostCSS读取双方全部styles规则（保留scope/selector、每次声明顺序及源码位置），得到3631本仓/3614参考key，3554 key声明列表相同、93不同。此为定位工具，**不证明跨selector层叠/消费者等价**；完整记录style-rule-comparison.json、逐项实际属性差异style-rule-deltas.txt与可重放inspect-style-rules.cjs外存。已经逐项读取93条属性差异以及相关源码hunk。以下仍需关联实际组件、既有设计和必要运行验收，不能把AST相同数量当功能完成数量。
+
+- gutter/inset对应既有ThreadGutter，窄栏多配置/同行规则对应F14ad，84cqi/原生输入高度保留既有合同；本轮15实际桌面覆盖相关主流布局与镜像滚动，但长无断词及所有样式消费者图仍不可一并关闭。
+- 新确认有实际消费者的候选：script-preview-actions与preview document/script名称缺参考scrollbar-width:none（需实测嵌套滚动条是否抬高工具）；run-budget.tsx真实checkbox受本仓width:100%通用input规则影响，缺参考checkbox尺寸/label flex；subagent-pane.tsx真实实时控制section缺参考40vh/overflow边界（现有subagent-ask基本样式仍需共同核对）。分别独立切片验证，不按“仅样式”排除。
+- 本仓额外scientific/task receipt/approved plan/arrangement规则、紧凑设置checkbox、文件预览/传输留白、代码编辑分组和窄屏规则不是参考缺失能力；其中移动声明及同selector分组合并须核对全局层叠顺序。首页按钮active filter和消息编辑按钮opacity作用域属于视觉差异，仍按实际消费者/既有产品选择核对，不整段覆盖。
+
+完整styles大段及其余大文件/资源图仍active；下一独立项先验预算审阅预留checkbox的真实几何、可点击与后端保存一致性。
