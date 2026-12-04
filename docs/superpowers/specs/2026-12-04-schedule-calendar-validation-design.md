@@ -1,0 +1,9 @@
+# F14al 定时日期、可表示范围和参数说明
+
+基线main 7e6b061d，固定DAWN f8f0caab，参考b9cdd10d。前轮把F01已有DST/调度保护误当作严格日期校验已经实现；当前recurrence仍用Date.parse接收新输入，必须更正矩阵。
+
+完整审阅双方recurrence差异后，采用参考同一日期层：新once/interval只收合法ISO日期或带显式偏移的ISO日期时间；周期须为安全整数且不超整个可表示跨度；everyDays起点须为真实日历日。已有历史格式仍可解析，但非法ISO日期不滚动执行。公历400年周期处理0–99年/BCE和边界当地坐标，interval用BigInt保留跨全跨度的毫秒；无可表示下一次/非法参考时钟回null，保留此前DST空洞/重叠、固定时区及本仓调度关闭/排队保护。
+
+协议once.at/interval.anchor补参考describe，真正Agent可见的ACP/MCP独立schema也补明确UTC日期/显式偏移说明，修正六种计划误写四选一。协议结构、旧DAWN工具名及EcoAI品牌保持。只补说明不能解决实际错误入库；只在创建入口拒绝也不能保护已存坏日期或日期边界计算，因此一起覆盖日期层。
+
+先迁入固定参考四组日期合同测试作红例，并新增实际Electron公开创建/更新拒绝和合法偏移落库、实际ACP→stdioMCP→socket工具清单与调用验收。fake ACP仅增加可选回传真实工具schema及指定once.at的夹具开关，默认daily路径保持；私有假模型/数据，不接正式App。分步提交、独立复核、本地main复验，不推送发布。其余完整矩阵和总goal仍active。
