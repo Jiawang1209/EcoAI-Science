@@ -355,6 +355,8 @@ export interface MockToolCallSpec {
 
 export interface DawnOptions {
   scienceBatch?:boolean|'numeric-error'|'basic-error'|'incremental'|'parallel'
+  /** Resolve three explicitly named scientific roles through the real Bot registry. */
+  scienceBatchBotExecutors?:boolean
   sciencePipeline?:'pass'|'revise'|'blocked'|'interrupt'|'observation'
 
   /** 视觉基线固定软件光栅与 GPU 合成；保留毛玻璃材质。 */
@@ -632,7 +634,7 @@ export const test = base.extend<{ dawnOptions: DawnOptions; dawn: DawnFixture }>
     const composedPipeline=pipelineScenario&&explicitToolCall?{...pipelineScenario,toolCall:(body:请求体)=>explicitToolCall(body)??pipelineScenario.toolCall(body)}:pipelineScenario
     const server = await startMockInferenceServer({
       toolCall: explicitToolCall,
-      ...(dawnOptions.scienceBatch?{scenario:scienceBatchScenario(typeof dawnOptions.scienceBatch==='string'?dawnOptions.scienceBatch:'pass')}:{}),
+      ...(dawnOptions.scienceBatch?{scenario:scienceBatchScenario(typeof dawnOptions.scienceBatch==='string'?dawnOptions.scienceBatch:'pass',{botExecutors:dawnOptions.scienceBatchBotExecutors})}:{}),
       ...(composedPipeline?{scenario:composedPipeline}:{}),
       ...(dawnOptions.reply !== undefined ? { reply: dawnOptions.reply } : {}),
       ...(dawnOptions.thinking ? { thinking: dawnOptions.thinking } : {}),

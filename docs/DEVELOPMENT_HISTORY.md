@@ -8,6 +8,10 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-12-04 — F14ac Bot团队科研状态总览
+
+Bot总览接入现有流程、复用和宿主验收组件，保留owner隔离和普通团队展示。新增真实Bot批次/局部重跑桌面红绿验收；核对宿主999拦截、A历史复用/B真实重跑、原文件/源team保留、窄坞和历史证明。相关67项、类型/完整构建/凭据扫描及独立复核通过；详见[验收记录](reviews/2026-12-04-catchup-f14ac-bot-science-overview.md)。总goal及完整来源审计仍active，无推送发布。
+
 ### 2026-12-04 — F14ab 子Agent名册与失效项目作用域恢复
 
 - **Type**: fix / test / docs
