@@ -46,7 +46,8 @@ it.each(['pass','wrong-numeric'] as const)('enforces actual scientific acceptanc
   await vi.waitFor(()=>expect(bots.getResult(`${team.id}:${analysis.id}:${analysis.attemptId}`)).toBeDefined(),{timeout:3000})
   const returned=bots.getResult(`${team.id}:${analysis.id}:${analysis.attemptId}`)!,actual=JSON.parse(readFileSync(join(root,analysis.contract!.acceptance!.resultPath),'utf8'))
   recordBotResultEvidence('science-'+mode,{taskStatus:analysis.status,receipt:analysis.receipt,returned,actual,inputPreserved:readFileSync(join(root,'in.csv'),'utf8')==='x\n1\n2\n3\n4\n5\n'})
-  expect(returned.summary).toBe('宿主契约回执：'+JSON.stringify(analysis.receipt))
+  expect(returned.summary.startsWith('宿主契约回执：')).toBe(true)
+  expect(JSON.parse(returned.summary.slice('宿主契约回执：'.length))).toEqual(analysis.receipt)
   expect(returned.status).toBe(mode==='pass'?'completed':'failed')
   expect(returned.artifacts).toEqual(mode==='pass'?analysis.receipt!.deliverables.map(d=>join(root,d.path)):[])
  }finally{await sessions.stopAll();for(const dispose of disposers)dispose();await server.close();db.close();rmSync(root,{recursive:true,force:true});recordBotResultEvidence('science-'+mode+'-cleanup',{rootExists:existsSync(root)})}

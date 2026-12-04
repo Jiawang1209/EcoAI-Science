@@ -82,7 +82,8 @@ it.each(['legacy','tool','versioned','acceptance-cancel'] as const)('handles the
   await vi.waitFor(()=>expect(bots.getResult(`${control.current.id}:${task.id}:${task.attemptId}`)).toBeDefined(),{timeout:3000})
   const returned=bots.getResult(`${control.current.id}:${task.id}:${task.attemptId}`)!
   recordBotResultEvidence('contract-'+mode,{taskStatus:task.status,receipt:task.receipt,returned,inputPreserved:readFileSync(join(root,'in.txt'),'utf8')==='immutable input',output:readFileSync(join(root,'out.txt'),'utf8')})
-  expect(returned.summary).toBe('宿主契约回执：'+JSON.stringify(task.receipt))
+  expect(returned.summary.startsWith('宿主契约回执：')).toBe(true)
+  expect(JSON.parse(returned.summary.slice('宿主契约回执：'.length))).toEqual(task.receipt)
   expect(returned.artifacts).toEqual([join(root,'out.txt')])
   if(mode==='versioned')await vi.waitFor(()=>{
    const parentFile=internals.sessions.get(main.sessionId)!.sessionManager.getSessionFile()!
@@ -90,5 +91,6 @@ it.each(['legacy','tool','versioned','acceptance-cancel'] as const)('handles the
    expect(parent).toContain(`[bot-result:${control.current.id}:${task.id}:${task.attemptId}]`)
    expect(parent).toContain('宿主契约回执：')
   },{timeout:5000})
+  if(mode==='versioned')recordBotResultEvidence('contract-versioned-parent',{receivedResultId:`${control.current.id}:${task.id}:${task.attemptId}`,receivedHostReceipt:true})
  }finally{await sessions.stopAll();for(const dispose of disposers)dispose();await server.close();db.close();rmSync(root,{recursive:true,force:true});recordBotResultEvidence('contract-'+mode+'-cleanup',{rootExists:existsSync(root)})}
 },20000)

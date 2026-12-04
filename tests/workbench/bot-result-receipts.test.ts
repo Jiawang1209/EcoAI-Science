@@ -21,6 +21,10 @@ import type {成员轮结果} from '../../src/team/types.js'
 import {memoryCredentials} from '../helpers/credentials.js'
 
 const receipt=(state:TaskReceipt['state'],paths=['result.csv'])=>TaskReceiptSchema.parse({version:1,state,summary:'host-scoped decision',...(state==='accepted'?{}:{reason:'independent host rejection'}),deliverables:paths.map(path=>({stepId:'s',path,state:'observed'}))})
+function returnedReceipt(summary:string){
+ expect(summary.startsWith('宿主契约回执：')).toBe(true)
+ return JSON.parse(summary.slice('宿主契约回执：'.length).split('\n未核验产物：')[0]!) as unknown
+}
 async function fixture(){
  const root=mkdtempSync(join(tmpdir(),'ecoai-bot-result-')),workspace=join(root,'workspace'),db=new Database(':memory:'),disposers:(()=>void)[]=[]
  mkdirSync(workspace);migrate(db)
@@ -47,7 +51,7 @@ it.each(['accepted','blocked','invalid'] as const)('delivers the authoritative %
   writeFileSync(join(f.workspace,'result.csv'),'host result')
   await f.bridge.result(f.owner,f.event({ok:state==='accepted',output:'model claimed something else',error:'MODEL_ERROR',receipt:host}))
   const row=f.bots.getResult(f.resultId)!
-  expect(row.summary).toBe('宿主契约回执：'+JSON.stringify(host))
+  expect(returnedReceipt(row.summary)).toEqual(host)
   expect(row.status).toBe(state==='accepted'?'completed':'failed')
   expect(row.artifacts).toEqual(state==='accepted'?[join(f.workspace,'result.csv')]:[])
   expect(f.runtime.botArtifacts.mock.calls[0]?.at(-1)).toEqual(row.artifacts)
@@ -80,7 +84,8 @@ it('retains host receipt information without fabricating artifacts when the memb
  try{
   delete f.member.sessionId
   await f.bridge.result(f.owner,f.event({ok:true,output:'model output',receipt:host}))
-  expect(f.bots.getResult(f.resultId)).toMatchObject({summary:'宿主契约回执：'+JSON.stringify(host),artifacts:[]})
+  const row=f.bots.getResult(f.resultId)!
+  expect(returnedReceipt(row.summary)).toEqual(host);expect(row.artifacts).toEqual([])
  }finally{await f.close()}
 })
 
@@ -92,7 +97,8 @@ it('recovers the receipt from a saved team exactly once without rerunning the se
   const dir=join(f.root,'saved-team');写团队(dir,f.team);const saved=读团队(dir)!
   await f.bridge.recover!(f.owner,saved);await f.bridge.recover!(f.owner,saved)
   expect(f.bots.pendingResults(f.owner)).toHaveLength(1)
-  expect(f.bots.getResult(f.resultId)).toMatchObject({summary:'宿主契约回执：'+JSON.stringify(host),artifacts:[join(f.workspace,'result.csv')]})
+  const row=f.bots.getResult(f.resultId)!
+  expect(returnedReceipt(row.summary)).toEqual(host);expect(row.artifacts).toEqual([join(f.workspace,'result.csv')])
   expect(start).not.toHaveBeenCalled()
  }finally{start.mockRestore();await f.close()}
 })
