@@ -41,6 +41,7 @@
 | F14w 技能目录归属重验 | 真实SDK目录发现后root/ancestor替换、公开读取/列表 | 4次提交以8e93a0ae合本地main且树一致；4红4绿反例闭合，29定向/216相关项、类型重建/凭据扫描/独立复核通过；main29项/类型重建/凭据扫描及8私有根清理通过，保留全组件预检及legacy兼容，见[F14w](2026-12-04-catchup-f14w-skill-manifest-revalidation.md) |
 | F14x Bot流水线重启 | pending阶段保留、显式原任务恢复、未知副作用确认 | 4次提交以e3091c5c合本地main且树一致；真实持久化/调度6红2绿闭合，34定向/277相关Node和7UI项、类型重建/凭据扫描/独立复核通过；main41项/类型重建/凭据扫描和8例SHA/单次调度/私有根清理通过，见[F14x](2026-12-04-catchup-f14x-bot-pipeline-recovery.md) |
 | F14y Markdown共享路径 | 双斜杠文档相对图片/脚本清洗及回调身份 | 4次提交以6c4bec16合本地main且树一致；3红15绿闭合，254相关项/类型重建/凭据扫描/独立复核及1真实Electron本机图片/脚本通过；main22项/类型重建/凭据扫描和1真实桌面复验、私有根清理通过，Windows/SMB未实测，见[F14y](2026-12-04-catchup-f14y-markdown-share-paths.md) |
+| F14aa 路线只读科研状态 | view/search放行两status，保留变更/所有权/类型守卫 | 6红24绿反例闭合，44定向/296相关项、类型重建/凭据扫描/独立复核通过；两实际Native环境68调用、0模型/子执行、SHA/清理通过，待本地main复验，见[F14aa](2026-12-04-catchup-f14aa-route-science-status.md) |
 
 ## 关闭判据
 
