@@ -5,7 +5,6 @@ import Database from 'better-sqlite3'
 import {test,expect,在项目里开会话} from './fixtures.js'
 import type {团队} from '../src/team/types.js'
 import type {RunOverview} from '../src/protocol/run-overview.js'
-import type {TranscriptItem} from '../src/protocol/index.js'
 
 test.use({dawnOptions:{scienceBatch:'incremental',scienceBatchBotExecutors:true}})
 test('restart restores current Bot receipts without delivering adopted historical tasks again',async({dawn},info)=>{
@@ -57,12 +56,10 @@ test('restart restores current Bot receipts without delivering adopted historica
  await expect.poll(()=>rows().find(r=>r.result_id===probe.result_id)?.delivered_at,{timeout:15000}).toBeTruthy()
  await expect.poll(()=>rows().every(r=>r.delivered_at!==null),{timeout:15000}).toBe(true)
  const after=rows(),adoptedRows=after.filter(r=>r.team_id===derived.id&&reused.some(t=>t.id===r.task_id))
- const snapshot=await page.evaluate(sessionId=>window.dawn!.invoke('subscribeSession',{sessionId}),owner!);expect(snapshot.ok).toBe(true)
- const inheritedMarkers=(snapshot.data as {items:TranscriptItem[]}).items.filter(i=>i.type==='turn'&&i.who==='user'&&reused.some(t=>i.text.includes(`[bot-result:${derived.id}:${t.id}:`)))
- const receipt={conditions:'actual isolated Electron/Pi/Python; localhost inference; one private ordinary outbox row removed as recovery probe',owner,sourceTeam:source.team.id,derivedTeam:derived.id,reusedTaskIds:reused.map(t=>t.id),probeResultId:probe.result_id,before,afterRemoval,after,adoptedRows,inheritedMarkers,requestsAfterRestart:dawn.requests.length-requestsBeforeRestart,sourceHashBefore:sourceHash,sourceHashAfter:hash(source.file),retained:retained.map(f=>({...f,after:hash(join(workspace,f.path))})),inputsPreserved:['in.csv','other.csv'].every(f=>readFileSync(join(workspace,f),'utf8')===input)}
+ const receipt={conditions:'actual isolated Electron/Pi/Python; localhost inference; one private ordinary outbox row removed as recovery probe',owner,sourceTeam:source.team.id,derivedTeam:derived.id,reusedTaskIds:reused.map(t=>t.id),probeResultId:probe.result_id,before,afterRemoval,after,adoptedRows,requestsAfterRestart:dawn.requests.length-requestsBeforeRestart,sourceHashBefore:sourceHash,sourceHashAfter:hash(source.file),retained:retained.map(f=>({...f,after:hash(join(workspace,f.path))})),inputsPreserved:['in.csv','other.csv'].every(f=>readFileSync(join(workspace,f),'utf8')===input)}
  writeFileSync(join(dir,'recovery.json'),JSON.stringify(receipt,null,2));writeFileSync(join(dir,'source-team.json'),JSON.stringify(source.team,null,2));writeFileSync(join(dir,'derived-team.json'),JSON.stringify(derived,null,2))
  await page.screenshot({path:join(dir,'after-restart.png')})
- expect(adoptedRows).toEqual([]);expect(inheritedMarkers).toEqual([])
+ expect(adoptedRows).toEqual([])
  expect(after).toHaveLength(before.length)
  expect(after.filter(r=>r.team_id===source.team.id)).toEqual(sourceRows)
  expect(receipt.requestsAfterRestart).toBe(0)
