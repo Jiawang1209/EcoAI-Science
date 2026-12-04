@@ -289,3 +289,19 @@ F14ak以 `f2a2772d` 合main，最终 `7e6b061d`；5次分步提交，合并树 `
 日期说明追踪取得新证据：ScheduleSpecSchema直接用于协议解析/类型/UI请求，workbench/server握手只公开操作名、未向模型输出该Zod schema；协议at/anchor的describe当前不是模型运行参数来源。UI schedule.tsx使用toISOString构建once/interval，既有F01严格日历/偏移/时区行为保持。但模型可见 `dawn_schedule_create` 由acp/tools.工具清单产生，经electron/wiring装配到真实MCP gateway；它有独立schema，当前once.at仅“ISO时刻”，参考b9cdd10d明确UTC日期或带Z/offset的日期时间，且计划枚举说明当前仍错写“四选一”而实际有六种。这是直接影响模型输入指导的候选，不应把整个acp/tools差异按品牌/注释排除。此前小文件分类由本补记重新打开此两处说明，其他EcoAI身份/历史注释保留；下一独立切片同时补模型可见说明与协议字段元数据，验证真实gateway工具清单及既有严格时刻行为，不靠原始文案匹配宣称模型一定遵从。
 
 完整acp-schedule-guidance.diff及operations-after-f14ak.diff已外存，当前inventory-after-f14ak.json仅字节定位。审阅分支除矩阵/计划与既有Team用量兼容验收外，全部运行/构建/资源与main一致。其余完整backend/operations/manager、native/资源/样式及公开入口矩阵和总goal仍active，未推送发布。
+
+## F14al 实际日期层闭合及前述判断更正
+
+本节明确撤回上节“既有F01严格日历/偏移/时区行为保持”的严格日期部分：F01保留的是DST和调度保护，原recurrence实际仍用Date.parse接受新时刻、只按正则检查everyDays起点，日期/周期/早期年份及日期范围差异尚未实现。F14al因此扩展为完整日期层和实际参数说明，不仅补describe。旧102项中57失败/45通过以及真实公开7非法创建/非法替换被接受、实际MCP说明缺失两业务红例闭合；一个JSON尾部夹具失败单列不计MCP红例。
+
+F14al四次分步提交以 `071b1a50` 合main，最终 `cd0a5824`；树 `e4a46102` 与 `5f7697de` 一致。main166项20.12s、类型/完整重建/凭据扫描和11真实桌面40.67s通过，无跳过/flaky；4生产/夹具指纹与分支一致，11正常退出及全部私有根清理。实际公开拒绝7非法创建/非法替换不改revision，合法offset/UTC日期控制准确；Agent经真正ACP→stdioMCP→socket收到明确偏移说明、六种kind，paused创建和恢复后精确UTC时刻保持，新两例0 Native请求/源输入保持。recurrence及四组日期测试与固定参考SHA一致，覆盖UTC/洛杉矶/上海宿主TZ、真实日历日、存量坏ISO、0–99/BCE、周期范围与跨跨度毫秒；现有DST/排队/整轮多次模型迭代/后续失败/取消回归保留。协议at/anchor元数据与ACP工具说明两个pending关闭，日期模块本身闭合；不宣称外部模型一定遵从说明。详见F14al记录，其余完整矩阵/总goal仍active。
+
+## Native大段审阅检查点
+
+当前native完整diff已保存native-current-full.diff，共1116行/65hunk；本轮完整读取diff 1–474（36hunk，先前被输出截断的138–174已补读），其余475–1116尚待阅读，消费者图尚未关闭。native-current-checkpoint.json保存双方SHA、各hunk读过范围及main身份；不能把已读数量当功能完成。
+
+已见主要类型：import排序/移动、taskFinalText与方案簿方法移动、已知用量/关闭结果保护、本仓taskScope在异步采集后重新检查及controlled science派发、projection只读当前owner/scheduler且验证活动实例等较强本地保护。后续仍须逐项关联消费者/测试，不用参考覆盖这些保护。
+
+新待验证候选：(1) public backend.messageBotTask经范围检查后直达Native.messageBotTask，当前缺参考scheduler.assertExternalMutation；scheduler.改本身只负责归约/落盘、不做外部冻结门，而assertExternalMutation明确拒绝approvedPlan/pipeline，原sendMember入口已用它。因此优先验证固定科研团队公开补充任务入口是否绕过冻结门，同时保留普通Bot补充能力。(2) OrchestrationDelivery给父会话的sendCustomMessage缺参考宿主契约回执，需验证普通子任务真实结果是否仅回传模型output；不能拿已完成Bot宿主回执F14v替代此普通子agent消费者。(3) 恢复团队成员缺参考epoch0时markUsageHistoryLegacy，需先追当前store默认coverage/既有F11b保护再判缺口，不能仅看缺一行。均保持pending，未经运行反例不作已确认修复。
+
+当前inventory-after-f14al.json为588 exact/267 changed/32 local-only/11 reference-only，仅字节定位；全部运行/构建/资源与main一致，审阅分支额外仅矩阵/计划和既有Team用量兼容验收。其余大段/资源/样式/公开入口矩阵与总goal active，未推送发布。
