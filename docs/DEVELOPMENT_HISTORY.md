@@ -8,6 +8,12 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-12-04 — F14ab 子Agent名册与失效项目作用域恢复
+
+- **Type**: fix / test / docs
+- **What**: 子Agent资源以最新有效项目绑定查询/快照/导入/计数，后台移除后回全局；新load清旧data/error，保留迟到回包保护、导航选择和作者标签。
+- **Verification**: RTL2红2绿及2真实Electron失败反例闭合，相关71项、完整UI2427项/无跳过、类型/完整构建/凭据扫描和独立复核通过；新增桌面2项和全名册4项通过、原文件保留且私有根清理。待本地main复验；见[F14ab](reviews/2026-12-04-catchup-f14ab-subagent-roster-context.md)。
+
 ### 2026-12-04 — F14aa 路线只读科研状态查询
 
 - **Type**: fix / test / docs
