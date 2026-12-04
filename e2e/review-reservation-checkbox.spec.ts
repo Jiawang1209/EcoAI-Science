@@ -72,9 +72,13 @@ test('review reservation remains compact and saves through real budget UI and re
  await page.mouse.move(0,0);await checkbox().locator('..').screenshot({path:info.outputPath('review-checkbox-dark-en.png')})
  expect(readFileSync(input,'utf8')).toBe('preserve review control input\n');expect(dawn.requests).toHaveLength(0)
  writeFileSync(info.outputPath('review-checkbox.json'),JSON.stringify({snapshots,saved,restored,filesPreserved:true,modelRequests:dawn.requests.length},null,2))
- for(const sample of snapshots as {stage:string;box:{width:number;height:number;right:number};text:{left:number}}[]){
+ for(const sample of snapshots as {stage:string;box:{width:number;height:number;right:number;top:number;bottom:number};text:{left:number;top:number;bottom:number}}[]){
+  expect(sample.box.width,sample.stage).toBeGreaterThanOrEqual(12)
+  expect(sample.box.height,sample.stage).toBeGreaterThanOrEqual(12)
   expect(sample.box.width,sample.stage).toBeLessThanOrEqual(20)
   expect(sample.box.height,sample.stage).toBeLessThanOrEqual(20)
   expect(sample.text.left,sample.stage).toBeGreaterThan(sample.box.right)
+  expect(sample.text.top,sample.stage).toBeLessThan(sample.box.bottom)
+  expect(sample.text.bottom,sample.stage).toBeGreaterThan(sample.box.top)
  }
 })
