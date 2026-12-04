@@ -1,6 +1,6 @@
 import {expect,it,vi} from 'vitest'
 import Database from 'better-sqlite3'
-import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs'
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {migrate} from '../../src/store/schema.js'
@@ -100,5 +100,34 @@ it('recovers the receipt from a saved team exactly once without rerunning the se
   const row=f.bots.getResult(f.resultId)!
   expect(returnedReceipt(row.summary)).toEqual(host);expect(row.artifacts).toEqual([join(f.workspace,'result.csv')])
   expect(start).not.toHaveBeenCalled()
+ }finally{start.mockRestore();await f.close()}
+})
+
+it.each(['completed','failed','cancelled'] as const)('does not recover an adopted %s task as a new Bot delivery',async status=>{
+ const f=await fixture(),host=receipt('accepted'),start=vi.spyOn(f.runtime,'start')
+ try{
+  writeFileSync(join(f.workspace,'result.csv'),'preserved adopted result')
+  f.task.status='completed';f.task.output='source result';f.task.receipt=host
+  await f.bridge.result(f.owner,f.event({ok:true,output:f.task.output,receipt:host}))
+  const original=f.bots.getResult(f.resultId)!
+  const derived=structuredClone(f.team);derived.id='derived-team'
+  derived.tasks[0]!.status=status
+  derived.tasks[0]!.reusedFrom={teamId:f.team.id,stateRevision:1,itemId:'a'}
+  const current=加任务(derived,{subject:'current result',assignee:f.member.name})
+  current.status='completed';current.attempt=1;current.attemptId='current-attempt';current.output='current result';current.receipt=host
+  const sourceDir=join(f.root,'source'),derivedDir=join(f.root,'derived')
+  写团队(sourceDir,f.team);写团队(derivedDir,derived)
+  const sourceBytes=readFileSync(join(sourceDir,'team.json')),derivedBytes=readFileSync(join(derivedDir,'team.json'))
+  const saved=读团队(derivedDir)!
+  await f.bridge.recover!(f.owner,saved);await f.bridge.recover!(f.owner,saved)
+  expect(f.bots.pendingResults(f.owner)).toHaveLength(2)
+  expect(f.bots.pendingResults(f.owner).some(r=>r.teamId===derived.id&&r.taskId===f.task.id)).toBe(false)
+  expect(f.bots.getResult(`${derived.id}:${current.id}:${current.attemptId}`)).toMatchObject({status:'completed'})
+  expect(f.bots.getResult(f.resultId)).toEqual(original)
+  expect(f.runtime.botArtifacts).toHaveBeenCalledTimes(2)
+  expect(start).not.toHaveBeenCalled()
+  expect(readFileSync(join(sourceDir,'team.json'))).toEqual(sourceBytes)
+  expect(readFileSync(join(derivedDir,'team.json'))).toEqual(derivedBytes)
+  expect(readFileSync(join(f.workspace,'result.csv'),'utf8')).toBe('preserved adopted result')
  }finally{start.mockRestore();await f.close()}
 })
