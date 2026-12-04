@@ -659,10 +659,14 @@ export interface AttachOptions {
 export async function attachKernelChannel(
   opts: AttachOptions,
 ): Promise<KernelChannel & { ready(): Promise<void>; 连接信息: KernelConnectionInfo }> {
-  const [{ createMainChannel }, { executeRequest, kernelInfoRequest }] = await Promise.all([
+  const [{ createMainChannel }, { executeRequest, kernelInfoRequest }, { context }] = await Promise.all([
     import("enchannel-zmq-backend"),
     import("@nteract/messaging"),
+    import("zeromq"),
   ])
+  // Only new sockets get linger=0. Closed channels must not send old-key frames
+  // to replacement kernels reusing the endpoint; explicit socket close stays required.
+  context.blocky = false
   const channel = createKernelChannel({
     channel: (await createMainChannel(opts.连接信息 as never)) as unknown as RawChannel,
     process: opts.process,
