@@ -366,6 +366,8 @@ export interface DawnOptions {
    * 目前用来打开假 ACP agent 的几种行为（问权限、报用量）。
    */
   env?: Record<string, string>
+  /** Exercise the real credential admission gate while retaining isolated model endpoints. */
+  enforceCredentialGate?: boolean
   /** 给数组 = 每条各一个状态机，按顺序取第一条说「调」的（2026-09-24，侧边对话） */
   toolCall?: MockToolCallSpec | readonly MockToolCallSpec[]
   /** Only isolated visual fixtures override the final model response. */
@@ -781,7 +783,7 @@ export const test = base.extend<{ dawnOptions: DawnOptions; dawn: DawnFixture }>
         DAWN_DEFAULT_WORKSPACE: workspace,
         // 给模型基底时一并跳过凭证守卫(审查 debug G7:拆成独立开关后,e2e 要显式带上它,
         // 保持「有模型基底 = 跳守卫」这条既有行为一字不差)
-        ...(dawnOptions.noModelsBase ? {} : { DAWN_MODELS_JSON: modelsPath, DAWN_SKIP_CREDENTIAL_GATE: "1" }),
+        ...(dawnOptions.noModelsBase ? {} : { DAWN_MODELS_JSON: modelsPath, DAWN_SKIP_CREDENTIAL_GATE: dawnOptions.enforceCredentialGate ? "0" : "1" }),
         // **外部 CLI 的配置也要隔离**：不指的话会去读开发机真实的 ~/.codex，
         // 那正是这份文件开头明令禁止的暗管道（2026-08-09 加模型自动发现时捅的洞）
         DAWN_CLI_HOME: join(dir, "cli-home"),
