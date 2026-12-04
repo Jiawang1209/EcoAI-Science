@@ -8,6 +8,12 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-12-04 — F14x Bot科研流水线待执行阶段恢复
+
+- **Type**: fix / test / docs
+- **What**: 恢复流水线pending任务在重启后的保留规则，沿用显式resume及状态/路线/文件版本守卫；claimed/in_progress和普通Bot队列继续按原规则中断。
+- **Verification**: 真实持久Team/调度器两恢复入口、三阶段6红2绿反例闭合，修复后34定向/277相关Node项通过；8例显式仅调度一次、SHA保留且根清理。类型/完整构建/凭据扫描及独立复核通过，待本地main复验；见[F14x](reviews/2026-12-04-catchup-f14x-bot-pipeline-recovery.md)。
+
 ### 2026-12-04 — F14w 技能目录发现后的归属重验
 
 - **Type**: fix / test / docs
