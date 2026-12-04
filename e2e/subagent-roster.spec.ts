@@ -5,9 +5,60 @@
  * ③ 命令面板里有「派子 agent」「按规矩聊」，选中往草稿写开头；
  * ④ **一份两用**：`/skill:名` 真的把人设送进了模型（假模型收到的请求里有那段正文）。
  */
-import { test, expect, 开一段临时会话, 进设置 } from "./fixtures.js"
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { test, expect, 开一段临时会话, 在项目里开会话, 进设置 } from "./fixtures.js"
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
+
+async function removeOwnedProject(page: import('@playwright/test').Page, workspace: string) {
+  return page.evaluate(async expectedWorkspaces => {
+    const reply = await window.dawn!.invoke('listProjects', {}) as { data: { projectId: string; workspace: string; temporary?: boolean }[] }
+    const project = reply.data.find(p => !p.temporary && expectedWorkspaces.includes(p.workspace))
+    if (!project) throw new Error('Owned fixture project not found; no deletion attempted')
+    const removed = await window.dawn!.invoke('deleteProject', { projectId: project.projectId }) as { ok: boolean }
+    if (!removed.ok) throw new Error('Owned fixture project removal failed')
+    return project.projectId
+  }, [...new Set([workspace, realpathSync(workspace)])])
+}
+
+test('当前项目在后台移除后，子 Agent 名册自动恢复全局定义', async ({ dawn }, info) => {
+  const { page, workspace } = dawn
+  const original = readFileSync(join(workspace, 'README.md'), 'utf8')
+  await 在项目里开会话(page)
+  const removedProjectId = await removeOwnedProject(page, workspace) // Real IPC, as if another window removed this metadata.
+  expect(readFileSync(join(workspace, 'README.md'), 'utf8')).toBe(original)
+  await info.attach('owned-project-removal', { body: JSON.stringify({ workspace, removedProjectId, originalFilePreserved: true, modelRequests: dawn.requests.length }), contentType: 'application/json' })
+  await 进设置(page, '子 Agent')
+  await expect(page.locator('.skill-row', { hasText: 'stat-consultant' })).toBeVisible()
+  await expect(page.getByText('读不到子 agent', { exact: true })).toHaveCount(0)
+  await expect(page.locator('.skills-count')).toContainText('22 个，22 个开着')
+  await expect(page.locator('.settings-nav').getByRole('button', { name: /^子 Agent/ })).toContainText('22')
+  await expect(page.getByRole('button', { name: '导入到这个项目…', exact: true })).toHaveCount(0)
+  expect(readFileSync(join(workspace, 'README.md'), 'utf8')).toBe(original)
+  expect(dawn.requests).toHaveLength(0)
+  await page.screenshot({ path: info.outputPath('roster-after-background-removal.png') })
+})
+
+test('项目有效时保留项目定义，项目移除后已打开的名册切回全局', async ({ dawn }, info) => {
+  const { page, workspace } = dawn, local = join(workspace, '.dawn', 'agents'), file = join(local, 'project-helper.md')
+  mkdirSync(local, { recursive: true })
+  const original = '---\nname: project-helper\ndescription: 当前项目的助手\n---\n仅用于当前项目。\n'
+  writeFileSync(file, original)
+  await 在项目里开会话(page)
+  await 进设置(page, '子 Agent')
+  await expect(page.locator('.skill-row', { hasText: 'project-helper' })).toBeVisible()
+  await expect(page.locator('.skills-count')).toContainText('23 个，23 个开着')
+  await expect(page.getByRole('button', { name: '导入到这个项目…', exact: true })).toBeVisible()
+  const removedProjectId = await removeOwnedProject(page, workspace)
+  expect(readFileSync(file, 'utf8')).toBe(original)
+  await info.attach('owned-project-removal', { body: JSON.stringify({ workspace, removedProjectId, originalFilePreserved: true, modelRequests: dawn.requests.length }), contentType: 'application/json' })
+  await expect(page.locator('.skills-count')).toContainText('22 个，22 个开着')
+  await expect(page.locator('.skill-row', { hasText: 'project-helper' })).toHaveCount(0)
+  await expect(page.locator('.skill-row', { hasText: 'stat-consultant' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '导入到这个项目…', exact: true })).toHaveCount(0)
+  expect(readFileSync(file, 'utf8')).toBe(original)
+  expect(dawn.requests).toHaveLength(0)
+  await page.screenshot({ path: info.outputPath('roster-open-background-removal.png') })
+})
 
 test("**名册：22 份自带、分组与搜索、停用写进文件**", async ({ dawn }) => {
   const { page, dir } = dawn
