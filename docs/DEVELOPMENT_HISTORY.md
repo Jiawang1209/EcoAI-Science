@@ -8,6 +8,12 @@
 
 **每完成一次开发变更（feat / fix / refactor / docs / data / perf / chore），都要在下方变更日志的最顶部追加一条。**
 
+### 2026-12-04 — F14y Markdown共享路径相对资源
+
+- **Type**: fix / test / docs
+- **What**: 保留共享文档的双斜杠路径前缀，使相对图片读取和脚本预览收到正确路径；原URL/绝对引用/编码和宿主权限门保持。
+- **Verification**: 3红15绿反例闭合，254相关项/类型/完整构建/凭据扫描及独立复核通过；1真实Electron图片解码/脚本只读预览通过、私有根清理。Windows/SMB实际连接未验收，待本地main复验；见[F14y](reviews/2026-12-04-catchup-f14y-markdown-share-paths.md)。
+
 ### 2026-12-04 — F14x Bot科研流水线待执行阶段恢复
 
 - **Type**: fix / test / docs

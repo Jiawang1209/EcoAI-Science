@@ -40,6 +40,7 @@
 | F14v Bot契约结果回传 | 桥接完整成员结果、accepted结构化交付、宿主receipt与幂等恢复 | 4次提交以552245d7合本地main且树一致；分支18定向项/125文件1126相关项/类型重建/凭据扫描/独立复核通过；main42项含6实际Native/Pi/SQLite、主会话接收、类型重建/凭据扫描/自有根清理通过，数值/取消保护保留，见[F14v](2026-12-04-catchup-f14v-bot-contract-delivery.md) |
 | F14w 技能目录归属重验 | 真实SDK目录发现后root/ancestor替换、公开读取/列表 | 4次提交以8e93a0ae合本地main且树一致；4红4绿反例闭合，29定向/216相关项、类型重建/凭据扫描/独立复核通过；main29项/类型重建/凭据扫描及8私有根清理通过，保留全组件预检及legacy兼容，见[F14w](2026-12-04-catchup-f14w-skill-manifest-revalidation.md) |
 | F14x Bot流水线重启 | pending阶段保留、显式原任务恢复、未知副作用确认 | 4次提交以e3091c5c合本地main且树一致；真实持久化/调度6红2绿闭合，34定向/277相关Node和7UI项、类型重建/凭据扫描/独立复核通过；main41项/类型重建/凭据扫描和8例SHA/单次调度/私有根清理通过，见[F14x](2026-12-04-catchup-f14x-bot-pipeline-recovery.md) |
+| F14y Markdown共享路径 | 双斜杠文档相对图片/脚本清洗及回调身份 | 3红15绿反例闭合，254相关项/类型重建/凭据扫描/独立复核及1真实Electron本机图片/脚本回归通过，私有根清理；Windows/SMB未实测，待本地main复验，见[F14y](2026-12-04-catchup-f14y-markdown-share-paths.md) |
 
 ## 关闭判据
 
