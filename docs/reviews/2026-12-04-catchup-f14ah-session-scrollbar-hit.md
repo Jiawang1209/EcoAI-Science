@@ -1,6 +1,6 @@
 # F14ah 会话滚轮命中验收修正
 
-基线main `99b0007f`，分支`codex/session-scrollbar-hit`。F14z短窗原生滚动条检查失败已定位并修复验收前提，生产实现保持；待本地main复验。
+基线main `99b0007f`，分支`codex/session-scrollbar-hit`。三次提交以`6f22d85e`合本地main，树`37a35798`与分支`513369f4`一致。F14z滚轮失败已定位并修复验收前提，生产实现保持；main验收通过。
 
 ## 根因与修正
 
@@ -21,4 +21,4 @@ E2E现在复用既有两帧+getAnimations().finished同步方式，不关闭动�
 
 ## 后续
 
-main复验后关闭F14z滚轮失败待查项；styles/views全部语义差异、其余来源矩阵和整体追平goal仍active。
+main最终复验：类型/完整Electron、CLI、UI重建及凭据扫描通过；15真实桌面再次通过（35.26s），15次正常退出与全部私有根删除。五个生产源码指纹与旧红例、诊断、分支绿例完全一致；两个窗口真实gutter落点及向上滚动再次成立。F14z滚轮失败待查项关闭；styles/views全部语义差异、其余来源矩阵和整体追平goal仍active，不推送发布。
