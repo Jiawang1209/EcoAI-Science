@@ -22,3 +22,9 @@ it('retains the active-owner guard for a late response',async()=>{
  $activeSessionId.set('other');setArtifacts(current);d.resolve(list());await pending
  expect($artifacts.get()).toBe(current)
 })
+it.each([false,true])('keeps an explicit clear after an old response (failure=%s)',async failure=>{
+ const d=delayed(),pending=loadArtifacts(d.client,'owner')
+ await loadArtifacts({get:()=>{throw Error('clear must not request')}}as never,undefined)
+ if(failure)d.reject(Error('older failure'));else d.resolve(list())
+ await pending;expect($artifacts.get()).toBeUndefined()
+})
