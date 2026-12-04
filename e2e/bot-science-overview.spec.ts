@@ -28,6 +28,7 @@ test('real Bot science overview shows blocked numeric proof then historical reus
  const metrics=(team:any)=>{const tasks=team.tasks.filter((t:any)=>team.members.some((m:any)=>m.botId&&m.name===t.assignee));return `任务已返回 ${tasks.filter((t:any)=>t.status==='completed').length}/${tasks.length}`}
  await expect(overview).toContainText(metrics(source.team))
  const sourceCards={pipeline:await overview.locator('.science-pipeline-status').count(),acceptance:await overview.getByRole('region',{name:'宿主验收',exact:true}).count()}
+ const sourceText=await overview.textContent()
  await dock.screenshot({path:join(dir,'source-blocked.png')})
  const before=dawn.requests.length
  await box.fill('局部重跑：B 的生成错误已修正，请派生新批次，复用满足全部条件的历史项，只重跑必要项。');await send.click()
@@ -49,6 +50,7 @@ test('real Bot science overview shows blocked numeric proof then historical reus
  writeFileSync(join(dir,'bot-science-electron.json'),JSON.stringify({conditions:'isolated Electron/Pi/Python; localhost deterministic inference; synthetic inputs',botIds,sourceCards,derivedCards,sourcePreserved:true,inputsPreserved:true,initialRequests:before,incrementalRequests:dawn.requests.length-before,sourceTeamId:source.team.id,derivedTeamId:derived.id},null,2))
  await dock.screenshot({path:join(dir,'derived-overview.png')})
  expect(sourceCards).toEqual({pipeline:1,acceptance:1})
+ expect(sourceText).toContain('期望 3，实际 999')
  expect(derivedCards).toEqual({pipeline:1,reuse:1,acceptance:1})
  await expect(overview.locator('.science-reuse-status')).toContainText('复用 1 项，重跑 1 项')
  await expect(overview.getByRole('region',{name:'宿主验收',exact:true})).toContainText('历史证明（本次未执行）')
@@ -61,4 +63,9 @@ test('real Bot science overview shows blocked numeric proof then historical reus
  await dock.screenshot({path:join(dir,'derived-light-280.png')})
  await page.evaluate(()=>{document.documentElement.classList.remove('dawn-light');document.documentElement.classList.add('dawn-dark')})
  await dock.screenshot({path:join(dir,'derived-dark-280.png')})
+ await overview.locator('.science-reuse-status').scrollIntoViewIfNeeded()
+ await dock.screenshot({path:join(dir,'reuse-dark-280.png')})
+ await overview.locator('.science-reuse-status').screenshot({path:join(dir,'reuse-decisions.png')})
+ await overview.getByRole('region',{name:'宿主验收',exact:true}).scrollIntoViewIfNeeded()
+ await dock.screenshot({path:join(dir,'acceptance-dark-280.png')})
 })

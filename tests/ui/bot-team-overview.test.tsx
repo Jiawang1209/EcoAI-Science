@@ -105,7 +105,7 @@ it('shows reuse decisions and retained source identity without charging historic
  const summary=within(screen.getByRole('region',{name:'团队进展摘要'})),reuse=within(summary.getByRole('region',{name:'本次复用与重跑'}))
  expect(reuse.getByText('本次：复用 1 项，重跑 1 项')).toBeTruthy()
  expect(reuse.getByText(/本次未重新分析/)).toBeTruthy();expect(reuse.getByText('样地 A：复用历史结果')).toBeTruthy()
- expect(reuse.getByText(source.teamId)).toBeTruthy();expect(reuse.getByText('版本 3 · 项 a')).toBeTruthy();expect(reuse.getByText('old/result.json')).toBeTruthy()
+ expect(reuse.getByText(source.teamId)).toBeTruthy();expect(reuse.getByText(source.teamId).closest('details')!.textContent).toContain('版本 3 · 项 a');expect(reuse.getByText('old/result.json')).toBeTruthy()
  expect(summary.getByRole('status').textContent).toContain('可见 token 10')
  expect(summary.getByRole('status').textContent).not.toContain('2010')
 })
@@ -116,7 +116,7 @@ it('shows actual host acceptance values and labels historical proofs separately'
  showScience(scienceTeam({pipeline:pipeline({status:'blocked'}),tasks}))
  const host=within(within(screen.getByRole('region',{name:'团队进展摘要'})).getByRole('region',{name:'宿主验收'}))
  expect(host.getByText(/宿主验收：1 项通过，1 项受阻/)).toBeTruthy()
- expect(host.getByText('历史证明（本次未执行）')).toBeTruthy()
+ expect(host.getByText('历史验收').closest('summary')!.textContent).toContain('历史证明（本次未执行）')
  const blocked=host.getByText('当前阻塞').closest('details')!
  expect(within(blocked).getByText(/均值核验/).textContent).toContain('期望 3，实际 999')
  expect(host.getAllByText('a'.repeat(64))).toHaveLength(2)
