@@ -1,6 +1,6 @@
 # F14ai 审阅预留复选框
 
-基线main `bccd8000`，分支`codex/review-reservation-checkbox`；固定参考DAWN `f8f0caab`，关联`6906b622`。待本地main验收。
+基线main `bccd8000`，分支`codex/review-reservation-checkbox`；固定参考DAWN `f8f0caab`，关联`6906b622`。五次提交以`8c26fa43`合本地main，树`18c7e447`与分支`49b92aee`一致，main验收通过。
 
 ## 结果与范围
 
@@ -20,4 +20,4 @@
 
 ## 后续
 
-main复验后关闭本片；F14z脚本预览嵌套滚动条、子任务实时控制高度及其余完整样式/来源矩阵仍active，总goal未完成。
+main最终复验：7文件63项4.19s、类型/完整Electron、CLI、UI重建及凭据扫描通过；最终加强断言版的完整4真实桌面再次通过（24.92s），6次正常退出和所有私有根删除。2生产指纹与分支一致；三状态16×16、点击/键盘/limits保存及真正重开、0新模型/输入保持再次成立。本片关闭、分支保留；F14z脚本预览嵌套滚动条、子任务实时控制高度及其余完整样式/来源矩阵仍active，总goal未完成，无推送发布。
