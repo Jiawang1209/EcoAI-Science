@@ -12,7 +12,7 @@
 
 - **Type**: fix / test / docs
 - **What**: 路线view/search门允许pipeline/batch状态查询，保留交接源和search元数据例外；所有权/对象类型校验及变更工具拒绝不变。
-- **Verification**: 6红24绿反例闭合，44定向/296相关项、类型/完整构建/凭据扫描/独立复核通过；两套真实Native注册链路各34调用，5文件SHA保留、模型0请求、无子执行且根清理。待本地main复验；见[F14aa](reviews/2026-12-04-catchup-f14aa-route-science-status.md)。
+- **Verification**: 6红24绿反例闭合，44定向/296相关项、类型/完整构建/凭据扫描/独立复核通过；两套真实Native注册链路各34调用，5文件SHA保留、模型0请求、无子执行且根清理。4次提交以988a5dd1合本地main，main44项/类型重建/凭据扫描及两实际Native环境复验通过；见[F14aa](reviews/2026-12-04-catchup-f14aa-route-science-status.md)。
 
 ### 2026-12-04 — F14y Markdown共享路径相对资源
 

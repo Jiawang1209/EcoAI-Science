@@ -405,3 +405,5 @@ F14y分支补Markdown共享文档双斜杠身份：3红15绿闭合，254相关�
 F14y最终补记：4次提交以6c4bec16合本地main，树cbe10584与297e62e9一致；main22项4.48s、类型/完整重建/凭据扫描和1真实Electron3.6s通过，正常退出且fixture/外层自有根删除。本片关闭，保留分支/外部证据。下一步完成剩余小差异的语义分类及checkpoint/delivery整段核对；不能把已有用量未知降级规则误改成执行失败。其余全来源矩阵及总goal active，无推送发布。
 
 F14aa分支补路线view/search回合的pipeline/batch状态只读查询：6红24绿闭合，44定向/296相关项、类型/完整构建/凭据扫描/独立复核通过。两真实Native工具环境各34调用，允许status而变更/类型/owner拒绝保持，5文件前后及stop后SHA一致、模型0请求/无子执行且私有根清理；夹具初始化问题单列不计业务验收。待本地main复验，见[F14aa](../../reviews/2026-12-04-catchup-f14aa-route-science-status.md)。其余完整来源矩阵及总goal active，无推送发布。
+
+F14aa最终补记：4次提交以988a5dd1合本地main，树5acfa9cd与827d0bcd一致；main44项3.88s、类型/完整重建/凭据扫描通过。两实际Native环境68调用、status成功/变更及owner-type拒绝、SHA/0模型/无子执行/根清理再次成立。本片关闭，保留分支/外部证据；下一独立功能分支修子Agent名册失败恢复和后台移除项目后的资源作用域，保留导航选择/作者标签。Bot科研总览及全部来源矩阵/总goal仍active，不推送发布。

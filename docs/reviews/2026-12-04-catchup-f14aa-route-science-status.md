@@ -1,6 +1,6 @@
 # F14aa 路线查看/检索中的科研状态查询
 
-状态：分支验收通过，待本地main合并复验。基线`0d69940d`，分支`codex/route-science-status`，参考固定DAWN `f8f0caab`。
+状态：4次分步提交已以`988a5dd1`合本地main并复验；合并树`5acfa9cd22834bd522293b225c537c2baa457b1e`与分支`827d0bcd`一致。基线`0d69940d`，分支`codex/route-science-status`，参考固定DAWN `f8f0caab`。
 
 ## 问题与修复
 
@@ -19,6 +19,8 @@
 - 独立只读复核未发现待修P0/P1/P2，确认实际外门/handler、保留边界、文件不变及嵌套finally清理；未额外运行代码、构建或正式配置。
 
 夹具方法修正保留记录：首轮未JSON.stringify模型配置，且setup未在finally内，实际Native没有走到业务断言；两自建空根经本次新前缀、精确出生时间窗口、数量/空目录核对，仅rmdir这两根（`setup-failure-owned-cleanup.json`）。setup随后纳入嵌套finally；第二轮缺batch冻结输入，补真实文件版本后才形成上述有效红例。未修改生产校验来适配夹具；原`red.log`、`red-native.log`保留，不计业务验收。
+
+main复验：4文件44项通过（`acceptance-main.log`，3.88s），类型/完整重建/全库及暂存区凭据扫描通过。`main-summary.json`再核两套真实Native工具环境共68调用、12次status成功、36次变更拒绝和18次owner/type拒绝；5文件SHA保留、模型0请求、无子执行且根删除。main最终补记仅改文档。
 
 ## 边界
 
