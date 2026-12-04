@@ -8,6 +8,30 @@ const image = { kind: 'image' as const, mediaType: 'image/png', base64: 'cG5n', 
 const content = (text: string) => ({ kind: 'text' as const, mediaType: 'text/markdown', text, bytes: text.length })
 
 describe('Markdown workspace file references', () => {
+  it.each([
+    ['//server/share/reports/记录.md', '../figures/图%20一.png#caption', '//server/share/figures/图 一.png'],
+    ['//server/share/report.md', './scripts/../01.py?download=1', '//server/share/01.py'],
+    ['/work/reports/report.md', '../01.py', '/work/01.py'],
+    ['C:/work/reports/report.md', '../01.py', 'C:/work/01.py'],
+    ['reports/report.md', '../01.py', '01.py'],
+  ])('preserves the document root when resolving %s and %s', (document, reference, expected) => {
+    expect(resolveMarkdownFile(document, reference)).toBe(expected)
+  })
+
+  it('keeps shared-path image and script identities through Markdown sanitization and callbacks', async () => {
+    const readFile = vi.fn(async () => image), onOpenFile = vi.fn()
+    render(<FilePreview path="//server/share/results/分析记录.md" content={content('![共享图](../figures/结果%20一.png)\n\n[共享脚本](../scripts/01.py)')} readFile={readFile} onOpenFile={onOpenFile} />)
+    await waitFor(() => expect(readFile).toHaveBeenCalledWith('//server/share/figures/结果 一.png'))
+    expect(screen.getByRole('img', { name: '共享图' }).getAttribute('src')).toBe('data:image/png;base64,cG5n')
+    fireEvent.click(screen.getByRole('link', { name: '共享脚本' }))
+    expect(onOpenFile).toHaveBeenCalledWith('//server/share/scripts/01.py')
+    expect(screen.getByRole('link', { name: '共享脚本' }).getAttribute('href')).not.toMatch(/^\/\/server/)
+  })
+
+  it.each(['//other/share/secret.png', '/etc/passwd', '%2f%2fother/share/secret.png', 'file://server/share/secret.png', 'https://example.com/plot.png', 'javascript%3Aalert(1)', '..%5csecret.png'])('does not grant access to absolute or unsafe references in a shared document: %s', reference => {
+    expect(resolveMarkdownFile('//server/share/report.md', reference)).toBeUndefined()
+  })
+
   it('normalizes document-relative paths and rejects encoded escape or URL schemes', () => {
     expect(resolveMarkdownFile('reports/记录.md', '../figures/图%20一.png#caption')).toBe('figures/图 一.png')
     expect(resolveMarkdownFile('reports/记录.md', '%2e%2e/%2e%2e/private.png')).toBeUndefined()
