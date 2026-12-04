@@ -391,3 +391,5 @@ F14u最终补记：4次提交以74f82e43合本地main，树bc131467与5e6d8730�
 F14v分支补Bot宿主回执/accepted交付及保存后的幂等恢复。18定向项含6实际Native/Pi/SQLite用例和主会话转录接收通过，错误均值999仍blocked，取消和用量保护保留，普通结果兼容；125文件1126相关项、类型/完整构建/凭据扫描/独立复核通过，测试根清理。JSON键顺序误报单列并改完整结构比较，未改生产逻辑凑字段序。待本地main复验；见[F14v](../../reviews/2026-12-04-catchup-f14v-bot-contract-delivery.md)。正式配置/凭据/外部聊天未用，其余来源矩阵及总goal active，不推送发布。
 
 F14v最终补记：4次提交以552245d7合本地main，树d20688ae与280dedb2一致；main12文件42项7.70s通过，含6实际Native/Pi/SQLite场景、宿主回执/验收产物、主会话接收和全部临时根删除；类型/完整重建/凭据扫描通过。本片关闭，保留分支/外部证据。下一项以私有替换探针核对技能目录发现前后校验位置，保留本仓legacy/全组件管理保护，不凭缺循环直接覆盖；其余全来源矩阵及总goal active，无推送发布。
+
+F14w分支复现真实SDK扫描后root/ancestor替换：旧公开读取/列表4红4绿，补同一ownedSkillManifest重验后29定向/216相关项、类型/完整构建/凭据扫描及独立复核通过；所有fixture原始/目标SHA保留和自有根清理。保留扫描前全组件检查、同名发现和legacy兼容，明确非原子竞态边界；待本地main复验，见[F14w](../../reviews/2026-12-04-catchup-f14w-skill-manifest-revalidation.md)。其余完整来源矩阵及总goal active，不推送发布。

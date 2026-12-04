@@ -662,7 +662,8 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
     const file = ownedSkillManifest(filePath, roots.map(root => root.path))
     const found = loadSkills({ cwd: homedir(), agentDir: join(homedir(), '.pi'), skillPaths: roots.map(x => x.path), includeDefaults: false }).skills
     if (!found.some(skill => resolve(skill.filePath) === file)) throw fault("not_found", "技能不存在或已被同名技能覆盖，请刷新清单")
-    return file
+    // Catalog discovery reads the filesystem; ownership may have changed during it.
+    return ownedSkillManifest(file, roots.map(root => root.path))
   }
   const skillTags = (filePath: string, onProblem?: (reason: string) => void) => {
     const raw = settings?.get(`skill.tags.${resolve(filePath)}`)
