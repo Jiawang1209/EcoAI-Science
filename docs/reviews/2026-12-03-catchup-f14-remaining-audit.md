@@ -42,6 +42,7 @@
 | F14x Bot流水线重启 | pending阶段保留、显式原任务恢复、未知副作用确认 | 4次提交以e3091c5c合本地main且树一致；真实持久化/调度6红2绿闭合，34定向/277相关Node和7UI项、类型重建/凭据扫描/独立复核通过；main41项/类型重建/凭据扫描和8例SHA/单次调度/私有根清理通过，见[F14x](2026-12-04-catchup-f14x-bot-pipeline-recovery.md) |
 | F14y Markdown共享路径 | 双斜杠文档相对图片/脚本清洗及回调身份 | 4次提交以6c4bec16合本地main且树一致；3红15绿闭合，254相关项/类型重建/凭据扫描/独立复核及1真实Electron本机图片/脚本通过；main22项/类型重建/凭据扫描和1真实桌面复验、私有根清理通过，Windows/SMB未实测，见[F14y](2026-12-04-catchup-f14y-markdown-share-paths.md) |
 | F14aa 路线只读科研状态 | view/search放行两status，保留变更/所有权/类型守卫 | 4次提交以988a5dd1合本地main且树一致；6红24绿闭合，44定向/296相关项、类型重建/凭据扫描/独立复核通过；main44项/类型重建/凭据扫描及两实际Native环境68调用、0模型/子执行、SHA/清理通过，见[F14aa](2026-12-04-catchup-f14aa-route-science-status.md) |
+| F14ab 子Agent名册作用域 | 新load错误/数据恢复、后台删除项目后全局名册/导入/计数 | RTL2红2绿和2真实桌面反例闭合，71相关/完整UI2427无跳过、类型重建/凭据扫描/独立复核通过；新增2桌面及全名册4桌面/文件保留/私有根清理通过，待本地main复验，见[F14ab](2026-12-04-catchup-f14ab-subagent-roster-context.md) |
 
 ## 关闭判据
 
