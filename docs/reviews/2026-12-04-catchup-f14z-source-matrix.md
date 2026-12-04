@@ -265,3 +265,11 @@ F14ai预算checkbox候选现已关闭：五次提交以8c26fa43合main，最终2
 | src/skills/installed.ts | 保留根目录旧md与嵌套SKILL管理，旧md只暴露自身；backend使用可见根/发现目录成员并在发现后再次验归属，自带只读。保留路径归属修复，不宣称任意目录或所有文件系统竞态等价。 |
 
 本批9文件115项42.02s通过：CLI会话/冻结执行/双入口、用量覆盖、真实loopback MCP同源跳转/原signal取消/未知结果不重放、Codex退出清理和技能安装/发现合同。该证据仅覆盖本批差异，未新增生产变更、未将这些测试当作全部执行链或跨平台实测。其余大段/资源/入口及两项界面候选仍active。
+
+## 核心大段检查点：backend / operations / session manager
+
+当前完整diff已读：backend 542行/35hunk、operations 119行/8hunk、session manager 152行/12hunk；外部core-*.diff保留，仍不能把三大文件一并关闭。已定位公共createTask(contextFromSessionId) → 起一个会话 → SessionManager.create的实际继承路径，App待发“另开会话/到坞里问”使用它。
+
+确认候选：manager继承转录时spec.native沿用历史最后服务，但hasCredential仍查默认def.provider；参考8ffba22a先冻结route再查route.provider。跨服务历史会误拦默认服务已移除的有效继承，或未先拒绝缺少实际服务凭据的继承。下一独立分支先双向管理器反例和真实Electron/Native/历史/HTTP验收；已有resume凭据校验正确，F14ae模型缓存保护不替代本入口。
+
+另留待查：backend botBridge.recover缺参考reusedFrom跳过，recoverBotHistory确会读team.json并回传终态；须验证历史采用项是否产生伪新Bot回执，不能凭删除一行就判等或判故障。operations缺once/interval日期的describe元数据，需追工具参数生成消费者，不能直接当纯注释。其余已见本仓技能归属重验、远端lstat/partial、凭据generation、handoff绑定、readOnly及终端自动回复保护，仍按完整消费者逐项核对；不覆盖既有修复。
