@@ -204,6 +204,7 @@ import {
   setActiveProjectId,
   setActiveSessionId,
   setSessionModel,
+  sessionModelSnapshotWriter,
   setSessions,
   $dockOpen,
   $dockSessionId,
@@ -4776,7 +4777,12 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
        */
       ...(s.kind === "native"
         ? {
-            取上下文用量: () => client.get<import("./panels.js").ContextUsage>("getContextUsage", { sessionId: s.sessionId }),
+            取上下文用量: async () => {
+              const applyModel = sessionModelSnapshotWriter(s.sessionId)
+              const usage = await client.get<import("./panels.js").ContextUsage>("getContextUsage", { sessionId: s.sessionId })
+              applyModel(usage)
+              return usage
+            },
             onCompact: (instructions?: string) => 压缩(s.sessionId, instructions),
           }
         : {}),

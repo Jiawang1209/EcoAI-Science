@@ -43,6 +43,9 @@ test("**换到另一家，对话不断**", async ({ dawn }) => {
   // 开一段 DeepSeek 的对话，先说一句
   await 开一段临时会话(page)
   await 等进了对话(page)
+  // Adding a service selects it for new tasks. Explicitly establish this test's DeepSeek starting point.
+  await page.locator('.composer .model-trigger').click()
+  await page.getByRole('menu', { name: '切换模型' }).getByRole('menuitem', { name: new RegExp(本来的) }).click()
   const statusbar = page.getByRole("contentinfo", { name: "应用状态" })
   await expect(statusbar.getByRole("button", { name: `当前模型：${本来的}`, exact: true })).toBeVisible()
   await expect(statusbar.locator('[data-service-mark="deepseek"]')).toBeVisible()

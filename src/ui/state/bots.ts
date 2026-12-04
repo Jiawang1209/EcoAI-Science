@@ -1,6 +1,6 @@
 /** Bot uses a third independent transcript slot. Backend resolves every scope. */
 import { atom } from "nanostores"
-import { $sessionModels, setSessionModel } from "./catalog.js"
+import { sessionModelSnapshotWriter } from "./catalog.js"
 import { t } from "../i18n/index.js"
 import { beginSessionRecovery } from "./session-recovery.js"
 import { BotProfileSchema, type BotProfile, type SessionSummary, type SessionSnapshot, type SessionUpdate } from "../../protocol/index.js"
@@ -45,10 +45,10 @@ export async function resyncBot(client: WorkbenchClient, sessionId: string): Pro
   Bot槽.applySnapshot(snap)
   if (snap.state) $botSession.set({ ...$botSession.get()!, state: snap.state })
   client.expectRevision(sessionId, snap.revision)
-  const cachedModel = $sessionModels.get()[sessionId]
+  const applyModel = sessionModelSnapshotWriter(sessionId)
   const usage = await client.get<import("../panels.js").ContextUsage>("getContextUsage", { sessionId })
-  if (turn !== generation || $botSession.get()?.sessionId !== sessionId || !usage.model || $sessionModels.get()[sessionId] !== cachedModel) return
-  setSessionModel(sessionId, usage.model, usage.provider ?? $sessionModels.get()[sessionId]?.provider)
+  if (turn !== generation || $botSession.get()?.sessionId !== sessionId) return
+  applyModel(usage)
 }
 export function receiveBotUpdate(u: SessionUpdate, resync: (id: string) => void): boolean {
   if (u.sessionId !== $botSession.get()?.sessionId) return false
