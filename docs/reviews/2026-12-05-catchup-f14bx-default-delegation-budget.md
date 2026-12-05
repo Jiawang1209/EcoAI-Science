@@ -19,3 +19,9 @@
 证据目录 `/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14bx/` 包括预算红日志、两次断言失败、branch-pre-scroll通过回执及最终branch回执/截图/退出记录。各阶段私有环境根finally清理；零正式App配置/Keychain/科研数据，不推送或发布。执行的是与dev:mock共用的默认服务器真实Electron夹具，未独立运行dev:mock launcher，也未新跑原生包或外部模型。
 
 本轮只关闭整个小helper的使用索引；大server仍pending，补本分支部分回执，保留此前证据交接回执。其余参考独有脚本继续待核。合本地main并复验后才接续canonical；整体goal active。
+
+## 本地 main 复验
+
+实现8fa0907cbd6451d9e163a0e4c4b60b280167d97d、报告7e9f9067，经独立只读审查无问题后合入865e4c0dc03c20a6025bc78ec472e368cc6ecb96。完整构建退出0；主线七文件58项零失败/跳过、类型与凭据检查退出0，五桌面用例全部通过28.0秒、7进程正常关闭（exit0/signalnull/无清理失败）。分支最终截图滚动版为28.4秒、同样5项通过与7正常退出，已实际查看预算数字和拒绝提示。四份源/测试SHA两阶段前后保持且branch/main相同，私有根均清理，既有额外evaluate-current-api.js哈希保持。
+
+候选901行仅budget helper/server两行更新，其他899行完整保持；之前所有Acceptance字段（包括证据交接）原样保留。小helper由reference-only变changed并接受当前消费者索引；大server仍pending，只补预算演示部分回执。候选586字节相同、254当前索引、1参考缺席已审、60待审；raw586/271/35/9。canonical尚需原字节备份后原子替换，实际验收头固定865e4c0d，后续文档提交不扩大验收范围。普通交接及预算默认演示均已补，不表示其他参考独有脚本或全目标完成。
