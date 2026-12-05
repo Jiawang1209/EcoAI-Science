@@ -18,9 +18,13 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { startFakeReleaseFeed } from "./fake-release-feed.mjs"
-import { killOwnedProcessTree } from "../src/runtime/process-tree.ts"
-import { trackHandoffProcesses } from './handoff-owned-processes.mjs'
+import { ownHandoffApp } from './handoff-owned-processes.mjs'
+import { configureRehearsalKey, sendRehearsalMessage, downloadRehearsalUpdate } from './rehearsal-ui.mjs'
 
+if (process.argv[2] === '--isolated') {
+  const { runIsolatedHandoff } = await import('./rehearse-isolated-handoff.mjs')
+  await runIsolatedHandoff(process.argv[3], process.argv[4])
+} else {
 const ROOT = resolve(import.meta.dirname, "..")
 const key = ((readFileSync(join(ROOT, ".env"), "utf8").match(/^DEEPSEEK_API_KEY=(.+)$/m) ?? [])[1] ?? "").trim()
 if (!key) { console.error("需要 .env 里的 DEEPSEEK_API_KEY（真链路）"); process.exit(2) }
@@ -31,53 +35,10 @@ if (!existsSync(EXE)) { console.error(`没有打包产物：${EXE}\n先跑 npm r
 const tmp = mkdtempSync(join(tmpdir(), "dawn-handoff-"))
 const ud = join(tmp, "ud"); mkdirSync(ud)
 const feed = startFakeReleaseFeed({ version: "9.9.9", packageBytes: 512 * 1024 })
-let activeApp
-let activeChild
-let activeProcesses
-const alive = child => child.exitCode === null && child.signalCode === null
-const waitForExit = child => new Promise((resolve, reject) => {
-  if (!alive(child)) { resolve(); return }
-  const done = () => { clearTimeout(timer); resolve() }
-  const timer = setTimeout(() => {
-    child.off('close', done)
-    reject(new Error('Owned rehearsal app did not exit in 2 seconds'))
-  }, 2_000)
-  child.once('close', done)
-})
+let activeClose
 const closeApp = async () => {
-  if (!activeApp) return
-  const current = activeApp, child = activeChild
-  const owned = activeProcesses
-  owned.refresh()
-  const waitForOwnedExit = async () => {
-    await waitForExit(child)
-    const deadline = Date.now() + 2_000
-    while (true) {
-      const state = owned.refresh()
-      if (state.unknown.length) throw new Error('Owned rehearsal process identity unavailable or changed; refusing to signal unknown instances')
-      if (!state.live.length) return
-      if (Date.now() >= deadline) throw new Error('Owned rehearsal descendants remained after app exit')
-      await new Promise(resolve => setTimeout(resolve, 25))
-    }
-  }
-  activeApp = undefined
-  activeChild = undefined
-  activeProcesses = undefined
-  let timer
-  try {
-    await Promise.race([
-      current.close(),
-      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Rehearsal app did not close in 10 seconds')), 10_000) }),
-    ])
-    await waitForOwnedExit()
-  } catch (error) {
-    // Rescue only this launch's process tree. Forced cleanup still fails the rehearsal.
-    if (alive(child)) killOwnedProcessTree(child)
-    owned.killWitnessed()
-    try { await waitForOwnedExit() }
-    catch (exitError) { throw new AggregateError([error, exitError], 'Rehearsal app cleanup failed') }
-    throw error
-  } finally { clearTimeout(timer); owned.stop() }
+  const close = activeClose; activeClose = undefined
+  if (close) await close()
 }
 
 const 失败 = []
@@ -94,21 +55,15 @@ const 起 = async () => {
     DAWN_NO_EXTERNAL: "1",
   })
   const app = await _electron.launch({ executablePath: EXE, args: [`--user-data-dir=${ud}`], env })
-  activeApp = app
-  activeChild = app.process()
-  activeProcesses = trackHandoffProcesses(activeChild)
+  activeClose = ownHandoffApp(app)
   const page = await app.firstWindow()
-  await page.locator(".app-shell").waitFor({ timeout: 20_000 })
+  await page.locator(".app-shell:visible").waitFor({ timeout: 20_000 })
   return { app, page }
 }
-const 发一句 = async (page) => {
-  const box = page.getByPlaceholder(/What can I do|今天帮你/)
-  await box.fill("Reply with exactly one word: OK")
-  await box.press("Enter")
-  await page.locator(".conv-title").waitFor({ timeout: 20_000 })
-  await page.locator(".turns .turn.agent").last().waitFor({ timeout: 90_000 })
-  await page.waitForTimeout(1500)
-  return (await page.locator(".turns .turn.agent").last().textContent()).replace(/\s+/g, " ").slice(0, 60)
+const 发一句 = async page => {
+  const answer = await sendRehearsalMessage(page, 'Reply with exactly one word: OK', 'OK')
+  if (answer !== 'OK') throw new Error('模型没有返回所要求的完整 OK 答复')
+  return answer
 }
 
 let primaryError
@@ -118,25 +73,13 @@ await feed.已就绪
 console.log("① 干净装一次，填 key，发一句")
 {
   const { app, page } = await 起()
-  const W = page.locator(".setup-wizard")
-  await 查("填 key → Saved", async () => {
-    await W.getByLabel("API key").fill(key)
-    await W.getByRole("button", { name: /^(Save|保存)$/ }).click()
-    await W.getByText(/Saved|已填/).waitFor({ timeout: 60_000 })
-  })
-  await 查("Get started", async () => {
-    await W.getByRole("button", { name: /Get started|开始使用/ }).click()
-    await W.waitFor({ state: "detached", timeout: 10_000 })
-  })
+  await 查("当前向导保存 key 并完成", () => configureRehearsalKey(page, { key }))
   await 查("真发一句", async () => console.log("    回复 =", await 发一句(page)))
 
   console.log("② 在应用里点更新（假安装器，不真换包）")
-  await 查("侧栏那一行出现", () => page.locator(".update-row").waitFor({ timeout: 30_000 }))
   await 查("下载 → 就绪 → 重启并更新", async () => {
-    await page.locator(".update-row").click()
-    await page.getByRole("button", { name: "更新到 9.9.9" }).click()
-    await page.getByRole("button", { name: "重启并更新" }).click({ timeout: 60_000 })
-    await page.waitForTimeout(2000)
+    await downloadRehearsalUpdate(page)
+    await page.getByRole('button', { name: /^(重启并更新|Restart and update)$/ }).click()
   })
   await closeApp()
 }
@@ -179,3 +122,5 @@ finally {
   if (cleanupErrors.length) throw new AggregateError(failed ? [primaryError, ...cleanupErrors] : cleanupErrors, 'Rehearsal failed during cleanup')
 }
 if (failed) throw primaryError
+
+}
