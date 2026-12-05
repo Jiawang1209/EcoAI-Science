@@ -6,6 +6,20 @@ import { describe, expect, it } from "vitest"
 import { 还原历史, 消息转历史 } from "../../src/runtime/history.js"
 
 describe("还原历史", () => {
+  it.each(['plain replacement', '{"results":[]}'])(
+    'does not restore an obsolete case card after the same tool result becomes %s', replacement => {
+      const call = { role: 'assistant' as const, content: [{ type: 'toolCall' as const, id: 'cases', name: 'mlai__search_cases', arguments: {} }] }
+      const result = (text: string) => ({ role: 'toolResult' as const, toolCallId: 'cases', toolName: 'mlai__search_cases', content: [{ type: 'text', text }] })
+      const original = result(JSON.stringify({ results: [{ case_id: 'old-case', title: 'Superseded example' }] }))
+      expect(消息转历史([call, original])).toEqual([
+        expect.objectContaining({ caseResults: [expect.objectContaining({ case_id: 'old-case' })] }),
+      ])
+      const restored = 消息转历史([call, original, result(replacement)])
+      expect(restored).toHaveLength(1)
+      expect(restored[0]).toMatchObject({ kind: 'tool', id: 'cases', result: replacement })
+      expect(restored[0]).not.toHaveProperty('caseResults')
+    },
+  )
   it('preserves failures and truncation metadata for matched and orphaned historical tool results', () => {
     const r = 消息转历史([
       { role: 'assistant', content: [{ type: 'toolCall', id: 'failed', name: 'read', arguments: { path: '/missing' } }] },
