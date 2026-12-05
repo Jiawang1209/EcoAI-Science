@@ -31,3 +31,5 @@ electron-builder保持science.dawn.app身份、EcoAI命名、物理磁盘/native
 只读预合并审查无阻断，6f6251b2经a765b01a合本地main。原5文件20项和Node预检5项再次全部通过（零失败/跳过），类型/凭据检查退出0；源19项前后不变，私有根清理。原生两模式夹具也在main重新运行，完整生成177662绿色像素，每模式六输出与分支原字节相同，批准素材仍未写。
 
 2070输入逐项匹配main Git blob，并与F14bu已接受输入及审计树相同；审计628份dist原字节保持，未新构建/重包。候选19行只提升来源使用索引并追加范围标记，旧部分验收字段原样保留，其他882行完整保持。计数586字节相同、252当前使用索引、1参考独有缺席审阅、62待办；raw586/269/35/11不变，62全非src。canonical此刻仍81，须最终复核和文档提交后备份/原子替换，实际验收头固定a765b01a，文档头另记。没有新功能分支或待清理新App包；持续使用审计树，整体goal active。
+
+最终接续：main验收文档已ff接续，原81待办canonical原字节备份为f14z/current-consumer-queue-before-f14bv.json，再原子替换为62待办，落地版另存f14bv/canonical-after-consumer-acceptance.json。19行仅提升当前来源使用索引，其他882行及所有旧验收字段保全。最后本段提交仅更新runtimeMain元数据，实际验收头仍a765b01a。无新增功能worktree或App包，审计树继续作为后续62项入口，整体goal active。
