@@ -1,7 +1,7 @@
 /** Actual Electron/Pi child and host receipts; geometry includes the dock's clipping boundary. */
 import {writeFileSync} from 'node:fs'
 import type {Locator} from '@playwright/test'
-import {test,expect,在项目里开会话} from './fixtures.js'
+import {test,expect,在项目里开会话,CANNED_REPLY} from './fixtures.js'
 
 test.use({dawnOptions:{gitInit:true}})
 
@@ -9,7 +9,7 @@ async function geometry(pane:Locator,tail:string){
  return pane.evaluate((node,marker)=>{
   const control=node.querySelector<HTMLElement>('.subagent-live-control')!
   const turns=node.querySelector<HTMLElement>('.subagent-turns')!
-  const ask=node.querySelector<HTMLElement>('form.subagent-ask')!
+  const ask=node.querySelector<HTMLElement>('form.subagent-ask, .subagent-ask-why')!
   const receipt=control.querySelector<HTMLElement>('[data-steering-status]')!
   const rect=(el:Element)=>{const r=el.getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height,left:r.left,right:r.right}}
   const visible=(r:{top:number;bottom:number;left:number;right:number},el:Element)=>{
@@ -64,6 +64,9 @@ for(const size of [{width:1400,height:900},{width:1000,height:620}]){
   await pane.getByRole('textbox',{name:'接着问它',exact:true}).fill('请确认收到续问。')
   await pane.getByRole('button',{name:'接着问',exact:true}).click()
   await expect(pane.locator('.subagent-message.user').last()).toContainText('请确认收到续问。')
+  await expect(pane.locator('.subagent-message.agent').last()).toContainText(CANNED_REPLY)
+  await expect(pane.getByRole('textbox',{name:'接着问它',exact:true})).toBeEnabled()
+  await expect(pane).not.toHaveAttribute('data-asking','1')
   await expect(control.getByRole('status')).toContainText('子任务已结束并排空')
   await page.screenshot({path:info.outputPath('drained-follow-up.png')})
  })
