@@ -14,10 +14,18 @@
 
 只读审查另发现流容器过早判成功、rm/receipt错误覆盖原错；新增冻结回归旧3红/入口正常对照1通过。修复后最后分支36 tests/8files、typecheck/security:check/完整build全部通过，0失败/跳过，35.49秒。删除与回执错误均聚合保留并统一脱敏；模拟清理测试在非macOS显式跳过，不能将本机零跳过表述成跨平台验收。
 
-最后公开命令branch-final为exit0/37.51秒：三次实际打包启动及正常exit0/无signal关闭、凭据加密非明文、生产handoff/假安装、重新加密与handoff消费、正反授权、缺失交接拒绝全部通过；外层/内层私有根清除。模型记录chatAndAuxRequests=3、keyChecks=1、titleRequests=2；不是只有两次全部推理。152个观察进程记录（包含ps等）最终无观察残留，不是完整进程普查。父任务查看了恢复后完整最终回复截图。
+最后公开命令branch-final为exit0/37.51秒：三次实际打包启动及正常exit0/无signal关闭、凭据加密非明文、生产handoff/假安装、重新加密与handoff消费、正反授权、缺失交接拒绝全部通过；外层/内层私有根清除。恢复后分类快照为chatAndAuxRequests=3、keyChecks=1、titleRequests=2，最终代理6次授权/1次故意401拒绝；不是只有两次全部推理。152个观察进程记录（包含ps等）最终无观察残留，不是完整进程普查。父任务查看了恢复后完整最终回复截图。
 
 测试包在计划头2084af53以当前electron-builder配置实际构建/ad-hoc签名验证通过，45.88秒；其627个打包dist文件与分支最后重建逐字节相同，输入包五项指纹前后保持。源码/测试实际执行时HEAD仍为计划头、实现尚待提交，以外部frozen-inputs.json七份SHA关联7f21ec00，不混称执行头。后续main使用同一个自有包，需证明所有运行时src/packaging/依赖输入一致，明确不是新打main包；脚本本身直接在main公开命令执行。
 
 最终独立只读代码/规格复核原P1/P2均闭合，无阻断。证据根/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14cj/保存原始失败、签名/构建/包清单、冻结检查、全部公开运行回执、截图、进程观察及源SHA。
 
 边界仍保留：本地确定性模型、mock-keychain、真实下载及生产handoff、假安装器；不是系统钥匙串ACL实际换版、付费模型或两真实zip物理替换。旧真key默认模式的外部API未运行，不能用新增隔离模式替代原真实API判据。因此handoff来源仍待验25项之一，当前仅追加isolatedHandoffAcceptance，原F14ci失败清理及其他旧接受按各自源码头保留历史；新helper/回归及共享helper新字节另记矩阵外。固定901行与raw、其他900行、旧矩阵外接受、原两项开放边界均保持。下一独立切片继续真正两包置换，整体goal active。
+
+main复验完成：三次分支提交以ef3e3bdac936fdd8faa371649ed7b48adcb7b394合入本地main。直接main的36 tests/8files、类型/凭据扫描/完整构建全部通过，35.81秒，0失败/跳过。直接main公开npm隔离命令exit0/37.82秒，同一三次打包启动/正常关闭、生产交接重新加密/消费、正反授权及实际缺失凭据runtime拒绝全部保持。158个观察记录最终无观察残留，外层及应用私有根移除；七份当前源/测试SHA同分支冻结输入。
+
+本轮重用计划头2084af53构建的自有签名包；769项运行时/打包/依赖输入与main逐SHA一致，627项打包dist保持原字节，分支最终重建也与该包逐字节一致。不是main新打包或正式已安装App。原main额外evaluate-current-api.js SHA cfa3c49560be7d710149694d68caeb0760145909c711fae4aaeaa7e057fb4d74及inode468618666保持。
+
+主线恢复后的模型分类快照同样3/1/2，但最终代理是7次授权/1次故意401拒绝；有1次授权请求不在该分类快照覆盖内，未采模型端末尾分类，不推断它的类别或把快照当最终总数。缺失交接阶段没有授权请求，实际createTask明确未配置凭据，模型增量仍0。完整代理轨迹保留，不用分支6次的稳定假设覆盖主线7次。
+
+外部候选登记只更新handoff当前摘要/定位/新隔离模式部分接受；原failureCleanupAcceptance与其他900行、旧outside/原两开放边界和F14cg解析状态保持。来源数25不降，新增helper/回归及共享helper当前字节记矩阵外，原F14ci按其实际源码头保留历史。收尾只读复核后已原字节备份并原子接续canonical；源实际验收头固定ef3e3bda，最后只改文档。已清理拥有的测试包、恢复审计树并归档功能树，分支保留；最终实际状态见外部f14cj/final-state.json。整体goal active，无推送发布。
