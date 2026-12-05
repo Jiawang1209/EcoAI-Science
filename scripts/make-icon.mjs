@@ -14,8 +14,9 @@ async function render(svg, size) {
     transparent: true, backgroundColor: "#00000000",
     webPreferences: { offscreen: true } })
   try {
-    await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(`<html><body style="margin:0;background:transparent">${svg}</body></html>`)}`)
-    await win.webContents.executeJavaScript("Promise.all([...document.images].map(i => i.decode()))")
+    const imageUrl = `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`
+    await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(`<html><body style="margin:0;background:transparent"><img width="${size}" height="${size}" style="display:block" src="${imageUrl}"></body></html>`)}`)
+    await win.webContents.executeJavaScript("Promise.all([...document.images].map(i => i.decode())).then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))")
     const image = await win.webContents.capturePage({ x: 0, y: 0, width: size, height: size })
     return image.resize({ width: size, height: size }).toPNG()
   } finally {
