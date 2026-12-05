@@ -1,4 +1,5 @@
 import {autoArrangementRequestPrefix} from '../protocol/task-arrangement.js'
+import { ThinkingExpansionScope, useThinkingExpansion } from './thinking-expansion.js'
 import { KernelPlotImage } from './kernel-plot-image.js'
 import { isKernelPlotMediaType } from './kernel-plot-model.js'
 import { splitLinkedScriptPrompt } from "./code-editor-ai.js"
@@ -3637,8 +3638,8 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
  *
  * 思考过程：本地图标、活动状态、摘要与展开原文；标题不显示秒数。
  */
-export function ThinkingBlock({ text, ms, active }: { text: string; ms?: number | undefined; active?: boolean }) {
-  const [open, setOpen] = useState(false)
+export function ThinkingBlock({ text, ms, active, turnId }: { text: string; ms?: number | undefined; active?: boolean; turnId?: string }) {
+  const [open, toggleOpen] = useThinkingExpansion(turnId)
   const 在想 = active ?? (ms === undefined)
   const 摘要 = 思考段落摘要(text, !在想)
 
@@ -3649,7 +3650,7 @@ export function ThinkingBlock({ text, ms, active }: { text: string; ms?: number 
         size="inline"
         className="thought-head"
         aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggleOpen}
       >
         <BrainCircuitIcon active={在想} />
         <span className="thought-label">{t("思考过程")}</span>
@@ -4931,6 +4932,7 @@ export function ConversationView({
           * 而写在 `.turn` 上是「每加一种行就得记得再写一遍」，
           * 那种规则迟早会漏，这一次就是。
           */}
+        <ThinkingExpansionScope key={session.sessionId} items={items}>
         <StickToBottom.Content className="turns-inner" scrollClassName="thread-scroll">
           {terminalTrimmed ? <p className="hint">{t("终端只保留最近的输出，更早的已滚出缓冲")}</p> : null}
           {/**
@@ -5067,6 +5069,7 @@ export function ConversationView({
             */}
           {等回话 !== undefined && !正在想 ? <等着 从={等回话时刻} 在想={false} /> : null}
         </StickToBottom.Content>
+        </ThinkingExpansionScope>
         {/**
           * **跟随撒手之后的出路**（2026-09-08，作者：*「分析的内容不更新，
           * 需要我手动往下挪动。」*）。放在 `.Content` 外面：那一层不滚，
@@ -6290,7 +6293,7 @@ function TranscriptRowImpl({
         * **它不是回答**，所以不进气泡、字号更小、颜色更淡——
         * 一眼要能分出「这是它对自己说的」和「这是它对我说的」。
         */}
-      {!mine && item.thinking && !hideThinking ? <ThinkingBlock text={item.thinking} ms={item.thinkingMs} active={!item.final && (item.thinkingActive ?? (!item.text && item.thinkingMs === undefined))} /> : null}
+      {!mine && item.thinking && !hideThinking ? <ThinkingBlock turnId={item.id} text={item.thinking} ms={item.thinkingMs} active={!item.final && (item.thinkingActive ?? (!item.text && item.thinkingMs === undefined))} /> : null}
       <div className="bubble">
         {/**
           * **发完之后，附的图仍然看得见**（协议 4.14，2026-08-13，

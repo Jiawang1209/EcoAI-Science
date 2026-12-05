@@ -5,6 +5,7 @@
  * → 固定续问区（D3）。工具/Markdown/思考/复制复用现有组件。**叶子组件只发回调**：看谁、接着问都由 `App.tsx` 做。
  */
 import { memo, useEffect, useMemo, useRef, useState, type Ref } from "react"
+import { ThinkingExpansionScope } from './thinking-expansion.js'
 import { useStore } from "@nanostores/react"
 import { StickToBottom } from "use-stick-to-bottom"
 import type { TranscriptItem } from "../protocol/index.js"
@@ -163,6 +164,7 @@ export function SubagentPane(p: {
           : null}
       {信息?.task ? <details className="subagent-task"><summary><span>{t("任务")}</span><span className="subagent-task-preview">{信息.task}</span><三角图标 className="subagent-task-caret"/></summary><CopyButton text={信息.task} label={t("复制我说的这段")}/><AgentMarkdown text={信息.task} streaming={false}/></details> : null}
       <StickToBottom className="subagent-turns" resize="smooth" initial="smooth">
+        <ThinkingExpansionScope key={id} items={items}>
         <StickToBottom.Content className="subagent-turns-inner">
           {items.map(item => {
             if (item.type === "tool") return <ToolRow key={item.id} item={item} summary={subagentToolSummary(item, 资源名称)}/>
@@ -174,7 +176,7 @@ export function SubagentPane(p: {
               {item.who === "user" ? <div className="subagent-user-head"><span className="subagent-message-label">{t("你")}</span><CopyButton text={item.text} label={t("复制我说的这段")}/></div> : <span className="sr-only">{名称}</span>}
               {answer ? <div className="subagent-answer-head"><span>{t("答复")}</span><CopyButton text={item.text} label={t("复制这段回答")}/></div> : null}
               {item.who === "agent" && item.final && item.text && !answer ? <CopyButton text={item.text} label={t("复制这段回答")}/> : null}
-              {item.thinking ? <ThinkingBlock text={item.thinking} ms={item.thinkingMs} active={!item.final && (item.thinkingActive ?? (!item.text && item.thinkingMs === undefined))}/> : null}
+              {item.thinking ? <ThinkingBlock turnId={item.id} text={item.thinking} ms={item.thinkingMs} active={!item.final && (item.thinkingActive ?? (!item.text && item.thinkingMs === undefined))}/> : null}
               {item.images?.length ? <div className="turn-images">{item.images.map((src, index) => <img key={index} className="turn-image" src={src} alt={tf("这一轮附的第 {0} 张图", index + 1)}/>)}</div> : null}
               <AgentMarkdown text={item.text} streaming={!item.final}/>
             </article>
@@ -191,6 +193,7 @@ export function SubagentPane(p: {
         </details>
       ) : null}
         </StickToBottom.Content>
+        </ThinkingExpansionScope>
       </StickToBottom>
       {p.onControl?<SubagentLiveControl key={id} invoke={p.onControl}/>:null}
       {信息 ? (
