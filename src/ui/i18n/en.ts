@@ -16,6 +16,20 @@
  * 一个漏网的中文串在英文界面上很刺眼，而刺眼正是它该有的样子。
  */
 export const EN: Readonly<Record<string, string>> = {
+  "当前终端会话已变化，请稍后重试": "The terminal conversation has changed. Please try again shortly.",
+  "终端会话操作": "Terminal conversation actions",
+  "搜索历史": "Find in history",
+  "搜索当前终端历史内容": "Search current terminal history",
+  "导出会话": "Export conversation",
+  "导出当前 EcoAI 会话": "Export the current EcoAI conversation",
+  "进入 EcoAI 模式后可导出会话": "Enter EcoAI mode to export the conversation",
+  "搜索终端历史内容": "Search terminal history",
+  "搜索当前终端的历史内容": "Search the current terminal's history",
+  "{0} 个匹配": "{0} matches",
+  "没有匹配结果": "No matches",
+  "上一个匹配": "Previous match",
+  "下一个匹配": "Next match",
+  "关闭终端搜索": "Close terminal search",
   "当前宿主只读，不能用系统程序打开文件": "This host is read-only; files cannot be opened with system applications.",
   "前往路径": "Go to path",
   "当前位置": "Current location",

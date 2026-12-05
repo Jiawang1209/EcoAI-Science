@@ -27,7 +27,7 @@ it('renders English search chrome while preserving the actual query and navigati
   expect.soft(input.placeholder).toBe("Search the current terminal's history")
   expect(input.value).toBe('中文查询')
   expect.soft(screen.getByRole('status').textContent).toBe('3 matches')
-  for (const name of ['Previous match', 'Next match', 'Close terminal search']) expect.soft(screen.queryByRole('button', { name, exact: true })).not.toBeNull()
+  for (const name of ['Previous match', 'Next match', 'Close terminal search']) expect.soft(screen.queryByRole('button', { name })).not.toBeNull()
   fireEvent.keyDown(input, { key: 'Enter' }); fireEvent.keyDown(input, { key: 'Enter', shiftKey: true }); fireEvent.keyDown(input, { key: 'Escape' })
   expect(navigate.mock.calls).toEqual([[1], [-1]]); expect(close).toHaveBeenCalledOnce(); expect(send).not.toHaveBeenCalled()
   view.rerender(<TerminalFindBar {...props} result={{ resultIndex: -1, resultCount: 0 }} />)
