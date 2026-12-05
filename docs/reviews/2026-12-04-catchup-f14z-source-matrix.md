@@ -646,3 +646,8 @@ main15相关UI2.51s、类型/完整重建/凭据扫描及5实际Electron/PTY/Nat
 
 
 本轮34来源消费者检查点由 `c0ba32d7` 经 `396562a1` 合本地main，独立只读复核无Critical/Important/Minor。类型与凭据扫描通过；合并前后只有三份文档变化，全部产品/测试/构建/资源/配置文件与运行33文件380项时完全相同，故没有重复测试、构建或新增Electron运行声明。精确提交/变更路径/边界见 `kernel-files-cli-audit-main-integration.json`；审计分支继续保留，完整goal active，无推送发布。
+
+
+## F14bd 交付副本变化的非阻塞修复闭合
+
+复读checkpoint624段落diff及delivery完整差异时，确认本仓copy校验在模型返回后遭FIFO替换会卡在fstat前的同步open。已独立codex/delivery-copy-nonblocking分支完成实际子进程1红1正、唯一copy open加NONBLOCK、115相关/6真实Electron与main复验、独立只读复核并合main aa46d3ea，验收及源/构建/输入SHA/退出/清理证据见F14bd。保留原更强SHA/mtime/ctime/大小/链接守卫，不回退到参考stat-only；其他读取调用未扩大改动。工作树已归档。checkpoint28hunk仍与旧0d69940d完整源码相同，当前消费者逐项索引继续；delivery/service当前相对旧源仅再多这一非阻塞标志，参考helper内联布局保持。完整矩阵和goal active，无推送发布。

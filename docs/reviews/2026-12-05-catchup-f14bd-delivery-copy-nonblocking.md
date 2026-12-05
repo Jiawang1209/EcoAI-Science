@@ -23,4 +23,7 @@ Node回归直接用真实FIFO，不注入替代open。桌面观察器只限本�
 
 证据根 `/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14bd/`：`fifo-initial-probe.json`、`unit-red.log`、`unit-green-final-fixture.log`、`related-green.log`、typecheck/build/security日志、`desktop-green*`、`verification-green*.json`、`source-build-continuity.json`、`tdd-fixture-continuity.json`。此为macOS实际POSIX FIFO/Electron和合成Python/localhost模型工程验收，不证明真实模型科研解释质量，不冒称Windows FIFO/ConPTY实测。未推送、发布或替换正式App。
 
-待独立只读复核及本地main合并后相同范围复验；本片不关闭完整来源/资源/打包公开入口矩阵。
+独立只读复核无Critical/Important/Minor；已完成本地main合并和复验，本片不关闭完整来源/资源/打包公开入口矩阵。
+
+
+本地main最终补记：5次分步提交以 `aa46d3ea` 合main，合并树 `a22c1e70` 与验收分支 `46589faa` 相同。main12文件115项5.10s、类型/完整重建/凭据扫描及6真实桌面22.98s通过，6正常父退出、不称App重启。实际FIFO/flags260/无fixture救援、partial报告可见不可用原因、原输入SHA/全部私有根清理保持；运行前后源/入口指纹一致。全dist/ui的587文件逐字节同分支；原主/子bundle分别仅956/379处共享node_modules相对前缀差异，精确替换后字节相同，原始SHA差异明确保留。`main-integration.json`与`main-build-comparison.json`保存证明。工作树已由管理工具归档、目录不存在，分支和外部证据保留；不推送发布，完整goal继续active。
