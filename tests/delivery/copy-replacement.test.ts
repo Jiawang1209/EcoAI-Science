@@ -11,17 +11,18 @@ import { fileURLToPath } from 'node:url'
 for (const kind of ['normal', 'fifo'] as const) it(`organizes a ${kind} delivery copy without blocking or changing inputs`, async context => {
   if (kind === 'fifo' && process.platform === 'win32') { context.skip(); return }
   const root = mkdtempSync(join(tmpdir(), 'ecoai-delivery-copy-'))
-  const source = 'raise Exception("must not execute during organization")\n', result = 'n,value\n3,42\n'
-  const hash = (text: string) => createHash('sha256').update(text).digest('hex')
-  mkdirSync(join(root, 'analysis')); mkdirSync(join(root, 'results'))
-  writeFileSync(join(root, 'analysis/run.py'), source); writeFileSync(join(root, 'results/model.csv'), result)
-  const child = spawn(process.execPath, ['--import', import.meta.resolve('tsx'), fileURLToPath(new URL('./fixtures/copy-replacement-worker.ts', import.meta.url)), root, kind], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] })
-  let stdout = '', stderr = '', timedOut = false
-  child.stdout.on('data', data => { stdout += String(data) }); child.stderr.on('data', data => { stderr += String(data) })
-  child.on('error', error => { stderr += error.message })
-  const closed = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>(resolve => child.once('close', (code, signal) => resolve({ code, signal })))
-  const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL') }, 5000)
+  let child: ReturnType<typeof spawn> | undefined, closed: Promise<{ code: number | null; signal: NodeJS.Signals | null }> | undefined, timer: ReturnType<typeof setTimeout> | undefined
   try {
+    const source = 'raise Exception("must not execute during organization")\n', result = 'n,value\n3,42\n'
+    const hash = (text: string) => createHash('sha256').update(text).digest('hex')
+    mkdirSync(join(root, 'analysis')); mkdirSync(join(root, 'results'))
+    writeFileSync(join(root, 'analysis/run.py'), source); writeFileSync(join(root, 'results/model.csv'), result)
+    child = spawn(process.execPath, ['--import', import.meta.resolve('tsx'), fileURLToPath(new URL('./fixtures/copy-replacement-worker.ts', import.meta.url)), root, kind], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] })
+    let stdout = '', stderr = '', timedOut = false
+    child.stdout!.on('data', data => { stdout += String(data) }); child.stderr!.on('data', data => { stderr += String(data) })
+    child.on('error', error => { stderr += error.message })
+    closed = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>(resolve => child!.once('close', (code, signal) => resolve({ code, signal })))
+    timer = setTimeout(() => { timedOut = true; child!.kill('SIGKILL') }, 5000)
     const exit = await closed
     const events = stdout.trim().split('\n').filter(Boolean).map(line => JSON.parse(line))
     expect(events.find(event => event.phase === 'copy-ready')).toEqual({ phase: 'copy-ready', fifo: kind === 'fifo' })
@@ -33,7 +34,7 @@ for (const kind of ['normal', 'fifo'] as const) it(`organizes a ${kind} delivery
     else expect(complete.gaps).toEqual([])
   } finally {
     clearTimeout(timer)
-    if (child.exitCode === null && child.signalCode === null) { child.kill('SIGKILL'); await closed }
+    if (child && child.exitCode === null && child.signalCode === null) { child.kill('SIGKILL'); await closed }
     rmSync(root, { recursive: true, force: true }); expect(existsSync(root)).toBe(false)
   }
 })
