@@ -19,3 +19,10 @@
 旧/新恢复记录实机图已查看：结算行增加“宿主验收通过”，当前成果未重验/旧用量未知的提示保持。模型API决策来自localhost夹具；NDJSON子协议、文件/工具门/宿主回执/真实Pi进程和Native旧索引恢复是真实链路，不宣称外部模型遵从或科学准确性验证。不使用正式App配置、凭据、研究数据，不推送发布。
 
 独立只读复核未发现可操作缺陷，审查源码/调用/固定参考及现有日志JSON，未复跑测试/构建或检查截图；父任务检查红绿截图。main收据待追加；完整功能/来源/资源矩阵继续active。
+
+
+## 本地main复验
+
+4次分步提交5f9834ed/20f5862e/e46f72cb/482f41f4，以7c4b221b合main，合并树a0181c9f与分支一致。main85项3.39s、类型/完整重建/凭据扫描及完整9真实桌面50.58s通过，无skip/flaky，20正常code0退出/11真正重启。新增两例live/恢复UI均1、API事件accepted/blocked准确，原meta/原索引backup/输入产物SHA与legacyHistory保持；各两次重启history/epoch/结果不重复，执行4→4、raw5→6、精确无工具辅助1，独立读取实际源码system复算及私有根全清。
+
+运行前记录的三个产品源文件和UI入口指纹与分支相同；Electron原始bundle SHA不同，仅956处共享node_modules相对路径前缀，精确归一后与main字节完全一致。main-build-comparison.json保留原始/归一范围，不称原始bundle一致。独立只读复核无待改项；此片关闭，其余来源/功能/构建资源矩阵及总goal active，无推送发布。
