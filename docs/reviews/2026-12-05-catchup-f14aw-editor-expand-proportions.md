@@ -19,3 +19,12 @@ App.showCodeEditor 在当前面板窄于默认显示宽时，旧调用把受窗�
 红例宽窗和修复后真正重启截图已人工查看，默认编辑区实际变宽、对话与编辑仍并列。外部run-desktop.py及JSON保留完整命令、生产指纹、统计和清理记录。未使用正式配置、凭据、研究数据，不推送发布。
 
 独立只读复核未发现Critical/Important/Minor问题；审查源码/测试/JSON，未再次执行测试或构建。main收据待合入后追加；总功能矩阵仍进行中。
+
+
+## 本地main复验
+
+分支4次提交f16f4c92/e9317a31/cba65ce8/83f0cfb0，以ff6f71fe合本地main，合并树49a29c9a与分支一致。main10组75项5.74s、类型/完整重建/凭据扫描通过；同组6真实桌面23.38s，无skip/flaky，8正常code0退出/2真正重启。默认1/3、640px及较宽0.5、960px在重启后保持，新两例脚本SHA不变/0模型请求，私有根全清。
+
+App源码和UI入口指纹与分支相同；Electron原始bundle SHA不同，未将其冒称一致。保存完整差异后逐字节确认：仅共享node_modules软链接导致的956处`../../../../Desktop/Github_repos/EcoAI-Science/node_modules/`相对前缀，精确替换该前缀后与main完全相同。electron-build-prefix-proof.json与main-verification-summary.json保留证据；比较工具初次difflib耗时已停止并改用系统diff，不是产品失败。
+
+本片关闭；完整来源/功能/构建资源矩阵及总goal仍active，无推送或发布。
