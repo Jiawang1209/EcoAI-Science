@@ -27,3 +27,11 @@
 外部证据根 `/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14bz/`。fake模型/发布源均loopback，mock keychain、合成任务/凭据/配置、私有workspace；未读正式配置/凭据/科研数据，未替换已安装App。此为本机macOS arm64包内页面及真实文件操作验收，不扩大到真实Keychain、Windows/Linux、其他架构或外部服务。
 
 拟更新现有helper来源行的SHA/新部分回执，并单独审阅参考 test-packaged-onboarding.mjs 的缺席：原文件当前无字面程序使用，功能由现有不同公开入口替代。缺席不等于功能未使用，也不虚构原文件import；须独立确认完整场景映射/main实际复验后才接续来源索引。固定901口径、旧部分验收、其他来源和MCP原时延未明边界保留；整体goal active，不推送/发布。
+
+## 本地 main 复验
+
+实现07b21ea9、报告b7cc1a4d经独立只读审查无阻断后合入b2f3add9d19939f17f4aee1ad5d5466161ebc655。主线103项/13文件、5项Node预检、类型/凭据/完整构建全部退出0，零失败/跳过。main-complete再次8包内启动/8正常关闭/10检查/8保留快照通过，141.31秒；五项源/生产依赖SHA运行前后保持并匹配分支。
+
+main的2079个旧构建输入仅外部helper改变，全部生产src保持。包内627份dist与主线对比，625原字节同，main/child仅既有依赖前缀精确替换956/379处后整字节相同；额外evaluate-current-api.js按前次接受SHA保持。因此使用本次新包复验main有明确输入/产物连续性，未重建第二个App包。自建包源627摘要再次核验、共享Electron两样本保持后已精确移除本次owned包根，私有克隆/用户/ZIP/helper/外层环境根也已清理，证据与截图保留。
+
+独立预审支持参考 test-packaged-onboarding.mjs 的缺席以replaced-by-existing-public-entry说明，映射普通重启、旧完成状态、手动重开/完成、手动重装、生产mac-zip、原位覆盖和完整保留。候选仅两行更新，其他899行、旧Acceptance、三个accepted类别和MCP未明时延边界完整保全；raw586/272/35/8不变，源SHA只有helper一行变化。拟来源待办59→58；不是减少产品功能，也不承诺参考原文件名/env接口。canonical仍须备份后原子接续，实际验收头固定b2f3add9、文档提交头另记，整体goal active。
