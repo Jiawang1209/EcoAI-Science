@@ -23,3 +23,11 @@
 证据目录：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14bp/`，包括baseline/red/branch-unit-report、red-evidence、red/branch-electron-workflow、credential-feature-classification、committed-input-identity和branch-checks。preflight工具最初误把reference-only路径当本地文件，诊断及nullable修正保留，未影响产品或后续真实失败分类。
 
 分支阶段新独立只读审查无阻断：核固定参考功能等价、正常优先/空值/删除/不可读守卫、三项测试和真实红灯、实际Electron Node helper/真实AES-GCM箱及合成端口边界、清理、完整构建检查与事后提交身份。认为此纯helper修复验收范围适当，无需增加真实Keychain或安装App操作。main仍需原73项及同一helper流程/完整构建复验，source尚未提升。
+
+## main复验与接续
+
+008885e2经efeeb993合本地main。原8文件73项再次全部通过，零跳过/失败，原Electron Node helper流程15检查再次通过、code0、隔离根清理；类型/完整构建/凭据扫描再次通过。三个helper在main实际进程编译启动前记录的SHA与接受输入一致，运行后2033输入全部核对efeeb993 Git blob；全量采样仍是运行后身份补证，不声称启动前全量采样。
+
+feature/main的2033输入和587UI全同；CLI/preload/MCP三产物原字节相同，main/child仅固定共享依赖前缀956/379处差异，精确替换后整字节相同。审计树已ff接续main并重新完整构建，2033/587/5与feature原字节全同，避免继续用旧凭据实现的缓存产物；587UI还与前一检查点已接受UI相同。
+
+候选队列仅credentials一行改当前SHA和证据状态，其余900行保持，包括table.ts已有140/6验收字段。raw仍586/269/35/11，当前来源状态586字节相同、197消费者记录、26仅差异、92待索引，pending118；37份预检来源继续deferred。canonical仍119，最终文档提交后备份再原子替换，实际runtimeAcceptanceMain固定efeeb993，文档头单独记录。功能树将在审计工作区重新附着后托管归档，最终状态见外部final-state与archive回执，归档完成前不宣称路径已清理。总goal active，无推送发布或正式App/Keychain操作。
