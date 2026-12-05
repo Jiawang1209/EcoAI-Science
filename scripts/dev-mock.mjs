@@ -141,7 +141,7 @@ console.log(`  假服务器      开（添加服务器时口令填 "dawn"）`)
 console.log(`  远端内核      ${fakeSshPython ? `${fakeSshPython}（真起）` : "没找到装了 ipykernel 的本机 python，只能探测，起不了"}`)
 console.log("─".repeat(64))
 console.log(`  假发布源      ${发布源.url}（线上「最新」是 9.9.9，侧栏底部会长出「有新版本」）`)
-console.log("提示：在 app 里「打开文件夹」时选演示工作区，说「子任务：读一下 README.md」可演示真实文件读取。")
+console.log("提示：点击「工作目录 → 另选文件夹」选择演示工作区，说「子任务：读一下 README.md」可演示真实文件读取。")
 console.log()
 
 // 不继承正式应用的路径、凭据或任意测试开关；下面只重新加入公开的 mock 旋钮。

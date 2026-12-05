@@ -59,12 +59,15 @@ describe("public mock demo isolation", () => {
 
   it("keeps documented explicit mock controls without inheriting arbitrary application flags", () => {
     const { env } = capture({ DAWN_FAKE_SSH: "0", DAWN_FAKE_NOTIFY: "0", DAWN_UPDATE_FEED: "",
-      DAWN_COMPACT_KEEP_RECENT_TOKENS: "", DAWN_HIDE_WINDOW: "1", DAWN_UNRELATED_FLAG: "canary" })
+      DAWN_COMPACT_KEEP_RECENT_TOKENS: "", DAWN_HIDE_WINDOW: "1", DAWN_UNRELATED_FLAG: "canary",
+      DAWN_FAKE_SSH_PYTHON: "/fixture/python", DAWN_FAKE_SSH_R: "/fixture/R" })
     expect(env.DAWN_FAKE_SSH).toBe("0")
     expect(env.DAWN_FAKE_NOTIFY).toBe("0")
     expect(env.DAWN_UPDATE_FEED).toBe("")
     expect(env.DAWN_COMPACT_KEEP_RECENT_TOKENS).toBe("")
     expect(env.DAWN_HIDE_WINDOW).toBe("1")
+    expect(env.DAWN_FAKE_SSH_PYTHON).toBe("/fixture/python")
+    expect(env.DAWN_FAKE_SSH_R).toBe("/fixture/R")
     expect(env.DAWN_UNRELATED_FLAG).toBeUndefined()
   })
 })
