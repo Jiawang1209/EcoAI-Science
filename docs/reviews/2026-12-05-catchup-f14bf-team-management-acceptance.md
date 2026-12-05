@@ -23,4 +23,6 @@
 
 当前 e2e 文件 SHA 与实际运行快照一致；源码/产品配置均未变。完整 587 个 UI 构建文件与已验收 main 字节相同，CLI bundle 原始字节相同；Electron bundle 仅共享依赖路径前缀不同（956处），精确替换后字节相同。分支运行器最初存在 Python 三元表达式缺少空格的 SyntaxError，未进入运行或创建 fixture；错误脚本单独保存，修正后才得到上述实际结果，不算业务红。
 
-证据目录：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14bf/`。首轮14例失败保留在 f14z，未覆盖或删除。独立审查及 main 的原14例复验待记录；总goal active。
+证据目录：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14bf/`。首轮14例失败保留在 f14z，未覆盖或删除。独立只读审查 `review_team_management_acceptance` 未发现 Critical/Important/Minor，确认原断言全部保留及真实入口与固定参考一致。分支 `36e45aff` 由 `57f3a7f7a88574aa24321275eba907f5e6fb690a` 合入本地 main。
+
+main 原14例已完整通过（89.73s，无跳过/重试转绿），包含25次正常启动/重开；无 shutdown 超时/失败/回退，私有根删除。类型与凭据扫描通过。实际输入与分支相同，完整587个 UI 文件逐字节相同、CLI原始bundle相同、Electron仅956处共享依赖路径前缀不同且归一化字节相同；产品源码/资源/配置未变，因此 main 使用已验收构建复验，没有新增 main 重建声明。原红与新绿均保留，没有将测试操作修正称为产品逻辑修复；总goal active，无推送发布或正式 App 数据变动。
