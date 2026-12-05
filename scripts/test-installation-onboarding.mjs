@@ -28,7 +28,7 @@ const within = (parent, child) => { const part = relative(parent, child); return
 if (within(sourceBundle, evidence) || within(realpathSync(resolve(import.meta.dirname, '..')), evidence)) throw new Error('Evidence must be outside the source bundle and checkout')
 if (existsSync(evidence) && readdirSync(evidence).length) throw new Error('Evidence directory must be empty; choose a fresh run directory')
 mkdirSync(evidence, { recursive: true, mode: 0o700 })
-const receipt = { runId: randomUUID(), stage: 'preflight', passed: false, platform: process.platform, arch: process.arch, sourceUnchanged: false, privateRootRemoved: false, launches: 0, normalCloses: 0, packagedPageLoads: 0, sourceCheckCoverage: [], scenarioChecks: [], retentionSnapshots: [] }
+const receipt = { runId: randomUUID(), stage: 'preflight', passed: false, platform: process.platform, arch: process.arch, sourceUnchanged: false, privateRootRemoved: false, launches: 0, normalCloses: 0, packagedPageLoads: 0, sourceCheckCoverage: [], scenarioChecks: [], retentionSnapshots: [], runtimeVersions: [], unconfiguredSnapshots: [] }
 const save = () => writeFileSync(join(evidence, 'acceptance.json'), JSON.stringify(receipt, null, 2), { mode: 0o600 })
 const checked = id => { receipt.scenarioChecks.push({ id, passed: true }); save() }
 writeFileSync(join(evidence, 'acceptance.json'), JSON.stringify(receipt, null, 2), { mode: 0o600 })
@@ -37,16 +37,17 @@ const sourceEntry = join(sourceResources, 'app', 'dist', 'electron', 'main.js')
 const sourceIdentity = () => getInstallationId({ platform: 'darwin', executablePath: sourceExe, entryPath: sourceEntry, resourcesPath: sourceResources })
 const sourceBytes = () => Object.fromEntries([sourceExe, sourceEntry, join(sourceBundle, 'Contents', 'Info.plist'), join(sourceResources, 'app', 'dist', 'ui', 'index.html'), join(sourceBundle, 'Contents', '_CodeSignature', 'CodeResources')]
   .map(file => [relative(sourceBundle, file), createHash('sha256').update(readFileSync(file)).digest('hex')]))
-const sourceSignatureValid = () => {
-  try { execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', sourceBundle], { stdio: 'pipe' }); return true } catch { return false }
+const signatureValid = target => {
+  try { execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', target], { stdio: 'pipe' }); return true } catch { return false }
 }
+const sourceSignatureValid = () => signatureValid(sourceBundle)
 if (!sourceSignatureValid()) throw new Error('Input package signature verification failed before acceptance')
 const initialIdentity = sourceIdentity(), initialBytes = sourceBytes()
 receipt.sourceCheckCoverage = Object.keys(initialBytes)
 const dir = mkdtempSync(join(tmpdir(), 'ecoai-packaged-install-onboarding-'))
 const bundle = join(dir, 'EcoAI-Science.app'), executablePath = join(bundle, 'Contents', 'MacOS', basename(sourceExe))
 let app, page, server, releases, profile, config, database, scenariosPassed = false
-let retainedConfig, retainedTaskId
+let retainedConfig, retainedTaskId, retainedCredentialBytes
 
 const modelFile = join(dir, 'models.json'), workspace = join(dir, 'workspace')
 const selectProfile = name => {
@@ -61,20 +62,30 @@ const snapshot = name => page.screenshot({ path: join(evidence, name), animation
 const cloneIdentity = () => getInstallationId({ platform: 'darwin', executablePath, entryPath: join(bundle, 'Contents', 'Resources', 'app', 'dist', 'electron', 'main.js'), resourcesPath: join(bundle, 'Contents', 'Resources') })
 const retained = async phase => {
   await expect.poll(() => page.evaluate(async () => (await window.dawn.invoke('listCredentials', {})).data), { timeout: 20_000 })
-    .toMatchObject({ configured: ['deepseek'], verified: true })
+    .toMatchObject({ configured: ['deepseek'], verified: true, encrypted: true })
   const value = await page.evaluate(async () => {
     const credentials = await window.dawn.invoke('listCredentials', {})
     const tasks = await window.dawn.invoke('listTasks', {})
     if (!credentials.ok || !tasks.ok) throw new Error('Retention IPC failed')
     return { credentials: credentials.data, tasks: tasks.data, sentinel: localStorage.getItem('onboarding-test-preserved') }
   })
-  expect(value.credentials).toMatchObject({ configured: ['deepseek'], verified: true })
+  expect(value.credentials).toMatchObject({ configured: ['deepseek'], verified: true, encrypted: true })
   expect(value.tasks.some(task => task.taskId === retainedTaskId)).toBe(true)
   expect(value.sentinel).toBe('existing-user-data')
   const currentConfig = readFileSync(config)
   expect(currentConfig.equals(retainedConfig)).toBe(true)
-  receipt.retentionSnapshots.push({ phase, taskId: retainedTaskId, configured: value.credentials.configured, sentinel: value.sentinel, configSha256: createHash('sha256').update(currentConfig).digest('hex') })
+  const currentCredentials = readFileSync(join(profile, 'credentials.json'))
+  expect(currentCredentials.equals(retainedCredentialBytes)).toBe(true)
+  receipt.retentionSnapshots.push({ phase, taskId: retainedTaskId, configured: value.credentials.configured, encrypted: value.credentials.encrypted, sentinel: value.sentinel, configSha256: createHash('sha256').update(currentConfig).digest('hex'), credentialSha256: createHash('sha256').update(currentCredentials).digest('hex') })
   save()
+}
+const unconfigured = async phase => {
+  const result = await page.evaluate(async () => window.dawn.invoke('listCredentials', {}))
+  expect(result.ok).toBe(true); expect(result.data.configured).toEqual([])
+  const value = { phase, configured: result.data.configured, credentialFileExists: existsSync(join(profile, 'credentials.json')) }
+  expect(value.credentialFileExists).toBe(false)
+  receipt.unconfiguredSnapshots.push(value); save()
+  return value
 }
 const closeApp = async () => {
   if (!app) return
@@ -103,7 +114,7 @@ const launch = async () => {
     DAWN_ONBOARDING_INSTALLATION_ID: 'must-not-override-packaged-identity',
   } })
   receipt.launches++
-  const actual = await app.evaluate(({ app }) => ({ packaged: app.isPackaged, userData: app.getPath('userData'), mockKeychain: app.commandLine.hasSwitch('use-mock-keychain') }))
+  const actual = await app.evaluate(({ app }) => ({ packaged: app.isPackaged, userData: app.getPath('userData'), mockKeychain: app.commandLine.hasSwitch('use-mock-keychain'), version: app.getVersion() }))
   expect(actual.packaged).toBe(true); expect(actual.mockKeychain).toBe(true)
   expect(realpathSync(actual.userData)).toBe(realpathSync(profile))
   page = await app.firstWindow()
@@ -112,6 +123,8 @@ const launch = async () => {
   expect(new URL(page.url()).protocol).toBe('file:')
   expect(realpathSync(fileURLToPath(page.url()))).toBe(realpathSync(join(bundle, 'Contents', 'Resources', 'app', 'dist', 'ui', 'index.html')))
   receipt.packagedPageLoads++
+  receipt.runtimeVersions.push({ profile: basename(profile), version: actual.version })
+  return actual
 }
 const replaceBundle = label => {
   const previous = join(dir, `${label}.app`)
@@ -147,7 +160,11 @@ try {
     return result.data.taskId
   }, workspace)
   retainedConfig = readFileSync(config)
+  retainedCredentialBytes = readFileSync(join(profile, 'credentials.json'))
+  expect(JSON.parse(retainedCredentialBytes.toString('utf8')).encrypted).toBe(true)
+  expect(retainedCredentialBytes.includes(Buffer.from('fixture-packaged-key'))).toBe(false)
   receipt.retainedTaskId = retainedTaskId; receipt.retainedConfigSha256 = createHash('sha256').update(retainedConfig).digest('hex')
+  receipt.retainedCredentialSha256 = createHash('sha256').update(retainedCredentialBytes).digest('hex')
   await retained('seeded-user')
   await closeApp(); await launch()
   expect(await installation()).toBe(firstId); await expect(wizard()).toHaveCount(0); await expect(home()).toBeVisible()
@@ -217,9 +234,48 @@ try {
   const overwrittenId = await installation(); expect(overwrittenId).not.toBe(reinstalledId)
   await expect(wizard()).toHaveCount(0); await expect(home()).toBeVisible()
   await retained('in-place-overwrite'); await snapshot('06-inplace-overwrite.png'); checked('in-place-overwrite')
+  const flagsBeforeRestart = await page.evaluate(() => {
+    const flags = () => Object.keys(localStorage).filter(key => key.startsWith('dawn.global.onboardingDone') || key.startsWith('dawn.global.setupSkipped'))
+    for (const key of flags()) localStorage.removeItem(key)
+    return flags()
+  })
+  expect(flagsBeforeRestart).toEqual([])
+  await closeApp(); await launch()
+  await expect(wizard()).toHaveCount(0); await expect(home()).toBeVisible()
+  await retained('credential-only-restart')
+  receipt.credentialOnly = { flagsBeforeRestart, credentialSha256: receipt.retainedCredentialSha256 }
+  await snapshot('09-credential-only-home.png'); checked('credential-only-restart')
+  await closeApp()
+  const physicalBeforeVersion = cloneIdentity(), appPackage = join(bundle, 'Contents', 'Resources', 'app', 'package.json')
+  const pkg = JSON.parse(readFileSync(appPackage, 'utf8')), match = /^(\d+)\.(\d+)\.(\d+)$/.exec(pkg.version)
+  if (!match) throw new Error('Version-change acceptance requires a stable semantic input version')
+  const changedVersion = `${match[1]}.${match[2]}.${Number(match[3]) + 1}`, plist = join(bundle, 'Contents', 'Info.plist')
+  pkg.version = changedVersion; writeFileSync(appPackage, JSON.stringify(pkg, null, 2))
+  for (const field of ['CFBundleShortVersionString', 'CFBundleVersion']) {
+    execFileSync('/usr/libexec/PlistBuddy', ['-c', `Set :${field} ${changedVersion}`, plist], { stdio: 'pipe' })
+    expect(execFileSync('/usr/libexec/PlistBuddy', ['-c', `Print :${field}`, plist], { encoding: 'utf8' }).trim()).toBe(changedVersion)
+  }
+  // Re-sign only the owned clone; preserve its existing hardened runtime and entitlements.
+  execFileSync('/usr/bin/codesign', ['--force', '--deep', '--sign', '-', '--preserve-metadata=entitlements,flags,runtime', bundle], { stdio: 'pipe' })
+  expect(signatureValid(bundle)).toBe(true)
+  const physicalAfterVersion = cloneIdentity(), changedLaunch = await launch()
+  expect(changedLaunch.version).toBe(changedVersion); expect(physicalAfterVersion).not.toBe(physicalBeforeVersion)
+  await expect(wizard()).toHaveCount(0); await expect(home()).toBeVisible()
+  await retained('signed-version-change')
+  receipt.signedVersionChange = { before: version, after: changedVersion, runtimeVersion: changedLaunch.version, signatureValid: true, physicalBefore: physicalBeforeVersion, physicalAfter: physicalAfterVersion }
+  await snapshot('10-signed-version-home.png'); checked('signed-version-change')
+  await closeApp()
+  replaceBundle('before-versioned-reinstall')
+  const physicalAfterVersionReinstall = cloneIdentity(), reinstalledLaunch = await launch()
+  expect(physicalAfterVersionReinstall).not.toBe(physicalAfterVersion); expect(reinstalledLaunch.version).toBe(changedVersion)
+  expect(signatureValid(bundle)).toBe(true)
+  await expect(wizard()).toHaveCount(0); await expect(home()).toBeVisible()
+  await retained('versioned-manual-reinstall')
+  receipt.versionedReinstall = { runtimeVersion: reinstalledLaunch.version, physicalBefore: physicalAfterVersion, physicalAfter: physicalAfterVersionReinstall }
+  checked('versioned-manual-reinstall')
   await closeApp()
   selectProfile('new-user'); await launch()
-  expect(await installation()).toBe(overwrittenId)
+  expect(await installation()).toBe(physicalAfterVersionReinstall)
   await expect(wizard().getByRole('heading', { name: '欢迎使用 EcoAI-Science' })).toBeVisible()
   expect((await page.evaluate(async () => (await window.dawn.invoke('listCredentials', {})).data)).configured).toEqual([])
   expect(await page.evaluate(() => localStorage.getItem('onboarding-test-preserved'))).toBeNull()
@@ -238,6 +294,56 @@ try {
   expect((await page.evaluate(async () => (await window.dawn.invoke('listCredentials', {})).data)).configured).toEqual([])
   receipt.legacyMigration = { ...migrated, configSha256: createHash('sha256').update(legacyConfig).digest('hex') }
   await snapshot('08-legacy-migration-home.png'); checked('legacy-completion-migration')
+  await closeApp()
+  selectProfile('legacy-completed-version-user'); await launch()
+  const versionConfig = readFileSync(config)
+  await expect(wizard().getByRole('heading', { name: '欢迎使用 EcoAI-Science' })).toBeVisible()
+  await page.evaluate(() => {
+    localStorage.setItem('dawn.global.onboardingDone.legacy-install@0.0.6', '1')
+    localStorage.setItem('dawn.global.setupSkipped.legacy-install@0.0.6', '1')
+    localStorage.setItem('onboarding-version-preserved', 'legacy-version-user-data')
+  })
+  await page.reload(); await expect(wizard()).toHaveCount(0); await expect(home()).toBeVisible()
+  const versionFlags = await page.evaluate(() => ({ accepted: localStorage.getItem('dawn.global.onboardingDone'), done: localStorage.getItem('dawn.global.onboardingDone.legacy-install@0.0.6'), skipped: localStorage.getItem('dawn.global.setupSkipped.legacy-install@0.0.6'), sentinel: localStorage.getItem('onboarding-version-preserved'), nonVersionedCompletionKeys: Object.keys(localStorage).filter(key => key.startsWith('dawn.global.onboardingDone.') && !key.includes('@')) }))
+  expect(versionFlags).toEqual({ accepted: '1', done: '1', skipped: '1', sentinel: 'legacy-version-user-data', nonVersionedCompletionKeys: [] })
+  expect(readFileSync(config).equals(versionConfig)).toBe(true)
+  await unconfigured('legacy-version-completion')
+  receipt.legacyVersionMigration = { ...versionFlags, configSha256: createHash('sha256').update(versionConfig).digest('hex') }
+  await snapshot('14-legacy-version-home.png'); checked('legacy-version-flags-migration')
+  await closeApp()
+  selectProfile('no-model-user'); await launch()
+  const noModelConfig = readFileSync(config)
+  await expect(wizard().getByRole('heading', { name: '欢迎使用 EcoAI-Science' })).toBeVisible()
+  await unconfigured('fresh-unfinished')
+  await closeApp(); await launch()
+  await expect(wizard().getByRole('heading', { name: '欢迎使用 EcoAI-Science' })).toBeVisible()
+  await unconfigured('unfinished-restart'); await snapshot('11-unfinished-restart.png'); checked('fresh-unfinished-restart')
+  await wizard().getByRole('button', { name: '下一页', exact: true }).click()
+  await wizard().getByRole('button', { name: '下一页', exact: true }).click()
+  await wizard().getByRole('button', { name: '稍后配置', exact: true }).click()
+  await wizard().getByRole('button', { name: '跳过，继续使用', exact: true }).click()
+  await expect(wizard()).toHaveCount(0); await expect(home()).toBeVisible()
+  await unconfigured('model-free-skip')
+  await closeApp(); await launch()
+  await expect(wizard()).toHaveCount(0); await expect(home()).toBeVisible()
+  expect(readFileSync(config).equals(noModelConfig)).toBe(true)
+  receipt.unconfiguredRestart = await unconfigured('model-free-skip-restart')
+  await snapshot('12-model-free-skip-home.png'); checked('model-free-skip-restart')
+  await closeApp()
+  selectProfile('legacy-skipped-user'); await launch()
+  const skippedConfig = readFileSync(config)
+  await expect(wizard().getByRole('heading', { name: '欢迎使用 EcoAI-Science' })).toBeVisible()
+  await page.evaluate(() => {
+    localStorage.setItem('dawn.global.setupSkipped.only-skipped-install@0.0.6', '1')
+    localStorage.setItem('onboarding-skip-preserved', 'legacy-skipped-user-data')
+  })
+  await page.reload(); await expect(wizard()).toHaveCount(0); await expect(home()).toBeVisible()
+  const skippedMigration = await page.evaluate(() => ({ accepted: localStorage.getItem('dawn.global.setupSkipped'), legacy: localStorage.getItem('dawn.global.setupSkipped.only-skipped-install@0.0.6'), sentinel: localStorage.getItem('onboarding-skip-preserved'), completionKeys: Object.keys(localStorage).filter(key => key.startsWith('dawn.global.onboardingDone')) }))
+  expect(skippedMigration).toEqual({ accepted: '1', legacy: '1', sentinel: 'legacy-skipped-user-data', completionKeys: [] })
+  expect(readFileSync(config).equals(skippedConfig)).toBe(true)
+  await unconfigured('legacy-skipped-migration')
+  receipt.legacySkippedMigration = { ...skippedMigration, configSha256: createHash('sha256').update(skippedConfig).digest('hex') }
+  await snapshot('13-legacy-skipped-home.png'); checked('legacy-skipped-version-migration')
   receipt.firstId = firstId; receipt.reinstalledId = reinstalledId; scenariosPassed = true
 } finally {
   let closeSucceeded = false
@@ -254,5 +360,5 @@ try {
   }
 }
 if (!receipt.passed) throw new Error('Packaged acceptance or cleanup failed; inspect acceptance.json')
-console.log('PASS: packaged identity remains independent; task, credentials, config and storage survive production mac-zip, simulated replacements and in-place overwrite; a new user still sees onboarding.')
+console.log('PASS: packaged onboarding handles unfinished, model-free and legacy users; exact credential bytes, task, config and storage survive restarts, signed version changes, production mac-zip and bundle replacements.')
 console.log(`Evidence: ${evidence}`)
