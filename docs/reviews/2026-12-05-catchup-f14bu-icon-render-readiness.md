@@ -31,3 +31,5 @@
 补查CI发现node项目包含这两条桌面Electron测试，Linux并无显式显示服务启动。独立复核同意只明确前置条件：2bead8cd使Linux未提供DISPLAY时显式报告两项skipped；Mac/Windows及有DISPLAY的Linux仍实际执行，任何启动或渲染错误仍失败，不在异常后改判跳过。此改动经5167cc95合main，原9项再次全通过（本机零跳过），类型/凭据/完整构建退出0；原生两模式再验与分支六输出逐字节相同，私有根清理。没有宣称Linux或Windows原生运行已验证。
 
 最终2070输入逐项匹配main Git blob，审计树ff后输入相同，628份已接受dist原字节匹配，复用既有构建而未宣称新审计构建。候选仅更新make-icon行的SHA和限定generatorAcceptance，其余900行完整保留，旧字段/三类accepted statuses及81待办/raw586/269/35/11不变。canonical目前仍原基线，最终文档提交后备份再原子接续；实际验收头5167cc95，文档头另记。19资源整批审查仍待继续，功能分支归档在审计树重新附着后执行。
+
+最终接续：bd3d95cd已ff进入main，原canonical原字节备份为f14z/current-consumer-queue-before-f14bu.json，再原子接续一行限定验收，落地版另存f14bu/canonical-after-generator-acceptance.json，81待办保持。功能附件已确认为archived_worktree，实际路径/Git worktree记录均无，codex/icon-render-resource-readiness保留2bead8cd。五份分支编译产物及所有生成图/失败证据外部保留，自有profile根均清理。最后文档提交只更新runtimeMain元数据，实际验收头仍5167cc95，19资源整批审查和整体goal继续进行。
