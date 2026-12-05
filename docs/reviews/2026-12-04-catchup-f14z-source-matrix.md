@@ -363,3 +363,10 @@ native-current-full.diff当前1094行/63hunk；61个body与已读基线完全一
 | 54–56 | 批准与执行前校验冻结模型及physical path，异步版本核验后再查 | approved-plan的不可用冻结模型、模型目录变化、path别名/执行快照合同 |
 
 本轮实际16文件88项5.08s通过，覆盖上述本地增强与调用方。另独立native-checkpoint-boundaries.mts两案例均通过，使用明确私有credentials/Skill根和localhost推理，真实Bash与Pi，没有运行会隐式取默认凭据的旧integration夹具；两个根finally删除，输入保持。这里没有新的Electron运行、生产代码或依赖变更，源码与main逐字相同。此前主功能切片已有各自Electron验收；本次只关闭当前Native差异分类，不将测试文件数量推为全产品覆盖。其余backend/manager/operations、App/样式/翻译及完整构建资源/公开命令矩阵与最终整体验收继续active，未推送发布。
+
+
+## App 大段审阅检查点
+
+当前App.tsx完整705行/43hunk（外部app-current-full.diff）已逐段读完1–705，不能把完整阅读当消费者分类结束。明确需验证：team更新仅setTeam而参考还为活动owner刷新listArtifacts。ArtifactCapture.recordTaskVersions会在版本记录后发artifactsChanged，但任务result/receipt和Team终态可能随后才结算；listArtifacts的projectAcceptedArtifacts读实际settled overview，因此前一较早刷新不必然替代后续team刷新。接下来独立分支验证实际团队宿主验收及UI产物列表自动更新、owner隔离和既有刷新generation围栏。
+
+其他待追：resync后上下文读取、预览旧read失败未检查ticket、删除文件/目录时绝对预览路径归一、协作返回重置及provider/setup/editor/layout其余差异。部分只是品牌/位置/本地更强guard（如stable编辑上下文、首启等待、local tools active），需依消费者与真实验收分类，不能整体覆盖参考。app-current-checkpoint.json记录双方SHA、main身份及全量阅读范围；总goal仍active。
