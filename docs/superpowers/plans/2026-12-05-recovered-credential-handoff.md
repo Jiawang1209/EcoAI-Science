@@ -7,9 +7,9 @@
 **Tech Stack:** TypeScript, Vitest, Electron, private JSON files, AES-GCM handoff box.
 
 - [x] Read the fixed reference and actual sender/export/get/receiver paths; record design and independent branch. Synthetic fake ports and owned roots only.
-- [ ] Establish the unchanged credential/handoff/update unit baseline, then add failing recovered-export and full sender→box→receiver tests with unreadable/deleted/precedence controls.
-- [ ] Run red tests and isolated Electron helper workflow against the unchanged product; preserve failures and all cleanup receipts.
-- [ ] Add the minimal union iteration and clarify temporary unreadability; rerun targeted tests and full type/build/credential checks. No source/test edits while checks run.
-- [ ] Repeat the actual Electron helper workflow using fake safe-storage and real private handoff encryption; record committed input/bundle identity and no Keychain access. Independent read-only pre-merge review.
+- [x] Establish the unchanged credential/handoff/update unit baseline, then add failing recovered-export and full sender→box→receiver tests with unreadable/deleted/precedence controls.
+- [x] Run red tests and isolated Electron helper workflow against the unchanged product; preserve failures and all cleanup receipts.
+- [x] Add the minimal union iteration and clarify temporary unreadability; rerun targeted tests and full type/build/credential checks. No source/test edits while checks run.
+- [x] Repeat the actual Electron helper workflow using fake safe-storage and real private handoff encryption; record committed input/bundle identity and no Keychain access. Independent read-only pre-merge review.
 - [ ] Merge locally and repeat the same unit/runtime acceptance on main, verify SHA/build continuity, upgrade only credentials in the source queue, and retain the other 37 deferred sources.
 - [ ] Attach the audit workspace before managed feature archive, verify archived attachment/path absence/branch retention, keep the overall catch-up goal active.
