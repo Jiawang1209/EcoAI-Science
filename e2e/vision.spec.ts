@@ -28,6 +28,14 @@ test.describe("视觉服务", () => {
     }, mockUrl)
     expect(r?.ready).toBe(true)
 
+    const diagnostic = await page.evaluate(async () => {
+      const reply = await window.dawn!.invoke("testVision", {})
+      if (!reply.ok) throw new Error("isolated vision diagnostic IPC failed")
+      return reply.data as { ok: boolean; text: string }
+    })
+    expect(diagnostic.ok).toBe(true)
+    expect(diagnostic.text).toContain("我收到了 1 张图")
+
     // ── ② 贴图那条缝 ──────────────────────────────────────────
     const 之前收到 = requests.length
     await 开一段临时会话(page)
