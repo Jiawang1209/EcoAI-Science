@@ -1,0 +1,41 @@
+# F14z Remaining source audit
+
+**Goal:** Close the remaining functionality matrix against pinned DAWN `f8f0caab`, preserving EcoAI identity, stronger local safeguards and accepted compatibility behavior.
+
+**Base:** local main `0d69940d`, after independent F14w/x/y fixes and main acceptance.
+
+1. Refresh tracked runtime/build/resource inventory, not just the earlier src/scripts candidate subset. Record complete raw differences and exact hashes outside the checkout. Explicitly inspect public command and resource consumers before excluding diagnostic artifacts/prototypes/docs/tests.
+2. Read every remaining diff in bounded complete sections. Distinguish exact, comment/format/type equivalence, identity, equivalent module relocation, deliberate local enhancement/compatibility, previously completed slice, real missing behavior and unresolved.
+3. For equivalence, record the actual hunk and import/consumer closure. Transformed-code equality may help find comment/type/format candidates, but is not by itself semantic proof or approval to discard type/protocol differences.
+4. Preserve deliberate unknown-usage degradation from F11b, cache-write coverage, epoch/physical-path protections, independent planning drafts and checkpoint content identities. Missing filename or a reference-only guard is not enough to establish a feature gap.
+5. Any confirmed behavioral gap gets a separate codex feature branch, red evidence, minimal change, appropriate actual runtime/regressions, independent review and main acceptance under the standing workflow. Refresh affected audit rows afterward.
+6. Commit the auditable matrix and evidence references in increments; mark unresolved rows explicitly. Do not claim the entire goal complete until all applicable source/functionality rows and required acceptance are closed. No push, release, formal App/credential/data use or unrelated cleanup.
+
+
+2026-12-05检查点：F14aw已合main b564adb2并完成main75UI/6桌面、类型/完整构建/凭据扫描，工作树归档。App当前36hunk已消费者归类；manager12/operations7/backend34完整差异分类及24组283相关测试、235操作/变更标记与指定schema实际解析完成。仅关闭差异本身，不视为整个来源矩阵完成；下一组继续orchestration store/service和subagent executor/tool等执行链，再完成其他UI/资源/打包公开入口。
+
+
+2026-12-05后续检查点：F14ax前台宿主回执以ab94c3b5合main，最终b0454937，main93相关测试/10真实桌面及类型/完整构建/凭据扫描通过，20正常退出/10真重启，工作树归档。执行链58hunk维持完整阅读，其他消费者尚待分类；Native启动扫描已有legacy标记，原始适配器缺口必须先证实，不能重复修复。优先继续forced之后的子协议call/event和非法observation反例，再核对说明/历史事件与完整其余资源矩阵。
+
+
+2026-12-05 F14ay检查点：当前与旧meta恢复历史receipt事件/显示/三英文词条已合main e756749f，main85项/9真实桌面50.58s、20正常退出/11真重启及类型/完整构建/凭据扫描通过。工作树归档；统一forced早门已用真实缓冲子协议证明，非法usage降级按既有保护保留。run-explanation剩余3hunk分类清楚，未使用RunUsage/compact外分支不冒称实机验证。仍继续原始适配器边界、工具说明以及其他UI/资源/构建公开入口全矩阵，goal active。
+
+
+2026-12-05 F14az检查点：原始子任务started保留冻结设置以2b3e1092合main，最终4f42ed1e；main90相关/真实Pi5项/7桌面及类型/完整构建/凭据扫描通过，16正常退出/9真重启，工作树归档。原始适配器旧Node/Pi各3失败2对照，新保留完整contract/scope/input versions；Native标准启动扫描原先已保护，明确范围。仅一行源变换，其他路径不变，来源898及执行链58hunk检查点已刷新。继续真实既有Pi transcript加新协调器的历史用量消费者，再查工具说明与其余完整矩阵，goal active。
+
+
+2026-12-05 F14ba检查点：原始子任务历史用量标记以00324e10合main，最终516961a2；main109相关/真实Pi5项9子进程/7桌面及类型/完整构建/凭据扫描通过，16正常父退出/9真重启，工作树归档。真实旧会话加空协调器的raw续问/直接executor/重试3红2对照已闭合，Native启动原已保护。仅新增两处既有标记调用与导入，真实新轮计量和未知旧历史分开，不补造历史数值/预算。源连续性证明/store及service保持，来源898和执行链当前57hunk已刷新；下一步实际注册工具的contract/handoff说明与其余消费者/完整矩阵，goal active。
+
+
+2026-12-05 F14bb检查点：模型可见contract/handoff完整说明以27a28d42合main，最终2bdc271e；main71相关/7实际桌面及类型/完整构建/凭据扫描通过，12正常父退出/5真重启，工作树归档。实际API旧1红仅说明缺失，原schema/来源/名册/快照复用已支持；新11条说明齐全，真实历史引用交接和五契约工具/文件/receipt/重启结果保持，不声称外部模型遵从或0重启推理。两段文本精确变换、其余运行/构建/资源不变，来源898、执行链当前56hunk已刷新。
+
+store当前14hunk完整消费者分类已闭合，110既有隔离Node控制2.87s通过，schema重导出对象相同/Zod原安全整数边界实际确认。保留严格冷读/变更校验与原子入队解除暂停，不把方法搬移/字段重排当缺失；本片只有审计记录，无产品改动。下一组service12、executor17、tool13共42段及完整UI/资源/构建公开入口继续，goal active。
+
+2026-12-05执行链消费者补记：service12/executor17/tool13完整42段已逐段追到生产构造/冷恢复/排队/取消/诊断调用，18组187既有隔离Node3.11s通过。私有真实mkdir失败证明run拒绝与close排空后聚合同一持久化错误，原索引备份SHA保持、正常对照成功，finally清理；未冒称Pi。加已闭合store14，四源当前56段消费者分类闭合，外部逐段SHA记录及汇总已保存，运行源码无修改。保留未知用量降级/设置与快照重查/原子消息/更完整close报错，不因参考较短而回退。继续按当前来源SHA刷新未完成队列，覆盖其余UI/编辑器/内核/资源/打包与公开命令全矩阵，goal active。
+
+2026-12-05当前证据索引补记：898路径双方SHA全核，队列区分当前消费者记录、仅差异已读与尚需补索引/审阅，不把既有叙述证据漏索引当缺失功能或完成率。旧state/index模型snapshot pending已更正：当前导出和App/sync/bots调用存在，index/catalog完整源码与F14ae a022e707相同；当前5+1段消费者分类及7组52UI3.69s控制完成，产品源码不改。后续按current-consumer-queue继续未关闭的翻译/UI/编辑器/内核及资源/打包公开入口，goal active。
+
+2026-12-05 F14bc检查点：终端英文14词条/单双引号扫描已独立分支7次提交，以539c91c9合main，最终7bb06cb0；main15UI/5实际桌面及类型/完整构建/凭据扫描通过，5正常父退出，工作树归档。有效旧业务2红8.24s、原中文与绑定/草稿安全保持；原Shell Ctrl+R失败由旧main同环境复现，显式私有Emacs profile后保持原断言通过，不改产品键路由。运行源码仅EN14新增，3180旧项保持，387UI资产与分支同；英文其余48参考键/120额外/8同键译文差异仍须分类，不批量复制孤儿。来源898与current-consumer-queue已按新SHA刷新，执行四源不变/56段检查点同步；继续其余翻译/UI/编辑器/内核/资源/打包公开入口全矩阵，goal active。
+
+
+2026-12-05词典/编辑器检查点：EN3194键全文字面量/唯一性/占位符、参考独有48/本仓120/同键8完整阅读与当前生产定位闭合，70UI/39Node及私有真实宿主技能链接拒绝探针通过。原始错误参数在双方均不递归翻译，明确保留这一共有边界，不称全英文。code-editor完整7段与F09 main402df928全文相同，当前151UI通过；advisor1/local-tools2段只品牌或区分按钮，原处理器不变。四源消费者记录已索引，无产品/测试源码变化。DAWN工作区已外部推进6c487f01，参考改读固定f8f0caab Git对象；898行与上一清单逐行相同，旧失败日志保留、不修改参考工作区。当前24明确消费者/131仅完整差异阅读/155需补索引是证据队列而非完成率；新增4提交另记后续，完整矩阵/goal继续active。
