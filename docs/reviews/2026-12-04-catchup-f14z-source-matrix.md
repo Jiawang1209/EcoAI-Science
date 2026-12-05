@@ -1,6 +1,6 @@
 # F14z 剩余源码语义矩阵（进行中）
 
-初始基线main `0d69940d`，当前检查点已合并刷新至main `4348460a`（运行源码仍与 `7bb06cb0` 相同），固定参考DAWN `f8f0caab`。本记录只关闭已读差异的分类，完整来源/功能与导入闭环仍进行中；不能将字节/编译输出相同或下表视为总goal完成。
+初始基线main `0d69940d`，当前检查点已合并刷新至main `396562a1`（运行源码仍与 `7bb06cb0` 相同），固定参考DAWN `f8f0caab`。本记录只关闭已读差异的分类，完整来源/功能与导入闭环仍进行中；不能将字节/编译输出相同或下表视为总goal完成。
 
 ## 范围与证据
 
@@ -643,3 +643,6 @@ main15相关UI2.51s、类型/完整重建/凭据扫描及5实际Electron/PTY/Nat
 在完整diff阅读基础上，19份双方移除注释/空白后的编译JS相同，作为辅助证据；不以编译相同替代类型/消费者审阅。首轮普通transform保留class内JSDoc导致capture比较失败，原日志单列 `comment-consumer-emission-retained-jsdoc-error.log`，随后明确使用minifyWhitespace、legalComments:none归一化，未启用minifySyntax或改产品。`comment-current-consumer-classification.json`保存逐文件SHA、旧阅读基线/理由、相同JS SHA和入/出引用；`current-emitted-literal-import-graph.json`记录解析范围，warnings为空。
 
 以上34份当前来源差异及消费者已索引；完整898行仍是588字节相同、267差异、32本仓独有、11参考独有。当前证据队列58份明确消费者记录、103份仅完整差异阅读、149份待补当前消费者/索引，均不是功能数或完成率。checkpoint/delivery等已有叙述证据仍需补当前索引，不因索引空白重写功能；其余UI/资源/打包公开入口和新增参考4提交的后续增量继续，完整goal active。无推送发布，正式App配置/凭据/数据未作测试材料。
+
+
+本轮34来源消费者检查点由 `c0ba32d7` 经 `396562a1` 合本地main，独立只读复核无Critical/Important/Minor。类型与凭据扫描通过；合并前后只有三份文档变化，全部产品/测试/构建/资源/配置文件与运行33文件380项时完全相同，故没有重复测试、构建或新增Electron运行声明。精确提交/变更路径/边界见 `kernel-files-cli-audit-main-integration.json`；审计分支继续保留，完整goal active，无推送发布。
