@@ -333,3 +333,12 @@ F14ao四次分步提交以381368d3合本地main，最终94480e43；合并树36bc
 恢复入口与固定参考相同条件和行为，剩余一行差异仅空白格式。用同一git diff算法复核：当前63hunk中62个body与已读基线完全一致、恢复hunk剩余格式行已完整阅读；换用difflib曾使匹配算法变化，未用于最终hunk证明。native-current-checkpoint.json保存双方SHA和当前main。inventory-after-f14ao.json仍588 exact/267 changed/32 local-only/11 reference-only，仅定位字节差异，不作功能完成比例。
 
 恢复历史用量pending关闭；接下来方案answer交易write/setConfigOption冻结门需要真实并发反例。setModel已有checkIdle双重保护不误判。其余Native本地增强的消费者分类，以及backend/operations/manager、资源/样式/构建/公开入口完整矩阵仍active，总goal未完成，无推送发布。
+
+
+## F14ap 方案事务发送/配置门闭合
+
+四次分步提交以672bfe11合本地main，最终a090b553，树a03af29d与e3a0b317一致。main5文件73项3.94s、类型/完整重建/凭据扫描及完整4真实桌面26.00s通过，无skip/flaky，生产指纹相同；8正常退出/4真正重开及私有根清理。Native自然await旧6失败1通过、两个真实public旧ok反例闭合：旧write制造新版本/1额外推理/Pi消息并令原批准conflict，旧config提前关闭方案期。两条参考门恢复；事务中明确拒绝/0额外HTTP/Pi保持，释放后实际批准/配置/发送正常，其他session保持，真实文件系统失败后可修复并重试，既有DAG验收及中断不重放回归通过。独立只读复核无actionable，详见F14ap记录。
+
+桌面只在本例plans归档readFile原函数前设置可释放等待以稳定时序，真正answerPlan状态/持久化/IPC/Pi未替换；finally恢复原函数及ESM导出。无跨平台/外部模型服务结论。两处guard与固定参考逐字一致，原停止/回退/modelSelection检查仍在；setModel已有checkIdle保护保持。
+
+native-current-full.diff当前1094行/63hunk；61个body与已读基线完全一致，另2个更新body已完整读取：配置门剩本地modelSelection防护，发送门剩本地停止保护及validateRouteMessage顺序。通过94480e43→当前main源码diff确认只新增2条方案门，未改其他逻辑。全部Native代码差异已读，尚余本地增强消费者分类，不能据此关闭完整Native或总goal。inventory-after-f14ap.json仍588 exact/267 changed/32 local-only/11 reference-only仅作字节定位。其余backend/operations/manager、完整样式/资源/构建/公开入口矩阵继续active，无推送发布。
