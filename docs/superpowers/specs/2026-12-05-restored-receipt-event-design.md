@@ -1,0 +1,9 @@
+# F14ay 执行历史展示宿主验收状态
+
+基线main b0454937，固定DAWN f8f0caabc0ba138c389b3b1edf1cc618c55acb42。当前正常settleRun已经记录receipt，但RunHistory没有参考的验收状态文本；从真实旧meta恢复时，store.update还少写事件receipt字段。因此需要同时覆盖事件和展示两层。
+
+按参考为update产生的事件写入本次patch.result.receipt.state，并在历史每行显示accepted/blocked/invalid对应通过/阻塞/未通过。只使用事件本身的receipt，不从任务当前结果倒推旧事件，也不把旧文件/格式验收说成当前科学重验。无回执历史保持原样，结果时代绑定、序列、截断、停止与预算语义不变。保留本仓未记录耗时/未知用量展示和RunUsage。
+
+可选仅补API字段仍会让界面丢状态，仅补界面仍会让迁移历史缺字段；两处参考修复共同完成这一功能。测试覆盖三个receipt状态、无回执/历史不倒推、live和cold公共投影；实际隔离Electron先生成真实子任务/文件/宿主回执，再真正重启，确认Native尚未启动后保全移走私有新索引以模拟旧meta迁移，通过public subscribeSession恢复和UI查看历史。验证原索引备份SHA、meta/输入/产物保持、0任务重跑和再次重启不重复历史。所有迁移仅在自有测试根内，不使用正式数据。
+
+独立分支、分步提交、独立复核、本地main复验后归档，不推送发布。其他执行链候选另行分类。
