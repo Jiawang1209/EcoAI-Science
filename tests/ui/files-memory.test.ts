@@ -7,6 +7,20 @@ function 假存储() {
 }
 
 describe("文件面板的记忆", () => {
+  it.each(Array.from({length:32},(_,code)=>[code.toString(16).padStart(2,'0'),String.fromCharCode(code)]))(
+    'rejects C0 U+00%s from every remembered path field', (_code,control) => {
+      const invalid=`/research/bad${control}path`
+      expect(清洗记忆({expanded:['','valid',invalid],selected:invalid,directory:invalid})).toEqual({expanded:['','valid']})
+    },
+  )
+  it('preserves literal POSIX backslashes and valid Windows paths while rejecting Windows traversal', () => {
+    const posix={expanded:['','folder\\..\\literal'],selected:'folder\\name/run.csv',directory:'/outside/folder\\name'}
+    expect(清洗记忆(posix)).toEqual(posix)
+    const windows={expanded:['','C:\\research\\data'],selected:'C:\\research\\data\\run.csv',directory:'C:\\research\\data'}
+    expect(清洗记忆(windows)).toEqual(windows)
+    const invalid='C:\\research\\..\\outside'
+    expect(清洗记忆({expanded:['',invalid],selected:invalid,directory:invalid})).toEqual({expanded:['']})
+  })
   it('reads its own pending location before the debounce completes when switching owners quickly', () => {
     const storage=假存储(),other=假存储(),memory={expanded:[''],directory:'/outside',selected:'/outside/report.md'}
     try{

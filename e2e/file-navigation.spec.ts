@@ -1,5 +1,5 @@
 import { test, expect, 进坞, 在项目里开会话 } from "./fixtures.js"
-import { mkdirSync, writeFileSync, realpathSync, symlinkSync } from "node:fs"
+import { mkdirSync, writeFileSync, readFileSync, realpathSync, symlinkSync } from "node:fs"
 import { join } from "node:path"
 import { startLoopbackSsh } from '../tests/helpers/loopback-ssh.js'
 
@@ -17,6 +17,40 @@ async function address(page:import('@playwright/test').Page,path:string){
  const box=files.getByRole('textbox',{name:'跳到路径',exact:true})
  await box.fill(path);await box.press('Enter')
 }
+
+test('corrupt remembered paths are discarded before real file IPC and a valid CSV remains usable',async({dawn},info)=>{
+ const {page,app,workspace}=dawn,root=realpathSync(workspace),fixture=join(workspace,'control-memory-proof.csv'),csv='name,value\nCORRUPT_MEMORY_RECOVERED,7\n'
+ writeFileSync(fixture,csv)
+ await 在项目里开会话(page);await 进坞(page,'文件');await address(page,root)
+ const memoryKey=()=>page.evaluate(root=>Object.keys(localStorage).find(key=>{
+  if(!key.startsWith('dawn.files.本机:')||!key.endsWith('.memory'))return false
+  try{return JSON.parse(localStorage.getItem(key)!).directory===root}catch{return false}
+ }),root)
+ await expect.poll(memoryKey).toBeTruthy();const key=(await memoryKey())!
+ await app.evaluate(({ipcMain})=>{
+  const channel='dawn:workbench:invoke',handlers=(ipcMain as unknown as {_invokeHandlers:Map<string,(...args:unknown[])=>Promise<unknown>>})._invokeHandlers,original=handlers.get(channel)
+  if(!original)throw Error('Missing actual file IPC handler')
+  const requests:{operation:string;path:string}[]=[]
+  ;(globalThis as unknown as {fileMemoryAudit:typeof requests}).fileMemoryAudit=requests
+  ipcMain.removeHandler(channel);ipcMain.handle(channel,(...args:unknown[])=>{
+   const operation=args[1],request=args[2] as {path?:unknown}|undefined
+   if(typeof operation==='string'&&['browseDirectory','readBrowserFile','readFile','listDirectory'].includes(operation)&&typeof request?.path==='string')requests.push({operation,path:request.path})
+   return original(...args)
+  })
+ })
+ await page.evaluate(({key,root})=>localStorage.setItem(key,JSON.stringify({expanded:['',root,`${root}/bad\u0000expanded`],selected:`${root}/bad\u0000preview.csv`,directory:`${root}/bad\u0000directory`})),{key,root})
+ await page.reload();await 进坞(page,'文件')
+ const files=page.locator('.right-dock .files-view')
+ await files.getByRole('button',{name:/^control-memory-proof\.csv/}).click()
+ await expect(files.locator('.table-preview')).toContainText('CORRUPT_MEMORY_RECOVERED')
+ const requests=await app.evaluate(()=>(globalThis as unknown as {fileMemoryAudit:{operation:string;path:string}[]}).fileMemoryAudit)
+ const malformed=requests.filter(request=>/[\x00-\x1f]/.test(request.path))
+ const unchanged=readFileSync(fixture,'utf8')===csv
+ writeFileSync(info.outputPath('corrupt-file-memory-ipc.json'),JSON.stringify({memoryKey:key,requests,malformed,fixtureUnchanged:unchanged,actualHandlerResponsesUnmodified:true},null,2)+'\n')
+ await page.screenshot({path:info.outputPath('corrupt-file-memory-recovered.png')})
+ expect(unchanged).toBe(true);expect(requests.some(request=>request.operation==='browseDirectory')).toBe(true)
+ expect(malformed).toEqual([])
+})
 
 test("POSIX 文件名中的反斜杠不会被改成目录分隔符", async ({ dawn }) => {
   test.skip(process.platform === "win32", "Windows does not permit literal backslashes in filenames")

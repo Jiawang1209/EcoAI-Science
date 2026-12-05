@@ -30,13 +30,13 @@ const 防抖毫秒 = 200
 /**
  * 清洗：形状不对的字段各自退回默认，整条坏了就整条默认。
  * `根` 是这棵树的根路径（本机 `""`，远端是那台机器上的 cwd，绝对路径）——**根永远在展开集合里**，
- * 除非记忆里明确说它被收起了（`rootClosed`）。路径只拒 `..`（远端的是绝对路径，不能拒 `/`）。
+   * 除非记忆里明确说它被收起了（`rootClosed`）。路径拒控制字符和 `..`（远端的是绝对路径，不能拒 `/`）。
  */
 export function 清洗记忆(raw: unknown, 根 = ""): FilesMemory {
   const 默认: FilesMemory = { expanded: [根] }
   if (!raw || typeof raw !== "object") return 默认
   const o = raw as Record<string, unknown>
-  const 合法 = (x: unknown): x is string => typeof x === "string" && !normalizeFilePath(x).split("/").includes("..")
+  const 合法 = (x: unknown): x is string => typeof x === "string" && !/[\x00-\x1f]/.test(x) && !normalizeFilePath(x).split("/").includes("..")
   const 展开 = Array.isArray(o["expanded"]) ? [...new Set(o["expanded"].filter(合法))].slice(0, 最多记几个目录) : []
   const 根收着 = o["rootClosed"] === true
   const expanded = 根收着 || 展开.includes(根) ? 展开 : [根, ...展开]
