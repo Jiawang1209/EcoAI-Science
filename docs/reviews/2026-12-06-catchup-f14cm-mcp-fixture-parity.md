@@ -13,3 +13,9 @@ e2e/case-cards.spec.ts移除先预占再释放端口，实际请求HTTP0，累�
 实际执行HEAD为计划/红灯头c36e5569，两个实现文件当时未提交，依靠frozen-inputs.json三份SHA关联后续实现提交，不能混称受测HEAD为实现提交。独立只读审查确认固定参考语义恢复、本仓多块正文保持，红绿/103+14/五实际场景及八正常退出有据，无阻断。证据根 /Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14cm 保存源码起点、红绿JSON、类型/构建、实际桌面截图/JSONL、冻结连续性及审查结果。
 
 本机确定性模型和自有MCP服务不证明外部模型/远端真实云服务、其他平台、系统钥匙串或打包/发布全部门禁。原未知MCP晚释放原因继续保持开放，后续通过样本不是根因修复。下一步本地main复验后仅登记该MCP来源并解析F14cl候选，其他900行及旧嵌套接受/矩阵外记录/原两边界不动；来源待证据18→17不是功能数或整体完成率。goal active。
+
+main复验完成：四次分支提交以94e20189d4c48a3961f66b942470556c3acd77f2合入本地main；直接main的Node103/10、UI14/1、类型/凭据扫描/完整构建全部通过，16.83秒；完整五实际桌面28.63秒通过，0失败/跳过/重试转绿。八正常父退出、三实际重开，原始JSONL均记录异步drained/complete和关闭返回，父PID均不再存活，私有根移除；本次汇总已正确收集16份App/退出JSONL。三份当前源/测试SHA同分支冻结字节，未混称旧执行头。
+
+分支/main比较628个dist：626个原字节相同（含全部UI/preload），主/子bundle仅956/379处精确共享依赖路径前缀不同，限定替换后整字节相同。main受保护额外evaluate-current-api.js原SHA及inode保持。候选只更新MCP来源，计数588相同/291消费者/5参考无用替代已读/17待证据；其他900行、旧嵌套接受/evidence、旧矩阵外记录、raw和原两边界不变，F14cl候选保留原reason/evidence并新增main修复解析。新回归与E2E启动改动在901来源池外另记，不多减来源数。待收尾只读复核后原字节备份/原子登记及托管归档。
+
+收尾已完成：独立只读复核直接核对main原始JSONL和候选保持，无阻断；旧canonical原字节备份后原子接续，MCP来源18→17及F14cl候选解析已登记。所有本轮应用/SDK探针/外层私有根清理，审计工作树恢复；功能树已managed archive，attachment为archived_worktree、物理路径及Git worktree条目均不存在，codex/mcp-fixture-parity分支42573783保留。最后两计划项在实际归档后勾选，实际源码验收头固定94e20189，随后仅文档及运行头元数据更新。最终状态见外部f14cm/final-state.json；整体goal active，无推送发布或正式App变更。
