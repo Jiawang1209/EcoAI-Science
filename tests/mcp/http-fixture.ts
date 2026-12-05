@@ -2,7 +2,7 @@ import { createServer, type ServerResponse } from 'node:http'
 import type { McpServer } from '../../src/config/schema.js'
 
 /** Stateful loopback fixture: no external services, and writes can lose their reply. */
-export async function mcpHttpFixture(mode: 'http' | 'sse' = 'http', streaming: boolean | string = false) {
+export async function mcpHttpFixture(mode: 'http' | 'sse' = 'http', streaming: boolean | string = false, requiredHeaders: Record<string, string> = {}) {
   let generations = 0, expireNext = false, catalogChanged = false
   let events: ServerResponse | undefined
   let sharedPendingId: unknown
@@ -11,7 +11,12 @@ export async function mcpHttpFixture(mode: 'http' | 'sse' = 'http', streaming: b
   const resumable = new Map<string, unknown>()
   let resumed = 0
   const calls: string[] = [], cancelled: string[] = [], closedWaits: string[] = []
+  const received: {method:string|undefined;url:string|undefined;headers:Record<string,string|string[]|undefined>}[] = []
   const server = createServer((req, res) => {
+    received.push({method:req.method,url:req.url,headers:{...req.headers}})
+    if(Object.entries(requiredHeaders).some(([key,value])=>req.headers[key.toLowerCase()]!==value)){
+      res.writeHead(401).end('fixture requires configured headers');return
+    }
     if (req.method === 'GET' && mode === 'http' && typeof streaming === 'string' && streaming.startsWith('shared')) {
       events = res
       res.writeHead(200, { 'content-type': 'text/event-stream' })
@@ -100,7 +105,7 @@ export async function mcpHttpFixture(mode: 'http' | 'sse' = 'http', streaming: b
   const port = (server.address() as { port: number }).port
   const config = { type: mode, url: `http://127.0.0.1:${port}/${mode === 'sse' ? 'sse' : 'mcp'}` } satisfies McpServer
   return {
-    config, calls, cancelled, closedWaits,
+    config, calls, cancelled, closedWaits, received,
     generations: () => generations,
     resumed: () => resumed,
     expireNextWrite: () => { expireNext = true },
