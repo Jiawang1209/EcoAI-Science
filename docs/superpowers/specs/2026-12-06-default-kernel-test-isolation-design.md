@@ -1,0 +1,9 @@
+# 默认测试入口的真实内核隔离
+
+固定参考f8f0caabc0ba138c389b3b1edf1cc618c55acb42的playwright.config.ts默认排除kernel-session.spec.ts，独立playwright.kernel.config.ts显式清除排除并选该文件。当前EcoAI仅在normal配置及npm脚本分组隔离，base却收进全部内核；F14ca原替代审阅验证了npm入口选集等价，没有验证裸playwright test默认契约。原测试注释要求真实内核独立进程，当前默认入口不应重新混合。没有新复现原历史worker挂起，本次按默认选集差距修复，不宣称挂起根因修复。
+
+采用固定参考的base排除和独立kernel配置，包内test:e2e:kernel指向独立配置；保留现有normal配置/公开命令以兼容已有调用。候选为新增env开关（隐藏耦合）、完全删除normal包装（无必要接口改变）或参考显式双配置；选择后者，默认安全且真实内核仍可独立完整运行。两个配置文件应与固定参考原字节一致，不改产品/测试源码/依赖。
+
+先真实收集默认/normal/kernel三个入口，旧default多6内核，应在默认等同normal门上失败。修复后default=normal1098，专门kernel6，互斥且并集1104与原完整集合一致，按spec.id+projectName区分同名参数化用例。然后实际裸CLI同时指定kernel-settings和kernel-session只运行一条普通设置用例，专门npm内核命令运行全部六条Python/R/ACP零跳过；核正常退出/私有根。类型、凭据扫描、完整构建通过后独立只读审查、本地main复验。
+
+本轮先前c6b41a65全量CI shell body已实际Node5733通过/22条件跳过（596文件），UI2532通过/零跳过（263文件），共3515旧跟踪文件保持；这是修复前基线，不能称修复后全量重新通过。新改动只影响Playwright入口及对应package脚本，Node/UI源码/配置与npm pretest/test命令保持，用全量输入连续性加定向新入口实测验证。未执行hosted CI、npm ci、Ubuntu/Windows或全1098普通Electron用例；保留这些边界及原MCP原因未明记录。
