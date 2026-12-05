@@ -2532,6 +2532,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
    * 团队成员那一轮（`team:`）切到「团队」格（D4）：团队的任务、邮箱、产出都在那儿，成员轮的逐步过程本轮不做。
    */
   const 打开子agent = useCallback((transcriptId: string) => {
+    clearCollaborationReturn()
     坞上位()
     const 拆 = 拆子转录id(transcriptId)
     if (拆?.toolCallId.startsWith("team:")) {
