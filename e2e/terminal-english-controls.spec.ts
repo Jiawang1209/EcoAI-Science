@@ -1,8 +1,8 @@
 import {test,expect,在项目里开会话} from './fixtures.js'
 import type {Page} from '@playwright/test'
 import {stripVTControlCharacters} from 'node:util'
-import {readFileSync,writeFileSync,existsSync} from 'node:fs'
-import {join} from 'node:path'
+import {readFileSync,writeFileSync,existsSync,realpathSync} from 'node:fs'
+import {join,sep} from 'node:path'
 import {createHash} from 'node:crypto'
 test.use({dawnOptions:{uiLanguage:'en',reply:Array.from({length:28},(_,i)=>`EN_REPLY_BODY_${i}`).join('\n\n')}})
 async function open(page:Page,agent=false){
@@ -50,10 +50,12 @@ test('English EcoAI actions search and export the bound conversation without sub
  await page.locator('.terminal-conversation-actions .conv-export').hover();await page.screenshot({path:info.outputPath('agent-export-control.png')})
  await page.locator('.terminal-conversation-actions .conv-export').click()
  const toast=page.locator('.terminal-conversation-actions [role="status"]');await expect(toast).toContainText('Exported 1 turns to ')
- const file=(await toast.innerText()).replace(/^Exported 1 turns to /,''),exported=readFileSync(file,'utf8')
+ const file=(await toast.innerText()).replace(/^Exported 1 turns to /,'')
+ expect(realpathSync(file).startsWith(realpathSync(process.env.TMPDIR!)+sep)).toBe(true)
+ const exported=readFileSync(file,'utf8')
  expect(exported).toContain('EN_AGENT_HISTORY 中文用户正文');expect(exported).toContain('EN_REPLY_BODY_27');expect(exported).not.toContain('UNSENT_AGENT_DRAFT');expect(await turns()).toBe(1)
  writeFileSync(info.outputPath('actual-export.md'),exported)
- writeFileSync(info.outputPath('english-terminal.json'),JSON.stringify({mode:'agent',actions,terminalId,sessionId:state.sessionId,realPtyReady:true,turns:await turns(),draftPreserved:true,exportedBoundConversation:true,exportSha256:createHash('sha256').update(exported).digest('hex'),rawRequests:dawn.requests.length},null,2))
+ writeFileSync(info.outputPath('english-terminal.json'),JSON.stringify({mode:'agent',actions,terminalId,sessionId:state.sessionId,realPtyReady:true,turns:await turns(),draftPreserved:true,exportedBoundConversation:true,exportPathOwned:true,exportSha256:createHash('sha256').update(exported).digest('hex'),rawRequests:dawn.requests.length},null,2))
  await page.screenshot({path:info.outputPath('agent-exported.png')})
  expect.soft(actions).toEqual({...common,tips:['Search current terminal history','Export the current EcoAI conversation']})
 })
