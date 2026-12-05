@@ -32,7 +32,8 @@ jobs:
         run: |
           set -o pipefail
           node --version
-          npx vitest run --project '${{ matrix.project }}' --pool=forks --maxWorkers=2 --reporter=verbose --reporter=hanging-process 2>&1 | tee 'vitest-${{ matrix.project }}.log'
+          # npm pretest builds the actual child entry before any test workers start.
+          npm test -- --project '${{ matrix.project }}' --pool=forks --maxWorkers=2 --reporter=verbose --reporter=hanging-process 2>&1 | tee 'vitest-${{ matrix.project }}.log'
       - name: Save test diagnostics
         if: always()
         uses: actions/upload-artifact@v4
