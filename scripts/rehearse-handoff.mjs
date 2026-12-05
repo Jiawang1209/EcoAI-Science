@@ -18,6 +18,8 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { startFakeReleaseFeed } from "./fake-release-feed.mjs"
+import { killOwnedProcessTree } from "../src/runtime/process-tree.ts"
+import { trackHandoffProcesses } from './handoff-owned-processes.mjs'
 
 const ROOT = resolve(import.meta.dirname, "..")
 const key = ((readFileSync(join(ROOT, ".env"), "utf8").match(/^DEEPSEEK_API_KEY=(.+)$/m) ?? [])[1] ?? "").trim()
@@ -29,8 +31,54 @@ if (!existsSync(EXE)) { console.error(`没有打包产物：${EXE}\n先跑 npm r
 const tmp = mkdtempSync(join(tmpdir(), "dawn-handoff-"))
 const ud = join(tmp, "ud"); mkdirSync(ud)
 const feed = startFakeReleaseFeed({ version: "9.9.9", packageBytes: 512 * 1024 })
-// 等真的 listening —— 这里原本睡 200ms，那是赌赢的概率高一点，不是修好
-await feed.已就绪
+let activeApp
+let activeChild
+let activeProcesses
+const alive = child => child.exitCode === null && child.signalCode === null
+const waitForExit = child => new Promise((resolve, reject) => {
+  if (!alive(child)) { resolve(); return }
+  const done = () => { clearTimeout(timer); resolve() }
+  const timer = setTimeout(() => {
+    child.off('close', done)
+    reject(new Error('Owned rehearsal app did not exit in 2 seconds'))
+  }, 2_000)
+  child.once('close', done)
+})
+const closeApp = async () => {
+  if (!activeApp) return
+  const current = activeApp, child = activeChild
+  const owned = activeProcesses
+  owned.refresh()
+  const waitForOwnedExit = async () => {
+    await waitForExit(child)
+    const deadline = Date.now() + 2_000
+    while (true) {
+      const state = owned.refresh()
+      if (state.unknown.length) throw new Error('Owned rehearsal process identity unavailable or changed; refusing to signal unknown instances')
+      if (!state.live.length) return
+      if (Date.now() >= deadline) throw new Error('Owned rehearsal descendants remained after app exit')
+      await new Promise(resolve => setTimeout(resolve, 25))
+    }
+  }
+  activeApp = undefined
+  activeChild = undefined
+  activeProcesses = undefined
+  let timer
+  try {
+    await Promise.race([
+      current.close(),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Rehearsal app did not close in 10 seconds')), 10_000) }),
+    ])
+    await waitForOwnedExit()
+  } catch (error) {
+    // Rescue only this launch's process tree. Forced cleanup still fails the rehearsal.
+    if (alive(child)) killOwnedProcessTree(child)
+    owned.killWitnessed()
+    try { await waitForOwnedExit() }
+    catch (exitError) { throw new AggregateError([error, exitError], 'Rehearsal app cleanup failed') }
+    throw error
+  } finally { clearTimeout(timer); owned.stop() }
+}
 
 const 失败 = []
 const 判 = (名, ok, 详) => { if (!ok) 失败.push(名); console.log(`  ${ok ? "✓" : "✗"} ${名}${详 ? "：" + 详 : ""}`) }
@@ -46,6 +94,9 @@ const 起 = async () => {
     DAWN_NO_EXTERNAL: "1",
   })
   const app = await _electron.launch({ executablePath: EXE, args: [`--user-data-dir=${ud}`], env })
+  activeApp = app
+  activeChild = app.process()
+  activeProcesses = trackHandoffProcesses(activeChild)
   const page = await app.firstWindow()
   await page.locator(".app-shell").waitFor({ timeout: 20_000 })
   return { app, page }
@@ -60,6 +111,10 @@ const 发一句 = async (page) => {
   return (await page.locator(".turns .turn.agent").last().textContent()).replace(/\s+/g, " ").slice(0, 60)
 }
 
+let primaryError
+let failed = false
+try {
+await feed.已就绪
 console.log("① 干净装一次，填 key，发一句")
 {
   const { app, page } = await 起()
@@ -83,7 +138,7 @@ console.log("① 干净装一次，填 key，发一句")
     await page.getByRole("button", { name: "重启并更新" }).click({ timeout: 60_000 })
     await page.waitForTimeout(2000)
   })
-  await app.close().catch(() => {})
+  await closeApp()
 }
 判("生产代码写出了 handoff.json", existsSync(join(ud, "handoff.json")))
 判("换包那一步真的走到了", existsSync(join(ud, "update", "假装换包了.json")))
@@ -107,13 +162,20 @@ console.log("④ 再起一次——应该自己接上")
   })
   await 查("**不重填就能发一句**", async () => console.log("    回复 =", await 发一句(page)))
   判("handoff.json 用完删掉了", !existsSync(join(ud, "handoff.json")))
-  await app.close().catch(() => {})
+  await closeApp()
 }
 
 const log = readFileSync(join(ud, "startup.log"), "utf8")
 console.log("[startup.log 里的交接行]")
 for (const l of log.split("\n").filter((l) => l.includes("更新交接"))) console.log("  " + l.slice(25))
 判("日志里说了重新加密", /重新加密/.test(log))
-await feed.close()
-console.log(`\n目录：${tmp}`)
 if (失败.length) { console.log(`\n${失败.length} 项没过：${失败.join("；")}`); process.exitCode = 1 } else console.log("\n全部通过")
+} catch (error) { failed = true; primaryError = error }
+finally {
+  const cleanupErrors = []
+  try { await closeApp() } catch (error) { cleanupErrors.push(error) }
+  try { await feed.close() } catch (error) { cleanupErrors.push(error) }
+  console.log(`\n目录：${tmp}`)
+  if (cleanupErrors.length) throw new AggregateError(failed ? [primaryError, ...cleanupErrors] : cleanupErrors, 'Rehearsal failed during cleanup')
+}
+if (failed) throw primaryError
