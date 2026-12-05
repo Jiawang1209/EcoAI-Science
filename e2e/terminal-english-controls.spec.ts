@@ -6,6 +6,8 @@ import {join,sep} from 'node:path'
 import {createHash} from 'node:crypto'
 test.use({dawnOptions:{uiLanguage:'en',reply:Array.from({length:28},(_,i)=>`EN_REPLY_BODY_${i}`).join('\n\n')}})
 async function open(page:Page,agent=false){
+ const enter=page.locator('.app-home').getByRole('button',{name:'Open workbench',exact:true})
+ if(await enter.isVisible())await enter.click()
  await 在项目里开会话(page);await expect(page.locator('.conv-title')).toBeVisible()
  await page.getByRole('button',{name:'Terminal panel',exact:true}).click()
  await expect.poll(async()=>/[$#%]$/.test(stripVTControlCharacters(await page.locator('.dock .xterm-screen').innerText()).trimEnd())).toBe(true)
