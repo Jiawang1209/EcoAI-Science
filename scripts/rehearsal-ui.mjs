@@ -1,5 +1,8 @@
+/** The placeholder can contain a generated next-question suggestion after a reply. */
+export const rehearsalInput = page => page.locator('textarea.composer-field:visible')
+
 /** Current public UI steps shared by live-key and isolated handoff rehearsals. */
-export async function configureRehearsalKey(page, { key, provider = 'deepseek', expectedBaseUrl }) {
+export async function configureRehearsalKey(page, { key, provider = 'deepseek', expectedBaseUrl, beforeSave, setupEnvironment }) {
   const wizard = page.locator('.setup-wizard')
   await wizard.waitFor({ state: 'visible' })
   const next = () => wizard.getByRole('button', { name: /^(下一页|Next page)$/ })
@@ -9,10 +12,13 @@ export async function configureRehearsalKey(page, { key, provider = 'deepseek', 
   if (expectedBaseUrl && await wizard.getByLabel('API URL', { exact: true }).inputValue() !== expectedBaseUrl) {
     throw new Error('Isolated wizard endpoint does not match the owned model service')
   }
-  await wizard.getByLabel('API key', { exact: true }).fill(key)
+  const keyInput = wizard.getByLabel('API key', { exact: true })
+  await keyInput.fill(key)
+  await beforeSave?.({ page, wizard, keyInput })
   await wizard.getByRole('button', { name: /^(保存|Save)$/ }).click()
   await wizard.locator('.sw-ok').waitFor({ state: 'visible', timeout: 60_000 })
   await next().click()
+  await setupEnvironment?.({ page, wizard })
   await wizard.getByRole('button', { name: /^(跳过，继续使用|Proceed without setup|开始使用 →|Get started →)$/ }).click()
   await wizard.waitFor({ state: 'detached' })
 }
@@ -22,7 +28,7 @@ export async function sendRehearsalMessage(page, text, expectedReply) {
     await page.locator('.app-home').getByRole('button', { name: /^(新建对话|New chat|New conversation)$/ }).click()
   }
   const turns = page.locator('.turns .turn.agent'), before = await turns.count()
-  const input = page.getByPlaceholder(/输入问题，@ 引用文件|Enter a question, @ to reference files/).filter({ visible: true })
+  const input = rehearsalInput(page)
   await input.fill(text)
   await input.press('Enter')
   const reply = turns.nth(before)

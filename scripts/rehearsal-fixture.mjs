@@ -14,9 +14,9 @@ export function serializeRehearsalError(error, secret) {
 }
 
 /** The same model implementation as dev:mock/e2e, with a credential-only transport gate. */
-export async function startRehearsalModel(receipt, key) {
+export async function startRehearsalModel(receipt, key, options = {}) {
   let closed = false
-  const model = await startMockInferenceServer()
+  const model = await startMockInferenceServer(options)
   const guard = createServer((req, res) => {
     const allowed = req.headers.authorization === `Bearer ${key}`
     receipt.authorization.push({ stage: receipt.stage, allowed })
