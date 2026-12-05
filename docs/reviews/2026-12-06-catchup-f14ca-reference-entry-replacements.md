@@ -31,3 +31,5 @@ scripts/verify-packaged-onboarding.ts仍待自建包内首次未完成重启、�
 main-checks再次完整构建、类型/凭据扫描、13项单测全部退出0；公开内核6通过/6正常退出/零跳过失败flaky，命令19.24秒；按唯一身份仍1104=1098+6，互斥并集完整。main-multi-pe再次正向和两个精确文件负向通过。五项相关源SHA在运行前后保持并匹配分支，主线额外evaluate-current-api.js原SHA cfa3c49560be7d710149694d68caeb0760145909c711fae4aaeaa7e057fb4d74保持，私有根finally移除。
 
 候选来源索引仅三absence状态变更58→55，其余898行逐对象相同、901来源当前SHA全部匹配，raw586/272/35/8、旧Acceptance和两个原边界保全。e2e不在固定901，故通过outsideFixedSourceAcceptance.f14ca记录实现/实际main头及新SHA，不增加来源分母、不改变旧行SHA。canonical须经独立收尾核对并备份后原子接续。整体goal保持active。
+
+最终接续：独立收尾复核无阻断，canonical原58条版本已原字节备份f14z/current-consumer-queue-before-f14ca.json并原子接续55条；main及审计树各901来源摘要全部匹配。功能工作区确认为archived_worktree、路径及Git工作树记录均移除，分支codex/kernel-interpreter-save-target在73634db105e5e78204498ed9f6f5ac900df5756d保留，审计工作区恢复活动。最后仅记录收尾文档头，实际运行验收仍51d9c61d，不扩大通过范围。
