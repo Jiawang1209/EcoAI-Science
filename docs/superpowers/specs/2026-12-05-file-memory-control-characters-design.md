@@ -1,6 +1,6 @@
 # Corrupt file-browser memory recovery
 
-The fixed DAWN reference rejects ASCII C0 control characters when restoring expanded paths, selected files and the remembered browsing directory. EcoAI's 8bdf8225 canonical-browser adaptation replaced that predicate with platform-aware parent traversal validation and omitted the control check. This may send malformed persisted paths, including an impossible NUL filename, to the actual file IPC before navigation fallback.
+The fixed DAWN reference rejects ASCII C0 control characters when restoring expanded paths, selected files and the remembered browsing directory. EcoAI inherited a cleaner without that check: both the initial f8994471 implementation and 8bdf8225's parent lack it. Commit 8bdf8225 retained the omission while adding platform-aware parent traversal validation. Malformed persisted paths, including an impossible NUL filename, can reach the actual file IPC before navigation fallback. This is a missing reference behavior, not a C0 deletion introduced by that adaptation commit.
 
 Restore the C0 check alongside the current normalized traversal check. Preserve literal POSIX backslashes, Windows drive/UNC separator semantics, valid canonical browsing outside the owner workspace, per-owner pending debounce reads and fallback identity behavior. Do not rewrite storage or change backend path authorization. Every malformed field should be omitted independently while valid fields and the root remain usable.
 
