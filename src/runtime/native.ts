@@ -725,6 +725,7 @@ export class NativeRuntime implements AgentRuntime {
   async messageBotTask(sessionId: string, teamId: string, taskId: string, instruction: string): Promise<void> {
     const {control, member, team: original} = this.botTask(sessionId, teamId, taskId)
     if (original.finishedAt) throw new UserFacingError("团队已经结束")
+    control.scheduler.assertExternalMutation(teamId)
     control.scheduler.改(teamId, team => { 发消息(team, {from: "captain", to: member.name, content: instruction}) })
     await control.scheduler.踢一下(teamId)
   }
