@@ -419,3 +419,10 @@ F14as将openFile错误分支补同一读取票，匹配pinned参考。旧App两�
 最初“0全部推理”测量被正常空草稿400ms下一句建议打断，原始诊断和源码确认后保留默认场景与该功能，精确源system身份只分列此辅助请求，其余全部仍要求0新增；没有填草稿或关功能绕开。最终原始4→5→6，建议1/2、执行始终4，全部原始JSON与分类独立核对，不声称0全部推理。类型unknown包装修正已通过。见F14av完整记录、分列初期测量和最终main实际收据。
 
 当前App633行36个剩余hunk正文均继承已完整阅读基线；已列出的普通重入差异消除，其他配置/编辑/布局消费者仍须完整归类与验证。898来源候选588exact/267changed/32local-only/11reference-only不作完成率；完整来源/功能/构建资源矩阵及总goal active，无推送发布。
+
+
+## App 剩余36处消费者归类（F14aw实施前检查点）
+
+固定main cfbf6d19的633行36个剩余hunk已逐个追消费者，外部app-current-consumer-classification.json记录每个hunk正文SHA与分类依据。停止输入和外部输入两个字段仍处于同一个对话回调对象，仅属性位置变化。参考向导起点仅初始化/重设welcome，无key调用入口，不能将未传initialStep误记为缺少补Key快捷入口。useStableCodeEditing提供同scope当前回调和跨scope旧回调拒绝，editStatus局部订阅保留。FilesView传入navigation时根来自directory；项目路径标签使用其projectPath，旧初始根仅为无navigation兼容入口。provider reload自身捕获且有generation；resyncSession自身返回context刷新。上述均不是缺少功能。
+
+剩余确认缺口是showCodeEditor把受限默认像素宽保存为比例。1080视口默认显示受限336px，旧永久比例0.311111而非1/3；实际Electron拉宽1920后597px而非640px。较宽0.5偏好控制保留960px。独立F14aw分支实施中，真实App与Electron各1红1阳性通过，初次UI夹具version不满足64hex单独留存，不计业务红例。尚不记完成；完整运行时/资源/构建矩阵及总goal继续active。
