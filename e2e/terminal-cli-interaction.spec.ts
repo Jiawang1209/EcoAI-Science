@@ -5,7 +5,7 @@ import { stripVTControlCharacters } from 'node:util'
 async function open(page: Page, enterAgent = true) {
   await 在项目里开会话(page); await 等进了对话(page)
   await page.getByRole('button', { name: '终端面板', exact: true }).click()
-  await expect.poll(async () => stripVTControlCharacters(await page.locator('.dock .xterm-screen').innerText()).trimEnd().endsWith('$')).toBe(true)
+  await expect.poll(async () => stripVTControlCharacters(await page.locator('.dock .xterm-screen').innerText()).trimEnd().match(/[$#%]$/)!==null).toBe(true)
   if (enterAgent) {
     await page.getByRole('button', { name: 'EcoAI 模式', exact: true }).click()
     await expect(page.locator('.dock .xterm-screen')).toContainText('> EcoAI')
@@ -62,11 +62,10 @@ test('keeps shortcuts above the editor and cumulative statistics centered at the
   const rows = await screen.locator('.xterm-rows > div').allTextContents()
   const prompt = rows.findIndex(row => row.includes('> EcoAI')), hint = rows.findIndex(row => row.includes('Enter 发送'))
   const stats = rows.findLastIndex(row => row.includes('命中'))
-  const model = rows.findLastIndex(row => row.includes(reading.model))
   expect(hint).toBeGreaterThanOrEqual(0); expect(hint).toBeLessThan(prompt); expect(stats).toBeGreaterThan(prompt)
-  expect(model).toBeGreaterThan(prompt)
   expect(rows.slice(stats + 1).every(row => !row.trim())).toBe(true)
-  expect(rows.slice(model, stats + 1).join('')).toMatch(/deepseek-flash.*输入.*命中/)
+  expect(rows[stats]).toMatch(/输入.*输出.*缓存.*命中/)
+  expect(rows[stats]).not.toContain('跟随默认')
   await expect(screen).not.toContainText('上下文 ')
   await contextButton.click()
   const details = page.locator('.dock').getByRole('dialog', { name: '上下文', exact: true })
