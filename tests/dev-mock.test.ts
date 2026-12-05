@@ -39,7 +39,7 @@ require('node:module').syncBuiltinESMExports();
 describe("public mock demo isolation", () => {
   it("launches with a private profile and resource directories, excluding inherited credentials", () => {
     const launch = capture(), env = launch.env
-    const root = resolve(env.DAWN_CONFIG, "..")
+    const root = resolve(env.DAWN_CONFIG!, "..")
     expect(launch.command).toBe("npx")
     expect(launch.args).toContain(`--user-data-dir=${join(root, "electron-user-data")}`)
     if (process.platform === "darwin") expect(launch.args).toContain("--use-mock-keychain")

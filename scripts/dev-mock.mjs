@@ -18,7 +18,7 @@ import { startFakeScienceServer } from "./fake-science-server.mjs"
  * 用法：
  *   npm run build && npm run dev:mock
  *
- * 隔离：配置、models.json、数据库、工作区全部写在临时目录，
+ * 隔离：Electron 用户目录、配置、数据库、工作区及全局资源全部写在临时目录，
  * **不碰你的真实项目、真实凭证、真实数据库**。
  */
 import { spawn, spawnSync } from "node:child_process"
@@ -141,20 +141,35 @@ console.log(`  假服务器      开（添加服务器时口令填 "dawn"）`)
 console.log(`  远端内核      ${fakeSshPython ? `${fakeSshPython}（真起）` : "没找到装了 ipykernel 的本机 python，只能探测，起不了"}`)
 console.log("─".repeat(64))
 console.log(`  假发布源      ${发布源.url}（线上「最新」是 9.9.9，侧栏底部会长出「有新版本」）`)
-console.log("提示：在 app 里「打开文件夹」时选上面那个演示工作区。")
+console.log("提示：在 app 里「打开文件夹」时选演示工作区，说「子任务：读一下 README.md」可演示真实文件读取。")
 console.log()
 
+// 不继承正式应用的路径、凭据或任意测试开关；下面只重新加入公开的 mock 旋钮。
+const inheritedEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
+  !/^(DAWN_|ECOAI_)/i.test(key) && !/(api[_-]?key|token|secret|password|credential)/i.test(key)))
+
 const child = spawn(
-  process.execPath.includes("node") ? "npx" : "npx",
-  ["electron", join(ROOT, "dist", "electron", "main.js")],
+  "npx",
+  ["electron", join(ROOT, "dist", "electron", "main.js"),
+    `--user-data-dir=${join(dir, "electron-user-data")}`,
+    ...(process.platform === "darwin" ? ["--use-mock-keychain"] : []),
+  ],
   {
     cwd: ROOT,
     stdio: "inherit",
     env: {
-      ...process.env,
+      ...inheritedEnv,
       DAWN_CONFIG: configPath,
       DAWN_DB: join(dir, "dawn.db"),
+      DAWN_DEFAULT_WORKSPACE: workspace,
+      DAWN_CLI_HOME: join(dir, "cli-home"),
+      DAWN_SKILLS_DIR: join(dir, "skills"),
       DAWN_MEMORIES_DIR: join(dir, "memories"),
+      DAWN_AGENTS_DIR: join(dir, "agents"),
+      DAWN_SCRATCH_ROOT: join(dir, "scratch"),
+      DAWN_DOWNLOADS: join(dir, "downloads"),
+      ECOAI_ELECTRON_EXIT_DIAGNOSTICS_DIR: join(dir, "exit-diagnostics"),
+      ...(process.env.DAWN_HIDE_WINDOW === "1" ? { DAWN_HIDE_WINDOW: "1" } : {}),
       DAWN_MODELS_JSON: modelsPath,
       // mock 模式跳过凭证守卫(审查 debug G7:现在是独立开关,不再搭在 DAWN_MODELS_JSON 上)
       DAWN_SKIP_CREDENTIAL_GATE: "1",
