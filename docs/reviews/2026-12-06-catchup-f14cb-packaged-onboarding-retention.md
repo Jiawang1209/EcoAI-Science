@@ -29,3 +29,13 @@ baseline-red旧入口实际10检查/8启动/8正常关闭通过，151.66秒，�
 证据根/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14cb/保存固定参考原字节、原基线及两项补强红证据、branch-first和branch-complete、完整相关检查与截图。拟仅更新helper来源SHA/新packagedRetentionAcceptance，完整保留其旧installationLifecycleAcceptance；参考verify-packaged-onboarding.ts当前缺席且程序字面消费者为空，功能由现有不同公开CLI覆盖，应以reference-only-unused-source-reviewed并replaced-by-existing-public-entry说明。此表示原源文件本身缺席，不表示功能unused，不虚构import/旧名env接口，也不声称动态使用检索绝对完备。
 
 901固定来源raw586/272/35/8保持；拟待办55→54，其他899行、旧Acceptance、outsideFixedSourceAcceptance及原MCP晚关闭原因未明边界均保全。须独立只读审查后本地main复验、再次审查、备份及原子接续。仅本机macOS arm64 ad-hoc及mock keychain，不能证明真实Keychain、Windows/Linux、其他架构、已发布跨版本App或生产UI下载安装全链。整体goal active，不推送/发布或替换安装App。
+
+## 本地main复验及候选来源
+
+独立只读预审b3d32841f1106453a317365d6793227bf74263bc无阻断，确认固定参考原对象SHA和七类场景映射，随后合入本地main359e29f1e4f8ea4a8811fc74b19360946856645b。实现为c99f0bca7737904efcea5855b81839f86d30b586；分支运行回执head为计划提交06bcf305，branch-source-continuity以实际helper SHA52d690…e15b0关联已提交实现，不能把计划头称作实现提交头。
+
+main重新146项/16文件单测、5Node预检、类型/凭据/完整构建均退出0；main-complete再次17检查/16包内启动/16正常退出/11加密原字节快照/6无凭据快照通过，171.23秒。原生0.0.7→0.0.8变体和重新签名后重装均通过，纯凭据用户重启、独立完成/跳过迁移及未完成/无密钥跳过均通过；“无模型”指未配置模型凭据，测试仍预置隔离用provider/catalog。两个空首页截图可能逐像素相同，独立profile由selectProfile和每次实际app.userData断言/回执证明，不凭图像区分身份。
+
+旧2079输入只有外部helper变化，全部生产输入保持；627包内dist对主线625原字节同，main/child仅已有依赖路径前缀精确替换956/379处后整字节同。额外evaluate-current-api.js在主线构建及运行前后SHA cfa3c49560be7d710149694d68caeb0760145909c711fae4aaeaa7e057fb4d74保持。五项运行源SHA与分支一致、签名及源五样本保持，运行克隆/profile/ZIP/helper/服务与环境根均清理。精确核源包627摘要和共享Electron两样本保持后，已删除owned包根/tmp/ecoai-package-f14cb-52q04u5f；没有删除其他包/数据。
+
+候选仅helper SHA/新packagedRetentionAcceptance与参考verify-packaged-onboarding.ts缺席完整替代映射两行变化；其他899对象、旧Acceptance、outsideFixedSourceAcceptance、两个原边界均保持，raw901分类不变，拟待办55→54。先前test-packaged-onboarding.mjs的替代映射仍为旧运行的历史记录，当前helper全部旧10检查继续通过且新增17场景证明覆盖延续；不重写旧回执SHA。candidate与main实际运行头已可供独立收尾核对，canonical仍待备份后原子接续。整体goal保持active。
