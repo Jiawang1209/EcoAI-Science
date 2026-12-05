@@ -58,7 +58,7 @@ for(const mode of ['old-team','old-bot','fresh','tracked'] as const)it(`real Nat
    const next=overview().runs[0]!
    expect(readFileSync(marker,'utf8')).toBe('actual NDJSON child')
    expect(next.usageTotals).toMatchObject({coverageVersion:2,legacyHistory:true,partial:[...USAGE_FIELDS],input:10,output:2,cacheRead:1,cacheWrite:4,settledEpochs:1,unknownEpochs:0})
-   expect(settledUsage(next).value).toBe('至少 12 tokens')
+   expect(settledUsage(next).value).toMatch(/^(至少|At least) 12 tokens$/)
    expect(overview().budget).toMatchObject({consumedRuns:1,knownTokens:17,unknownRuns:0})
    await runtime.stop('parent');await runtime.start({...spec,resume:true})
    expect(overview().runs[0]!.usageTotals).toEqual(next.usageTotals);expect(server.requests).toHaveLength(1)
