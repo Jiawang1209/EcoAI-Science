@@ -31,3 +31,5 @@ main原目录另含evaluate-current-api.js，初版备份wrapper的整目录名�
 main类型/凭据扫描/完整构建均退出0。全选同三项实际Electron再次通过（17.59s，零失败/跳过/重试转绿），4次正常退出，指定关闭错误为零，私有根/夹具清理。2034输入逐项匹配67ed0160 Git blob，启动前后2034/587/5不变。branch/main输入及UI相同；CLI/preload/MCP三产物原字节相同，main/child只存在固定共享依赖前缀956/379处差异，精确替换后整字节相同。审计树ff接续main后单独重建，以字节核对接续已验收产物。
 
 两个来源行只增加bootstrapAcceptance和新SHA，其他899行完整保持，三种acceptedAuditStatuses与既有table/credentials/files-memory验收字段保留。候选仍81待办，raw586/269/35/11；canonical在最终文档提交前仍为旧原件，之后备份并原子接续。实际运行验收头固定67ed0160，文档提交头另记。此轮没有扩大整个package/托管矩阵的验收范围，goal保持active。
+
+最终接续：f9816cf8已ff进入main；原canonical原字节备份为f14z/current-consumer-queue-before-f14bs.json，再原子写入两个来源的限定范围bootstrap证据，落地版本另存f14bs/canonical-after-bootstrap-acceptance.json，待办仍81。已重新附着审计树；功能工作树附件确认为archived_worktree，路径和Git worktree记录均不存在，codex/clean-test-entry-build分支保留d4ff9e0e。五份分支验收编译产物已额外外置保留。最后文档提交只接续runtimeMain元数据，实际验收头仍67ed0160，无推送/发布或正式App替换。
