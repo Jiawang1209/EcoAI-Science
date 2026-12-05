@@ -1,6 +1,6 @@
 # F14z 剩余源码语义矩阵（进行中）
 
-初始基线main `0d69940d`，当前检查点已合并刷新至main `4f42ed1e`，固定参考DAWN `f8f0caab`。本记录只关闭已读差异的分类，完整来源/功能与导入闭环仍进行中；不能将字节/编译输出相同或下表视为总goal完成。
+初始基线main `0d69940d`，当前检查点已合并刷新至main `516961a2`，固定参考DAWN `f8f0caab`。本记录只关闭已读差异的分类，完整来源/功能与导入闭环仍进行中；不能将字节/编译输出相同或下表视为总goal完成。
 
 ## 范围与证据
 
@@ -492,3 +492,14 @@ usage-observation明确测试非法usage仍保留有效任务结果，预算know
 反例仅针对原始适配器；Native标准启动的扫描原本已恢复冻结设置，不冒称其冷启动存在同一缺陷。真实Pi工具与文件效果和Electron生产控制分别记录，未以模拟文件效果冒充Pi执行，也未声称F14az桌面红或外部模型遵从。运行前源/UI入口指纹一致；主进程/子进程原始bundle仅共享依赖相对前缀956/379处差异，精确归一后字节一致。详见F14az验收记录与外部f14az证据目录。
 
 f14az-source-continuity.json确认相对e756只有这一行生产变换，其余运行/构建/资源路径不变。刷新898来源仍588exact/267changed/32local-only/11reference-only，不作完成率；执行链58hunk检查点与当前main同步。原始适配器历史用量下一步须用真实既有Pi transcript及新建/缺失索引协调器追证，不以手造meta或Native已保护路径下结论。契约/handoff实际模型工具说明、其余执行链消费者/UI/资源/构建公开入口完整矩阵继续，总goal active，无推送发布。
+
+
+## F14ba 原始子任务历史用量闭合
+
+4次分步提交7af2e39e/627c5b07/50aac31e/2b533c20，以00324e10合本地main，最终516961a2；合并树79d1a225与分支一致。按固定参考补prepareTask与executor显式resume两处legacyHistory标记及会话文件导入。Node旧2失败3对照；真实Pi先生成6行会话再建立空索引，raw续问/direct executor/同call重试旧3失败2tracked/fresh对照，均是缺标记而非执行失败。初始探针误指未构建audit dist的夹具错误已单列；业务红使用真实构建子进程，不冒充Native标准启动故障，后者原本已有扫描保护。
+
+main109相关测试3.09s、类型/完整重建/凭据扫描、新真实Pi5项6.26s/9子进程和7实际Electron生产控制41.59s通过，无skip/flaky；16正常code0父退出/9真重启。三个旧路径标legacyHistory/4字段partial，但只计实际新轮12/8/knownTokens20/consumedRuns1，tracked24/16/40/2及fresh不误标，未补造旧token/计费。真实会话/原输入SHA保持，续问复用并带API旧输入、重试保留旧记录SHA；重新读取state不改文件且数值保持，私有根全清。桌面历史/receipt/原索引backup/meta/输入产物SHA保持，两迁移案例执行4→4/raw5→6/精确无工具辅助1独立复算，不称全部请求0。独立只读复核无待改项，未亲跑测试或检查截图；工作树已归档且目录不存在，分支保留。详见F14ba验收记录与外部证据目录。
+
+源/UI入口与分支相同；原始主/子bundle仅956/379依赖相对前缀差异，精确归一后字节一致并保留原SHA。f14ba/source-continuity.json证明仅两处调用和导入精确变换，其余运行/构建/资源路径不变；store/service源SHA保持。当前执行链剩余57个已读hunk（store14/service12/executor17/tool14），更新完整diff与来源检查点；消费分类仍需完成，不把已读等同已闭合。
+
+来源898候选仍588exact/267changed/32local-only/11reference-only，不作完成率。下一项核对实际注册给模型的contract/handoff工具说明，随后继续其余执行链/UI/翻译/资源/打包与公开命令全矩阵；保留本地未知usage降级和严格恢复等增强，总goal active，无推送发布。
