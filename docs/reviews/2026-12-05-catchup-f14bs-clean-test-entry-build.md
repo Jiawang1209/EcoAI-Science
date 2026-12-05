@@ -16,8 +16,18 @@ CI证据解析器初版误用build:electron作为日志标签，测试实际15�
 
 类型、凭据扫描、完整Electron/CLI/UI构建均退出0。已有direct-eval和UI大chunk提示仍在，不将其描述为无警告构建。全选原e2e/science-pipeline.spec.ts的三项实际Electron用例通过（20.83s，零失败/跳过/重试转绿），4次正常退出，指定关闭超时/错误/回退事件为零。2034输入逐项匹配实现提交920ba74d Git blob，运行前后2034输入、587UI和5产物不变；其中新增的第2034输入是CI YAML。私有根和夹具清理。已查看交付完成的暗色窄窗截图。
 
-模型使用localhost确定性服务、合成CSV和私有技能/记忆；不接触正式App配置/凭据/科研数据，不代表外部模型可用性、独立科学准确性、原生Linux/Windows、实际托管CI矩阵或全新npm ci安装通过。当前分支验收，不提前声称main完成。
+模型使用localhost确定性服务、合成CSV和私有技能/记忆；不接触正式App配置/凭据/科研数据，不代表外部模型可用性、独立科学准确性、原生Linux/Windows、实际托管CI矩阵或全新npm ci安装通过。以上为分支阶段验收，main后续结果单独列于下文。
 
 ## 清单范围与后续
 
 外部证据：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14bs/`。只给package/CI附加本次bootstrap验收及更新SHA；两份文件的其他脚本/配置范围与托管矩阵仍待来源审阅，因此81来源待办保持，不能把修复两个入口冒称完成整个package或全平台CI。独立审查和本地main复验通过后再落地队列，整体goal继续active，无推送或发布。
+
+## main复验
+
+独立只读预合并审查无阻断，d4ff9e0e经67ed0160合入本地main。main两次分别将精确dist/electron目录移至外部备份，保持UI/CLI和其他开发内容；公开npm原三项全部通过（10.29s，另外三项仍为名称过滤未选中），实际CI shell回放原三个文件15项全通过（14.57s，零失败/跳过），均在worker之前重建子入口。
+
+main原目录另含evaluate-current-api.js，初版备份wrapper的整目录名字相等断言在测试通过后报错；原件始终在外部备份，已按原字节恢复。原receipt保留，wrapper改为校验四个应生成入口并恢复其他原文件，任何校验异常都会回滚原目录。后续CI回放及完整构建后该额外产物仍逐字节保持。不据此把整个main dist称为原先不存在，也没有删除原开发产物。
+
+main类型/凭据扫描/完整构建均退出0。全选同三项实际Electron再次通过（17.59s，零失败/跳过/重试转绿），4次正常退出，指定关闭错误为零，私有根/夹具清理。2034输入逐项匹配67ed0160 Git blob，启动前后2034/587/5不变。branch/main输入及UI相同；CLI/preload/MCP三产物原字节相同，main/child只存在固定共享依赖前缀956/379处差异，精确替换后整字节相同。审计树ff接续main后单独重建，以字节核对接续已验收产物。
+
+两个来源行只增加bootstrapAcceptance和新SHA，其他899行完整保持，三种acceptedAuditStatuses与既有table/credentials/files-memory验收字段保留。候选仍81待办，raw586/269/35/11；canonical在最终文档提交前仍为旧原件，之后备份并原子接续。实际运行验收头固定67ed0160，文档提交头另记。此轮没有扩大整个package/托管矩阵的验收范围，goal保持active。
