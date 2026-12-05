@@ -2648,17 +2648,20 @@ pre {
   flex: 0 1 auto;
   min-width: 0;
   overflow: auto;
+  scrollbar-width: none;
   align-items: center;
   gap: var(--dawn-space-1);
   margin-inline-start: auto;
 }
 /* 文件名保留全文，窄坞中可横向滚动；操作和关闭入口始终同排。 */
+/* 内部滚动条不占标题行高度；横向滚动和键盘焦点滚入仍由原生滚动区处理。 */
 .preview-document > .preview-head .name,
 .preview-script > .preview-head .name {
   flex: 1 1 auto;
   min-width: 3ch;
   white-space: nowrap;
   overflow: auto;
+  scrollbar-width: none;
   overflow-wrap: normal;
 }
 .preview-script > .hint { flex: 0 0 auto; }
