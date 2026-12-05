@@ -31,3 +31,9 @@
 边界：见证间隔50ms，不能保证在两次观察之间出生、脱离已见证亲子关系的独立后代能被发现；ps lstart具有系统时间精度，不是原子进程句柄或对恶意PID复用的证明。PID复用安全用受控状态模拟，未强迫真实系统复用PID。旧.env/API/引导选择器、真实凭据换包、完整npm公开交接流程和其他平台未验收。因此本来源仍保留needs-current-indexed-consumer-evidence，仅追加failureCleanupAcceptance；固定901行、raw及25待验不因本片减少，新helper与两项回归另记矩阵外。旧接受、其他900行及原两项开放边界保持，整体goal active。
 
 下一步在本地main合并相同源码后复验32项及原生七例，核对源码连续性与受保护额外bundle，再更新当前来源证据、恢复审计树并归档功能树。
+
+main复验完成：三次分支提交经独立只读代码/规格/文档审查后，以fe1f7040f62cdad9be4b4524904eebe150b8f7f6合入本地main。直接main运行32 tests/5files、类型/凭据扫描/完整构建全部通过（34.58秒，0失败/跳过），四份源/测试SHA逐字节同分支冻结输入；不需要source export，也没有运行完整旧公开npm交接流程。
+
+直接main原生七例也通过：launch0.30秒、firstWindow0.85秒、ready0.83秒、close拒绝0.86秒、orphan2.93秒、late-orphan3.03秒、close超时10.80秒。相同错误/退出信号、救援前应用/job终态、端点关闭与诊断保留断言全部保持；103个观察记录最终无观察残留，外层私有根全部移除。main原有额外evaluate-current-api.js的SHA cfa3c49560be7d710149694d68caeb0760145909c711fae4aaeaa7e057fb4d74与inode468618666保持。
+
+外部source-continuity.json和候选登记再次断言：仅更新handoff来源当前SHA/差异定位与部分failureCleanupAcceptance；原状态仍待验，其他900行/旧接受字段/既有矩阵外记录/原两项开放边界/已解析F14cg候选原样保留，901行raw及25待验不变。新增helper和两回归记矩阵外。最后仅文档收尾，实际验收源码头固定fe1f7040；收尾复核后原字节备份、原子接续canonical，恢复审计树并归档功能树，最终状态见外部f14ci/final-state.json。整体goal active，无推送发布。
