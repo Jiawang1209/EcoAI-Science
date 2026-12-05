@@ -617,3 +617,29 @@ main15相关UI2.51s、类型/完整重建/凭据扫描及5实际Electron/PTY/Nat
 
 
 本轮检查点已由 `bf81b371` 经 `4348460a` 合本地main，独立只读复核无Critical/Important/Minor。main22文件264项（8.93s）、类型与凭据扫描通过；实际宿主探针再次证明可读/链接拒绝/共有诊断参数边界、文件SHA保持和私有根清理。合并只带入上述审计文档与此前已独立复核的4例Team NDJSON兼容测试；产品/构建/资源Git树与合并前完全相同，所以未重建或新增Electron验收声明。`audit-checkpoint-main-integration.json` 保存精确tree证明与复验范围。审计分支继续保留；完整矩阵与goal active，无推送发布。
+
+
+## 内核、文件视图与外部终端当前消费者闭合（2026-12-05）
+
+本轮产品和测试源码均未改动。15份来源的完整51段差异已逐段分类，完整源码分别与已验收的F14s `7face382`、F14c `78ad9e92`、F14n `2f160699`、F14b `b3a8fc8f` 一致；每份当前/固定参考SHA、完整diff、对应历史提交和实际生产消费模块保存于 `kernel-files-cli-terminal-consumer-classification.json`。
+
+| 来源 | 当前差异与消费者 |
+|---|---|
+| kernel/channel、local-connection | 9段启动差异及35行本仓辅助模块：五个OS分配端口一起临时保留、私有连接文件、退出/启动失败清理；串行启动和最多3次显式bind冲突重试保持。kernel_info重问只改新msg_id，不重发分析。runtime/kernel本地启动和远端attach分别核对，远端不走本地分配器。 |
+| kernel/outputs、runtime/kernel | JSON数组/scalar转换仅注释差异；掉线stop的本仓分支同步撤销claim/隧道并发abandoned，明确远端未确认停止。挂载层收集失败而非假报远端已杀；迟到接回不装回。 |
+| spike:d、spawnteract声明 | 公共spike入口仍指向原源码，仅Q2说明变化；同步launchSpecFromConnectionInfo声明是增量，与已装库真实export/实现及channel调用一致，旧launchSpec签名保留。本轮未执行整个spike:d，不把此差异闭合当全部公开命令验收。 |
+| ui/files（8段） | 子项使用返回的canonical listing.path；短窗按自然chrome/实际目录行/工具栏及预览占位测量，必要时传输外层滚动；观察稳定file-tree-box覆盖异步搜索空→结果。App继续传owner范围的读/搜/修改，data-tight由现有CSS消费。 |
+| terminal/control、commands、replies、request、screen（14段） | PS/路径标准化、内部24k逻辑提示符、审批后前台程序再查、严格完整且4096以内回复直通，混合/未知输入仍归人接回；公开snapshot剔除内部prompt字段。PS Base64/内层return/parse/final $?唯一回执和原变量范围保护、EcoAI命令及dawn兼容标记保持。 |
+| runtime/cli/runtime、claude、process（15段） | Live/epoch/child身份围栏、停止/中断排空期间准入关闭、重叠收尾共享、失败保留资源可重试、真实close后唯一退出；Claude换模型串行且排空成功才提交，失败保留原模型，新输入等待完整提交。实际wiring的家族选择/thread落库和driver工厂均核对。 |
+
+当前8文件128项Node（2.10s）覆盖内核channel/输出/端口/失败清理及模拟远端接回/挂载；10文件87项UI（3.24s）覆盖canonical路径、导航/记忆、预览及传输；15文件165项Node（3.28s）覆盖CLI真实私有Node子进程/故障注入与终端headless控制。总33文件380项通过，无新增测试。日志分别为 `kernel-family-current-controls.log`、`files-family-current-controls.log`、`cli-terminal-family-current-controls.log`。这些当前控制不是新增真实Jupyter、SSH服务器、PowerShell引擎、Electron或已登录Claude/Codex验收；相应F14b/c/n/s实测按原范围引用，Windows ConPTY/WinPS5.1未实跑的限制保持。
+
+## 19份仅注释/格式差异的当前引用闭合
+
+完整重新阅读gateway、capture、output-locks、credential-handoff、standard-pipes、orchestration/protocol tool-record、collaboration-outcome、transfer-io、ACP launch、pi-tool-status、provenance、stuck-guard、tool-output、schema、footer-rows、ime、session-tabs、workbench/events的全部当前差异，只有注释/空行/类型空白；当前字节与此前完整阅读的各自基线也一致，未更改协议字段、迁移SQL或运行语句。
+
+另外用esbuild解析当前src/scripts/spikes共745个入口的非bundle输出imports（write:false、未落生成文件），取得2061条字面路径引用定位；19份均有当前直接消费者。例：gateway/capture来自wiring、credential-handoff/standard-pipes来自main、tool-record来自child/宿主记录、transfer-io来自远端读写/传输、运行时守卫来自Native、schema来自CLI/wiring、footer来自views、tabs来自App，IME实际15个界面调用模块也保留。类型专用导入会被擦除、任意计算动态导入不包含，因此这份图只证明所列解析后字面引用，不是整个包/运行调用图。
+
+在完整diff阅读基础上，19份双方移除注释/空白后的编译JS相同，作为辅助证据；不以编译相同替代类型/消费者审阅。首轮普通transform保留class内JSDoc导致capture比较失败，原日志单列 `comment-consumer-emission-retained-jsdoc-error.log`，随后明确使用minifyWhitespace、legalComments:none归一化，未启用minifySyntax或改产品。`comment-current-consumer-classification.json`保存逐文件SHA、旧阅读基线/理由、相同JS SHA和入/出引用；`current-emitted-literal-import-graph.json`记录解析范围，warnings为空。
+
+以上34份当前来源差异及消费者已索引；完整898行仍是588字节相同、267差异、32本仓独有、11参考独有。当前证据队列58份明确消费者记录、103份仅完整差异阅读、149份待补当前消费者/索引，均不是功能数或完成率。checkpoint/delivery等已有叙述证据仍需补当前索引，不因索引空白重写功能；其余UI/资源/打包公开入口和新增参考4提交的后续增量继续，完整goal active。无推送发布，正式App配置/凭据/数据未作测试材料。
