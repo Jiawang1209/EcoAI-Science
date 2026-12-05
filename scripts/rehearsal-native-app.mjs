@@ -63,7 +63,7 @@ const port = async () => {
 const electron = "process.getBuiltinModule('module').createRequire(process.execPath)('electron')"
 
 /** Owns the original child and the production relaunch; never starts the replacement itself. */
-export async function createNativeRehearsal({ executablePath, profile, env, receipt, mockKeychain = true }) {
+export async function createNativeRehearsal({ executablePath, profile, env, receipt, mockKeychain = true, shellTimeoutMs = 30_000 }) {
   const executable = realpathSync(executablePath), canonicalProfile = realpathSync(profile), bundle = join(executable, '../../..')
   const nodePort = await port(); let browserPort = await port()
   while (browserPort === nodePort) browserPort = await port()
@@ -105,7 +105,10 @@ export async function createNativeRehearsal({ executablePath, profile, env, rece
     const quitFile = join(canonicalProfile, `rehearsal-quit-${actual.pid}.json`)
     if (!browser?.isConnected()) browser = await wait(() => chromium.connectOverCDP(`http://127.0.0.1:${browserPort}`))
     page = await wait(async () => { const found = browser.contexts()[0]?.pages()[0]; if (!found) throw new Error('Owned application window not ready'); return found })
-    await page.locator('.app-shell:visible').waitFor({ timeout: 30_000 })
+    const shellWaitStarted = performance.now()
+    await page.locator('.app-shell:visible').waitFor({ timeout: shellTimeoutMs })
+    receipt.nativeShellReadiness ??= []
+    receipt.nativeShellReadiness.push({ pid: actual.pid, budgetMs: shellTimeoutMs, elapsedMs: performance.now() - shellWaitStarted, scope: 'DOM wait after CDP page discovery, not total cold-process startup' })
     const wantedPage = realpathSync(join(bundle, 'Contents/Resources/app/dist/ui/index.html'))
     if (realpathSync(fileURLToPath(page.url())) !== wantedPage) throw new Error('Window did not belong to the owned package')
     // Register after application/window startup, rather than in the bootstrap inspector realm.
