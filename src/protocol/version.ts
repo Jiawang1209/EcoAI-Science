@@ -597,7 +597,8 @@
 /** 8.32: terminal planning reads the existing session flag and latest plan card. */
 /** 8.34: provider catalog exposes credential-free endpoint defaults for setup. */
 /** 8.35: endpoint defaults include per-model API and base URL metadata. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.51"
+/** 8.52: explicit thinking activity and shared conversation/terminal process presentation. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.52"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 
