@@ -15,3 +15,5 @@ README 读取结果持久化到真实 session JSONL，内容包含本次演示�
 证据根：/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14ce/。baseline-contract、branch-final-unit/checks、各 public receipt/acceptance/log/截图及观察器源码保留。测试解释器探测显式设空，未执行本机/远端内核；科研 pipeline/batch 公开模式、其他平台和发布流程不在本项验收范围。既有 MCP 两次晚释放未明边界保持。
 
 待独立只读审查与本地 main 重跑后，拟仅更新 dev-mock 一条来源及新测试的矩阵外证据：pending 38→37，901 行和 raw 588/271/35/7 保持，其余旧接受和缺席历史全部保留。整体 goal active，不推送发布。
+
+独立只读审查已核对完整 f4aa8d4b4766e08fe4aa63fca8a6517a0a8b4355 及证据，无阻断。该提交的公开入口再次通过，4.54 秒；最终两轮完成回复、真实 bash 与产物均已截图目视检查。原目录、凭据/开发 URL 隔离及持久化 read 结果再次确认。待 main 复验。
