@@ -681,3 +681,16 @@ browserTools 经 NativeRuntime 按会话装配，open/read/act/artifact/tabs/clo
 当前 9 例真实 Electron 通过（53.37s）：浏览器插件开关持久/工具实际装配/旁观空态、四类引导启动/重开/跨安装接受迁移、更新下载与忽略持久；实际共 16 次正常 App 启动（含重开），exit code 0/signal null，无 shutdown 超时/失败/回退。更新发布源为 localhost、换包为私有标记，下载/校验/落盘真实；凭据仅私有 profile、mock keychain 和合成内容。已抽看未配置启动截图，所有私有根最终移除。
 
 测试前确认 F14be 已验收 main 的 Electron/CLI bundle 与完整 587 个 UI 文件 SHA 未变，因此直接验证当前构建，不新增重建声明。启动/导航 generation 竞态由受控测试覆盖，5 项真实浏览器测试不冒充延迟真实启动竞态；开发构建桌面不冒充已安装 App 或跨平台验收。生成队列现为 71 当前消费者、103 仅差异阅读、136 待补消费者、588 字节相同，共 898 来源；不解释为功能完成率。继续 subagent orchestration、ACP 工具与下载等运行/公开入口，完整 goal active，无推送发布。
+
+
+## 子任务适配、ACP 工具与下载的当前消费者检查点
+
+`subagent-acp-download-current-consumer-classification.json` 补三来源共 13 hunk：subagent/orchestration 3、acp/tools 8、update/下载 2。三份整体源码均与已接受 main `7bb06cb0` 相同。
+
+子任务适配只修复从未接收消息的空 epoch0 identity，不替换已有执行/结果/消息、meta 或转录；捕获失败重试同样要求没有 handoff/messages/运行目录。已逐项核对本仓 start 的 handoff→contract 参数顺序、orchestration/tools 类型与真实调用保持一致；TaskSettings/Receipt/Trace/Observation 的导入/重导出和结果验证保留。续问的 evidence→trace 转换已在 SubagentExecutor 返回时完成，适配层直接转发 result.trace，不因删去重复转换而丢失轨迹。
+
+ACP 全差异是说明注释和品牌文案，兼容 dawn_* 标识/schema 保留；wiring 的工具清单/建调用连接真实 gateway/MCP，成功/失败均落 acp_tool 账，技能读取附内容 SHA。下载保留本仓更强的每次独占目录、wx 暂存、精确字节数、rename 前后取消检查及仅清理自己的目录；真实/假安装器都返回实际下载路径，service 将该路径送进 ready/换包，不重建路径，旧失败/取消不会删除另一次同名成功包。
+
+当前 12 文件 114 项通过（21.37s，无跳过），包括子任务恢复/契约/handoff、ACP gateway/内核等待/技能/定时工具、真实 localhost HTTP 下载/大小/中断与同名重试守卫。另选取 6 项真实 Electron 通过（42.45s，无跳过/重试转绿），共 11 次正常 App 启动/重开：1 项受控 ACP 子进程经真实 socket/MCP 调 host 工具且账挂父轮，3 项前台 write/read-only/missing-input 宿主回执，2 项后台 write/read-only 宿主决定送进真实父 Pi 历史并在重开后保留。输入/输出与持久回执断言来自现有实际用例；模型为 localhost 确定性夹具，格式/文件检查不代表科研验收。
+
+正常 exit code 0/signal null、无 shutdown 超时/失败/回退，私有根已移除。此前启动/浏览器 9 例中的真实更新下载不再并入这 6 例计数。未新改产品、构建或运行正式供应商/安装器，保留 Windows/Linux 与资源/公开入口待验边界。生成队列为 74 当前消费者、103 仅差异阅读、133 待补消费者、588 字节相同，共 898 来源，仍非功能完成率；完整 goal active，无推送发布。
