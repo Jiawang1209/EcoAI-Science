@@ -22,4 +22,12 @@
 
 证据目录：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14bt/`。辅助校验器两次错误均保留：第一次假设未签名开发Electron分发有根CodeResources，未启动builder/App即失败并清理自有根；首个成功构建/签名的后处理误算被配置排除的map为缺失，源包已清理，按真实筛选规则重建后通过。不把这些辅助校验错误当成产品缺陷。
 
-当前仅完成分支阶段，须修正审查意见后复核、合本地main并重新执行入口测试和公开包自测。main复验前保留该专属包；之后在finally清理。只给scripts/test-packaged.mjs附加本次部分验收及新SHA，其他900行和81来源待办保持，既有accepted statuses及特殊验收字段完整保留。不推送、不发布、不替换正式App，整体goal保持active。
+分支阶段须修正审查意见后复核、合本地main并重新执行入口测试和公开包自测；以下记录实际后续结果。只给scripts/test-packaged.mjs附加本次部分验收及新SHA，其他900行和81来源待办保持，既有accepted statuses及特殊验收字段完整保留。不推送、不发布、不替换正式App，整体goal保持active。
+
+## main复验与清理
+
+复核确认5c2b6a6d解决临时目录隔离问题后无阻断，74094d36经11603c0f合本地main。原三个Vitest文件12项、Node预检5项再次全通过，类型/凭据扫描/完整构建均退出0。main公开包自测再次7/7通过（5.48s），观察到live packaged/mock keychain/private profile，1次正常退出；包内CLI和原生探针再次通过。
+
+复用同一签名私有包，未冒称重新从main生成分发包：包构建2069输入与main只有外部自测脚本及其测试两份变化，均不在App payload。包内627份dist与main相比625份原字节相同，main/child仅固定共享依赖前缀956/379处差异，精确替换后整字节相同。main额外已有evaluate-current-api.js开发产物原字节保留，未清理或借其测试。源私有包deep strict签名仍通过；main阶段finally确认无该包存活进程后移除精确owned根，包、profile和父检查根均不存在。
+
+审计树ff接续main，628份已接受分支dist原字节匹配，继续复用，不宣称新审计构建。候选仅更新smoke来源一行的新SHA和限定范围packagedSmokeAcceptance，其余900行完整保持，三类acceptedAuditStatuses及旧table/credentials/files-memory/测试bootstrap字段保留，81待办/raw586/269/35/11不变。canonical当前仍旧原件，最终文档提交后备份再原子接续；实际运行验收头为11603c0f，最终文档头另记。专属包已清理，功能工作树待重新附着审计树后归档、分支保留。
