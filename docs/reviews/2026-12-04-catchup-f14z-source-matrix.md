@@ -588,3 +588,29 @@ main15相关UI2.51s、类型/完整重建/凭据扫描及5实际Electron/PTY/Nat
 父任务看过有效红/绿No matches与导出提示截图，无裁剪；用户/模型正文、Shell/CLI内部中文按原边界不翻，不声称整个CLI英文。独立只读复核无待改项；EN/两组件/UI入口与分支一致，387 UI资产逐字节同，原主/子bundle仅956/379共享依赖前缀差异精确归一后同，运行前后指纹保持。工作树已归档且目录不存在，分支保留。详见F14bc验收及外部证据。
 
 刷新898来源计数仍588exact/267changed/32local-only/11reference-only，不作完成率；执行链四源SHA保持、56段消费者检查点主版本同步7bb06cb0。当前词典3194键/参考3122、3074公共键中3066同值、48参考缺键/120本地额外/8公共译文差异，`translation-after-f14bc-*`另存；原3180基线字典未覆盖。current-consumer-queue按新inventory刷新，20/133/157等证据索引状态保持，不自动将EN完整文件或其它UI/内核/资源/打包公开入口标完成。总goal active，无推送发布。
+
+
+## 英文词典与编辑器当前消费者闭合（2026-12-05）
+
+本轮无产品或测试源码修改。当前 EN `84a04608…` 的完整正文经严格字符串记录语法消费：3194 个唯一键；固定参考 3122 键，共同3074/相同3066，8项译文措辞等价，双方全部数字占位符集合保持。48个参考独有键、120个本仓独有键逐项阅读并索引当前生产位置；不是用行数或正则扫描结果代替运行验收。
+
+| 参考独有键 | 当前消费者结论 |
+|---|---|
+| 20项品牌文字 | 对应 EcoAI 键和实际调用点全部存在；欢迎页与通知的产品拼写保持本仓身份。 |
+| 19项旧建议文案 | 只来自参考旧 `orchestration-advice-copy.ts`；固定提交 src/scripts 没有该模块的调用方。现用 `orchestration-advisor.tsx` 只有品牌一段差异，结构化安排/来源确认接线保留；核心 mode-advice 与 F14t公开评测证据仍适用。 |
+| 跳过/首页两句/执行前核验/工具浏览，共5项 | 分别为已验收的保持当前页面跳过、打开配置向导、通用执行前核验与区分工具选择的现用文案，并非缺失入口。 |
+| 4项旧技能守卫 | 保留本仓嵌套包与根目录旧 `.md` 支持、普通路径/符号链接拒绝、发现后再次核验和附原因的错误；不恢复参考较窄的 SKILL.md-only 限制。 |
+
+技能错误边界特别核实：`packageFile` 的“技能文件浏览不读取符号链接”在双方都仍是辅助函数原始错误，经 `skillAction` 包成“技能操作失败：{0}”。当前 `tf` 只翻外层模板、不递归翻参数；参考词典有这一键，也不会改变同一辅助函数路径的结果。私有真实 backend→WorkbenchServer→WorkbenchClientError 探针证明正常定义可读、包内链接被拒、英文结果仍含中文原因、中文保持、定义/外部哨兵SHA不变、根 finally 删除。不能称所有技能错误已完全英文；该共有边界不作为新增追平缺口，也不凭空增加孤儿词条。参考 manifest 守卫在外层再次包装，当前由更强 ownedSkillManifest 取代。
+
+`translation-current-consumer-classification.json` 保存全部48/120/8的分类、定位、当前/固定参考SHA、静态字面量与占位符证明；`translation-skill-error-probe.mts/json/log` 保存实际宿主证明。当前6组70项UI（7.45s）和4组39项Node（7.73s）通过，覆盖词典/故障载荷/已装技能/发现/引导/工具/自动安排/发现后所有权再验证。没有新增 Electron 或外部模型验收声明。
+
+编辑器完整7段差异全部闭合：导入与窗口store级history数据缓存、精确多行输入、语言Compartment与panel订阅、同文本且同reloadRevision才恢复history、effect顺序、稳定输出header；App lazy挂载继续传当前scope/store/cells/linked-script与内核中断，不隐式运行或保存。当前完整 `code-editor.tsx` 与 F09 已验收 main `402df928` 逐字节相同；F07/F08/F09真实键盘/撤销、Python/R、图库证据按原范围引用，本轮不冒称重跑。当前11组151项UI（4.17s）通过，覆盖编辑器/状态/输入历史/语言扩展/补全/AI差异/图库。`editor-current-consumer-classification.json` 保存7段与SHA；advisor1段、local-tools2段另有完整消费者记录。这四份文件仅关闭自身差异与调用点，完整来源矩阵仍 active。
+
+### 固定参考的读取方式
+
+本轮发现 DAWN 工作区已推进至 `6c487f01`，比既定 `f8f0caab` 多4个提交。最初词典静态证明的参考源断言因此失败，完整错误日志保存在 `translation-current-classification-reference-drift-error.log`，不算业务失败。改为从固定 Git 对象读取，未切换、回退或写入参考工作区；另外8个当轮检查来源与固定提交字节相同，词典已重新核验。`reference-head-change-20261205.json` 保存逐文件SHA。
+
+外部 inventory/consumer-queue 脚本现通过固定提交的 `ls-tree`/`cat-file --batch` 读取完整来源，避免参考工作区后续开发污染审计。刷新后的898行（双方SHA/存在性/分类）与上一份固定基线清单逐行相同；仍为588字节相同、267差异、32本仓独有、11参考独有。队列当前24份路径有明确消费者记录、131份仅当前完整差异阅读、155份尚需补当前索引/消费者证据；这些不是功能数、缺口数或完成百分比。新增4个参考提交另记为后续增量，当前全矩阵先对既定基线收口，不静默混入其UI变化。
+
+证据：`inventory-after-translation-closure.json`、`current-consumer-queue.json`、`fixed_reference.py`、刷新脚本及其原版备份。外部文件不写入正式App配置/凭据/研究数据；没有推送或发布。下一组继续内核/文件视图/其余UI与资源、打包公开入口。
