@@ -19,3 +19,7 @@
 初步独立只读审查未发现代码阻断，确认fork路由/启动失败语义及旧实机红；三入口完成后还须最终证据复核，再本地main同组检查/三公开入口复验、来源和构建连续性。源码登记范围将是manager与rehearse-update两行（其余899保持），manager已消费者记录保持、update仅隔离模式部分接受仍pending，17来源待证据不减；旧嵌套/矩阵外接受、原两边界、已解析候选保持，不把当前helper复验倒推成F14ck物理换包当前字节接受。真实API/系统ACL/冷OS/其他平台仍未验；原MCP未知晚释放原因没有被本片修复。
 
 证据根 /Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14co 包含原始红绿JSON、两包构建/签名/源差异、旧UI探针、完整update原失败与通过、fresh/handoff兼容、startup原文、SQLite控制、源码绑定和截图。父任务已查看旧Key页警告、保存后警告清除和重启仅一会话的真实截图。整体追平goal active，main与资源归档完成后才关闭本片计划。
+
+main复验完成：六次分支提交以9dd8dd9c7296ad248200c67c20a29a064fc2efc1合入本地main；同组166Node/20文件、11UI、类型/凭据扫描/完整构建37.38秒通过，0失败/跳过。三个公开入口update49.02秒、fresh62.76秒、handoff44.59秒全部通过，2/1/3正常关闭；update仍唯一原task和两用户消息，坏凭据调用0授权、预热/失败顺序、加密/SSH/哨兵和重启保持。fresh实际Python/PTY/settings、handoff生产恢复/缺失负向保持；最终请求全部排空并分别保留辅助/验证/标题计数，不把分支和main样本相加成独立功能数量。
+
+main与branch628个构建文件626原字节相同，主/子仅956/379精确依赖前缀差异，限定替换后整字节相同；两自有包各770运行输入与627dist/签名、共享Electron原SHA保持，受保护main额外evaluate-current-api.js原SHA+inode保持。当前来源候选只追加manager与update两行，其他899行/旧嵌套和矩阵外接受/F14cn历史/原两边界/已解析候选保持，全部901当前SHA核对；manager仍consumer/update仍pending，17→17。待最终只读复核后原字节备份/原子登记和两个自有包清理、审计恢复/托管归档核对，尚未勾选最后两计划项。
