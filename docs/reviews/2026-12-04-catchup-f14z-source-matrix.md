@@ -1,6 +1,6 @@
 # F14z 剩余源码语义矩阵（进行中）
 
-初始基线main `0d69940d`，现已合并刷新至main `31787cc1`，固定参考DAWN `f8f0caab`。本记录只关闭已读差异的分类，完整来源/功能与导入闭环仍进行中；不能将字节/编译输出相同或下表视为总goal完成。
+初始基线main `0d69940d`，当前检查点已合并刷新至main `a090b553`，固定参考DAWN `f8f0caab`。本记录只关闭已读差异的分类，完整来源/功能与导入闭环仍进行中；不能将字节/编译输出相同或下表视为总goal完成。
 
 ## 范围与证据
 
@@ -342,3 +342,24 @@ F14ao四次分步提交以381368d3合本地main，最终94480e43；合并树36bc
 桌面只在本例plans归档readFile原函数前设置可释放等待以稳定时序，真正answerPlan状态/持久化/IPC/Pi未替换；finally恢复原函数及ESM导出。无跨平台/外部模型服务结论。两处guard与固定参考逐字一致，原停止/回退/modelSelection检查仍在；setModel已有checkIdle保护保持。
 
 native-current-full.diff当前1094行/63hunk；61个body与已读基线完全一致，另2个更新body已完整读取：配置门剩本地modelSelection防护，发送门剩本地停止保护及validateRouteMessage顺序。通过94480e43→当前main源码diff确认只新增2条方案门，未改其他逻辑。全部Native代码差异已读，尚余本地增强消费者分类，不能据此关闭完整Native或总goal。inventory-after-f14ap.json仍588 exact/267 changed/32 local-only/11 reference-only仅作字节定位。其余backend/operations/manager、完整样式/资源/构建/公开入口矩阵继续active，无推送发布。
+
+
+## Native 当前63处差异的消费者分类完成
+
+当前main a090b553的Native 1094行/63hunk已逐处读完，并按16组记录真实调用方和验证范围；外部native-current-consumer-classification.json逐hunk保存header/body SHA、分类、消费者/证据，不再只记“已读”。三段移动方法（taskFinalText、方案簿、runWithUsageObservation）正文完全相同，hasActiveChildren仅空白不同、hasPendingWork正文相同；源码比对只是辅助证据，未用压缩/输出一致代替完整阅读。三项task schema/function重导出实际Node验证同一binding。根Pi错误hook与共享helper在捕获变量改名后正文相同，child已有helper调用，保留现有布局。
+
+| hunk | 保留或分类结论 | 当前消费者与验收 |
+|---|---|---|
+| 1–9、12–19、23、27–28、30、33–34、47–48、60 | import/方法/字段位置、类型、注释和格式；retire(undefined)本来无操作，启动失败仍按捕获owner回收 | 实际schema alias与移动正文证明；启动/观察者及用量合同 |
+| 10、40、42、49–51、53、57、62 | 本地模型切换提交代次、SDK鉴权/flush/drainErrors/实际设置读回、终端/配置/方案/abort/stop屏障 | model-routing-lifecycle实际Native/SDK/NDJSON、晚lookup和auth/flush受控等待；不回退为参考旧路由实现 |
+| 11、35–36、38、41 | 统一guarded Skill启动诊断；新观察者单独重放、同sink不重复；刷新不reset模型/消息/工具 | skill-retrieval-integration、skill-refresh、run-overview-observers |
+| 20–22、58–59 | 参数复制、异步后重验scope/路径/取消；controlled science实际派发留在普通策略和来源采集门内 | task-scope、approved-plan；保留权限顺序与观测标签，不以元数据冒充执行 |
+| 24–26 | 同样拒绝非allow与远端严格契约；存在诊断措辞差异 | Native→executor task_authorize→createTaskTools拒绝路径已追；未宣称错误文案逐字相同或多出子任务批准能力 |
+| 29、32、39、61、63 | 当前scheduler/team/协调器身份、fresh消息解停/duplicate不撤销新stop、启动晚建协调器回收、内核清理原因；taskScope由自身finally释放 | science-team-progress/projection、orchestration、native-start-cancellation/cleanup、native-kernel-cleanup |
+| 31、43 | F14ao恢复旧历史只剩空白；F14ap方案发送门现已存在，保留本地stop前置门 | 两片已合main并完成真实Electron/重开验收；native-stop-admission保持 |
+| 37 | 根Pi工具错误钩子inline形态等价 | helper/inline正文与调用相同；不把mock hook单测说成新真实Pi错误端到端 |
+| 44–46 | 文件存档先完成，再放inFlight并发cost/idle最终事件 | 额外两独立真实Native/Pi/bash/checkpoint/rewind案例通过；cost/idle后同inode/size/mtime的USER编辑被changed_after保留，恢复0文件，原输入保持 |
+| 52 | 方法移动；live owner明确无当前team时不回读旧pointer；中止必须精确正数活动epoch | UI传state.epoch→backend→manager→Native已追；真实service的running/queued epoch测试，未冒称新Electron全链中止验收 |
+| 54–56 | 批准与执行前校验冻结模型及physical path，异步版本核验后再查 | approved-plan的不可用冻结模型、模型目录变化、path别名/执行快照合同 |
+
+本轮实际16文件88项5.08s通过，覆盖上述本地增强与调用方。另独立native-checkpoint-boundaries.mts两案例均通过，使用明确私有credentials/Skill根和localhost推理，真实Bash与Pi，没有运行会隐式取默认凭据的旧integration夹具；两个根finally删除，输入保持。这里没有新的Electron运行、生产代码或依赖变更，源码与main逐字相同。此前主功能切片已有各自Electron验收；本次只关闭当前Native差异分类，不将测试文件数量推为全产品覆盖。其余backend/manager/operations、App/样式/翻译及完整构建资源/公开命令矩阵与最终整体验收继续active，未推送发布。
