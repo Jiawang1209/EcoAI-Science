@@ -1,6 +1,6 @@
 # F14z 剩余源码语义矩阵（进行中）
 
-初始基线main `0d69940d`，当前检查点已合并刷新至main `516961a2`，固定参考DAWN `f8f0caab`。本记录只关闭已读差异的分类，完整来源/功能与导入闭环仍进行中；不能将字节/编译输出相同或下表视为总goal完成。
+初始基线main `0d69940d`，当前检查点已合并刷新至main `2bdc271e`，固定参考DAWN `f8f0caab`。本记录只关闭已读差异的分类，完整来源/功能与导入闭环仍进行中；不能将字节/编译输出相同或下表视为总goal完成。
 
 ## 范围与证据
 
@@ -503,3 +503,36 @@ main109相关测试3.09s、类型/完整重建/凭据扫描、新真实Pi5项6.2
 源/UI入口与分支相同；原始主/子bundle仅956/379依赖相对前缀差异，精确归一后字节一致并保留原SHA。f14ba/source-continuity.json证明仅两处调用和导入精确变换，其余运行/构建/资源路径不变；store/service源SHA保持。当前执行链剩余57个已读hunk（store14/service12/executor17/tool14），更新完整diff与来源检查点；消费分类仍需完成，不把已读等同已闭合。
 
 来源898候选仍588exact/267changed/32local-only/11reference-only，不作完成率。下一项核对实际注册给模型的contract/handoff工具说明，随后继续其余执行链/UI/翻译/资源/打包与公开命令全矩阵；保留本地未知usage降级和严格恢复等增强，总goal active，无推送发布。
+
+
+## F14bb 实际模型工具说明闭合
+
+4次提交d3f66977/8182f696/1ec90ea5/fbf97074，以27a28d42合本地main，最终2bdc271e；树7fdd3409与分支一致。只补固定参考contract默认只读/宿主验收/chain阻塞句，扩展完整handoff来源ID/历史引用边界，并保留“续问复用原快照”。实际Native→Pi→HTTP旧1红3.85s，10条新说明缺失，已有schema/来源工具/名册/复用控制通过；这不是10项能力缺失。main71相关测试2.91s、类型/完整重建/凭据扫描及同组7真实桌面34.37s通过，无skip/flaky，12正常code0父退出/5真重启。实际API全部11条说明存在；指定正文/路线/历史产物v2胶囊与真实只读Pi、已改写产物保持；五契约真实工具/文件/宿主receipt及重启序列化结果保持。未量化此组全部重启请求，不称0推理；localhost传输验收也不证明外部模型遵从。
+
+独立只读复核无待改项，核对源码/实际API/运行证据与不同PID重启，未亲跑测试或检查截图。运行前后源/Native/UI入口保持；主/子bundle原始SHA不同仅956/379共享依赖相对前缀，精确归一后字节一致。source-continuity证明只有两段说明精确变换，其余运行/构建/资源路径不变；工作树已归档且目录不存在，分支保留，私有根全清。详见F14bb验收和外部证据。
+
+898来源计数仍588exact/267changed/32local-only/11reference-only，不作完成率。执行链当前56个已读hunk（store14/service12/executor17/tool13），固定参考说明差距已关闭，后续继续完整消费者分类和其余UI/资源/构建公开入口。
+
+
+## orchestration/store 当前14个差异的消费者分类
+
+完整360行diff按1–100/101–200/201–290/291–360重新读取；源码SHA与516961a2/27a28d42/2bdc271e逐个一致。`orchestration-store-consumer-classification.json`保存14段header/行范围/hunk SHA/理由/消费者。只关闭这些当前差异，不将14段等同整个编排子系统或总目标完成。
+
+| hunk | 分类与实际消费者 |
+|---|---|
+| 1 | 导入/类型/字段顺序。host task-contract重导出与protocol的TaskSettingsSchema/TaskReceiptSchema实际对象相同；Outcome/Child字段集保持。 |
+| 2 | StateSchema别名移除及显式max-safe界。相同Zod ^4.6.7的int原已拒绝不安全整数，实际解析控制确认；构造/冷读/变更共用parser。 |
+| 3 | messageIdentity同一哈希函数提到模块级；纠偏身份检查由构造移至共有校验，冷读和变更也受保护。 |
+| 4 | 保留本地纯严格parser：owner/消息/事件/活动预算身份及计量检查，现有review/usage约束保持；重复检查无写入副作用。 |
+| 5 | 构造委托parser后才恢复，OR条件/局部名重排；活动预算未知结算、纠偏/消息/审阅恢复保持。 |
+| 6 | 清活动与recovered事件写入顺序调整，同一私有事务内，事件state显式interrupted，无中途发布。 |
+| 7 | 空行。 |
+| 8 | settleRun中预算charge和克隆的子用量汇总对同一observation分别运算，状态对象独立，同一change全成或不发布；结果/epoch/receipt保持。 |
+| 9 | 空行。 |
+| 10 | register中child.id与输入id相同；legacy/task/handoff方法在此删行与hunk12搬入配对，不是方法丢失。 |
+| 11 | update事件类型的局部变量改内联条件，值相同；F14ay当前patch receipt仍在，不回填旧历史。 |
+| 12 | legacy用量和bindTask原样搬移。bindHandoff新绑定经完整ChildSchema校验，已有不同绑定拒绝；本地额外更新时间/返回克隆，唯一生产调用prepareSubagentTask不使用返回值。 |
+| 13 | 保留本地原子入队/解除暂停：Mailbox.send给resumeChild=true，新消息与pause复位一次提交；重复请求在变更前返回，不唤醒停止队列。真实“持久入队后崩溃”Node控制恢复仅执行一次。 |
+| 14 | 私有messageIdentity委托同一函数；全部change在0600临时文件/rename和内存发布前做完整严格解析，磁盘失败不发布，保留增强。 |
+
+当前main跑10组110既有隔离Node控制2.87s通过，涵盖store/冷读/消息/预算/用量/纠偏/观测/事件/冻结绑定/历史receipt；额外实际schema对象身份与Zod安全整数控制均真。冷读错误消息身份拒绝且文件字节不变、构造恢复、磁盘提交失败不发布、暂停/重复/原子崩溃恢复等代表案例源码已核对。不声称新穷举模糊测试、所有文件系统故障或跨平台验收；本轮无产品修改。store14当前差异消费者分类闭合，service12/executor17/tool13共42段及其他完整来源矩阵继续，goal active，无推送发布。
