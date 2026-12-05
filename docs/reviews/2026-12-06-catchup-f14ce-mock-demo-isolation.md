@@ -17,3 +17,7 @@ README 读取结果持久化到真实 session JSONL，内容包含本次演示�
 待独立只读审查与本地 main 重跑后，拟仅更新 dev-mock 一条来源及新测试的矩阵外证据：pending 38→37，901 行和 raw 588/271/35/7 保持，其余旧接受和缺席历史全部保留。整体 goal active，不推送发布。
 
 独立只读审查已核对完整 f4aa8d4b4766e08fe4aa63fca8a6517a0a8b4355 及证据，无阻断。该提交的公开入口再次通过，4.54 秒；最终两轮完成回复、真实 bash 与产物均已截图目视检查。原目录、凭据/开发 URL 隔离及持久化 read 结果再次确认。待 main 复验。
+
+main 复验完成：四次分支提交合为 d09bd08f494dd67d1bc4cf68ac398c20b7260709。主线重跑 24 tests/7 files、类型/凭据扫描/完整构建均通过（9.44 秒）；真实公开入口重跑通过（4.51 秒），持久化 read 结果、两轮完成回复、实际 bash 产物、process-exit=0、无 fallback 和七个假服务关闭再次确认，临时根清理。主线额外受保护的 evaluate-current-api.js 摘要 cfa3…b4d74 保持。后续仅文档，实际运行头固定 d09bd08f。
+
+候选仅改变 dev-mock 一行来源摘要与接受状态，并给新测试增加矩阵外记录；其余 900 行对象、旧 Acceptance/缺席历史、原矩阵外记录及两项既有边界保持。901 行 raw 588/271/35/7 不变，接受状态为 588 byte-equal / 271 consumer / 5 reference-absence / 37 pending。收尾复核后备份并原子接续 canonical、恢复审计树和归档功能树；最终实际接续与清理状态见外部 f14ce/final-state.json，整体 goal active，无推送发布。
