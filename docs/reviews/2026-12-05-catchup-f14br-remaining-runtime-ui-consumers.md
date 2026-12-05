@@ -37,3 +37,5 @@ main在unit/desktop启动前至结束的2033输入、587UI、5产物不变，203
 候选只提升本轮36行（35现存消费者、1参考独有缺席审阅），其他865行完整保持，901来源当前/固定SHA不变。计数586字节相同、233消费者记录、1参考独有审阅、81待当前索引；raw仍586/269/35/11。acceptedAuditStatuses显式列三类，后续不能用旧的两类过滤器重新把已审阅缺席项误计待办。81待办均非src，属于打包、资源、脚本/配置/公开入口等，不是81个缺失功能，也不代表整产品/目标已完成。canonical此时仍117，最终文档提交后保存原件再原子替换，实际runtimeAcceptanceMain保持fa26d363，最终文档头另记。
 
 剩余81项已只读预检到外部f14bs，未提升状态；测试构建入口有待干净检出复现：package无pretest，CI直接vitest且没有显式build，而科研流水线集成要求预构建child。其他部分集成用例又会自行build，不能凭静态差异断言所有CI运行失败，下一项先隔离复现再决定。总goal继续active。
+
+最终接续：246860b3已ff进入本地main，随后原117待办canonical原字节备份为f14z/current-consumer-queue-before-f14br.json，再原子替换为81待办；该落地版本另存f14br/canonical-after-row-acceptance.json。仅36行证据状态提升，其余865行保持，实际运行验收头仍fa26d363。最后本段文档提交仅更新队列runtimeMain元数据，保留运行验收头和全部来源/消费者记录。
