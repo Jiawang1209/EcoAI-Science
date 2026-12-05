@@ -7,7 +7,7 @@
 **Tech Stack:** TypeScript, Node fs/child_process, Vitest, Playwright/Electron.
 
 - [x] Reproduce actual normal/FIFO behavior in owned child process; save failure and fixture error separately.
-- [ ] Add fixture worker and regression in tests/delivery; run unchanged product and confirm one real timeout failure/normal positive, all children/root finally cleaned. Commit tests separately.
-- [ ] Add O_NONBLOCK fallback to src/delivery/service.ts copy-validation open. Run regression, all delivery/backend/UI controls, typecheck/full build/security; preserve size/SHA/links/control assertions. Commit minimal fix.
-- [ ] Add/run actual Electron copy-replacement case plus original analysis-delivery suite; verify report/UI, observed exact open flags and owned physical path, input SHA, cancellation-safe observer restore/cleanup, inspect screenshot. Save logs/records/source-build fingerprints.
+- [x] Add fixture worker and regression in tests/delivery; run unchanged product and confirm one real timeout failure/normal positive, all children/root finally cleaned. Commit tests separately.
+- [x] Add O_NONBLOCK fallback to src/delivery/service.ts copy-validation open. Run regression, all delivery/backend/UI controls, typecheck/full build/security; preserve size/SHA/links/control assertions. Commit minimal fix.
+- [x] Add/run actual Electron copy-replacement case plus original analysis-delivery suite; verify report/UI, observed exact open flags and owned physical path, input SHA, cancellation-safe observer restore/cleanup, inspect screenshot. Save logs/records/source-build fingerprints.
 - [ ] Independent bounded review, acceptance docs, local no-ff main merge, rebuild/main appropriate same controls/runtime acceptance, continuity proof, receipt and worktree archive. Goal/full-source matrix stays active.
