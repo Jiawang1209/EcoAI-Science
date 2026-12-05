@@ -39,7 +39,7 @@ test.describe("组一支团队", () => {
     },
   })
 
-  test("**任务按依赖跑完，结果落进任务；坞里那一格与对话流都看得见**", async ({ dawn }) => {
+  test("**任务按依赖跑完，结果落进任务；坞里那一格与对话流都看得见**", async ({ dawn }, info) => {
     const { page, workspace } = dawn
     mkdirSync(join(workspace, ".dawn", "agents"), { recursive: true })
     writeFileSync(join(workspace, ".dawn", "agents", "scout.md"), 人设("scout"))
@@ -56,7 +56,12 @@ test.describe("组一支团队", () => {
 
     // 坞里「团队」那一格
     await 进坞(page, "团队")
-    const 格 = page.locator(".team-panel")
+    await expect(page.getByRole("region", { name: "运行总览", exact: true })).toBeVisible()
+    const 管理 = page.locator(".collaboration-legacy")
+    await expect(管理.locator(".team-panel")).toBeHidden()
+    await 管理.locator(":scope > summary").click()
+    await expect(管理).toHaveAttribute("open", "")
+    const 格 = 管理.locator(".team-panel")
     await expect(格).toBeVisible()
     await expect(格.locator(".team-name")).toHaveText("审稿小队")
     // 按层次：两个成员组，各自底下一项任务（2026-08-23 起成员默认收起，点开才看任务——照 dsh-agent-teams 那张图）
@@ -81,6 +86,7 @@ test.describe("组一支团队", () => {
 
     // 对话流里的 chip 组：两轮
     await expect(page.locator(".subagents .chip")).toHaveCount(2, { timeout: 30_000 })
+    await page.screenshot({ path: info.outputPath("team-management-open.png") })
 
     // 磁盘真相：会话目录下 teams/<id>/team.json 与每个成员的会话目录
     const sessions = join(workspace, ".dawn", "sessions")
