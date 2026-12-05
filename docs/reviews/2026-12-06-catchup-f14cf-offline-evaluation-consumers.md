@@ -1,6 +1,6 @@
 # F14cf：离线科研评估当前消费者验收
 
-固定参考仍为 f8f0caabc0ba138c389b3b1edf1cc618c55acb42。当前 main / 审计树 107d0e01d59836c05201c34f4e3a82eca0dda449。本项为来源审计 checkpoint，复用 codex/remaining-source-audit；没有修改功能或测试源码，不把来源登记数量称为功能数量。
+固定参考仍为 f8f0caabc0ba138c389b3b1edf1cc618c55acb42。本轮运行验收源码头为 107d0e01d59836c05201c34f4e3a82eca0dda449。本项为来源审计 checkpoint，复用 codex/remaining-source-audit；没有修改功能或测试源码，不把来源登记数量称为功能数量。
 
 实际公开 `npm run evaluate:science -- OUTPUT` 在审计树正常完成，144.71 秒；本地 main 相同命令重跑完成，142.19 秒。均真正执行 npm 的 Electron 子进程构建、Node dispatcher、安装的 Pi SDK、Python/文件/Native/Team 与共享 localhost 模型，没有以 import 单项 helper 冒充公开入口。审计树 3526 个 tracked 输入前后一致；main 同样一致。main 观察到 251 个后代进程，其中 86 条真实 Pi entry，结束后所观察的 worker 均不再存活、各评估临时根均清理，外层私有根移除。
 
@@ -30,3 +30,5 @@
 证据根 /Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14cf/：source-start/fixed/完整差异、audit/main-offline、audit/main-entries、independent-report-check、baseline-lock-control、lock-negative-controls、复核器源码及后续 continuity/候选均保留。最初提取固定参考时，evaluation-scope 缺席导致元数据命令报错，随后按 local-only 记录，未修改任何源代码或扩大成产品失败。
 
 拟关闭 10 条来源，其他 891 行对象、旧接受/缺席历史/outside 和原两项边界保持；901 raw 588/271/35/7 不变，状态为 588 byte-equal / 281 consumer / 5 reference-absence / 27 pending。十源当前摘要没有变化；下一功能候选另行追踪。独立收尾审查后才接续 canonical，整体 goal active，无推送发布。
+
+独立收尾复核已通过：其他891行、901原摘要、旧接受/缺席/outside/原两边界及必修后续均核验；main六行51次grant也由只读jq再次确认全部释放、无wildcard冲突。文档合入本地main后，runtimeMain仅接续文档头，runtimeAcceptanceMain固定107d0e01。旧37条canonical保留原字节备份为f14z/current-consumer-queue-before-f14cf.json，按候选原子接续27条；最终实际接续与主/审计树洁净状态见外部f14cf/final-state.json。增量inputPreserved退出判据仍是下一独立功能切片，不能因本次登记而消失。
