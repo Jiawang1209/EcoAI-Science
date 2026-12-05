@@ -466,7 +466,7 @@ describe("协议版本 · 5.5", () => {
    */
   // 8.40：远端共享终端的明确选择与可选连接/目录元信息。
   it("版本号与这份说明一致", () => {
-    expect(WORKBENCH_PROTOCOL_VERSION).toBe("8.51")
+    expect(WORKBENCH_PROTOCOL_VERSION).toBe("8.52")
   })
 
   it("major 不同即不兼容，1.x 的界面连不上 2.0 的服务端", () => {
@@ -597,4 +597,13 @@ describe("8.6 · 转录条目 plan", () => {
     expect(TranscriptItemSchema.safeParse({ ...卡, 多的: 1 }).success).toBe(false)
     expect(TranscriptItemSchema.safeParse({ ...卡, version: 0 }).success).toBe(false)
   })
+})
+
+
+it('accepts explicit thinking activity alongside cumulative time while retaining old history compatibility', () => {
+  const turn = {type:'turn',id:'thought-protocol',who:'agent',text:'',final:false,thinking:'second segment',thinkingMs:2000}
+  expect(TranscriptItemSchema.parse({...turn,thinkingActive:true})).toMatchObject({thinkingActive:true,thinkingMs:2000})
+  expect(TranscriptItemSchema.parse({...turn,thinkingActive:false})).toMatchObject({thinkingActive:false,thinkingMs:2000})
+  expect(TranscriptItemSchema.safeParse(turn).success).toBe(true)
+  expect(TranscriptItemSchema.safeParse({...turn,thinkingActive:'true'}).success).toBe(false)
 })
