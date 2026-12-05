@@ -9,8 +9,8 @@
 **Tech Stack:** Git、Node test/Vitest、Gitleaks、临时 filesystem fixture。
 
 - [x] 核 main ea3328cc 干净，固定参考11来源与完整差异已保存；创建独立 codex/runtime-credential-ignore。
-- [ ] 真实 Git 根/嵌套8目标旧默认排除门红，正常源码/.env.example/node_modules符号链接控制。
-- [ ] 最小恢复4规则，不改其他 source；复验默认添加及强制添加仍受扫描保护。
-- [ ] 真实安全套件、setup缓存/临时hooks及CI别名、发布预检/清单/tag私有fixture通过；输入/缓存/真实标签与配置保护及临时根清理。
+- [x] 真实 Git 根/嵌套8目标旧默认排除门红，正常源码/.env.example/node_modules符号链接控制。
+- [x] 最小恢复4规则，不改其他 source；复验默认添加及强制添加仍受扫描保护。
+- [x] 真实安全套件、setup缓存/临时hooks及CI别名、发布预检/清单/tag私有fixture通过；输入/缓存/真实标签与配置保护及临时根清理。
 - [ ] 类型/凭据检查，独立只读审查，分次提交合入本地main并完整定向复验。
 - [ ] 逐项来源消费者闭合和部分边界，独立收尾复核，备份后接续canonical；归档功能树保留分支，main/audit同步，goal active。
