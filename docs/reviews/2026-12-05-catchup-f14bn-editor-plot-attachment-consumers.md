@@ -24,6 +24,14 @@ kernel-plot-gallery/image只加语言刷新，历史跟随/固定旧图/跨scope
 
 分支桌面实际头91074efa时工作区只有plot-gallery测试改动；before-desktop/branch-fingerprints的2033完整NUL安全输入运行前后相同。随后83ab405b提交，committed-input-identity.json将全部2033实际输入与其Git blob核对，这是事后提交身份补证，不冒称测试在分支运行前已提交。相比F14bm已接受审计输入仅这一e2e文件变化，587UI及5产物原字节相同，产品构建输入未变，本轮复用已接受构建，没有宣称新构建。
 
-证据目录：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14bn/`。此时只完成分支测试/证据，15来源尚未升级，须独立审查、本地合main及原353/33复验后落地；source索引不是功能数或整产品完工，平台/包/脚本/公开入口边界仍保留。总goal active，无推送发布或正式App数据/凭据/配置变动。
+证据目录：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14bn/`。分支阶段此时只完成分支测试/证据，15来源尚未升级，须独立审查、本地合main及原353/33复验后落地；source索引不是功能数或整产品完工，平台/包/脚本/公开入口边界仍保留。总goal active，无推送发布或正式App数据/凭据/配置变动。
 
-独立只读审查确认产品0改动、原生建议名确实先于setSavePath采集、hook在fixture teardown前且每例独立App，不跨例累积。完整核对15来源/固定对象/consumer与validation指纹、2033实际输入Git blob、353/33报告和5次原图导出，无阻断。字面图/崩溃时metadata诊断等边界保留；main仍须复验，不提前升级来源。
+分支阶段独立只读审查确认产品0改动、原生建议名确实先于setSavePath采集、hook在fixture teardown前且每例独立App，不跨例累积。完整核对15来源/固定对象/consumer与validation指纹、2033实际输入Git blob、353/33报告和5次原图导出，无阻断。字面图/崩溃时metadata诊断等边界保留；main仍须复验，不提前升级来源。
+
+## main复验与接续
+
+独立审查后以d862062a合入本地main，原29文件353项全部通过，类型与凭据检查通过；原33项实际Electron再次全部通过（136.57s，零跳过/失败/重试转绿），33次正常退出，指定关闭错误为零，隔离根及夹具清理。三个plot用例的5份原生PNG/JPEG/SVG名称、字节及SHA记录再次通过。main-committed-input-identity.json核全部2033实际输入与d862062a的Git blob一致。
+
+branch/main的2033输入和587UI逐字节相同；CLI/preload/MCP三个bundle原字节相同，Electron main/child仅已观察到的依赖路径前缀差异（956/379次），只替换该固定前缀后全字节相同。产品输入未变，仍复用F14bm已验收构建，不宣称本轮重新构建。
+
+候选队列仅提升本轮15条证据状态，901来源的当前/固定SHA均保持，586逐字节同源、180当前消费者记录、42仅差异审阅、93待当前索引，待补证据从150降到135。CSV表解析器既有140/6消费者验收字段保留。canonical将在最终文档提交并合main后备份再原子替换；实际运行提交固定d862062a，后续文档头单独记录。总goal仍active，来源数量不代表剩余功能数量或完整产品验收。
