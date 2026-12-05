@@ -1,6 +1,6 @@
 # F14z 剩余源码语义矩阵（进行中）
 
-初始基线main `0d69940d`，当前检查点已合并刷新至main `2bdc271e`，固定参考DAWN `f8f0caab`。本记录只关闭已读差异的分类，完整来源/功能与导入闭环仍进行中；不能将字节/编译输出相同或下表视为总goal完成。
+初始基线main `0d69940d`，当前检查点已合并刷新至main `7bb06cb0`，固定参考DAWN `f8f0caab`。本记录只关闭已读差异的分类，完整来源/功能与导入闭环仍进行中；不能将字节/编译输出相同或下表视为总goal完成。
 
 ## 范围与证据
 
@@ -575,3 +575,16 @@ main109相关测试3.09s、类型/完整重建/凭据扫描、新真实Pi5项6.2
 state/index当前5段完整差异已核对：导入重排；本地额外failedDrafts导出与附件清理；resetAllState少showHome只影响当前测试辅助函数，src/scripts/e2e没有其调用，不能冒称已在实际App执行此分支，也不把未调用辅助差异当首页缺失。真正App首页导航沿用App/app-page，App完整消费者审阅已闭合。现有sessionModelSnapshotWriter已重新导出，由App、sync与bots实际调用；旧8fcc2b81的pending不是当前事实。
 
 catalog当前仅1段：TaskArtifact[]比参考readonly TaskArtifact[]类型更宽，不能称类型完全相同；当前artifact-list/artifacts/plan-card仅遍历、filter/some/map，不在原数组原地写入，运行字段未变。两份完整源码与已验收F14ae main a022e707逐字节相同，源SHA已保存；因此先前模型snapshot闭合证据可按明确范围引用，不声称本轮重跑其10桌面。当前另跑7组52既有UI控制3.69s通过，覆盖状态、模型观测围栏、侧栏重同步、路由恢复、产物刷新/任务/团队清单；无产品源码修改。`state-index-current-consumer-classification.json`与`catalog-current-consumer-classification.json`逐段保存SHA/分类/消费者。完整矩阵继续active，无推送发布。
+
+
+## F14bc 终端英文界面实际缺口闭合
+
+实际导入EN对象先比较3180/3122词条：3069公共键中3061值相同，缺53参考键不等同53功能缺口。继续追当前调用确认terminal-conversation-actions/find共14唯一词条/15单引号调用确实缺译；旧扫描只认双引号。首次用正则读取字典漏掉本仓单引号定义，21假阳性经实际对象剔除另存，不当作缺失；词条和参考品牌/旧建议文案的其余差异仍需消费者分类。
+
+7次分步提交06a3902d/81135f54/82dd6724/c1025433/56961fe7/16210fe9/f9ec5800，以539c91c9合本地main，最终7bb06cb0；合并树1d1b26e7与分支一致。生产仅补14条EN，原3180键和值全部保持；测试扫描补静态单双引号及安全转义，未改终端搜索/导出/IPC/数据逻辑。有效组件/扫描旧3红12对照1.50s、真实两业务旧2红8.24s：搜索/草稿/绑定导出已完成，英文chrome仍中文。初始样例语法、English首页未进入工作台和RTL选项类型错误分别单列，不充当业务红。
+
+main15相关UI2.51s、类型/完整重建/凭据扫描及5实际Electron/PTY/Native/CLI桌面19.38s通过，无skip/flaky，5正常code0父退出、无App重启验收声明。Normal英文查找/无结果/导航/关闭、0API与未执行草稿文件缺失保持；Agent仅1用户轮次/1模型请求，实际导出当前绑定会话含用户正文和最后回复、不含草稿，物理路径自有且副本SHA核对。中文三场景/切模式/关闭重开终端保持。原Normal Ctrl+R首次绿色失败在旧main相同隔离profile重现28.13s；显式私有Emacs profile后旧main原断言3.27s通过，完整组保留同一强断言，不改产品键盘逻辑。静态Ctrl+R绑定探针前后相同，未误称已证明单独绑定改变。私有HISTFILE/ZDOTDIR及根全清，旧对照和失败trace保存。
+
+父任务看过有效红/绿No matches与导出提示截图，无裁剪；用户/模型正文、Shell/CLI内部中文按原边界不翻，不声称整个CLI英文。独立只读复核无待改项；EN/两组件/UI入口与分支一致，387 UI资产逐字节同，原主/子bundle仅956/379共享依赖前缀差异精确归一后同，运行前后指纹保持。工作树已归档且目录不存在，分支保留。详见F14bc验收及外部证据。
+
+刷新898来源计数仍588exact/267changed/32local-only/11reference-only，不作完成率；执行链四源SHA保持、56段消费者检查点主版本同步7bb06cb0。当前词典3194键/参考3122、3074公共键中3066同值、48参考缺键/120本地额外/8公共译文差异，`translation-after-f14bc-*`另存；原3180基线字典未覆盖。current-consumer-queue按新inventory刷新，20/133/157等证据索引状态保持，不自动将EN完整文件或其它UI/内核/资源/打包公开入口标完成。总goal active，无推送发布。
