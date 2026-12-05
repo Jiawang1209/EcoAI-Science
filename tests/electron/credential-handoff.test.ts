@@ -110,3 +110,29 @@ it("模型仍可读且仅SSH/飞书密钥不可读时也接续", () => {
   expect(current.get("ssh:fixture")).toBe("old-pass")
   expect(current.get("feishu:appSecret")).toBe("old-feishu")
 })
+
+it('hands recovered quarantine values to a new binary key while respecting later deletion and replacement', () => {
+  const f = fixture()
+  const saved = { deepseek: 'synthetic-old-model', 'vision:apiKey': 'synthetic-old-vision', 'mcp:example:API_KEY': 'synthetic-old-mcp', 'ssh:example': 'synthetic-old-ssh', 'feishu:appSecret': 'synthetic-old-channel', 'mcp:deleted:API_KEY': 'synthetic-deleted' }
+  for (const [id, value] of Object.entries(saved)) f.old.set(id, value)
+  let locked = true
+  const oldStorage = encryption('old')
+  const sender = new CredentialStore({ file: join(f.root, 'credentials.json'), safeStorage: {
+    isEncryptionAvailable: () => false,
+    encryptString: () => { throw new Error('unavailable') },
+    decryptString: value => { if (locked) throw new Error('locked'); return oldStorage.decryptString(value) },
+  }, onInsecure: () => {} })
+  sender.set('openai', 'synthetic-new-provider')
+  locked = false
+  expect(sender.get('vision:apiKey')).toBe(saved['vision:apiKey'])
+  expect(f.box.写({ 条目: sender.导出明文(), 从: 'synthetic-old', 到: 'synthetic-new' })).toBe(true)
+  sender.delete('mcp:deleted:API_KEY')
+  const current = f.current()
+  current.set('deepseek', 'synthetic-new-user-model')
+  收凭证交接(current, f.box, () => {})
+  expect(existsSync(join(f.root, 'handoff.json'))).toBe(false)
+  expect(current.get('deepseek')).toBe('synthetic-new-user-model')
+  expect(current.get('openai')).toBe('synthetic-new-provider')
+  expect(current.get('mcp:deleted:API_KEY')).toBeUndefined()
+  for (const id of ['vision:apiKey', 'mcp:example:API_KEY', 'ssh:example', 'feishu:appSecret'] as const) expect(current.get(id)).toBe(saved[id])
+})
