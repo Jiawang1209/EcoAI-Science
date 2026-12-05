@@ -26,3 +26,9 @@
 main复验边界：直接main跑55项/类型/安全/完整构建；公开原生四例使用全部tracked main输入逐SHA相同的自有source export。这样不覆盖main已有受保护额外evaluate-current-api.js（cfa3…b4d74），须验证其SHA/inode和main HEAD/status保持、export清理；不能表述为直接main cwd的原生命令。只测试automatic-plan的本地TLS夹具；其他模式、加密profile/真实付费provider、GUI/跨平台及原有MCP晚释放未明边界不扩大。
 
 待main复验与收尾只读审查后，拟登记evaluate-current-api及未改字节的research-cli两处当前消费者，pending27→25。其余899行对象/旧Acceptance/缺席历史/outside/原两边界和已解析F14cg候选保持；只更新API一行当前摘要，测试另记矩阵外，901 raw588/271/35/7不变。整体goal active。
+
+main复验完成：三次分支提交在独立只读代码/文档审查后合为4b4cdf94784296420df2d8b56f4d634986306592。直接main55 tests/8files、类型/凭据扫描/完整构建再次通过（14.21秒，0失败/跳过）。随后拥有的main-source export逐SHA匹配3535个tracked输入，真实公开原生四例通过：SIGINT4.60秒/exit1，SIGTERM4.57秒/exit1，正常6.73秒/exit0/14请求/1合格对，额度4场景4.82秒/exit0/3请求2拒绝/0合格对。其余gate/profile/报告清理条件同分支全部保持；63个后代、6条Pi entry观察均无残留。执行bundle SHA53e803…7490与分支原生验收相同。
+
+独立verify-native.py还直接复算两模式温度数据14/18/22/26的n4/均值20°C、实际脚本/报告存在及原CSV字节保留，检查所有profile前后SHA、cancelled/not-run与计数排空、取消不打印成功摘要，以及console不含合成凭据。3535输入的export及每次TLS/host私有根移除；原main额外bundle cfa3…b4d74和inode468618666始终保持，main HEAD/status在验收期间保持。后续仅文档，实际验收源码头固定4b4cdf94；原生执行位置仍如实为main-source export。
+
+候选登记两行、只改变API当前SHA，其余899对象及旧接受/缺席/outside/两边界/F14cg解析状态保持。新增生命周期回归和原startup mock接口兼容修改记矩阵外，901 raw及25待验不变口径；research core的其他事项继续待审计，不因一次API夹具对照整体关闭。收尾独立复核后原字节备份并原子接续canonical，恢复审计树、归档功能树；最终实际状态见外部f14ch/final-state.json。整体goal active，无推送发布。

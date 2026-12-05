@@ -12,7 +12,7 @@
 
 ## 顺序
 
-F14ch（2026-12-06）科研API宿主取消：冻结5场景旧4红1正常；真实Electron原生SIGINT会before-quit提前exit0，且JS取消返回报告也可能0。补自有before-quit/合并signal/排空后退出与摘要，55相关/类型/凭据扫描/完整构建通过；实际本地TLS公开SIGINT/SIGTERM各1、正常0/14请求/一合格对，额度4触发3请求2拒绝/0合格对，profile字节保持、资源清理。独立只读复核无阻断；待main直接检查及逐输入同SHA的source-export原生复验，保护cfa旧额外bundle。拟登记两来源27→25，goal active，无推送发布。
+F14ch（2026-12-06）已合本地main4b4cdf94：冻结5场景旧4红1正常；真实Electron原生SIGINT会before-quit提前exit0，且JS取消返回报告也可能0。补自有before-quit/合并signal/排空后退出与摘要，分支/main各55相关/类型/凭据扫描/完整构建通过；3535输入同SHA的main-source export原生SIGINT/SIGTERM各1、正常0/14请求/一合格对，额度4为3请求2拒绝/0合格对；profile字节、原main cfa旧额外bundle及inode保持，实际数值/报告/清理独立复算。独立只读代码/文档复核无阻断，登记两来源27→25；见F14ch及外部final-state。goal active，无推送发布。
 
 F14cg（2026-12-06）已合本地main 2a0b4fb7：实际迟到改写b.csv，旧真实回归红/公开CLI exit0继续后续；追加inputPreserved失败条件、MD列及B对照输入/A主动重排口径。分支/main各32相关/类型/凭据扫描/完整构建通过，主线公开正向0/135.68秒、故障1/76.88秒，两报告先保留且故障后续未启动；原始MD/JSON、CSV字节与清理再次复算，独立只读代码/文档复核无阻断。27来源待验数保持，F14cf必修候选已有主线修复证据并解析，旧快照保持历史；见F14cg及外部final-state。goal active，无推送发布。
 
