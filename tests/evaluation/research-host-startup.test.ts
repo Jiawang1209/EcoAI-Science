@@ -3,7 +3,7 @@ import {existsSync,mkdtempSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {createEvaluationHostLease} from '../../scripts/evaluation-scope.js'
-const fake=vi.hoisted(()=>({app:{setPath:vi.fn(),setName:vi.fn(),whenReady:vi.fn(),exit:vi.fn()},loadRegistry:vi.fn()}))
+const fake=vi.hoisted(()=>({app:{setPath:vi.fn(),setName:vi.fn(),whenReady:vi.fn(),exit:vi.fn(),on:vi.fn(),off:vi.fn()},loadRegistry:vi.fn()}))
 vi.mock('electron',()=>({app:fake.app,safeStorage:{}}))
 vi.mock('../../src/config/loader.js',async original=>({...await original<object>(),loadRegistry:fake.loadRegistry}))
 beforeEach(()=>{vi.resetModules();vi.clearAllMocks()})

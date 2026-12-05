@@ -14,16 +14,21 @@ import {researchProxyModel} from './research-model-compat.js'
 import {runResearchEvaluation} from './evaluate-research.js'
 async function main(){
 const [outputArg,profileArg,provider,modelId,variant,requestLimitArg,batchArg]=process.argv.slice(2)
-await withEvaluationSignals(async signal=>{
+await withEvaluationSignals(async processSignal=>{
+const nativeQuit=new AbortController(),signal=AbortSignal.any([processSignal,nativeQuit.signal])
 const scratch=readEvaluationHostRoot()
 app.setPath('userData',scratch)
 // safeStorage's macOS service name follows the host name; a standalone .js otherwise becomes Electron.
 if(profileArg)app.setName(basename(resolve(profileArg)))
+const cancelQuit=(event:{preventDefault():void})=>{event.preventDefault();nativeQuit.abort()}
+app.on('before-quit',cancelQuit)
+try{
 await app.whenReady()
 signal.throwIfAborted()
 console.log('research-host-ready')
 let gate:Awaited<ReturnType<typeof startEvaluationGate>>|undefined
 let output:string|undefined,stage='preflight'
+let summary:Record<string,unknown>|undefined
 try{
  if(!outputArg||!profileArg||!provider||!modelId)throw new Error('缺少明确输出目录、只读配置目录、provider 和 model')
  if(variant!==undefined&&!['approved-plan','automatic-plan'].includes(variant))throw new Error('不支持的真实复验候选')
@@ -52,10 +57,14 @@ try{
  writeFileSync(modelsPath,JSON.stringify({providers:Object.fromEntries([provider,...Object.values(RESEARCH_STAGE_PROVIDERS)].map(name=>[name,modelConfig]))}))
  const workModel={provider:RESEARCH_STAGE_PROVIDERS.work,model:modelId},reviewModel={provider:RESEARCH_STAGE_PROVIDERS.review,model:modelId}
  const report=await runResearchEvaluation(output,{requestLimit,provider,model:modelId,modelsPath,credential:gate.token,requests:()=>gate!.stats().forwarded,kind:'live',...(variant?{multiExecution:variant as 'approved-plan'|'automatic-plan'}:{}),requestBudgetFeedback:'partition-live-v1',multiStageLimits:stageLimits,multiStageModels:{check:workModel,analyze:workModel,review:reviewModel},signal,beginTrial:(limit,mode)=>researchBudgetTrial(gate!.partition(limit),mode,modelId)},batch)
+ signal.throwIfAborted()
  mkdirSync(output,{recursive:true});writeFileSync(join(output,'request-gate.json'),JSON.stringify(gate.stats(),null,2)+'\n')
- console.log(JSON.stringify({provider,model:modelId,forwarded:gate.stats().forwarded,completePairs:report.completePairs,incompletePairs:report.incompletePairs,rows:report.rows.map(r=>({caseId:r.caseId,mode:r.mode,terminal:r.terminal,success:r.success,requests:r.requests}))}))
+ summary={provider,model:modelId,forwarded:gate.stats().forwarded,completePairs:report.completePairs,incompletePairs:report.incompletePairs,rows:report.rows.map(r=>({caseId:r.caseId,mode:r.mode,terminal:r.terminal,success:r.success,requests:r.requests}))}
 }catch{console.error(`真实 API 试验未完成（${stage}）；未输出凭证、端点或请求正文。查看隔离报告；不会自动重新联网。`);process.exitCode=1}
 finally{await gate?.close();if(output&&gate)writeFileSync(join(output,'request-gate.json'),JSON.stringify(gate.stats(),null,2)+'\n')}
+if(signal.aborted)process.exitCode=1
+else if(summary)console.log(JSON.stringify(summary))
+}finally{app.off('before-quit',cancelQuit)}
 })
 }
 void main().catch(()=>{console.error('research host failed before initialization');process.exitCode=1}).finally(()=>app.exit(Number(process.exitCode??0)))
