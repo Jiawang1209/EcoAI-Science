@@ -23,3 +23,11 @@ feature-checks完整公开入口6通过、零失败/跳过/flaky，6正常退出
 外部证据根：/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14ca/，含完整原失败、trace/截图、feature-checks、multi-pe、absence-source、replacement-consumers、固定参考原字节。901固定来源口径不含本次e2e测试文件，需在报告及独立部分验收元数据记录测试SHA，不扩张901。三处absence候选待办58→55，其他898来源行/旧Acceptance/原MCP时延未明边界全部保全，raw586/272/35/8不变。
 
 scripts/verify-packaged-onboarding.ts仍待自建包内首次未完成重启、无模型跳过、纯凭据历史用户及真实签名版本变化后的凭据字节保留，不能拿上一轮同构建八启动代替。整体goal active；本机验收不等于native Windows/Linux、真实Keychain或跨版本发布。独立只读审查后才合入本地main并复验，不推送/发布。
+
+## 独立审查及main复验
+
+独立只读预审dc19de0bb2af60b012405720f4f32d0767dbe09b（相对41b1be6b）无阻断，认可最小定位修复和三处替代映射。已合入本地main51d9c61d08c4d575d1bb852dd9540fc7bef0eb31。实现提交dc19de0b的e2e SHA为4c4ff95cbb1ff9e15c276a486300f5ad3767e47d92d4e840cd063584e4cc90f0；分支运行回执head为测试前计划提交2a80f63b，branch-source-continuity以实际内容SHA补足到实现提交，不能把计划head说成实现已提交。
+
+main-checks再次完整构建、类型/凭据扫描、13项单测全部退出0；公开内核6通过/6正常退出/零跳过失败flaky，命令19.24秒；按唯一身份仍1104=1098+6，互斥并集完整。main-multi-pe再次正向和两个精确文件负向通过。五项相关源SHA在运行前后保持并匹配分支，主线额外evaluate-current-api.js原SHA cfa3c49560be7d710149694d68caeb0760145909c711fae4aaeaa7e057fb4d74保持，私有根finally移除。
+
+候选来源索引仅三absence状态变更58→55，其余898行逐对象相同、901来源当前SHA全部匹配，raw586/272/35/8、旧Acceptance和两个原边界保全。e2e不在固定901，故通过outsideFixedSourceAcceptance.f14ca记录实现/实际main头及新SHA，不增加来源分母、不改变旧行SHA。canonical须经独立收尾核对并备份后原子接续。整体goal保持active。
