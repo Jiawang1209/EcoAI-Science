@@ -26,7 +26,7 @@ for(const mode of ['selected-only','default-only','no-history']as const)it(`fork
   if(mode==='default-only'){
    await expect(pending).rejects.toThrow('provider "groq"')
    expect(start).not.toHaveBeenCalled()
-   expect(store.list().find(s=>s.id!==source.id)).toMatchObject({state:'exited',exitCode:-1})
+   expect(store.list().map(s=>s.id)).toEqual([source.id])
   }else{
    const child=await pending
    expect(child.id).not.toBe(source.id)
