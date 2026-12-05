@@ -315,3 +315,12 @@ F14am四次分步提交以 `cb6986db` 合main，最终 `64aa0ffb`，树 `6807305
 仍优先待验证普通子agent回父会话的宿主契约：OrchestrationDelivery的持久送达/去重存在，但Native.sendCustomMessage仅输出child output/error，缺参考结构化宿主回执；这是不同于Bot后端result的消费者，需真实普通契约子任务/父上下文验收。另保留epoch0恢复团队usage未知覆盖的store链检查；方案answer交易期间write/setConfigOption缺参考前置冻结检查也需实际竞态验证，不能凭少一行判故障。setModel虽然没有参考首行，但本仓checkIdle在resolve前后都检查方案答中，且有更强提交代次/落盘检查，不当成缺口。根Native的工具错误状态inline hook与参考helper调用形态不同；参考child.ts也调用该helper，当前child无afterToolCall，须独立追其工具错误传递再判，不把根hook当child入口证明。
 
 本审阅分支的运行/构建/资源与main一致，额外仅矩阵/计划及既有Team用量兼容验收；inventory-after-f14am.json仍为588 exact/267 changed/32 local-only/11 reference-only，仅定位而非功能计数。其余backend/operations/manager、Native消费者、构建资源、样式和公开入口完整矩阵/总goal继续active，无推送发布。
+
+
+## F14an 父会话宿主回执闭合及 child hook 判断更正
+
+F14an以d07c22d0合本地main，最终22e331ae；分支四次提交，合并树7a1ecc86与1d6e9526一致。main相关7文件40项2.61s、类型/完整重建/凭据扫描通过；完整7真实桌面33.18s、7次真实重启/14正常退出通过，实际子任务accepted/blocked宿主回执在父HTTP上下文与Pi持久消息逐字段一致，重开后无重复回执或推理，原始输入保持、私有根清理。legacy无receipt的output/error保持。旧3失败2通过的Native反例及两真实桌面红例均闭合，详情见F14an记录。当前Native差异64→63hunk，其余hunk内容均与已完整阅读基线一致；不是按差异数量关闭所有消费者。
+
+更正上节child错误hook候选：child.ts实际import并在taskTools存在时调用preservePiToolStatus(session.agent)，只是没有inline afterToolCall。完整69行/4hunk已读：import移动、直接协议schema重导出路径（实际Node验证同一对象）、方法位置移动及本仓finally关闭liveSteering。共享helper与参考仅品牌注释差异，现有hook单元1项通过，但使用模拟agent，不声称真实Pi端到端错误验收。此处无缺失实现，不另造生产修复。证据见外部child-current-full.diff、child-schema-alias-proof.json、child-error-status-source-proof.json。
+
+inventory-after-f14an.json与native-current-checkpoint.json已刷新；运行/构建/资源仍与main一致，审阅分支仅矩阵/计划及已有Team兼容验收。epoch0恢复团队usage覆盖、方案answer交易write/config屏障及其余完整消费者/资源/入口矩阵仍active；总goal未完成，无推送或发布。
