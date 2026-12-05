@@ -1,0 +1,11 @@
+# 团队更新后的活动会话产物刷新
+
+固定参考f8f0caab的App收到team更新时，更新团队快照并为活动session调用loadArtifacts。本仓只setTeam，未直接刷新实际listArtifacts中的宿主任务验收产物。
+
+采用参考入口：保留setTeam，只为u.sessionId===activeSessionId刷新；复用现有loadArtifacts generation/owner围栏和错误展示。不新造缓存/事件/后台轮询，不改已验收产物协议及科学结论。替代方案仅依赖artifactsChanged不能证明每次Team状态更新都刷新；新全局轮询增加后台请求，均不采用。
+
+UI验收渲染真实App与协议client：有效Team更新拉到新accepted任务产物，非活动owner不拉，较早刷新晚到不能覆盖Team引起的新列表。桌面运行实际Electron/Native/Pi Team契约子任务与localhost推理，实际文件、宿主accepted、产物列表/版本和重启均检查；只旁路记录真实team通知及listArtifacts IPC响应，不改事件/回执/文件数据。旧版若UI因其他通知已经可见，应如实作为控制，按真实Team更新对应刷新请求验证本入口，不将相关性冒称所有自然时序缺陷。
+
+每项功能独立codex分支，测试先行/多提交/本地main复验；私有配置/凭据/工作区，未推送发布。保留EcoAI品牌与既有刷新围栏。
+
+实证补充：普通Team契约不保证内容版本，已改用既有批准DAG。初始DAG的文件/最终成果原本可见，13条Team通知只有3次实际listArtifacts只是辅助证据。决定性实际红例是重启恢复DAG后结束旧安排、public createBot/dispatchBotTask建立新当前团队：真实public listArtifacts不再有taskArtifacts，但旧UI任务验收版本区域仍为1，输入/原输出保持；无事件或数据替换。验证新团队快照刷新后清掉当前面板旧来源，同时保留文件和旧receipt。
