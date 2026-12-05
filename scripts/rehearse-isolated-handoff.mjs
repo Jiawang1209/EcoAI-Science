@@ -2,12 +2,12 @@
 import { _electron, expect } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
-import { createServer, request } from 'node:http'
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, realpathSync, existsSync, readdirSync, rmSync, chmodSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
-import { startMockInferenceServer, mockModelsJson, CANNED_REPLY } from './mock-inference-server.mjs'
+import { mockModelsJson, CANNED_REPLY } from './mock-inference-server.mjs'
 import { startFakeReleaseFeed } from './fake-release-feed.mjs'
+import { startRehearsalModel, rehearsalEnvironment, serializeRehearsalError } from './rehearsal-fixture.mjs'
 import { ownHandoffApp } from './handoff-owned-processes.mjs'
 import { configureRehearsalKey, sendRehearsalMessage, downloadRehearsalUpdate } from './rehearsal-ui.mjs'
 
@@ -37,7 +37,7 @@ export async function runIsolatedHandoff(executable, output) {
   const receipt = { passed: false, stage: 'preparing', sourceBefore: before, sourceCheckCoverage: Object.keys(before), launches: 0, normalCloses: 0, checks: [], authorization: [], modelApiKeyOverride: false, privateRootRemoved: false }
   const save = () => writeFileSync(join(evidence, 'acceptance.json'), JSON.stringify(receipt, null, 2).replaceAll(key, '[fixture-key]'), { mode: 0o600 })
   const checked = id => { receipt.checks.push(id); receipt.stage = id; save() }
-  let closeApp, app, page, model, feed, guard, primary, failed = false
+  let closeApp, app, page, model, feed, fixture, primary, failed = false
   const cleanupErrors = []
   const profile = join(root, 'profile'), bundle = join(root, 'EcoAI-Science.app'), workspace = join(root, 'workspace')
   const key = `owned-handoff-${randomUUID()}`
@@ -61,19 +61,8 @@ export async function runIsolatedHandoff(executable, output) {
   try {
     execFileSync('/bin/cp', ['-cR', sourceBundle, bundle])
     mkdirSync(profile, { mode: 0o700 }); mkdirSync(workspace)
-    model = await startMockInferenceServer()
-    guard = createServer((req, res) => {
-      const allowed = req.headers.authorization === `Bearer ${key}`
-      receipt.authorization.push({ stage: receipt.stage, allowed })
-      if (!allowed) { res.writeHead(401, { 'content-type': 'application/json' }).end(JSON.stringify({ error: { message: 'Owned handoff credential required' } })); return }
-      const upstream = request(new URL(req.url, model.url), { method: req.method, headers: req.headers }, response => {
-        res.writeHead(response.statusCode ?? 502, response.headers); response.pipe(res)
-      })
-      upstream.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end() })
-      req.on('aborted', () => upstream.destroy()); res.on('close', () => upstream.destroy()); req.pipe(upstream)
-    })
-    await new Promise((resolve, reject) => { guard.once('error', reject); guard.listen(0, '127.0.0.1', resolve) })
-    const ownedModelUrl = `http://127.0.0.1:${guard.address().port}/v1`
+    fixture = await startRehearsalModel(receipt, key); model = fixture.model
+    const ownedModelUrl = fixture.url
     receipt.stage = 'authorization-proxy-control'
     const unauthorized = await fetch(`${ownedModelUrl}/chat/completions`, { method: 'POST', body: '{}' })
     expect(unauthorized.status).toBe(401); await unauthorized.text()
@@ -83,20 +72,7 @@ export async function runIsolatedHandoff(executable, output) {
     const models = join(root, 'models.json'); writeFileSync(models, JSON.stringify(modelConfig))
     expect(Object.hasOwn(modelConfig.providers.deepseek, 'apiKey')).toBe(false)
     feed = startFakeReleaseFeed({ version: '9.9.9', packageBytes: 512 * 1024 }); await feed.已就绪
-    const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('DAWN_') && !name.startsWith('ECOAI_') && !/API_KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|ELECTRON_RUN_AS_NODE/i.test(name)))
-    const emptyProfile = join(root, 'empty-profile'); writeFileSync(emptyProfile, '')
-    const privateTemp = join(root, 'tmp'); mkdirSync(privateTemp)
-    Object.assign(env, {
-      TMPDIR: privateTemp, TMP: privateTemp, TEMP: privateTemp, ZDOTDIR: root, BASH_ENV: emptyProfile,
-      R_PROFILE_USER: emptyProfile, R_ENVIRON_USER: emptyProfile, PYTHONSTARTUP: emptyProfile, IPYTHONDIR: join(root, 'ipython'), JUPYTER_CONFIG_DIR: join(root, 'jupyter'),
-      XDG_CONFIG_HOME: join(root, 'xdg-config'), XDG_CACHE_HOME: join(root, 'xdg-cache'), XDG_DATA_HOME: join(root, 'xdg-data'),
-      DAWN_DEV_SERVER: '', DAWN_CONFIG: join(profile, 'providers.yaml'), DAWN_DB: join(profile, 'dawn.db'), DAWN_MODELS_JSON: models,
-      DAWN_CREDENTIAL_SOURCE: '', DAWN_SKIP_CREDENTIAL_GATE: '', DAWN_HIDE_WINDOW: '1', DAWN_NO_EXTERNAL: '1', DAWN_FAKE_NOTIFY: '1',
-      DAWN_UPDATE_FEED: feed.url, DAWN_FAKE_UPDATE_INSTALL: '1', DAWN_DEFAULT_WORKSPACE: workspace,
-      DAWN_SKILLS_DIR: join(profile, 'skills'), DAWN_MEMORIES_DIR: join(profile, 'memories'), DAWN_AGENTS_DIR: join(profile, 'agents'),
-      DAWN_CLI_HOME: join(profile, 'cli'), DAWN_DOWNLOADS: join(profile, 'downloads'), DAWN_SCRATCH_ROOT: join(profile, 'scratch'),
-      ECOAI_ELECTRON_EXIT_DIAGNOSTICS_DIR: join(profile, 'exit-diagnostics'), DAWN_ELECTRON_EXIT_DIAGNOSTICS_DIR: join(profile, 'exit-diagnostics'),
-    })
+    const env = rehearsalEnvironment({ root, profile, models, workspace, feedUrl: feed.url, fakeInstall: true })
     const launch = async () => {
       app = await _electron.launch({ executablePath: join(bundle, 'Contents/MacOS', basename(sourceExe)), args: [`--user-data-dir=${profile}`, '--use-mock-keychain'], env })
       const child = app.process(), ownedClose = ownHandoffApp(app)
@@ -170,14 +146,18 @@ export async function runIsolatedHandoff(executable, output) {
   } catch (error) { failed = true; primary = error }
   finally {
     try { await close() } catch (error) { cleanupErrors.push(error) }
-    for (const resource of [feed, model]) if (resource) { try { await resource.close() } catch (error) { cleanupErrors.push(error) } }
-    if (guard) { try { await new Promise((resolve, reject) => { guard.close(error => error ? reject(error) : resolve()); guard.closeAllConnections() }) } catch (error) { cleanupErrors.push(error) } }
+    for (const resource of [feed, fixture]) if (resource) { try { await resource.close() } catch (error) { cleanupErrors.push(error) } }
+    if (fixture) receipt.finalRequestEvidence = fixture.snapshot()
     try { receipt.sourceAfter = sourceHashes(); expect(receipt.sourceAfter).toEqual(before); receipt.sourceUnchanged = true } catch (error) { cleanupErrors.push(error) }
     try { rmSync(root, { recursive: true, force: true }) } catch (error) { cleanupErrors.push(error) }
     receipt.privateRootRemoved = !existsSync(root)
     receipt.passed = receipt.passed && !failed && cleanupErrors.length === 0 && receipt.privateRootRemoved
     receipt.scope = 'Actual packaged current UI, encrypted credential store and production handoff with shared local deterministic model and fake installer; mock keychain; no physical package swap or paid-provider claim'
-    if (failed || cleanupErrors.length) receipt.failure = String(primary ?? cleanupErrors[0]).replaceAll(key, '[fixture-key]')
+    if (failed || cleanupErrors.length) {
+      receipt.failure = String(primary ?? cleanupErrors[0]).replaceAll(key, '[fixture-key]')
+      if (failed) receipt.primaryError = serializeRehearsalError(primary, key)
+      receipt.cleanupErrors = cleanupErrors.map(error => serializeRehearsalError(error, key))
+    }
     try { save() } catch (error) { cleanupErrors.push(error) }
   }
   if (cleanupErrors.length) throw new AggregateError((failed ? [primary, ...cleanupErrors] : cleanupErrors).map(redactError), 'Isolated handoff cleanup failed')
