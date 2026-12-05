@@ -65,3 +65,10 @@ store当前14hunk完整消费者分类已闭合，110既有隔离Node控制2.87s
 完成 main/wiring/browser session 的全部差异与当前实际消费者，连同三个本仓身份 helper 与一个参考独有 helper，共七来源闭合；六份本仓整体源码与已接受 `7bb06cb0` 相同。当前 14 文件 158 通过/1 条件跳过（含5真实浏览器）；补充显式 Python 的 wiring 51 通过/1反向提示跳过，实际缺省远端解释器探测与内核执行通过。9 真实 Electron 用例、16 正常启动/重开通过；fixture/private roots 删除。具体独立范围/重叠计数/跳过与运行器校验错误见 source matrix 及外部 `electron-browser-current-*`，不扩成跨平台、原生安装器或正式模型验收。
 
 当前索引 71 明确消费者、103 仅完整差异阅读、136 待补消费者，588 字节相同仍不替代整 App/公开入口验收；已确认现有构建 SHA 完全匹配 F14be main，不重复构建。产品源码无变化，下一步核对 subagent/orchestration、ACP 工具、下载与后续资源入口。固定基线外四新增参考提交仍单独排队，总 goal active，不推送发布。
+
+
+### 2026-12-05 子任务适配/ACP/下载三来源消费者
+
+补 subagent/orchestration、acp/tools、update/下载 共13hunk当前消费者与整体来源证明，保留已有空 identity 恢复、参数顺序、trace 转发、dawn_* 兼容、每次下载独占目录和取消重试隔离。当前12文件114项与6真实Electron（11正常启动/重开）通过，全部无跳过；私有根清理，host 回执不当科研验收。产品/构建未改变。
+
+当前索引74明确消费者、103仅差异阅读、133待补消费者、588字节相同；启动/浏览器七来源检查点已由 ba0226a5 经71b9600b合main，独立只读复核无问题。后续继续 run-overview、team/state、PTY/CLI 及资源入口，固定参考之外四新增提交仍排队，总goal active，不推送发布。
