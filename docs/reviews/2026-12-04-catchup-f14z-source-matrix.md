@@ -426,3 +426,18 @@ F14as将openFile错误分支补同一读取票，匹配pinned参考。旧App两�
 固定main cfbf6d19的633行36个剩余hunk已逐个追消费者，外部app-current-consumer-classification.json记录每个hunk正文SHA与分类依据。停止输入和外部输入两个字段仍处于同一个对话回调对象，仅属性位置变化。参考向导起点仅初始化/重设welcome，无key调用入口，不能将未传initialStep误记为缺少补Key快捷入口。useStableCodeEditing提供同scope当前回调和跨scope旧回调拒绝，editStatus局部订阅保留。FilesView传入navigation时根来自directory；项目路径标签使用其projectPath，旧初始根仅为无navigation兼容入口。provider reload自身捕获且有generation；resyncSession自身返回context刷新。上述均不是缺少功能。
 
 剩余确认缺口是showCodeEditor把受限默认像素宽保存为比例。1080视口默认显示受限336px，旧永久比例0.311111而非1/3；实际Electron拉宽1920后597px而非640px。较宽0.5偏好控制保留960px。独立F14aw分支实施中，真实App与Electron各1红1阳性通过，初次UI夹具version不满足64hex单独留存，不计业务红例。尚不记完成；完整运行时/资源/构建矩阵及总goal继续active。
+
+
+## F14aw 默认展开比例与 App 剩余消费者闭合
+
+4次分步提交以ff6f71fe合本地main，最终b564adb2；合并树49a29c9a一致。main75项5.74s、类型/完整构建/凭据扫描及6真实桌面23.38s通过，8正常退出/2真正重启，新两例默认640px/较宽960px、输入SHA保持/0模型请求和私有根全清。独立只读复核无待改项，父任务看红绿实机图；详见F14aw记录。App/UI指纹一致，Electron原始SHA不同，仅956处共享node_modules软链接相对前缀，精确归一后完全相同；原始差异/证明分列保存，未称三个原始指纹一致。工作树已归档且目录不存在，分支保留。
+
+当前App629行36个剩余hunk已逐处消费者归类；F14aw单行源码替换与旧完整源码精确比较，其余字节不变，无未知新hunk。向导、停止/外部输入、编辑上下文、文件根、provider/resync、工具激活和启动壳的差异分类明确，并通过本轮75项相关测试及既有实机记录交叉核验。它关闭当前App差异本身的分类，不冒称整套UI和所有引用资源已全部验收。898路径仍588exact/267changed/32local-only/11reference-only，不是完成率。
+
+## manager / operations / backend 当前差异消费者归类
+
+固定main b564adb2，对比固定参考重新完整读取manager141行12hunk、operations106行7hunk、backend538行34hunk，逐hunk正文SHA/消费者和依据保存在三个current-consumer-classification.json。此前F14aj/ak等已关闭的业务缺口仍保持；本轮剩余差异中未确认新的缺失功能。
+
+manager冷会话仅补保存模型元信息，不伪造usedTokens/contextWindow；rehome三个关闭门覆盖入队/出队/stop等待后并保留串行；其余路由变量、格式/品牌等价。operations的脚本协议从参考file-browser模块拆出，spread无交集；实际加载两仓协议235个操作名与全部mutating标记一致，逐项有效/无owner/多owner/未知字段及读写响应正负解析相同。参考Zod整数本就拒绝unsafe revision，显式MAX_SAFE不是新增能力；0/MAX_SAFE/溢出/负数/小数两仓实际结果相同。解析脚本与JSON留存，只证明列明字段，未冒称全部schema自动等价。
+
+backend技能所有权/符号链接重验和旧格式、远端lstat部分计数、服务商异步代次/可用性选择、Bot发送能力与结构化receipt路径、输出锁身份、恢复team订阅快照/交接绑定、终端纯响应及readOnly脚本/打开/工具配置门均是既有本地保护，保留；源码只改格式的、诊断品牌和重排单列。通过现有24文件283测试（159+99+25；2.94s/5.34s/0.61s），包括实际私有FS/DB和xterm响应，不称本轮新增真实SFTP、外部模型、系统废纸篓或跨平台验收。完整构建/资源/剩余执行链与其他UI来源图继续审阅，总goal active，无推送发布。

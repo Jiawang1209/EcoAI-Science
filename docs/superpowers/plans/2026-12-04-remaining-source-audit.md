@@ -10,3 +10,6 @@
 4. Preserve deliberate unknown-usage degradation from F11b, cache-write coverage, epoch/physical-path protections, independent planning drafts and checkpoint content identities. Missing filename or a reference-only guard is not enough to establish a feature gap.
 5. Any confirmed behavioral gap gets a separate codex feature branch, red evidence, minimal change, appropriate actual runtime/regressions, independent review and main acceptance under the standing workflow. Refresh affected audit rows afterward.
 6. Commit the auditable matrix and evidence references in increments; mark unresolved rows explicitly. Do not claim the entire goal complete until all applicable source/functionality rows and required acceptance are closed. No push, release, formal App/credential/data use or unrelated cleanup.
+
+
+2026-12-05检查点：F14aw已合main b564adb2并完成main75UI/6桌面、类型/完整构建/凭据扫描，工作树归档。App当前36hunk已消费者归类；manager12/operations7/backend34完整差异分类及24组283相关测试、235操作/变更标记与指定schema实际解析完成。仅关闭差异本身，不视为整个来源矩阵完成；下一组继续orchestration store/service和subagent executor/tool等执行链，再完成其他UI/资源/打包公开入口。
