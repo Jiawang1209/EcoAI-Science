@@ -12,4 +12,4 @@
 - [x] 独立helper实现末条用户暗号与工具检查，返回内置data-auditor；共享server在evidenceHandoffTool后接入。运行默认mock及预算核心/协议/UI相关回归。
 - [x] e2e/default-run-budget.spec.ts 不注入回调/角色，UI设maxRuns1，真实准入1轮、第二轮error且只有1已准入代次，拒绝项保留epoch0登记、没有result/转录；重启比对预算持久化，输入保持。build/type/security后跑新用例、原run-budget.spec.ts和default-evidence-handoff.spec.ts。
 - [x] 提交红绿/桌面报告，独立只读审查，合本地main，重建并复验。保留实际执行头与文档提交头的区别。
-- [ ] 仅helper/server来源行更新SHA/局部回执，保留其他899行及旧证据；备份/原子接续canonical。附回审计树、归档功能树并确认分支保留。
+- [x] 仅helper/server来源行更新SHA/局部回执，保留其他899行及旧证据；备份/原子接续canonical。附回审计树、归档功能树并确认分支保留。
