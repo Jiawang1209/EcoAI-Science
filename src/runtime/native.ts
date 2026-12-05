@@ -2644,6 +2644,7 @@ export class NativeRuntime implements AgentRuntime {
   }
 
   async setConfigOption(sessionId: SessionId, configId: string, value: string): Promise<void> {
+    if(this.方案答中.has(sessionId))throw new UserFacingError('正在处理方案，处理完再修改配置')
     const s = this.sessions.get(sessionId)
     if (!s) throw new Error(`会话 "${sessionId}" 未启动`)
     if (s.modelSelection?.committing) throw new UserFacingError("正在切换模型，请等待完成")
@@ -3169,6 +3170,7 @@ ${描述}`
     queueId?: string,
     replyTerminal = this.replySource.getStore() === sessionId,
   ): Promise<void> | undefined {
+    if(this.方案答中.has(sessionId))throw new UserFacingError('正在处理方案，处理完再发送')
     if(this.停中.has(sessionId))throw new UserFacingError('会话正在停止，请等待收尾完成后再发送')
     this.validateRouteMessage(sessionId, data)
     const s = this.sessions.get(sessionId)
