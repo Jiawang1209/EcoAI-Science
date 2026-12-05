@@ -299,13 +299,15 @@ test.describe("由配置的解释器路径起内核", () => {
 
     // ② 去设置里填
     await 进设置(page, "内核")
-    const box = page.getByRole("textbox", { name: "Python 解释器" })
+    const python = page.getByRole("group", { name: "Python 解释器", exact: true })
+    const box = python.getByRole("textbox", { name: "Python 解释器", exact: true })
     await expect(box).toBeVisible()
     await expect(page.locator(".ip-python .ip-config-state")).toHaveText("还没配置")
     await expect(box).toHaveValue("")
     await expect(box).toHaveAttribute("placeholder", "输入解释器的完整路径")
     await box.fill(PY_PATH)
-    await page.getByRole("button", { name: "保存" }).first().click()
+    await python.getByRole("button", { name: "保存", exact: true }).click()
+    await expect.poll(() => page.evaluate(async () => (await (window as any).dawn.invoke("getInterpreters", {})).data.python)).toBe(PY_PATH)
 
     // **回显是必须的**：看不见自己配了什么等于没配
     await expect(box).toHaveValue(PY_PATH)
@@ -380,9 +382,11 @@ test.describe("内核会话 · ACP 借我们的内核", () => {
     // 先把解释器配上——**没配的时候那句话会原样传到 agent 手里**，
     // 这条退路在上面那个用例里验过了，这里验的是配好之后的正路
     await 进设置(page, "内核")
-    const box = page.getByRole("textbox", { name: "Python 解释器" })
+    const python = page.getByRole("group", { name: "Python 解释器", exact: true })
+    const box = python.getByRole("textbox", { name: "Python 解释器", exact: true })
     await box.fill(PY_PATH)
-    await page.getByRole("button", { name: "保存" }).first().click()
+    await python.getByRole("button", { name: "保存", exact: true }).click()
+    await expect.poll(() => page.evaluate(async () => (await (window as any).dawn.invoke("getInterpreters", {})).data.python)).toBe(PY_PATH)
     await expect(box).toHaveValue(PY_PATH)
 
     // **先离开设置**：composer 那颗 pill 只在对话那一屏上，
