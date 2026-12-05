@@ -39,7 +39,7 @@ test.describe("组一支团队", () => {
     },
   })
 
-  test("**任务按依赖跑完，结果落进任务；坞里那一格与对话流都看得见**", async ({ dawn }) => {
+  test("**任务按依赖跑完，结果落进任务；坞里那一格与对话流都看得见**", async ({ dawn }, info) => {
     const { page, workspace } = dawn
     mkdirSync(join(workspace, ".dawn", "agents"), { recursive: true })
     writeFileSync(join(workspace, ".dawn", "agents", "scout.md"), 人设("scout"))
@@ -86,6 +86,7 @@ test.describe("组一支团队", () => {
 
     // 对话流里的 chip 组：两轮
     await expect(page.locator(".subagents .chip")).toHaveCount(2, { timeout: 30_000 })
+    await page.screenshot({ path: info.outputPath("team-management-open.png") })
 
     // 磁盘真相：会话目录下 teams/<id>/team.json 与每个成员的会话目录
     const sessions = join(workspace, ".dawn", "sessions")
