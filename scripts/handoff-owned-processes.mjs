@@ -1,3 +1,4 @@
+import { killOwnedProcessTree } from '../src/runtime/process-tree.ts'
 import { execFileSync } from 'node:child_process'
 
 // An exited root cannot establish ownership through its numeric PID again.
@@ -46,4 +47,49 @@ export function trackHandoffProcesses(child) {
     },
     stop() { clearInterval(timer) },
   }
+}
+
+const alive = child => child.exitCode === null && child.signalCode === null
+const waitForExit = child => new Promise((resolve, reject) => {
+  if (!alive(child)) { resolve(); return }
+  const done = () => { clearTimeout(timer); resolve() }
+  const timer = setTimeout(() => {
+    child.off('close', done)
+    reject(new Error('Owned rehearsal app did not exit in 2 seconds'))
+  }, 2_000)
+  child.once('close', done)
+})
+
+export function ownHandoffApp(app) {
+  const child = app.process(), owned = trackHandoffProcesses(child)
+  let closing
+  return () => closing ??= (async () => {
+  owned.refresh()
+  const waitForOwnedExit = async () => {
+    await waitForExit(child)
+    const deadline = Date.now() + 2_000
+    while (true) {
+      const state = owned.refresh()
+      if (state.unknown.length) throw new Error('Owned rehearsal process identity unavailable or changed; refusing to signal unknown instances')
+      if (!state.live.length) return
+      if (Date.now() >= deadline) throw new Error('Owned rehearsal descendants remained after app exit')
+      await new Promise(resolve => setTimeout(resolve, 25))
+    }
+  }
+  let timer
+  try {
+    await Promise.race([
+      app.close(),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Rehearsal app did not close in 10 seconds')), 10_000) }),
+    ])
+    await waitForOwnedExit()
+  } catch (error) {
+    // Rescue only this launch's process tree. Forced cleanup still fails the rehearsal.
+    if (alive(child)) killOwnedProcessTree(child)
+    owned.killWitnessed()
+    try { await waitForOwnedExit() }
+    catch (exitError) { throw new AggregateError([error, exitError], 'Rehearsal app cleanup failed') }
+    throw error
+  } finally { clearTimeout(timer); owned.stop() }
+  })()
 }
