@@ -368,6 +368,7 @@ export class SubagentExecutor {
     const {service,addressOf}=this.orchestration
     if(signal?.aborted||service.isClosed)return fail(task,"父会话已停止，子任务未执行")
     const child=service.register("subagent",addressOf(index),task.agent)
+    if(resume&&child.epoch===0)service.store.markUsageHistoryLegacy(child.id)
     let result:SubagentResult|undefined
     const outcome=await service.run(child.id,async childSignal=>{
       result=await execute(childSignal)

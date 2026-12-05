@@ -58,5 +58,6 @@ for(const mode of ['adapter','executor','retry','tracked','fresh'] as const)it(`
   }
   const state=join(root,'orchestration/state.json'),beforeRead=hash(state),restored=new OrchestrationStore(root,'owner')
   expect(restored.get(child.id)?.usageTotals).toEqual(totals);expect(hash(state)).toBe(beforeRead)
+  if(dir)writeFileSync(join(dir,`${mode}.json`),JSON.stringify({...evidence,assertionsPassed:true,persistedTotalsSame:true,stateReadOnly:true},null,2))
  }finally{clearTimeout(timer);controller.abort();try{await service?.close()}finally{try{await server.close()}finally{rmSync(root,{recursive:true,force:true})}}}
 })
