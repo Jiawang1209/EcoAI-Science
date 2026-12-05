@@ -12,3 +12,8 @@
 - 独立只读审查无待改项；旧/新实机截图确认：旧result.md已从树中消失但正文仍显示，新实现回“选一个文件”。未做跨平台或系统废纸篓验证。
 
 外部证据：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14au/`，含红/绿、初期夹具记录、源码/helpers指纹、磁盘与恢复状态、退出/重启/清理和review。正式App配置/凭据/研究数据未作夹具；待本地main复验，完整来源矩阵/goal仍active，无推送发布。
+
+
+## 本地 main 最终收据
+
+4次分步提交a87cd16d/e7c0408a/e9c0b016/698143c0，以03645c5a合本地main，树96e661a2与分支相同。main相关49项7.34s、类型/完整Electron/CLI/UI重建/凭据扫描及完整10真实桌面42.81s通过，无skip/flaky；16正常退出/6真实重开，3生产源码指纹与分支一致。绝对文件/后代/相对清空与前缀相邻保持、私有实际移动及删除前后全部内容SHA保持、重启后输入/目标不存在/keep可读和0推理、项目外操作抑制/实际SSH/迟到错误原组均通过；私有根全部清理。仅shell出口为私有精确适配器，系统废纸篓未用。local-merge.json和desktop-main-summary.json保存收据。此片关闭，完整来源矩阵及goal仍active，无推送发布。
