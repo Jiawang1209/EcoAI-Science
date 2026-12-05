@@ -27,3 +27,11 @@ Node/UI全量属于修复前基线，不说成修复后重新全量执行。sour
 证据根/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14cc/包括修复前完整日志/JSON及22跳过分类、原始差异/参考字节、三入口红绿、实机7退出、类型展开/工作流解析及源码连续性。拟七行来源记录更新，其中5配置从pending关闭、kernel旧缺席转当前存在；pending54→49。base由changed、kernel由reference-only转exact，901口径下raw应按实际重算为588exact/271changed/35local-only/7reference-only。其他894行及旧Acceptance/outsideFixedSource/原MCP未明时延边界全部保留，不以原固定raw数掩盖文件新增。
 
 此为本机macOS26.3.1 arm64、本地CI body及开发态Electron验收；未执行hosted Actions/upload、fresh npm ci、Ubuntu/Windows、全1098普通Electron或组合kernel project。独立只读审查后才合本地main复验、再核候选并备份原子接续；整体goal active，不推送/发布或使用正式App数据。
+
+## main复验及候选接续
+
+独立只读预审dce5a8fed68f42324988206b561a161bf41f7206无阻断，确认两个配置与固定对象原字节同、红绿选集逐身份完整以及历史F14ca限定；随后合入main3c602e6c43dc06482d87ac72b1e54a76a848dd18。main-selection再次默认=normal1098、kernel6、交集0、并集逐ID同原1104；main-checks重新类型/凭据扫描/完整构建通过，实际默认双文件只跑普通1、专门内核6全部通过，零跳过失败flaky，7正常退出，32.04秒。实际运行头保持3c602e6c，后续只增加文档。
+
+八项源指纹运行前后匹配分支，TypeScript新配置实际纳入1919文件检查；main原额外evaluate-current-api.js在构建及运行前后SHA cfa3c49560be7d710149694d68caeb0760145909c711fae4aaeaa7e057fb4d74保持，私有配置/内核/环境及应用fixture根清理。没有把c6b前置8265项通过/22跳过说成修复后重新全量执行，相关源/命令和依赖连续性已独立核对。
+
+候选已按主线实际文件生成：7行更新、其他894对象完全相同，旧Acceptance、旧kernel缺席review、outsideFixedSourceAcceptance及两个原边界原值保全；旧CI bootstrap范围与kernel缺席review另加历史标记，当前kernel实际consumer明确。base/kernel现与固定参考字节同，raw588/271/35/7；当前accepted状态588byte-equal/259consumer/5reference-absence，pending49。package仅test-entry部分，整行仍pending；canonical须再经独立收尾审查后备份/原子接续，整体goal active。
