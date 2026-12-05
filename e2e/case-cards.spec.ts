@@ -10,7 +10,6 @@
  * 封面走的是真的「主进程去本机地址取图 → data URL」那条路。
  */
 import { spawn, type ChildProcess } from "node:child_process"
-import { createServer } from "node:net"
 import { join } from "node:path"
 import { readFileSync, writeFileSync } from "node:fs"
 import { test, expect, 开一段临时会话, 在项目里开会话, 等进了对话 } from "./fixtures.js"
@@ -115,21 +114,20 @@ agents:
 })
 
 test.beforeAll(async () => {
-  端口 = await new Promise<number>((res) => {
-    const s = createServer()
-    s.listen(0, () => {
-      const p = (s.address() as { port: number }).port
-      s.close(() => res(p))
-    })
-  })
   子进程 = spawn(process.execPath, [join(process.cwd(), "scripts", "mcp-test-server.mjs")], {
-    env: { ...process.env, DAWN_MCP_HTTP_PORT: String(端口), DAWN_MCP_TEST_LEGACY_MLAI: "1" },
+    env: { ...process.env, DAWN_MCP_HTTP_PORT: "0", DAWN_MCP_TEST_LEGACY_MLAI: "1" },
     stdio: ["ignore", "ignore", "pipe"],
   })
   await new Promise<void>((res, rej) => {
+    let stderr = ""
     const 超时 = setTimeout(() => rej(new Error("假 MCP 服务器 5 秒内没起来")), 5000)
+    子进程!.once("error", error => { clearTimeout(超时); rej(error) })
+    子进程!.once("exit", () => { clearTimeout(超时); rej(new Error("假 MCP 服务器在 HTTP 就绪前退出")) })
     子进程!.stderr?.on("data", (b) => {
-      if (String(b).includes("streamable HTTP 起在")) {
+      stderr += String(b)
+      const match = /streamable HTTP.*?(\d+)\r?\n/.exec(stderr)
+      if (match && Number(match[1]) > 0) {
+        端口 = Number(match[1])
         clearTimeout(超时)
         res()
       }
