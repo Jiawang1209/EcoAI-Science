@@ -16,7 +16,9 @@ test('two independent science items use bounded checkpoints through the desktop 
  expect(team.scienceBatch.aggregateTaskIds).toHaveLength(1);expect(team.tasks).toHaveLength(7)
  const summary=JSON.parse(readFileSync(join(workspace,team.scienceBatch.summaryOutputs[0]),'utf8'));expect(summary.items).toHaveLength(2)
  for(const i of team.scienceBatch.items){const result=JSON.parse(readFileSync(join(workspace,i.definition.acceptance.resultPath),'utf8'));expect(result).toEqual({n:5,mean:3,unit:'m'})}
- await 进坞(page,'团队');const status=page.locator('.science-pipeline-status').first();await expect(status).toContainText('并发上限 2');await expect(status).toContainText('已完成 2/2');await expect(status).toContainText('检查通过')
+ await 进坞(page,'团队');await page.getByText('团队管理与原始记录',{exact:true}).click()
+ const status=page.locator('.science-pipeline-status').first();await expect(status).toBeVisible();await expect(status).toContainText('并发上限 2');await expect(status).toContainText('已完成 2/2');await expect(status).toContainText('检查通过')
+ await status.scrollIntoViewIfNeeded()
  await page.screenshot({path:join(out,'parallel-completed.png'),fullPage:true});copyFileSync(join(dir,'team.json'),join(out,'desktop-team.json'))
  for(const path of team.scienceBatch.summaryOutputs)copyFileSync(join(workspace,path),join(out,path.endsWith('.json')?'summary.json':'summary.md'))
 })
