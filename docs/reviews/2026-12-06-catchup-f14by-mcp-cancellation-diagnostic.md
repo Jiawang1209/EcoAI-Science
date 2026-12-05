@@ -11,6 +11,8 @@ node --import tsx scripts/diagnose-mcp-cancellation.ts 100 8 /absolute/evidence/
 DAWN_MCP_DIAG_GC=1 DAWN_MCP_DIAG_REDIRECT=1 node --expose-gc --import tsx scripts/diagnose-mcp-cancellation.ts 100 8 /absolute/evidence/probe-gc-redirect.json
 ```
 
+计时边界沿用固定参考：先等待被取消调用settled，再开始1000ms释放观察；releaseMs则从abort前开始计时。因此不能把判定称为从abort起严格1000ms的硬截止。当前400轮releaseMs全部低于53ms，不受此边界影响。
+
 两个DAWN_开关作为兼容标识保留。默认输出为docs/validation/mcp-cancel-drain/baseline-probe.json，本次所有运行都显式指定独立外部路径，没有生成默认文件。
 
 ## 分支红绿与实际诊断
