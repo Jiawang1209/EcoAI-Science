@@ -62,7 +62,7 @@ test('actual Team notifications refresh accepted child artifacts and preserve th
   await page.getByRole('button',{name:/^请为以下具体任务自动安排/}).click();await 进坞(page,'产物')
   await expect(row()).toBeVisible()
   const after=state().children.find(c=>c.id===child.id)!
-  expect(JSON.stringify(after.result!.receipt)).toBe(receipt);expect(hash(output)).toBe(outputHash);expect(hash(input)).toBe(inputHash);expect(dawn.requests.length-requests).toBe(0)
+  expect(after.result!.receipt).toEqual(JSON.parse(receipt));expect(hash(output)).toBe(outputHash);expect(hash(input)).toBe(inputHash);expect(dawn.requests.length-requests).toBe(0)
   Object.assign(record,{restart:{realProcessRestart:true,receiptPreserved:true,inputPreserved:true,outputPreserved:true,newModelRequests:0}});save()
   await page.screenshot({path:info.outputPath('team-artifacts-restarted.png')})
   // A new Team is a real public action without any file/version change. Old accepted
@@ -81,7 +81,7 @@ test('actual Team notifications refresh accepted child artifacts and preserve th
   Object.assign(record,{replacement:{teamId:replacementId,authoritativeArtifacts:authoritative.data,visibleVersionRegions:await dock().getByRole('region',{name:'任务验收版本',exact:true}).count(),inputPreserved:hash(input)===inputHash,outputPreserved:hash(output)===outputHash}});save()
   await page.screenshot({path:info.outputPath('team-artifacts-replacement.png')})
   await expect(dock().getByRole('region',{name:'任务验收版本',exact:true})).toHaveCount(0,{timeout:5000})
-  expect(hash(output)).toBe(outputHash);expect(hash(input)).toBe(inputHash);expect(JSON.stringify(state().children.find(c=>c.id===child.id)!.result!.receipt)).toBe(receipt)
+  expect(hash(output)).toBe(outputHash);expect(hash(input)).toBe(inputHash);expect(state().children.find(c=>c.id===child.id)!.result!.receipt).toEqual(JSON.parse(receipt))
   Object.assign(record,{replacement:{...(record.replacement as object),visibleVersionRegions:0,oldReceiptPreserved:true}});save()
  }finally{if(installed)await app.evaluate(()=>(globalThis as typeof globalThis&{teamArtifactAudit?:Audit}).teamArtifactAudit?.restore())}
 })
