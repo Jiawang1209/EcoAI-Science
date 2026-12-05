@@ -3703,7 +3703,8 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 .then(() => {
                   // 删掉的目录里可能就有正在预览的那个
                   // 删的是目录时只清它**底下**的预览（`out` 不该连带 `out2/x.png`）——2026-08-23 审查抓的
-                  if (filePath === path || filePath?.startsWith(`${path.replace(/\/+$/, "")}/`)) {
+                  const selected = filePath && !远端的 && currentWorkspace ? relativeFilePath(currentWorkspace, absoluteFilePath(filePath, 当前工作区路径 ?? currentWorkspace)) : filePath
+                  if (selected === path || selected?.startsWith(`${path.replace(/\/+$/, "")}/`)) {
                     setFilePath(undefined)
                     setFileContent(undefined)
                   }
@@ -3715,7 +3716,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         })
         .catch(fail)
     },
-    [client, projectId, 文件所在, filePath],
+    [client, projectId, 文件所在, filePath, currentWorkspace, 当前工作区路径],
   )
 
   const 删一个 = useCallback(
@@ -3736,7 +3737,8 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
              * 留着一张已经不存在的图，是这个项目最不能忍的
              * 那种「看起来一切正常」。
              */
-            if (filePath === path) {
+            const selected = filePath && !远端的 && currentWorkspace ? relativeFilePath(currentWorkspace, absoluteFilePath(filePath, 当前工作区路径 ?? currentWorkspace)) : filePath
+            if (selected === path) {
               setFilePath(undefined)
               setFileContent(undefined)
             }
@@ -3754,7 +3756,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         onConfirm: 干,
       })
     },
-    [client, projectId, 文件所在, filePath],
+    [client, projectId, 文件所在, filePath, currentWorkspace, 当前工作区路径],
   )
 
   /**
