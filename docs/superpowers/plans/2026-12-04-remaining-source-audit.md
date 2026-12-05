@@ -51,3 +51,10 @@ store当前14hunk完整消费者分类已闭合，110既有隔离Node控制2.87s
 
 
 2026-12-05 F14bd已以aa46d3ea合main，receipt44e32217，115相关/类型/完整构建/凭据扫描及6真实Electron22.98s通过，6正常父退出、输入SHA/无救援/FIFO/partial可见原因和私有根清理保持，feature工作树已归档。source inventory已按新service SHA刷新，其他当前消费者记录不变；顶层不再把全部运行源码称作仍同7bb。checkpoint28段与0d全文相同、delivery helper正文精确等价和当前4源消费者草稿已保存为checkpoint-delivery-current-consumer-draft.json，尚未升级台账队列，不重做已验收功能。完整goal active，继续当前消费者/其余UI/资源/打包公开入口与新增参考增量。
+
+
+### 2026-12-05 当前消费者检查点与 F14be
+
+已补 checkpoint/delivery 四来源（含参考独有 helper 的本仓内联消费者）与 views/styles 两来源的当前完整差异/消费者索引。过程中发现并在独立 `codex/subagent-control-scroll` 分支完成实际长回执裁剪修复：旧两窗口 2 红，最小参考 cap 的矮窗仍红，适应剩余空间后实际布局/纠偏/轮次控制通过，独立只读审查无问题，main `8308a346` 合并、`946ad96c` 记录验收，工作树归档。main 201 UI、4 实际 Electron、类型/完整构建/凭据扫描通过；不扩展到其他平台或正式服务能力。
+
+当前生成索引 64 份明确当前消费者、103 份仅完整差异阅读、143 份待补消费者；588 字节相同仍不替代整 App/打包/公开入口验收。原固定参考不移动，新增四提交单独排队。下一步依实际引用优先读 electron/main、browser/session 与 wiring 的当前差异，保留现有启动/导航/隔离守卫；不因源码不同回退本仓增强。完整 goal active，无推送发布。
