@@ -324,3 +324,12 @@ F14an以d07c22d0合本地main，最终22e331ae；分支四次提交，合并树7
 更正上节child错误hook候选：child.ts实际import并在taskTools存在时调用preservePiToolStatus(session.agent)，只是没有inline afterToolCall。完整69行/4hunk已读：import移动、直接协议schema重导出路径（实际Node验证同一对象）、方法位置移动及本仓finally关闭liveSteering。共享helper与参考仅品牌注释差异，现有hook单元1项通过，但使用模拟agent，不声称真实Pi端到端错误验收。此处无缺失实现，不另造生产修复。证据见外部child-current-full.diff、child-schema-alias-proof.json、child-error-status-source-proof.json。
 
 inventory-after-f14an.json与native-current-checkpoint.json已刷新；运行/构建/资源仍与main一致，审阅分支仅矩阵/计划及已有Team兼容验收。epoch0恢复团队usage覆盖、方案answer交易write/config屏障及其余完整消费者/资源/入口矩阵仍active；总goal未完成，无推送或发布。
+
+
+## F14ao epoch0 旧团队用量覆盖闭合
+
+F14ao四次分步提交以381368d3合本地main，最终94480e43；合并树36bcd618与4e1f22f8一致。main69项3.83s、类型/完整重建/凭据扫描、完整3真实桌面34.66s通过，无skip/flaky；8正常退出/5真实重启、生产指纹一致、源team/输入哈希保持、恢复0额外HTTP及私有根清理核对。实际Native旧Team/旧Bot缺legacy/partial的2失败2通过与两真实桌面业务红例闭合，新成员和既有epoch控制保持；旧Team后续真实Node NDJSON结算17已观测tokens，四字段旧历史下界仍保留，停止再恢复不丢。只调用已有markUsageHistoryLegacy，不改预算/回算历史用量。独立只读review无actionable；Bot后续执行及新桌面旧标签DOM未作本片覆盖，详见F14ao记录。
+
+恢复入口与固定参考相同条件和行为，剩余一行差异仅空白格式。用同一git diff算法复核：当前63hunk中62个body与已读基线完全一致、恢复hunk剩余格式行已完整阅读；换用difflib曾使匹配算法变化，未用于最终hunk证明。native-current-checkpoint.json保存双方SHA和当前main。inventory-after-f14ao.json仍588 exact/267 changed/32 local-only/11 reference-only，仅定位字节差异，不作功能完成比例。
+
+恢复历史用量pending关闭；接下来方案answer交易write/setConfigOption冻结门需要真实并发反例。setModel已有checkIdle双重保护不误判。其余Native本地增强的消费者分类，以及backend/operations/manager、资源/样式/构建/公开入口完整矩阵仍active，总goal未完成，无推送发布。
