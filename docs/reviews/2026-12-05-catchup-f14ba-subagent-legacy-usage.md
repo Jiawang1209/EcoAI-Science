@@ -19,3 +19,9 @@ Node5项旧2失败3对照1.40s：终态meta/直接resume缺标记，新running�
 Pi/桌面运行前生产源与构建指纹已保存并和运行后逐个相同，branch-source-build-continuity.json记录。source-continuity.json确认仅两处调用及导入的精确变换，其余运行/构建/资源路径不变。localhost仅确定性模型边界，真实Pi会话/宿主计量与Electron链被运行，不宣称外部模型质量或跨平台验收。
 
 独立只读审查无Critical/Important/Minor待改项，核对源码、调用链、红绿日志/JSON和源/构建连续性；未亲跑测试/构建/桌面，未检查截图。main复验待补；不推送发布、不用正式App配置/凭据/数据，完整目标active。
+
+## 本地main复验
+
+4次分步提交7af2e39e/627c5b07/50aac31e/2b533c20，以00324e10合main，合并树79d1a225与分支一致。main109相关测试3.09s、类型/完整重建/凭据扫描、新Pi5项6.26s及7桌面生产控制41.59s通过，无skip/flaky。Pi9个真实子进程，三个旧路径的legacyHistory/4字段partial和仅新轮12/8/20tokens/1run保持；tracked24/16/40/2与fresh不误标。真实旧会话/API前文、输入SHA、持久化数值与state只读SHA保持。桌面16正常code0退出/9真正重启，原索引backup/meta/输入产物SHA与UI/API receipt/历史保持，两迁移案例执行4→4/raw5→6/精确无工具辅助1独立复算，私有根全清。
+
+main运行前源和UI入口与分支相同；原始主/子bundle分别仅共享依赖相对前缀956/379处差异，精确归一后字节一致，main-build-comparison.json保留原始SHA差异；运行后再次匹配各自运行前指纹。独立复核无待改项，本片关闭，继续工具说明和完整来源/功能/资源/构建公开入口矩阵，总goal active，无推送发布。
