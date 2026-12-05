@@ -17,3 +17,7 @@
 分支运行HEAD7e638970时实现尚未提交，当前实现c5af8201457eb62c67957f500680d2bbf022db7b通过frozen-inputs.json与两个公开运行器的helper SHA精确关联，不能混称受测HEAD。包从不可变base14faa6d0完整构建/签名45.41秒；每次公开执行前后核对全部runtimeInputs及627份包内dist与样本/签名，脚本变更不是App打包输入变化。父任务查看了实际欢迎红灯、kernel输出、通过后的终端和设置截图。
 
 证据根 /Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14cn 保存计划/旧行为、全部失败和纠正、Node22/24 socket对照、最终check JSON、两个公开运行、源码/包连续性和审查。下一步只读复核后本地main合并/同样复验，再追加当前fresh隔离模式部分接受及矩阵外助手当前字节。901原始来源计数和17待证据不因仅该模式通过而减少；其他900行/旧嵌套接受/历史/两原边界保持，总goal active。
+
+main同组复验完成：四次分支提交以90370dec7ff3d48b02069822c3254c66d8edbc2d合本地main，合并树同分支6d6ae8fa。main74Node/13文件、11UI、类型/凭据扫描/完整构建36.87秒通过；公开fresh完整62.84秒、handoff兼容35.43秒均通过。fresh一正常quit0、handoff三正常关闭，最终排空请求分列保留，所有运行自有根删除、输入包签名/样本/770运行输入/627dist及共享Electron原SHA保持。628个branch/main构建文件中626原字节同，主/子bundle仅956/379处精确依赖前缀差异，限定替换后整字节相同，受保护evaluate-current-api.js原SHA+inode保持。
+
+来源候选已独立生成：fresh行只更新当前SHA/定位与隔离模式部分接受，仍是needs-current-indexed-consumer-evidence，17→17；其他900行/旧嵌套接受/evidence/矩阵外记录/两原边界及两个已解析候选保持，全部901当前来源SHA已核对。当前helper和测试在固定901池外另记，旧物理更新接受保持历史不升级。待收尾只读复核、canonical原字节备份/原子登记和自有包清理、恢复审计工作树及managed归档后再勾最后两计划项。
