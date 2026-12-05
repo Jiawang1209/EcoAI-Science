@@ -84,7 +84,8 @@ writeFileSync(modelsPath, JSON.stringify(mockModelsJson(server.url), null, 2))
 console.log(`[packaged] 起 ${exe}`)
 const app = await _electron.launch({
   executablePath: exe,
-  args: [`--user-data-dir=${join(dir, "electron-user-data")}`],
+  args: [`--user-data-dir=${join(dir, "electron-user-data")}`,
+    ...(process.platform === "darwin" && process.env.DAWN_PACKAGED_MOCK_KEYCHAIN === "1" ? ["--use-mock-keychain"] : [])],
   env: {
     ...process.env,
     DAWN_CONFIG: configPath, DAWN_DB: join(dir, "dawn.db"), DAWN_DEFAULT_WORKSPACE: workspace,
@@ -110,7 +111,7 @@ try {
     localStorage.setItem(`dawn.global.setupSkipped${id ? `.${id}` : ''}`, "1")
   })
   await page.reload()
-  await 查("窗口起来、数据库开了（better-sqlite3）", () => page.locator(".app-shell").waitFor({ timeout: 60_000 }))
+  await 查("窗口起来、数据库开了（better-sqlite3）", () => page.locator(".app-shell:not([hidden])").waitFor({ timeout: 60_000 }))
   await 查("打包身份、完整名称、版本与隔离配置正确", async () => {
     const identity = await app.evaluate(({ app }) => ({ name: app.getName(), version: app.getVersion(), packaged: app.isPackaged, userData: app.getPath('userData') }))
     const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
@@ -128,6 +129,10 @@ try {
       if (!result.ok) throw new Error(result.error.message)
     }, workspace)
     await page.reload()
+    await expect(page.locator('.app-shell:not([hidden])')).toBeVisible({ timeout: 60_000 })
+    const enter = page.locator('.app-home').getByRole('button', { name: '进入工作台', exact: true })
+    if (await enter.count()) await enter.click()
+    await expect(page.locator('.app-home')).toHaveCount(0)
     const project = page.locator('.proj-list .proj-item').first()
     await expect(project.locator('.row').first()).toBeVisible()
     if (await project.locator('.proj-session-list').count() === 0) await project.locator('.row').first().click()
