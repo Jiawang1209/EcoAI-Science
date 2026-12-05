@@ -152,3 +152,30 @@ it('曾完成引导但缺少凭证不自动显示，用户可主动从欢迎页�
   fireEvent.click(screen.getByRole('button', { name: '下一页' }))
   expect(screen.getByLabelText('API key')).toBeTruthy()
 })
+
+
+it.each(['completed', 'skipped'] as const)('已有凭据且 %s 的用户手动打开及重开向导时重新加载服务商和模型目录', async marker => {
+  if (marker === 'completed') 记引导完成()
+  else 记跳过(true)
+  const h = harness()
+  const { container } = render(<App client={h.client} />)
+  await act(async () => {
+    h.providers.resolve(empty)
+    h.credentials.resolve({ configured: ['deepseek'], encrypted: true, verified: true })
+  })
+  expect(screen.queryByRole('heading', { name: '欢迎使用 EcoAI-Science' })).toBeNull()
+  expect(h.calls.filter(op => op === 'listKnownProviders')).toHaveLength(0)
+  for (let opening = 1; opening <= 2; opening++) {
+    fireEvent.click(screen.getByRole('button', { name: '导航栏' }))
+    fireEvent.click(screen.getByRole('button', { name: '下一页' }))
+    fireEvent.click(screen.getByRole('button', { name: '下一页' }))
+    await waitFor(() => expect(h.calls.filter(op => op === 'listKnownProviders')).toHaveLength(opening))
+    await waitFor(() => expect(Array.from((screen.getByLabelText('服务商') as HTMLSelectElement).options, o => o.value)).toEqual(['deepseek']))
+    expect(Array.from(container.querySelectorAll('#setup-models option'), o => (o as HTMLOptionElement).value)).toEqual(['deepseek-flash'])
+    expect((screen.getByLabelText('API key') as HTMLInputElement).value).toBe('')
+    fireEvent.click(screen.getByRole('button', { name: '先跳过' }))
+    expect(读引导完成()).toBe(marker === 'completed')
+    expect(读跳过()).toBe(true)
+  }
+  expect(h.calls).not.toContain('setCredential')
+})
