@@ -34,6 +34,7 @@ export function RunHistory({snapshot}:{snapshot:RunOverview}){
   {history.events.length===0?<p>{t("暂无可核验历史；旧记录不倒推")}</p>:<ol>{history.events.map(event=><li key={event.seq}>
    <time>{new Date(event.at).toLocaleTimeString()}</time>{' · '}<span>{eventLabel(event)}</span>
    {event.childId?<span data-authored="1">{` · ${names.get(event.childId)??event.childId} · ${event.epoch??0}`}</span>:null}
+   {event.receipt?<span>{event.receipt==='accepted'?t(" · 宿主验收通过"):event.receipt==='blocked'?t(" · 宿主验收阻塞"):t(" · 宿主验收未通过")}</span>:null}
   </li>)}</ol>}
  </details>
 }
