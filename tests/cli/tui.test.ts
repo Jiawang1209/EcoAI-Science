@@ -5,6 +5,77 @@ import { CliTui } from '../../src/cli/tui.js'
 import { visibleWidth } from '@earendil-works/pi-tui'
 
 const cleanup: (() => void)[] = []
+it('omits default-inheritance wording from the desktop footer and keeps tokens on one row',async()=>{
+  const f=fixture(80,28,true)
+  f.ui.setPermissions({current:'inherit',effective:'allow-all'})
+  f.ui.setPlanState({planning:false})
+  f.ui.setUsage({input:4600,output:14700,cacheRead:1090000,turns:5,tools:70,toolMs:831000})
+  await f.flush()
+  expect(f.text()).not.toContain('跟随默认')
+  const row=f.text().split('\n').find(x=>x.includes('输入 4.6k'))!
+  expect(row).toContain('输出 14.7k');expect(row).toContain('缓存 1.09M');expect(row).toContain('命中 100%')
+  const frame=JSON.parse([...f.bytes().matchAll(/\x1b\]777;dawn-context;([^\x07]+)\x07/g)].at(-1)![1]!)
+  expect(frame.row).toBe(27);expect(frame.col+frame.width).toBeLessThanOrEqual(80)
+  f.resize(180,28);await f.flush()
+  expect(f.text()).toContain('完全访问权限')
+  expect(f.text()).not.toContain('（跟随默认）')
+})
+it('renders real thought deltas and stops the desktop circuit on output, tools and idle', async () => {
+  const f = fixture(100, 38, true)
+  f.ui.thinking('检查目录与参数'); await f.flush()
+  const frame = () => JSON.parse([...f.bytes().matchAll(/\x1b\]777;dawn-thinking;([^\x07]+)\x07/g)].at(-1)![1]!)
+  expect(f.text()).toContain('思考过程'); expect(frame().some((x: any) => x.active)).toBe(true)
+  f.ui.reply('开始检查'); await f.flush()
+  expect(frame().every((x: any) => !x.active)).toBe(true)
+  f.ui.thinking('复核结果'); f.ui.toolStart({toolCallId:'thought-tool',toolName:'bash',input:{command:'pwd'}}); await f.flush()
+  expect(frame().every((x: any) => !x.active)).toBe(true)
+  f.ui.thinking('最后确认'); f.ui.setState({busy:false}); await f.flush()
+  expect(frame().every((x: any) => !x.active)).toBe(true)
+  expect(f.bytes()).not.toMatch(/[🧠🤖]/u)
+})
+
+it('clicks tool group and individual detail headers without sending or changing a draft', async () => {
+  const f = fixture(100, 42)
+  for (const id of ['one','two']) {
+    f.ui.toolStart({toolCallId:id,toolName:'bash',input:{command:'echo '+id}})
+    f.ui.toolEnd({toolCallId:id,toolName:'bash',isError:false,text:'DETAIL_'+id,truncated:false})
+  }
+  f.input('KEEP_DRAFT'); await f.flush()
+  const click = async (label: string) => {
+    const y = f.text().split('\n').findIndex(x=>x.includes(label))+1
+    expect(y).toBeGreaterThan(0)
+    f.input(`\x1b[<0;6;${y}M`); f.input(`\x1b[<0;6;${y}m`); await f.flush()
+  }
+  expect(f.text()).toContain('已执行 2 步 · Shell')
+  await click('已执行 2 步')
+  await click('echo one')
+  expect(f.text()).toContain('DETAIL_one'); expect(f.text()).not.toContain('DETAIL_two')
+  const lines=f.text().split('\n'),groupLine=lines.find(x=>x.includes('已执行 2 步'))!,stepLine=lines.find(x=>x.includes('运行命令')&&x.includes('⌄'))!,resultLine=lines.find(x=>x.includes('DETAIL_one'))!
+  const indent=(line:string)=>line.length-line.trimStart().length
+  expect(indent(stepLine)).toBeGreaterThan(indent(groupLine))
+  expect(indent(resultLine)).toBeGreaterThan(indent(stepLine))
+  expect(f.text().match(/echo one/g)).toHaveLength(1)
+  f.ui.toolStart({toolCallId:'three',toolName:'bash',input:{command:'echo three'}}); await f.flush()
+  expect(f.text()).toContain('DETAIL_one')
+  await click('正在执行')
+  expect(f.text()).not.toContain('DETAIL_one')
+  expect(f.ui.draft()).toBe('KEEP_DRAFT'); expect(f.submit).not.toHaveBeenCalled()
+})
+it('keeps thought anchors aligned after scrolling and out of search overlays',async()=>{
+  const f=fixture(90,20,true)
+  for(let i=0;i<12;i++){f.ui.user('历史问题 '+i);f.ui.reply('历史答复 '+i);f.ui.finish()}
+  f.ui.thinking('当前真实思考');await f.flush()
+  const frame=()=>JSON.parse([...f.bytes().matchAll(/\x1b\]777;dawn-thinking;([^\x07]+)\x07/g)].at(-1)![1]!) as {row:number;active:boolean}[]
+  expect(frame()).toHaveLength(1)
+  const row=frame()[0]!.row
+  expect(f.text().split('\n')[row]).toContain('思考过程')
+  f.input(`\x1b[<0;9;${row+1}M`);f.input(`\x1b[<0;9;${row+1}m`);await f.flush()
+  expect(f.text()).toContain('当前真实思考')
+  f.input('\x12');await f.flush();expect(frame()).toHaveLength(0)
+  f.input('\x1b');await f.flush();expect(frame()).toHaveLength(1)
+  f.resize(45,16);await f.flush();expect(frame()[0]!.row).toBeLessThan(11)
+  f.ui.stop();expect(frame()).toHaveLength(0)
+})
 it('keeps numbered question choices and restores the same submitted answers from native history', async () => {
   const f = fixture(100, 36)
   const record = { requestId: 'tui-question', state: 'pending' as const, questions: [{ id: 'scope', question: '选择分析范围？', options: [{ label: '全部样本', description: '保留全部样本。' }, { label: '健康组' }] }] }

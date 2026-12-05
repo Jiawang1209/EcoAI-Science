@@ -24,6 +24,22 @@ const 看 = (p: Partial<Parameters<typeof SubagentPane>[0]> = {}) =>
   render(<SubagentPane groups={[组]} onPick={() => {}} onBack={() => {}} onAsk={async () => {}} {...p} />)
 
 describe("子 agent 那一格", () => {
+  it('keeps an expanded thought when the child host replaces its row, and scopes expansion to the selected child',()=>{
+    $子转录id.set('s#sub:c1:0')
+    $子agent信息.set({agent:'data-auditor',task:'检查项目',status:'running',canAsk:false})
+    子槽.setItems([{type:'turn',id:'first',who:'agent',text:'',thinking:'检查目录',thinkingActive:true,final:false}])
+    const {container}=看()
+    fireEvent.click(container.querySelector('.thought-head')!)
+    act(()=>子槽.setItems([{type:'tool',id:'check',name:'bash',status:'ok',input:{command:'pwd'},result:'ok'}]))
+    act(()=>子槽.setItems([
+      {type:'tool',id:'check',name:'bash',status:'ok',input:{command:'pwd'},result:'ok'},
+      {type:'turn',id:'replacement',who:'agent',text:'',thinking:'检查目录核查结果',thinkingActive:true,final:false},
+    ]))
+    expect(container.querySelector('.thought-head')?.getAttribute('aria-expanded')).toBe('true')
+    expect(container.querySelector('.thought-body')?.textContent).toBe('检查目录核查结果')
+    act(()=>$子转录id.set('s#sub:c1:1'))
+    expect(container.querySelector('.thought-head')?.getAttribute('aria-expanded')).toBe('false')
+  })
   it("子任务技能读取凭据在工具折叠时仍可见，展开后可查哈希", () => {
     $子转录id.set("s#sub:c1:0")
     子槽.setItems([{type: "tool", id: "skill-read", name: "resource_read", input: {id: "skill:soil"}, status: "ok", skillRead: {...receipt, via: "resource"}}])

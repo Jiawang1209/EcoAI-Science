@@ -5,7 +5,7 @@ import { plain } from './presentation.js'
 import type { CliHistory } from './desktop-wire.js'
 import { usageLines, type CliUsage } from './usage.js'
 import type { SessionPermission } from '../protocol/permissions.js'
-import { permissionLabel } from './permissions.js'
+import { permissionName } from './permissions.js'
 import type { SessionPlan } from '../protocol/planning.js'
 import type { CliPlan } from './tui-transcript.js'
 import type { QuestionRecord, QuestionAnswer } from '../protocol/questions.js'
@@ -65,7 +65,7 @@ export class CliTui {
   private readonly inputs: string[] = []
   constructor(private readonly options: Options) {
     const native = options.terminal ?? new ProcessTerminal()
-    this.transcript = new CliTranscript(options.color)
+    this.transcript = new CliTranscript(options.color, options.contextButton)
     // Image coordinates are emitted after the viewport render, never inserted into model text.
     this.terminal = new Proxy(native, { get: (target, key) => {
       if (key === 'write') return (data: string) => { target.write(data); if (!this.stopped && data.includes('\x1b[?2026l')) this.imageFrame(target) }
@@ -121,11 +121,12 @@ export class CliTui {
       : this.suggestion || (this.firstPrompt ? INPUT_HELP : '继续提问…')
     const footer: Component = { invalidate() {}, render: width => {
       const slot = options.contextButton && width >= 10 ? ' '.repeat(10) : undefined
-      const lines = usageLines(this.usage, width, options.model, slot, this.permissions ? permissionLabel(this.permissions) : '权限未读取', !this.planning ? '方案状态未读取' : this.planning.planning ? '先出方案（只看不改）' : this.planning.plan?.status === 'proposed' ? '方案待审' : undefined)
+      const lines = usageLines(this.usage, width, options.model, slot, this.permissions ? permissionName(this.permissions.effective) : '权限未读取', !this.planning ? '方案状态未读取' : this.planning.planning ? '先出方案（只看不改）' : this.planning.plan?.status === 'proposed' ? '方案待审' : undefined)
       this.contextPlacement = slot ? { row: this.terminal.rows - 1, col: visibleWidth(lines.at(-1)!) - slot.length, width: slot.length } : undefined
       return [...(this.terminal.rows <= 12 ? [] : ['']), ...lines.map(dim)]
     } }
-    const content: Component = { invalidate: () => this.transcript.invalidate(), render: width => [...header.render(width), ...this.transcript.render(width)] }
+    const content: Component = { invalidate: () => this.transcript.invalidate(), render: width => [...header.render(width), ...this.transcript.render(width)],
+      handleMouse:event=>this.transcript.handleMouse({...event,y:event.y-this.headerRows}) }
     this.scroll = new ScrollView(content, { follow: 'end', primary: true, scrollbar: 'hidden' })
     this.tui.setLayoutRoot(new VStack([{ component: this.scroll, grow: 1, minSize: 1 }, { component: hint, shrink: 0 }, { component: this.editor, shrink: 0 }, { component: footer, shrink: 0 }]))
     this.tui.setFocus(this.editor)
@@ -184,6 +185,11 @@ export class CliTui {
     const images = (this.tui.overlayFocused ? [] : this.transcript.placements).map(x => ({ ...x, row: this.headerRows + x.row }))
       .filter(x => x.row >= start && x.row + x.height <= start + height).slice(-24).map(x => ({ ...x, row: x.row - start }))
     target.write(`\x1b]777;dawn-viewport;${JSON.stringify({ images })}\x07`)
+    if(this.options.contextButton) {
+      const thoughts=(this.tui.overlayFocused?[]:this.transcript.thoughts)
+        .map(x=>({...x,row:this.headerRows+x.row-start})).filter(x=>x.row>=0&&x.row<height).slice(-100)
+      target.write(`\x1b]777;dawn-thinking;${JSON.stringify(thoughts)}\x07`)
+    }
     if (this.options.contextButton) target.write(`\x1b]777;dawn-context;${JSON.stringify(this.contextPlacement ? { ...this.contextPlacement, revision: this.usageRevision } : null)}\x07`)
   }
   start() {
@@ -195,6 +201,7 @@ export class CliTui {
     if (this.stopped) return
     this.stopped = true
     this.terminal.write('\x1b]777;dawn-viewport;{"images":[]}\x07')
+    if(this.options.contextButton)this.terminal.write('\x1b]777;dawn-thinking;[]\x07')
     if (this.options.contextButton) this.terminal.write('\x1b]777;dawn-context;null\x07')
     this.tui.stop({ preserveScreen: true })
   }
@@ -223,12 +230,14 @@ export class CliTui {
   setState(state: State) {
     const waiting = state.permission && !this.state.permission || state.question && !this.state.question
     this.state = state
+    if(!state.busy||state.permission||state.question)this.transcript.stopThinking()
     if (waiting) this.scroll.scrollToEnd()
     this.tui.requestRender()
   }
   draft() { return this.editor.getExpandedText() }
   following() { return this.scroll.isFollowingEnd }
   reply(data: string) { this.transcript.reply(data); this.tui.requestRender() }
+  thinking(delta: string) { this.transcript.thinking(delta); this.tui.requestRender() }
   finish() { this.transcript.finish(); this.tui.requestRender() }
   notice(text: string, urgent = false) { this.transcript.notice(text); if (urgent) this.scroll.scrollToEnd(); this.tui.requestRender() }
   toolStart(event: ToolStart) { this.transcript.toolStart(event); this.tui.requestRender() }

@@ -1,17 +1,64 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { ThinkingBlock } from "../../src/ui/views.js"
+import { ConversationView, ThinkingBlock, TranscriptRow } from "../../src/ui/views.js"
 import { setLang } from "../../src/ui/i18n/index.js"
+import { SessionTranscripts } from "../../src/workbench/events.js"
 
 afterEach(cleanup)
 beforeEach(() => setLang("zh"))
 
 describe("思考段落摘要组件", () => {
+  it('keeps expanded thinking through actual host absorption, without opening the next response or another session',()=>{
+    const hub=new SessionTranscripts({terminalMaxChars:1000})
+    hub.track('absorption','native');hub.userTurn('absorption','检查项目')
+    hub.ingest('absorption',{kind:'thinking',sessionId:'absorption',delta:'检查目录'})
+    const session={sessionId:'absorption',projectId:'p1',agentId:'agent',kind:'native' as const,pinned:false,sortOrder:0,state:'alive' as const,createdAt:'2026-12-05T00:00:00Z'}
+    const frame=()=> <ConversationView session={session} items={[...hub.peekItems('absorption')]} onSend={()=>{}} />
+    const {container,rerender}=render(frame())
+    fireEvent.click(container.querySelector('.thought-head')!)
+    const original=container.querySelector('.turn.agent')?.getAttribute('data-turn-id')
+    hub.ingest('absorption',{kind:'tool_start',sessionId:'absorption',toolCallId:'check',toolName:'bash',input:{command:'pwd'}})
+    hub.ingest('absorption',{kind:'tool_end',sessionId:'absorption',toolCallId:'check',toolName:'bash',isError:false,text:'ok',truncated:false,bytes:2})
+    hub.ingest('absorption',{kind:'turn_end',sessionId:'absorption'})
+    rerender(frame())
+    hub.ingest('absorption',{kind:'thinking',sessionId:'absorption',delta:'核查结果'})
+    rerender(frame())
+    expect(container.querySelector('.turn.agent')?.getAttribute('data-turn-id')).not.toBe(original)
+    expect(container.querySelector('.thought-head')?.getAttribute('aria-expanded')).toBe('true')
+    expect(container.querySelector('.thought-body')?.textContent).toBe('检查目录核查结果')
+    hub.ingest('absorption',{kind:'output',sessionId:'absorption',data:'完成'})
+    hub.ingest('absorption',{kind:'turn_end',sessionId:'absorption'})
+    hub.ingest('absorption',{kind:'thinking',sessionId:'absorption',delta:'另一段答复'})
+    rerender(frame())
+    expect(container.querySelectorAll('.thought-head')[1]?.getAttribute('aria-expanded')).toBe('false')
+    rerender(<ConversationView session={{...session,sessionId:'other'}} items={[{type:'turn',id:'other',who:'agent',text:'',thinking:'独立会话',final:false}]} onSend={()=>{}} />)
+    expect(container.querySelector('.thought-head')?.getAttribute('aria-expanded')).toBe('false')
+  })
+  it('收到思考内容后用脑形电路替代等待提示，不同时显示两个思考状态',()=>{
+    const session={sessionId:'single-thought',projectId:'p1',agentId:'agent',kind:'native' as const,pinned:false,sortOrder:0,state:'alive' as const,createdAt:'2026-12-05T00:00:00Z'}
+    const user={type:'turn' as const,id:'user',who:'user' as const,text:'检查项目',final:true}
+    const {container,rerender}=render(<ConversationView session={session} items={[user]} onSend={()=>{}} />)
+    expect(container.querySelector('.waiting')).toBeTruthy()
+    const thought={type:'turn' as const,id:'thought',who:'agent' as const,text:'',thinking:'核查中',thinkingActive:true,final:false}
+    rerender(<ConversationView session={session} items={[user,thought]} onSend={()=>{}} />)
+    expect(container.querySelector('.waiting')).toBeNull()
+    expect(container.querySelectorAll('.brain-circuit-icon[data-active="true"]')).toHaveLength(1)
+  })
+  it('正文尚未到达时显示真实思考，正文到达后停止动画并保留展开',()=>{
+    const item={type:'turn' as const,id:'active-thought',who:'agent' as const,text:'',thinking:'检查内容',thinkingActive:true,final:false}
+    const {container,rerender}=render(<TranscriptRow item={item} agentId="agent" />)
+    expect(container.querySelector('.brain-circuit-icon')?.getAttribute('data-active')).toBe('true')
+    fireEvent.click(container.querySelector('.thought-head')!)
+    rerender(<TranscriptRow item={{...item,text:'检查完成',thinkingActive:false,final:true}} agentId="agent" />)
+    expect(container.querySelector('.brain-circuit-icon')?.getAttribute('data-active')).toBe('false')
+    expect(container.querySelector('.thought-body')?.textContent).toBe('检查内容')
+  })
   it("深度思考保留流式摘要和展开原文，不显示秒数", () => {
     const 第一帧 = "第一段首行\n第一段续行\n\n第二段首行\n第二段续行\n\n正在形成的新段"
     const { container, rerender } = render(<ThinkingBlock text={第一帧} />)
 
-    expect(screen.getByText("深度思考")).toBeTruthy()
+    expect(screen.getByText("思考过程")).toBeTruthy()
+    expect(container.querySelector('.brain-circuit-icon')?.getAttribute('data-active')).toBe('true')
     expect(container.querySelector(".thought-preview")?.textContent).toBe("第二段首行")
     expect(container.querySelector(".thought-preview")?.classList.contains("sweeping")).toBe(true)
 
@@ -20,7 +67,8 @@ describe("思考段落摘要组件", () => {
     expect(container.querySelector(".thought-preview")?.textContent).toBe("第二段首行")
 
     rerender(<ThinkingBlock text={下一帧} ms={2_600} />)
-    expect(screen.getByText("深度思考")).toBeTruthy()
+    expect(screen.getByText("思考过程")).toBeTruthy()
+    expect(container.querySelector('.brain-circuit-icon')?.getAttribute('data-active')).toBe('false')
     expect(container.querySelector(".thought-secs")).toBeNull()
     expect(container.querySelector(".thought-preview")?.textContent).toBe("正在形成的新段")
     expect(container.querySelector(".thought-preview")?.classList.contains("sweeping")).toBe(false)
@@ -32,5 +80,16 @@ describe("思考段落摘要组件", () => {
   it("还没有完整段落时不提前显示未完成内容", () => {
     const { container } = render(<ThinkingBlock text="还在写第一段\n这一行也未完成" />)
     expect(container.querySelector(".thought-preview")).toBeNull()
+  })
+
+  it('结束但缺少时长的历史思考不会继续流光，展开状态在流式结束后保留', () => {
+    const { container, rerender } = render(<ThinkingBlock text="检查范围" active />)
+    fireEvent.click(container.querySelector('.thought-head')!)
+    rerender(<ThinkingBlock text="检查范围与结果" active={false} />)
+    expect(container.querySelector('.brain-circuit-icon')?.getAttribute('data-active')).toBe('false')
+    expect(container.querySelector('.thought-body')?.textContent).toBe('检查范围与结果')
+    expect(container.querySelector('.brain-circuit-brain')).toBeTruthy()
+    expect(container.querySelector('.brain-circuit-wires')).toBeTruthy()
+    expect(container.textContent).not.toMatch(/[🧠🤖]/u)
   })
 })
