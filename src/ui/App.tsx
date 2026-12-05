@@ -2190,7 +2190,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
 
   /**
    * pi 认识的全部 provider（2026-08-10）。**「我能配谁」，不是「我配过谁」**。
-   * 只在打开设置时取一次——它不会变，而进设置之前没人看得见它。
+   * 打开设置或配置向导时读取，提供服务商和模型候选。
    *
    * **「打开设置」认 `设置在场`，不认 `view === "settings"`**（2026-09-28 作者撞的）：09-16 起设置默认开右边窄栏，
    * `开设置栏` 还会把 view 切走——窄栏里这份清单从没被取过，一直是初始的空数组，
@@ -2206,13 +2206,13 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     problem?: string
   }>({ providers: [] })
   useEffect(() => {
-    // 设置屏要它；首启向导（没凭证、没跳过时）也要它——服务商下拉从这儿来
-    if (!设置在场 && !(creds.configured.length === 0 && !跳过向导)) return
+    // 设置屏与手动/自动打开的引导都需要服务商目录，包括已经配置过的用户。
+    if (!设置在场 && !(向导中 && !跳过向导)) return
     client
       .get<typeof knownProviders>("listKnownProviders", {})
       .then(setKnownProviders)
       .catch(fail)
-  }, [设置在场, client, creds.configured.length, 跳过向导])
+  }, [设置在场, client, 向导中, 跳过向导])
 
   /**
    * 删会话。**账本不动**——那句话要在按下之前就在屏幕上，
