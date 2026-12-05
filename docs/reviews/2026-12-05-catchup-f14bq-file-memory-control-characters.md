@@ -29,3 +29,5 @@
 main桌面前后2033输入/587UI/5产物一致，2033全与9961c99b Git blob匹配。feature/main的2033输入与587UI相同，CLI/preload/MCP三产物原字节相同，main/child仅固定依赖前缀956/379处差异，精确替换后全字节相同。审计工作树已ff接续并完整重建，2033/587/5均与feature原字节相同，后续不会沿用旧导航代码缓存。
 
 候选仅file-memory一行更新当前SHA/证据状态，其他900行保持，包括CSV解析140/6及凭据73/15已有验收。状态586字节相同、198当前消费者、26仅差异、91待索引，pending117；raw仍586/269/35/11，其他36个src来源继续deferred。canonical目前118，最终文档提交后备份再原子替换，实际runtimeAcceptanceMain固定9961c99b，后续文档头单列。功能工作树将在重新附着审计树后托管归档，最终回执/路径与分支状态见外部final-state和feature-archive；当前不提前宣称已归档。总goal active。
+
+后续实际收尾：b1c92a36文档已合main，重新附着审计树后托管归档完成。附件为archived_worktree，功能路径实际不存在且不在git worktree列表，分支保留b1c92a36，回执见feature-archive.json。最后只补归档状态，产品/测试/产物字节保持；canonical将在本次文档提交后备份替换，外部final-state记录终态与最终文档头，真实验收提交仍9961c99b。

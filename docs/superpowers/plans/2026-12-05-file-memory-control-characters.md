@@ -12,4 +12,4 @@
 - [x] Restore C0 guard, run selected units, typecheck, full build and credential scan; run all actual file-navigation cases without name exclusions and inspect screenshots/IPC receipts.
 - [x] Verify input/build identity and independent read-only review; corrected historical attribution using the actual parent/original source. Commit incrementally; local merge and main acceptance follow.
 - [x] Revalidated original unit/desktop/build checks on main. Candidate updates only file-memory source/SHA, other 36 sources remain deferred. Canonical backup/replacement follows the final documentation commit.
-- [ ] Reattach audit workspace, rebuild it for future desktop acceptance, archive feature via managed attachment and verify path removal/branch retention. Keep overall catch-up goal active.
+- [x] Reattached and rebuilt audit workspace; managed archive is confirmed archived_worktree, feature path/Git worktree removed and branch b1c92a36 retained. Overall catch-up goal stays active. Canonical backup/replacement is the post-documentation-commit final step, with terminal receipt in external final-state.json.
