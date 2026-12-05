@@ -11,6 +11,9 @@ import {Data} from 'resedit'
 const run=promisify(execFile),electron=createRequire(import.meta.url)('electron')as string
 const roots:string[]=[]
 const outputs=['packaging/icon.png','packaging/icon.svg','packaging/icon.ico','packaging/tray-icon.png','packaging/tray-icon.svg','src/electron/tray-icon.ts']
+// Both modes launch desktop Electron. Offscreen rendering does not provision
+// a Linux display; a runner with DISPLAY must execute and retain all failures.
+const electronIt=it.skipIf(process.platform==='linux'&&!process.env.DISPLAY)
 afterEach(()=>{for(const root of roots.splice(0))rmSync(root,{recursive:true,force:true})})
 const hash=(path:string)=>createHash('sha256').update(readFileSync(path)).digest('hex')
 function fixture(windowsOnly=false){
@@ -41,13 +44,13 @@ async function generate(root:string,windowsOnly=false){
  expect(ico.icons.map(x=>x.width||256)).toEqual([16,24,32,48,64,128,256])
  return observed
 }
-it('full generator renders the EcoAI leaf before capturing the app icon',{timeout:60000},async()=>{
+electronIt('full generator renders the EcoAI leaf before capture (requires DISPLAY on Linux)',{timeout:60000},async()=>{
  const root=fixture(),observed=await generate(root)
  expect(observed.appSize).toEqual({width:1024,height:1024});expect(observed.traySize).toEqual({width:36,height:36})
  expect(observed.cornerAlpha).toBe(0)
  expect(observed.greenPixels,'The app tile must include the approved green leaf, not only its pale background').toBeGreaterThan(100000)
 })
-it('windows-only restores the approved ICO without regenerating other accepted assets',{timeout:60000},async()=>{
+electronIt('windows-only restores the approved ICO without other changes (requires DISPLAY on Linux)',{timeout:60000},async()=>{
  const root=fixture(true),before=Object.fromEntries(outputs.map(path=>[path,hash(join(root,path))]))
  writeFileSync(join(root,'packaging/icon.ico'),'stale icon fixture')
  await generate(root,true)
