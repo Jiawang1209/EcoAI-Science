@@ -1977,7 +1977,10 @@ export class NativeRuntime implements AgentRuntime {
         if(t.pipeline?.status==='completed'&&t.pipeline.routeSync==='pending')t=调度器.改(当前团队.id,()=>{})
         for (const member of t.members) if (member.status !== "removed") {
           const child = orchestration.register(member.botId ? "bot" : "team", [t.id, member.name, memberGeneration(member)], member.agent)
-          if (child.state === "idle" && member.turns > 0) orchestration.store.update(child.id, {state: "idle", reason: "从既有团队恢复身份；任务结果以 team_status 为准"})
+          if (child.state === "idle" && member.turns > 0) {
+            if (child.epoch === 0) orchestration.store.markUsageHistoryLegacy(child.id)
+            orchestration.store.update(child.id, {state: "idle", reason: "从既有团队恢复身份；任务结果以 team_status 为准"})
+          }
         }
         queueMicrotask(() => {
           this.emit({ kind: "team_changed", sessionId: spec.sessionId, team: this.botTeamSnapshot(spec.sessionId, t) as never })
