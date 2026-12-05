@@ -17,3 +17,9 @@
 外部证据根 `/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14bw/`：branch-checks.json、branch-unit.json、branch-desktop/ 内 actual.json、PNG、退出日志。运行前后四份源/测试 SHA 不变，临时环境根在 finally 清理。页面 reload 取消导致的 -3 日志及 NO_COLOR 提示保留，无测试失败。未运行独立 dev:mock 启动命令；实际运行的是同一默认共享服务器的真实 Electron 夹具。未使用正式 App 数据、Keychain 或外部模型。
 
 预算演示仍为单独待补功能，其余参考独有脚本本次只读，不据此关闭来源行。大服务器源行只接受本次小分支的部分回执，不能宣称整个脚本审计完成。合本地main后需复验再接续来源队列。
+
+## 本地 main 复验
+
+实现提交47c36399、报告e614c767，经独立只读审查无问题后合入 a79815350cf3ffc756e81862b0ab103b68c94cb6。完整构建退出0；主线四文件30项零失败/跳过，typecheck/security退出0，默认及原历史交接两项Electron再次通过（9.8秒），两进程exit0/signalnull。主线四源/测试SHA与分支实际验收完全一致，前后未变；两个阶段私有根均清理，既有 dist/electron/evaluate-current-api.js 的SHA保持。
+
+候选清单固定901行，仅helper/server两行SHA改变，其余899行完整保持。新增helper从reference-only变为changed并接受小脚本消费者索引；大server保持pending并追加本分支部分回执。候选计数586字节相同、253当前消费者索引、1参考缺席已审、61待审；raw586/270/35/10。已有所有其他验收字段保留，未把测试/文档新增数量混入既定901来源口径。canonical须备份后原子替换，最后提交仅文档/状态元数据，不扩大实际验收头a7981535的范围。
