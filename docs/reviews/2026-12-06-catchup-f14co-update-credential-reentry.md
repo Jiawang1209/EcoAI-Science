@@ -23,3 +23,5 @@
 main复验完成：六次分支提交以9dd8dd9c7296ad248200c67c20a29a064fc2efc1合入本地main；同组166Node/20文件、11UI、类型/凭据扫描/完整构建37.38秒通过，0失败/跳过。三个公开入口update49.02秒、fresh62.76秒、handoff44.59秒全部通过，2/1/3正常关闭；update仍唯一原task和两用户消息，坏凭据调用0授权、预热/失败顺序、加密/SSH/哨兵和重启保持。fresh实际Python/PTY/settings、handoff生产恢复/缺失负向保持；最终请求全部排空并分别保留辅助/验证/标题计数，不把分支和main样本相加成独立功能数量。
 
 main与branch628个构建文件626原字节相同，主/子仅956/379精确依赖前缀差异，限定替换后整字节相同；两自有包各770运行输入与627dist/签名、共享Electron原SHA保持，受保护main额外evaluate-current-api.js原SHA+inode保持。当前来源候选只追加manager与update两行，其他899行/旧嵌套和矩阵外接受/F14cn历史/原两边界/已解析候选保持，全部901当前SHA核对；manager仍consumer/update仍pending，17→17。待最终只读复核后原字节备份/原子登记和两个自有包清理、审计恢复/托管归档核对，尚未勾选最后两计划项。
+
+收尾已完成：最终独立只读复核main原证据及完整候选无阻断，canonical原字节备份后原子登记，仅manager/update两来源更新、17→17。main最后排空请求update4+1+1=6授权/1故意拒绝、fresh5+1+1=7/1、handoff3+1+2=6/1，各自保留不倒推其他样本。两自有包/导出根仅在main三入口完成、各自770输入/627dist/签名及共享Electron复核后删除，正式App不动。审计工作树已恢复；功能树managed archive后确认archived_worktree类型、物理路径/Git条目均不存在，codex/update-credential-reentry分支b5644a17保留，最后两计划项才勾选。实际运行验收头仍9dd8dd9c，后续仅文档/runtimeMain元数据；外部f14co/final-state.json记录收尾。此片关闭，完整追平目标继续active，无推送发布。
