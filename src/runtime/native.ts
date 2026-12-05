@@ -1835,7 +1835,7 @@ export class NativeRuntime implements AgentRuntime {
         if (!parent || orchestration.isClosed) throw new Error("父会话已关闭，结果保留待送")
         const child = orchestration.store.get(message.childId)!
         await parent.session.sendCustomMessage({customType: "dawn-subagent-result", display: false,
-          content: `子 agent「${child.label}」[${child.id}] 的协作结果（${message.status}）。执行成功不代表产物或科学结论已核验。\n${message.outcome?.output || message.outcome?.error || "没有可用文字结果"}`,
+          content: `子 agent「${child.label}」[${child.id}] 的协作结果（${message.status}）。执行成功不代表产物或科学结论已核验。\n${message.outcome?.receipt ? `宿主契约回执：${JSON.stringify(message.outcome.receipt)}\n` : ""}${message.outcome?.output || message.outcome?.error || "没有可用文字结果"}`,
           details: {messageId: message.id, childId: child.id, status: message.status}}, {triggerTurn: false})
         this.emit({kind: "notice", sessionId: spec.sessionId, text: `子 agent「${child.label}」的结果已返回（${message.status}）。`})
       },
