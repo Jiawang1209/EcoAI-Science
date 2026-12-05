@@ -31,3 +31,11 @@ Gitleaks使用既有本机8.30.1缓存，SHA ba52fb1bfabbcde42f032afad3d6e0b19df
 证据根 /Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14cd/ 保存固定参考、完整差异、红绿Git索引、真实scanner/CLI/Vitest日志、producer宏合同及源连续性。受测未提交内容的head是计划fa77baf2，source-continuity以SHA关联实现90dbdb9d；不可混称提交头。
 
 候选拟关闭11来源，其他890对象/旧接受/outsideFixedSource/原MCP时延未明边界保持；901口径及raw588/271/35/7不变，pending49→38。.gitignore仍因保留node_modules增强及注释与参考不同，不标byte-equal。下载分支、hosted Actions与原生其他平台/签名发布未执行；此为本机真实工具及合成Git/附件验收。独立只读审查后才合本地main并重复定向验证、再审核候选/备份接续。整体goal active，不推送发布。
+
+## main复验及候选
+
+独立只读预审e0e2b0f4e7ba7d2d2f514df4e90cb1681c78a6be无阻断，随后合入main f0d76dcba0f0317b610c9bc4c6e38722a6b73b7d。main-ignore再次8目标默认排除、四控制保持；main-checks重新31 scanner tests、7 release tests、18复制源码CLI场景及类型/凭据检查全部通过，零失败/跳过，58.82秒。实际运行头固定f0d76dcb，后续只有文档；没有实际项目标签、push或release操作。
+
+11来源运行前后SHA与分支一致，cached scanner ba52…e84f、项目tags及hooks配置逐项保持，私有fixture/scanner报告和环境根清理。主线再次运行实际安装builder宏，10个产物名与库存预期匹配，仍只证明命名合同，不扩大成原生构建验收。源码连续性明确受测计划头fa77baf2到实现90dbdb9d的内容SHA对应，生产及测试源码不变。
+
+候选已按当前main生成：仅11行关闭、其他890对象完全一致；只有.gitignore的当前SHA改变，旧Acceptance/缺席历史/outsideFixedSource及两个原边界保全。raw901分类保持588/271/35/7，状态为588byte-equal、270consumer、5reference-absence、38pending；其他包/发布工作流剩余事项仍待审阅。独立收尾审查后才能备份/原子接续canonical，整体goal保持active。
