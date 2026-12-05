@@ -221,7 +221,7 @@ export function createSubagentTool(opts: SubagentToolOptions) {
   return {
     name: "subagent",
     label: "subagent",
-    description: describe(load()) + '\n可选 handoff:{recentMessages:1..8}：宿主冻结父会话最近的已完成正文，最多16KiB，不复制工具结果、思考或权限。single放顶层，parallel/chain放在各项中。续问复用原快照。',
+    description: describe(load()) + '\n可选 handoff:{recentMessages:1..8,messageIds?,routeStepId?,acceptedChildIds?}：先用 subagent_context_sources 查正文及历史引用 ID；不指定 messageIds 时取最近正文，最多 16 KiB。宿主冻结来源与指纹，不复制工具原文、思考或权限。历史产物版本未再次核验，路线记录不代表批准。single 放顶层，parallel/chain 放各项。科研契约和独立审阅不接受此快照。续问复用原快照。',
     parameters,
 
     async execute(toolCallId: string, params: Params, signal?: AbortSignal): Promise<ToolResult> {
@@ -347,6 +347,7 @@ export function createSubagentFollowUp(opts: SubagentToolOptions) {
 function describe(load: ReturnType<typeof loadSubagentDefinitions>): string {
   const lines = [
     "把一件事交给子 agent 去做。每个子 agent 在**独立进程**里跑，有自己的上下文窗口。",
+    "可选 contract 指定 inputs、outputs、access；给出后最终 JSON 回执由宿主按真实证据和文件验收，默认只读。未通过验收不会继续 chain。",
     "派单时必须在任务正文写清用户的执行范围、数据保护和交付要求。配有只读资源时子 agent 可按需查技能/相关记忆，但检索不能代替硬约束传递。",
     `三种模式：single（agent + task）、parallel（tasks，最多 ${SUBAGENT_LIMITS.maxTasks} 个，` +
       `${SUBAGENT_LIMITS.maxConcurrent} 并发）、chain（chain，可用 {previous} 引上一步结果）。` +
