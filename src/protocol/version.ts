@@ -598,7 +598,8 @@
 /** 8.34: provider catalog exposes credential-free endpoint defaults for setup. */
 /** 8.35: endpoint defaults include per-model API and base URL metadata. */
 /** 8.52: explicit thinking activity and shared conversation/terminal process presentation. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.52"
+/** 8.53: per-reply model identity and ordered thinking fragments. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.53"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 
