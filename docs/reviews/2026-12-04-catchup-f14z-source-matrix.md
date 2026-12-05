@@ -1,6 +1,6 @@
 # F14z 剩余源码语义矩阵（进行中）
 
-初始基线main `0d69940d`，当前检查点已合并刷新至main `946ad96c`（含F14bd交付副本非阻塞、F14be长纠偏回执滚动增量），固定参考DAWN `f8f0caab`。本记录只关闭已读差异的分类，完整来源/功能与导入闭环仍进行中；不能将字节/编译输出相同或下表视为总goal完成。
+初始基线main `0d69940d`，当前检查点已合并刷新至main `82de3922`（含F14bd交付副本非阻塞、F14be长纠偏回执滚动及F14bf团队管理验收路径），固定参考DAWN `f8f0caab`。本记录只关闭已读差异的分类，完整来源/功能与导入闭环仍进行中；不能将字节/编译输出相同或下表视为总goal完成。
 
 ## 范围与证据
 
@@ -694,3 +694,28 @@ ACP 全差异是说明注释和品牌文案，兼容 dawn_* 标识/schema 保留
 当前 12 文件 114 项通过（21.37s，无跳过），包括子任务恢复/契约/handoff、ACP gateway/内核等待/技能/定时工具、真实 localhost HTTP 下载/大小/中断与同名重试守卫。另选取 6 项真实 Electron 通过（42.45s，无跳过/重试转绿），共 11 次正常 App 启动/重开：1 项受控 ACP 子进程经真实 socket/MCP 调 host 工具且账挂父轮，3 项前台 write/read-only/missing-input 宿主回执，2 项后台 write/read-only 宿主决定送进真实父 Pi 历史并在重开后保留。输入/输出与持久回执断言来自现有实际用例；模型为 localhost 确定性夹具，格式/文件检查不代表科研验收。
 
 正常 exit code 0/signal null、无 shutdown 超时/失败/回退，私有根已移除。此前启动/浏览器 9 例中的真实更新下载不再并入这 6 例计数。未新改产品、构建或运行正式供应商/安装器，保留 Windows/Linux 与资源/公开入口待验边界。生成队列为 74 当前消费者、103 仅差异阅读、133 待补消费者、588 字节相同，共 898 来源，仍非功能完成率；完整 goal active，无推送发布。
+
+
+## 运行概览、团队、PTY 与双 CLI 公开入口当前闭合
+
+`run-team-pty-cli-current-consumer-classification.json` 登记六来源18hunk：run-overview 1、team/state 7、runtime/pty 2、cli 6、bin/dawn 1、bin/ecoai 1。六份当前完整源码均与已接受 `7bb06cb0` 一致；bin/ecoai 为本仓新增公开入口，参考 SHA 为 null。核对的是完整当前差异与实际消费者，不靠整文件相同直接宣布功能通过。
+
+运行概览从 NativeRuntime/live、backend 的 public view 和内部产物检查分别追踪：只把本轮已结算的回执/产物/观测当作当前结果，public trace 去掉私有转录引用，磁盘读取只兼容解析，不实例化会进行恢复写入的 store。团队恢复核验契约/settings/receipt/trace/observation，已批准方案与成员邮箱的冻结守卫保留，outputs 用数组副本。当前15文件158项通过（2.97s，无跳过），含纯磁盘检查、旧轮次/owner/消息身份、冻结团队、真实PTY后代清理及迟到 native onExit。
+
+PTY 内联的 processTable 与整个 collectTree/BFS 正文和共享 helper 除 export 外逐字相同（`run-team-pty-cli-collector-proof.json`）；当前 stop 仍先快照自己的进程树，再 TERM/KILL，并等待有界 native 回调，未据此推断 Windows PTY 进程树支持。CLI 从 package.bin 双别名、build-cli 入口到构建/source fallback 闭合：私有配置/DB/cwd 下18个进程命令检查通过，含两个已构建别名、直接 built/source 入口、无 dist 的 EcoAI launcher 回退、列表/落库 FakeRuntime demo/参数失败。dawn launcher 与 ecoai 整文件相同，但无 dist 回退仅对 EcoAI 实际运行，不扩大为真实供应商模型或两个回退均已实跑。
+
+## F14bf 团队管理真实入口的旧用例修正
+
+首轮上述桌面14例为13通过、1失败（83.74s），旧team用例直接等待默认折叠的`.team-panel`。截图显示两项实际子任务已完成；当前与固定参考都将旧管理面放入“团队管理与原始记录”details。独立 codex/team-management-acceptance 分支先保留默认协作可见/旧管理隐藏，再真实点击 summary，检查 open 后执行所有原依赖/结果/模型/chip/落盘断言；没有增超时、强改DOM或修改产品源码。
+
+分支5例（完整team与恢复用量）20.46s、9正常启动及45项相关UI3.79s、类型/完整构建/凭据扫描通过。独立只读审查无问题，`36e45aff` 经 `57f3a7f7` 合main；main原14例完整通过（89.73s，无跳过/重试转绿），25正常启动/重开、无shutdown失败/超时/回退，类型/扫描通过。分支5例是main14的子集，不累加成19个不同用例。输入SHA一致，587个UI文件字节相同、CLI bundle原始相同、Electron仅956处共享依赖路径前缀不同且精确替换后字节相同；main未新增重建声明。验收`82de3922`，外部证据F14bf；工作树已归档且路径不存在。旧红/13个对照与新绿均保留，不把测试操作路径修正称为产品逻辑修复。
+
+## 33份品牌差异的完整当前消费者
+
+`identity-current-consumer-classification.json` 补33来源46hunk。已读所有当前差异，逐变更行限定映射核实仅EcoAI显示文案/联系人或客户端名称、user-agent/NCBI tool等服务观测元数据，以及scheduler少一行说明注释；33份完整源码均与已接受7bb相同。映射只用于已变化的行，未把仍须兼容的DAWN环境、tool/channel/mode/协议名一并改掉；也未称常量改名是完整运行等价证明。
+
+当前esbuild非bundle/write:false解析745个src/scripts/spikes入口，无warnings，记录逐文件真实字面import/export消费者；index.html由实际Vite root显式核对，非esbuild解析HTML。`identity-current-full-differences.json`、`identity-current-copy-delta-proof.json`、`identity-current-literal-consumers.json`保存来源SHA、全部差异/映射与入出边。字面边不覆盖任意计算import，也不证明所有export均运行。
+
+当前29文件523项通过（16.72s，无跳过），覆盖受控通道/ACP、配置、CLI附件/历史、本地工具、注入fetch的文献/科研客户端、scheduler、相关UI与凭据/通知接口。测试使用owned临时根、fake channel服务器/回调和注入网络，不绑定真实账号、不对真实联系人发送消息；不当真实远端服务或科研结论验收。
+
+当前898来源仍588字节相同、267差异、32本仓独有、11参考独有；生成证据队列更新为113当前消费者、70仅完整差异阅读、127待补消费者、588字节相同。新增39份来源消费者不是39项功能或完成率。其余运行/资源/公开入口及固定基线外4新增提交继续，总goal active，无推送、发布或正式App数据变动。
