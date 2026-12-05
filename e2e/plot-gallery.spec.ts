@@ -1,7 +1,8 @@
 import { replaceEditorSource } from './code-editor-helpers.js'
-import { existsSync, readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
-import { join } from 'node:path'
+import { extname, join } from 'node:path'
 import { test, expect, 在项目里开会话, 进坞, type DawnFixture } from './fixtures.js'
 
 const r = process.env.DAWN_TEST_R ?? '/usr/local/bin/R'
@@ -27,10 +28,28 @@ function originalBytes(src: string) {
 async function saveNextImage(dawn: DawnFixture, path: string) {
   await dawn.app.evaluate(({ BrowserWindow }, target) => {
     BrowserWindow.getAllWindows()[0]!.webContents.session.once('will-download', (_event, item) => {
+      const state = globalThis as typeof globalThis & { __ecoaiPlotDownloads?: { target: string; filename: string; mediaType: string }[] }
+      // Capture Chromium's suggested name before replacing the destination with
+      // this test's private path. The saved basename cannot prove brand identity.
+      ;(state.__ecoaiPlotDownloads ??= []).push({ target, filename: item.getFilename(), mediaType: item.getMimeType() })
       item.setSavePath(target)
     })
   }, path)
 }
+
+test.afterEach(async ({ dawn }, info) => {
+  const downloads = await dawn.app.evaluate(() => (globalThis as typeof globalThis & { __ecoaiPlotDownloads?: { target: string; filename: string; mediaType: string }[] }).__ecoaiPlotDownloads ?? [])
+  const evidence = downloads.map(item => {
+    const bytes = existsSync(item.target) ? readFileSync(item.target) : undefined
+    return { ...item, bytes: bytes?.length, sha256: bytes ? createHash('sha256').update(bytes).digest('hex') : undefined }
+  })
+  writeFileSync(info.outputPath('native-plot-downloads.json'), JSON.stringify(evidence, null, 2))
+  if (info.status === 'passed') expect(evidence.length).toBeGreaterThan(0)
+  for (const item of evidence) {
+    expect(item.filename).toMatch(/^ecoai-plot-[a-zA-Z0-9_-]+\.(png|jpg|svg)$/)
+    expect(extname(item.filename)).toBe(extname(item.target))
+  }
+})
 
 test('real R plots keep session history, enlarge with keyboard access, and export original PNG/SVG bytes', async ({ dawn }, info) => {
   test.skip(!ready || !r, '本机缺少可用 R、IRkernel 或 ggplot2；未执行真实绘图验证')
