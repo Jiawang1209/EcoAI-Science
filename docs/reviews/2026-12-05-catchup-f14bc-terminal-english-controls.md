@@ -24,3 +24,9 @@ TerminalConversationActions/TerminalFindBar的14唯一词条、15调用点都用
 - 首次整组绿色4过1败42.8s，旧Normal Shell Ctrl+R期望不出现。相同最小私有profile下，独立旧main同样28.13s失败、原source/构建指纹保存；声明私有Emacs编辑模式及Ctrl+R后旧main保持原断言3.27s通过。最终runner沿该配置，未改产品键盘逻辑或降低期望。standalone zsh探针前后Ctrl+R静态绑定相同，因此不声称证明某条单独绑定变更；证明的是显式私有编辑模式配置足以稳定这组控制。原失败/旧main对照均保留。HISTFILE=/dev/null、自有ZDOTDIR，用户Shell配置未改。
 
 运行前后EN/两组件/主进程/UI入口SHA相同，branch-source-build-continuity.json记录。独立只读复核无Critical/Important/Minor待改项，检查源码、scanner和红绿JSON/控制证据，未亲跑测试、构建或浏览器。main复验待补；不使用正式App配置/凭据/数据，不推送发布，完整功能/来源/翻译矩阵仍active。
+
+## 本地main复验
+
+7次分步提交06a3902d/81135f54/82dd6724/c1025433/56961fe7/16210fe9/f9ec5800，以539c91c9合main，合并树1d1b26e7与分支一致。main15项2.51s、类型/完整重建/凭据扫描和同组5实际桌面19.38s通过，无skip/flaky；5正常code0父退出，无App重启声明。英文Normal0API、搜索/无结果/导航/关闭与未执行草稿保持；实际绑定Agent仅1用户轮次/1模型请求，导出含用户正文/末尾回复、不含草稿、物理路径自有且副本SHA核对。中文三控制及私有Emacs环境下的原Ctrl+R期望保持，私有根全清。
+
+EN/两组件/UI入口与分支相同，387份UI assets逐字节相同；原始主/子bundle仅956/379共享依赖相对前缀差异，精确归一后字节一致，main-build-comparison.json保留原始SHA与全部UI资产hash。main运行后再逐个匹配运行前指纹。独立复核无待改项，本片关闭；其余英文差异/消费者、UI/编辑器/内核/资源和打包公开入口矩阵仍active，无推送发布。
