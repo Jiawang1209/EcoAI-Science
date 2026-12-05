@@ -18,3 +18,13 @@ it('does not save or finish when the key observation fails',async()=>{
  await expect(configureRehearsalKey(page,{key:'owned-control',beforeSave:async()=>{throw Error('owned observation failure')}})).rejects.toThrow('owned observation failure')
  expect(events).not.toContain('save');expect(events).not.toContain('finish')
 })
+it('observes successful save while the key page remains mounted, before Next or finish',async()=>{
+ const{events,page}=pageFixture()
+ await configureRehearsalKey(page,{key:'owned-control',afterSave:async()=>{expect(events).toContain('saved');expect(events.filter(x=>x==='next')).toHaveLength(2);expect(events).not.toContain('finish');events.push('checked-recovery')}})
+ expect(events).toContain('checked-recovery');expect(events.indexOf('checked-recovery')).toBeLessThan(events.lastIndexOf('next'))
+})
+it('does not advance the key page when recovery verification fails after save',async()=>{
+ const{events,page}=pageFixture()
+ await expect(configureRehearsalKey(page,{key:'owned-control',afterSave:async()=>{throw Error('owned recovery failure')}})).rejects.toThrow('owned recovery failure')
+ expect(events.filter(x=>x==='next')).toHaveLength(2);expect(events).not.toContain('finish')
+})
