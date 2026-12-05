@@ -11,4 +11,4 @@
 - [x] Add `e2e/team-artifact-refresh.spec.ts`: actual Team worker contract produces/host accepts owned file; record actual team events and listArtifacts requests/results without changing results; visible accepted artifact and true restart/input/version persistence. Full old build and red/control evidence.
 - [x] Change `src/ui/App.tsx` team branch to `{setTeam(u.team);if(u.sessionId===$activeSessionId.get())void loadArtifacts(client,u.sessionId)}`; run green and related artifact tests.
 - [x] `npm run typecheck`, `npm run build`, `npm run security:check`, new desktop plus artifact-refresh fence regression; independent review and acceptance commit.
-- [ ] Merge local main, repeat related tests/build/desktop on actual main, record receipt and archive feature worktree; refresh App source audit and keep whole goal active.
+- [x] Merge local main, repeat related tests/build/desktop on actual main, record receipt and archive feature worktree; refresh App source audit and keep whole goal active.

@@ -20,3 +20,8 @@
 - 独立只读review无待修改项；已人工查看真实旧/新截图，旧验收来源消失而CSV预览保留。不作外部模型服务或科研质量/跨平台实测结论。
 
 外部证据：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14aq/`，含source-proof、业务红/绿及分列夹具证据、截图、真实收据/版本/退出/清理、review与runner。正式App配置/Keychain/研究数据未作夹具。待本地main复验；整个来源/功能矩阵和goal仍active，未推送发布。
+
+
+## 本地 main 最终收据
+
+四次分步提交1d375366/1ec60167/346b7b64/99b2802f，以462c0229合本地main，树44a63d6b与分支一致。main5文件38项3.89s、类型/完整Electron/CLI/UI重建/凭据扫描及完整3真实桌面15.63s通过，无skip/flaky；4正常退出/1真正重开，两个生产源码指纹与分支一致。新Team public taskArtifacts为空与UI验收区域0一致，原模型CSV/输入SHA、历史receipt逐字段保持，初始DAG真实重开0新增模型请求、两个原产物刷新乱序回归保持，私有根全清理。local-merge.json/desktop-main-summary.json保存实际树、源码及退出/清理收据。此切片关闭，完整App/来源/构建资源矩阵和总goal仍active，无推送发布。
