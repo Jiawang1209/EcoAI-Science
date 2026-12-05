@@ -1,6 +1,6 @@
 # F14z 剩余源码语义矩阵（进行中）
 
-初始基线main `0d69940d`，当前检查点已合并刷新至main `b0454937`，固定参考DAWN `f8f0caab`。本记录只关闭已读差异的分类，完整来源/功能与导入闭环仍进行中；不能将字节/编译输出相同或下表视为总goal完成。
+初始基线main `0d69940d`，当前检查点已合并刷新至main `e756749f`，固定参考DAWN `f8f0caab`。本记录只关闭已读差异的分类，完整来源/功能与导入闭环仍进行中；不能将字节/编译输出相同或下表视为总goal完成。
 
 ## 范围与证据
 
@@ -472,3 +472,14 @@ executor两处局部!forced虽比参考少，但其前的统一if(forced)解析�
 usage-observation明确测试非法usage仍保留有效任务结果，预算knownTokens0/unknownRuns1；本计划第4条要求保留既有未知用量降级。故缺参考的整体observation失败分支不当作待补功能，保留此本地可用性/诚实降级策略，不凭一行差异回退。原始适配器历史标记和工具说明仍待核对。
 
 恢复事件receipt的调用已确认：subagent/orchestration旧meta恢复→store.update生成settled事件丢字段；进一步读取RunHistory又发现UI缺对应receipt展示行，正常settleRun已有状态也看不见。独立F14ay将事件与展示一并对齐，保留本地未记录耗时/RunUsage；Node/UI11项中9个有效失败2个无回执/不倒推对照，真实桌面正按任务记录tab验证当前与迁移历史。完整矩阵仍active。
+
+
+## F14ay 当前与恢复历史验收状态闭合
+
+4次提交以7c4b221b合main，最终e756749f；树a0181c9f与482f41f4一致。main85项3.39s、类型/完整重建/凭据扫描及9真实Electron/Native/Pi桌面50.58s通过，20正常code0退出/11真正重启，无skip/flaky。新两例当前/旧meta恢复UI各1，API事件accepted/blocked准确、原索引backup/meta/输入产物SHA和legacyHistory保持，各两次重启history/epoch/结果不重复。执行4→4/raw5→6/精确无工具辅助1，独立源码system重算与私有根全清；中英/三状态及无回执不倒推Node/UI控制通过。父任务看红绿图，独立只读复核无问题。
+
+三个源/UI入口运行前指纹一致，原始bundle仅956共享依赖路径前缀差异，精确归一后字节一致。源连续性脚本确认相对b045仅store一属性、RunHistory一行及3英文词条这三个预期变换，其余运行/构建资源路径不变；工作树已归档且目录不存在，分支保留。首次未打开任务记录tab的隐藏详情夹具失败单列，实际业务红两例12.22s/9NodeUI红2对照另存，未用夹具失败充当反例。详见F14ay记录。
+
+当前执行链仍58个已读hunk，恢复事件receipt已关闭；RunHistory缺显示消费者和英文词条也已一并覆盖。run-explanation剩余3hunk逐处归类：preflight通用措辞、未知耗时保留，以及无src调用的额外RunUsage导出。当前task-timeline只以compact调用RunActivity，不能把保留非compact耗时分支/未使用RunUsage说成已在实机渲染验证；可见旧用量降级由其他观测组件提供，F14ay实际legacyHistory与历史未覆盖提示保持。机器分类记录消费者/边界明确，未删除本地辅助导出。
+
+898来源候选仍588exact/267changed/32local-only/11reference-only，不作完成率。原始子任务适配器历史边界、契约/handoff工具说明及其余执行链/UI/翻译/打包资源/公开入口完整图继续核对，总goal active，无推送发布。
