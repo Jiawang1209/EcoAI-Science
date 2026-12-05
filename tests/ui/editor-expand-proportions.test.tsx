@@ -42,8 +42,8 @@ for(const ratio of [.2,.5])it(`editor opening preserves the intended proportion:
     return{ok:true,workbenchProtocolVersion:WORKBENCH_PROTOCOL_VERSION,data,warnings:[]}
   },()=>()=>{},async()=>null)
   render(<App client={client}/>)
-  fireEvent.click(await screen.findByRole('button',{name:'编辑脚本',exact:true}))
-  await screen.findByRole('region',{name:'代码编辑区',exact:true})
+  fireEvent.click(await screen.findByRole('button',{name:'编辑脚本'}))
+  await screen.findByRole('region',{name:'代码编辑区'})
   const intended=ratio===.2?1/3:ratio
   expect(JSON.parse(localStorage.getItem('dawn.global.workbench-proportions')!).dock).toBe(intended)
   act(()=>{Object.defineProperty(window,'innerWidth',{configurable:true,value:1920});window.dispatchEvent(new Event('resize'))})

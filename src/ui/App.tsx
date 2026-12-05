@@ -3885,7 +3885,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   const showCodeEditor = () => {
     if ($rightDockTenant.get() !== 'code') editorReturnTenant.current = $rightDockTenant.get()
     坞上位(); setRightDockTenant('code'); setRightDockOpen(true)
-    if (rightDockWidth < workbenchLayout.dockDefault) resizeWorkbench('dock', workbenchLayout.dockDefault, true)
+    if (rightDockWidth < workbenchLayout.dockDefault) resetWorkbenchDock()
   }
   const closeCodeEditor = () => { codeEditor.closeEditReview(); setRightDockOpen(false); setRightDockTenant(editorReturnTenant.current) }
   const codeEditing = useStableCodeEditing(editorScope ? {
