@@ -55,6 +55,22 @@ it('requires --expose-gc when GC diagnostics are explicitly requested',async()=>
  expect(result.exitCode).toBe(1);expect(result.stderr).toContain('GC probe needs node --expose-gc')
  expect(existsSync(output)).toBe(false)
 })
+it('records GC and event-loop timing on the same monotonic clock as request observations',async()=>{
+ const {output,env}=environment()
+ const result=await invoke(['--expose-gc','--import','tsx','scripts/diagnose-mcp-cancellation.ts','2','1',output],{...env,DAWN_MCP_DIAG_GC:'1'})
+ expect(result.exitCode,result.stderr).toBe(0)
+ const report=JSON.parse(readFileSync(output,'utf8'))
+ expect(report.timing).toMatchObject({clock:'performance.now',cpu:{user:expect.any(Number),system:expect.any(Number)},eventLoop:{maxMs:expect.any(Number),p99Ms:expect.any(Number),utilization:expect.any(Number)}})
+ expect(report.timing.endedAtMs).toBeGreaterThan(report.timing.startedAtMs)
+ expect(report.timing.gc.count).toBeGreaterThanOrEqual(4)
+ expect(report.timing.gc.events.length).toBeGreaterThan(0)
+ for(const row of report.results){
+  const events=row.snapshot.timeline
+  expect(events.filter((event:any)=>event.event==='gc-start')).toHaveLength(2)
+  expect(events.filter((event:any)=>event.event==='gc-end')).toHaveLength(2)
+  for(const event of events){expect(event.atMs).toBeGreaterThanOrEqual(report.timing.startedAtMs);expect(event.atMs).toBeLessThanOrEqual(report.timing.endedAtMs)}
+ }
+})
 it('keeps a failed close observation in the report and exits nonzero before forced cleanup can conceal it',{timeout:20_000},async()=>{
  const {root,output,env}=environment(),repository=process.cwd()
  mkdirSync(join(root,'scripts'));mkdirSync(join(root,'tests/mcp'),{recursive:true})

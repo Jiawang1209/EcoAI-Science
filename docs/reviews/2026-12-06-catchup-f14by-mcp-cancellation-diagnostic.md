@@ -26,3 +26,15 @@ Node22.23.0/Undici6.27.0的四种独立命令各100轮、8并发，共400轮全�
 外部证据根 `/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14by/`：两个red日志、142项日志、branch-acceptance.json、四模式JSON/日志、negative-observer/、与固定参考的三处diff及branch-source-continuity.json。四份源/测试运行前后SHA相同，私有根已清理。3499个原tracked文件保持；原tracked仅共享测试夹具改变，新增脚本/测试另记。固定901来源中只有诊断脚本一行由缺席变现存，其余900行相同，不能把测试夹具说成901来源清单内的实现文件。
 
 实际范围是本机Node独立CLI与真实loopback HTTP/MCP；没有新Electron、原生包、Windows/Linux或外部MCP服务验收，也没有凭此修改生产取消实现。整体追平目标继续；合本地main复验后才更新来源清单，不推送/发布或替换正式App。
+
+## 主线初次复验与追踪增强
+
+初版功能经独立审查后合入7c4a2a4f。主线142项/类型/凭据/构建退出0；普通直连、普通重定向各100轮通过，但GC直连100轮中第95/96轮超出caller-settled后1秒观察，命令exit1。releaseMs分别1293.61/2685.12ms，两条最终observedClosed=true、pending空，stillOpenBeforeCleanup=0；它们是迟释放，不是持续泄漏。原main-acceptance.json保留passed=false，不能以分支通过覆盖。
+
+取消前也有长停顿：第98/99轮hold→abort约4.74秒，abort→close却约14.50/5.24ms；第93轮close较早、轮询报告更迟。因此事件循环/调度停顿是候选解释，缺少原现场性能采样，根因未证实。外部preload观测补跑未完成的GC重定向和3次GC直连，每次100/8共400轮均未复现，事件循环最大约43ms、GC最大约14ms；这些是带观测调查运行，不能替代原始无观测失败或证明根因已消失。
+
+随后在同一功能分支补诊断证据，不改MCP客户端和任何判定/轮数/并发：每个时间线事件增加共同performance.now时间戳，显式GC记录开始/结束；报告追加CPU、事件循环延迟/利用率及真实GC事件起止/耗时。GC事件保留最近512条并明确eventsDropped，旧字段和本地ms保持。新增真实CLI测试先红（缺timing）再绿，143项全通过。增强用于下次异常直接定位，不称释放延迟已修复。
+
+调查证据：main-gc-direct.json、profiled-diagnostics-summary.json及各telemetry JSON、timing-red.log、branch-timing-unit.log。原失败及未证实根因保留为后续验收边界，后续主线复验必须单独记录增强版本的结果。
+
+增强分支复验：11文件143项、类型/凭据/完整构建退出0；默认四模式仍各100轮/8并发，400条自然关闭，maxReleaseMs分别10.77/8.05/49.59/53.03ms。GC模式各记录202次GC，GC最大约7.45ms，事件循环最大约42.76ms；每条事件共同时间戳均落在报告时段内，快照仍不含forced-cleanup。四份源/测试SHA前后一致，私有根移除。此结果证明增强报告可用，不解释初次main的两次迟释放，也不将它们改为通过。

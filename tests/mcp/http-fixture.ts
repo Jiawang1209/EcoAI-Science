@@ -12,8 +12,11 @@ export async function mcpHttpFixture(mode: 'http' | 'sse' = 'http', streaming: b
   let resumed = 0
   const calls: string[] = [], cancelled: string[] = [], closedWaits: string[] = []
   const startedAt = performance.now()
-  const timeline: {event: string; ms: number; id?: string}[] = []
-  const note = (event: string, id?: string) => timeline.push({event, ms: performance.now() - startedAt, ...(id === undefined ? {} : {id})})
+  const timeline: {event: string; ms: number; atMs: number; id?: string}[] = []
+  const note = (event: string, id?: string) => {
+    const atMs = performance.now()
+    timeline.push({event, ms: atMs - startedAt, atMs, ...(id === undefined ? {} : {id})})
+  }
   const received: {method:string|undefined;url:string|undefined;headers:Record<string,string|string[]|undefined>}[] = []
   const server = createServer((req, res) => {
     received.push({method:req.method,url:req.url,headers:{...req.headers}})
