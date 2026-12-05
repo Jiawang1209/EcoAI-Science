@@ -6,7 +6,9 @@ import {join} from 'node:path'
 import {browserTools} from '../../src/tools/browser/index.js'
 import {关浏览器} from '../../src/tools/browser/session.js'
 
-it('real browser Cookie download writes exact bytes and refuses external links without creating outside directories',async()=>{
+// Explicit acceptance run: ECOAI_BROWSER_DOWNLOAD_LIVE=1 npx vitest run tests/tools/browser-download-live.test.ts
+// Default unit/CI environments do not provision a browser; opting in must run, never silently skip on launch failure.
+it.skipIf(process.env.ECOAI_BROWSER_DOWNLOAD_LIVE!=='1')('real browser Cookie download writes exact bytes and refuses external links without creating outside directories',async()=>{
   const root=mkdtempSync(join(tmpdir(),'ecoai-browser-download-live-')),ws=join(root,'workspace'),outside=join(root,'outside')
   mkdirSync(ws);mkdirSync(outside)
   const bytes=Buffer.from('name,value\n草地,42\n'),cookies:string[]=[]
