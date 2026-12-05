@@ -1,5 +1,5 @@
 import {afterEach,expect,it,vi} from 'vitest'
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync} from 'node:fs'
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,symlinkSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {browser工具定义,工作区内写入目标} from '../../src/tools/browser/tools.js'
@@ -38,8 +38,10 @@ it.each(['/absolute.csv','../outside/file.csv','C:\\file.csv','C:file.csv','\\\\
 })
 it('refuses a final link inserted after path validation and before descriptor opening',async()=>{
   const {ws,outside}=fixture(),target=join(outside,'protected.csv');writeFileSync(target,'preserve external content')
-  hooks.beforeOpen=path=>{if(String(path)===join(ws,'race.csv')){hooks.beforeOpen=undefined;symlinkSync(target,join(ws,'race.csv'))}}
+  let injected=false
+  hooks.beforeOpen=path=>{if(String(path)===join(realpathSync(ws),'race.csv')){hooks.beforeOpen=undefined;injected=true;symlinkSync(target,join(ws,'race.csv'))}}
   await expect(download(ws,'race.csv')).rejects.toThrow()
+  expect(injected).toBe(true)
   expect(readFileSync(target,'utf8')).toBe('preserve external content')
 })
 it('checks the opened descriptor before truncating a non-regular target',async()=>{
