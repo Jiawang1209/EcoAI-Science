@@ -13,3 +13,6 @@
 
 
 2026-12-05检查点：F14aw已合main b564adb2并完成main75UI/6桌面、类型/完整构建/凭据扫描，工作树归档。App当前36hunk已消费者归类；manager12/operations7/backend34完整差异分类及24组283相关测试、235操作/变更标记与指定schema实际解析完成。仅关闭差异本身，不视为整个来源矩阵完成；下一组继续orchestration store/service和subagent executor/tool等执行链，再完成其他UI/资源/打包公开入口。
+
+
+2026-12-05后续检查点：F14ax前台宿主回执以ab94c3b5合main，最终b0454937，main93相关测试/10真实桌面及类型/完整构建/凭据扫描通过，20正常退出/10真重启，工作树归档。执行链58hunk维持完整阅读，其他消费者尚待分类；Native启动扫描已有legacy标记，原始适配器缺口必须先证实，不能重复修复。优先继续forced之后的子协议call/event和非法observation反例，再核对说明/历史事件与完整其余资源矩阵。

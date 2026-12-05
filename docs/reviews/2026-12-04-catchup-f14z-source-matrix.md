@@ -1,6 +1,6 @@
 # F14z 剩余源码语义矩阵（进行中）
 
-初始基线main `0d69940d`，当前检查点已合并刷新至main `dad8fb73`，固定参考DAWN `f8f0caab`。本记录只关闭已读差异的分类，完整来源/功能与导入闭环仍进行中；不能将字节/编译输出相同或下表视为总goal完成。
+初始基线main `0d69940d`，当前检查点已合并刷新至main `b0454937`，固定参考DAWN `f8f0caab`。本记录只关闭已读差异的分类，完整来源/功能与导入闭环仍进行中；不能将字节/编译输出相同或下表视为总goal完成。
 
 ## 范围与证据
 
@@ -452,3 +452,14 @@ backend技能所有权/符号链接重验和旧格式、远端lstat部分计数�
 其他待分别追证：(1) prepareSubagentTask和executor.resume的epoch0历史用量标记缺参考调用，不能用已完成Team恢复F14ao替代普通子任务；(2) forced之后call/event缺两个防线，需真实缓冲子协议反例；(3) 非法observation当前被丢弃而参考明确失败，需真实子进程与合法/缺省对照；(4) contract说明、handoff具体来源引用说明短于参考，参数schema存在不等于实际模型说明完整；(5) store.update事件缺receipt，但settleRun保留，先查恢复读元消费者再判是否业务缺口。service本地close持久化错误和store严格恢复/原子入队等增强保留待分类；不因参考缺少它们而回退。
 
 完整目标仍active；逐功能分支、本地合并与实机验收策略不变，无推送发布。
+
+
+## F14ax 前台宿主回执闭合与当前执行链检查点
+
+4次分步提交以ab94c3b5合本地main，最终b0454937，树ea1836c1与b6b73e5e一致。main93项2.65s、类型/完整重建/凭据扫描及10实际Electron/Native/Pi桌面50.05s通过，无skip/flaky，20正常code0退出/10真正重启。前台写入/只读阻断/缺输入三例实际HTTP父tool/Pi工具结果/宿主receipt逐字段一致，输入/产物SHA与唯一原工具历史、宿主结果重启保持，新三例重启0请求。红绿实机图已看，独立只读复核无待改项，功能工作树归档且目录不存在，分支保留。
+
+首次整组旧后台两例raw0门失败，独立旧main b564源码/真实main产物一致控制仍两失败；完整请求均6→7，新增为精确且无tools的默认下一句建议。保留功能与空草稿，测试仅单列至多一次此辅助请求，其他新增请求仍0；最终后台执行5→5/raw6→7/辅助1，独立脚本从实际源码取system再复算。原始JSON、控制指纹和失败trace保存；未声称后台0全部请求。详见F14ax验收记录。
+
+四执行源码与分支提交树相同、UI入口相同；runner预存App/主进程/UI入口指纹，执行源另外在不变树补核并如实标注范围。Electron原始SHA仅956处共享依赖相对前缀差异，精确归一后完全相同，不称原始hash一致。
+
+execution-chain-checkpoint当前58hunk，前台render缺口已关闭；和旧源码精确比较只多已验收receipt行，其他三源SHA逐个确认不变。898来源候选仍588exact/267changed/32local-only/11reference-only，不作完成率。进一步追调用发现Native构造createSubagentOrchestration已在扫描旧meta时标记legacyHistory；因此不能仅凭prepareTask/executor两处缺调用就称普通Native启动恢复错误，须分别验证原始适配器/续问消费者。其余forced迟到协议、非法观测、工具说明和恢复事件回执消费者继续独立核对，完整矩阵和总goal active，无推送发布。
