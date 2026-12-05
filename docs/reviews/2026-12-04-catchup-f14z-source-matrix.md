@@ -381,3 +381,10 @@ native-current-full.diff当前1094行/63hunk；61个body与已读基线完全一
 app-current-full.diff现在696行/42hunk，43→42只移除该Team刷新缺失hunk，其余body与已完整读过的基线完全相同；current checkpoint保存双方SHA与当前main。Native源码未变，63hunk/16组消费者分类继续成立，metadata刷新到当前main。
 
 另两处“少调用/少catch”已追至真实helper：resyncSession成功恢复快照后本就return loadContextUsage，App少外层重复调用不是未刷新；loadProviders自身已有带generation的catch与fail，App少外层catch不是缺失错误处理。保留F14ae已验收的模型观测/恢复/Provider围栏，不新增重复请求。仍需独立验证预览旧失败ticket、绝对预览路径在文件/目录删除后的清空、协作返回重置、已有凭据时手动向导的服务目录，以及其余editor/setup/layout消费者。完整backend/manager/operations、样式/翻译/资源/构建/公开命令与最终整体矩阵保持active，总goal未完成，无推送发布。
+
+
+## F14ar 手动重开向导目录闭合
+
+已有凭据且完成/跳过引导的冷启动用户，手动打开向导时旧条件未触发目录读取。两项App红例与真实Electron红例（公共目录41个服务商，UI[]）确认；effect改为设置或可见向导，保留EcoAI四步/长期标记/凭据边界。4次提交以80c69c2d合本地main，最终收据65c1f4b6。main65项7.73s、类型/完整构建/凭据扫描、16真实桌面64.61s通过；25正常退出/9真正重开，目录与模型逐项匹配、私有配置和凭据SHA/标记保持、新用例0推理请求及全部私有根清理。独立复核唯一测试核验时序意见已修正，无剩余项。详见F14ar主记录及外部证据。
+
+刷新898路径仍为588exact/267changed/32local-only/11reference-only；计数不是功能完成率。当前App688行42处差异：41个hunk正文继承此前完整阅读，一处新说明注释已完整读；旧目录effect行为差异已关闭。剩余预览迟到错误、绝对选择路径删除清理、协作返回复位及其他配置/编辑/布局消费者继续逐项核对，完整来源/功能/构建资源矩阵和总goal仍active，无推送发布。
