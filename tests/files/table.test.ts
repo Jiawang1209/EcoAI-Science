@@ -8,8 +8,8 @@
  *
  * 两种都不会抛异常，只会让屏幕上出现一张看起来正常、其实是错的表。
  */
-import { describe, expect, it } from "vitest"
-import { 认分隔符, 切一行, 推断列类型, 读成表, 像表格吗, 预览行数 } from "../../src/files/table.js"
+import { describe, expect, it, vi } from "vitest"
+import { 认分隔符, 切一行, 推断列类型, 读成表, 像表格吗, 预览行数, 接回引号里的换行 } from "../../src/files/table.js"
 
 describe("引号里的换行（2026-08-23）", () => {
   it("字段里的换行不切行：列数对得上，换行留在字段里", () => {
@@ -18,6 +18,36 @@ describe("引号里的换行（2026-08-23）", () => {
     expect(r.rows).toHaveLength(2)
     expect(r.rows[0]?.[1]).toBe("第一行\n第二行")
     expect(r.rows[1]?.[1]).toBe("单行")
+  })
+
+  it.each([
+    { name: "empty input", lines: [], records: [] },
+    { name: "empty records", lines: ["", "a,b", ""], records: ["", "a,b", ""] },
+    { name: "empty line inside quotes", lines: ['"first', "", 'last"', "tail"], records: ['"first\n\nlast"', "tail"] },
+    { name: "escaped quotes", lines: ['a,"say ""hello""', 'again"', "next"], records: ['a,"say ""hello""\nagain"', "next"] },
+    { name: "unfinished final record", lines: ['"unfinished', ""], records: ['"unfinished\n'] },
+  ])("preserves $name", ({ lines, records }) => {
+    expect(接回引号里的换行(Object.freeze(lines))).toEqual(records)
+  })
+
+  it("does not rescan a growing multiline quoted record", () => {
+    const lines = ["id,note", '1,"first', ...Array.from({ length: 2000 }, (_, i) => `row-${i},${"x".repeat(16)}`), 'last"', "2,tail"]
+    const nativeMatch = String.prototype.match
+    let scannedCharacters = 0
+    // Count real regex input work, without a machine-speed deadline. Per-line
+    // regex scans are allowed; repeatedly scanning an accumulated prefix is not.
+    const scan = vi.spyOn(String.prototype, "match").mockImplementation(function (this: string, expression) {
+      if (expression instanceof RegExp && expression.global && expression.source === '"') scannedCharacters += this.length
+      return Reflect.apply(nativeMatch, this, [expression])
+    })
+    let records: string[]
+    try {
+      records = 接回引号里的换行(Object.freeze(lines))
+    } finally {
+      scan.mockRestore()
+    }
+    expect(records).toEqual(["id,note", lines.slice(1, -1).join("\n"), "2,tail"])
+    expect(scannedCharacters).toBeLessThanOrEqual(2 * lines.reduce((total, line) => total + line.length, 0))
   })
 })
 

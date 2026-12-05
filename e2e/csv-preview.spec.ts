@@ -8,7 +8,8 @@
  * 解析那一层有 22 条单元用例，**而它们全绿的同时这一屏可以什么都没变**——
  * 分支加在了 `text` 后面、界面没认这一支、协议把它拒了，任何一处断了都是这个结果。
  */
-import { mkdirSync, writeFileSync } from "node:fs"
+import { createHash } from "node:crypto"
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { test, expect, 在项目里开会话, 进坞 } from "./fixtures.js"
 
@@ -67,4 +68,32 @@ test("**原文不再当作表格的替代品** —— 打开 csv 不该看到一
   await expect(page.locator(".table-preview")).toBeVisible()
   // 走 text 那一支的话，这里会是一个 <pre> 装着原文
   await expect(page.locator(".preview-text")).toHaveCount(0)
+})
+
+test("large multiline CSV preserves one quoted record and the following row in the actual preview", async ({ dawn }, info) => {
+  const { page, workspace } = dawn
+  const note = ['第一行：他说"你好"', "", ...Array.from({ length: 4000 }, (_, i) => `line-${i},${"x".repeat(64)}`), "最后一行，仍在同一字段"].join("\n")
+  const source = `id,note\r\nA,"${note.replaceAll('"', '""').replaceAll("\n", "\r\n")}"\r\nB,tail\r\n`
+  const file = join(workspace, "large-multiline.csv")
+  const hash = (value: string | Buffer) => createHash("sha256").update(value).digest("hex")
+  writeFileSync(file, source, "utf8")
+  await 在项目里开会话(page)
+  await 进坞(page, "文件")
+  await page.getByText("large-multiline.csv", { exact: true }).click()
+  const table = page.locator(".table-preview")
+  await expect(table).toBeVisible()
+  await expect(table.locator(".table-summary")).toContainText("2 行 × 2 列")
+  const rows = table.locator("tbody tr")
+  await expect(rows).toHaveCount(2)
+  await expect(rows.first().locator("td").first()).toHaveText("A")
+  const actualNote = await rows.first().locator("td").nth(1).textContent()
+  expect(hash(actualNote ?? "")).toBe(hash(note))
+  await table.locator(".table-summary").scrollIntoViewIfNeeded()
+  await page.screenshot({ path: info.outputPath("multiline-table-start.png") })
+  await rows.nth(1).scrollIntoViewIfNeeded()
+  await expect(rows.nth(1)).toBeVisible()
+  await expect(rows.nth(1).locator("td").last()).toHaveText("tail")
+  expect(hash(readFileSync(file))).toBe(hash(source))
+  writeFileSync(info.outputPath("multiline-preview-evidence.json"), JSON.stringify({ conditions: "private synthetic CSV, actual Electron preview; no kernel or inference", sourceBytes: Buffer.byteLength(source), physicalNoteLines: note.split("\n").length, logicalRows: 2, noteSha256: hash(note), actualNoteSha256: hash(actualNote ?? ""), sourceUnchanged: true }, null, 2))
+  await page.screenshot({ path: info.outputPath("multiline-table-end.png") })
 })
