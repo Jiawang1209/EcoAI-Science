@@ -46,3 +46,5 @@ Node22.23.0/Undici6.27.0的四种独立命令各100轮、8并发，共400轮全�
 增强分支另外独立GC直连1000轮/8并发exit0、无迟释放、maxReleaseMs160.19ms；GC2002次、最大31.61ms，事件循环最大108.13ms，实际验证保留512及eventsDropped1490。它验证参数上限和追踪留存语义，不能逆推首次失败原因。
 
 候选固定901来源仅diagnose-mcp-cancellation.ts一行变化，其余900行原样；小CLI完整消费者索引接受，计数586字节相同、255当前索引、1参考缺席已审、59待办，raw586/272/35/8。共享测试夹具/新测试不混入901口径，单独SHA约束。顶层openAcceptanceBoundaries追加首次7c4a2a4f两次GC迟关且原因未知，旧main-acceptance.json保留passed=false；当前通过不是修复旧时延的结论。canonical尚待备份后原子接续；实际增强版验收头1745576d与后续纯文档提交分别记录，整体goal active。
+
+收尾复核无阻断：原60条canonical已原字节备份为f14z/current-consumer-queue-before-f14by.json，原子接续59条；只有本CLI来源行及统计/边界元数据改变，其他900行和原accepted集合保持。功能工作区已确认为archived_worktree、路径和Git工作树列表均移除，分支20169216保留，审计树恢复活动。最后仅更新文档头元数据，实际当前验收头仍1745576d，原7c4时延失败及根因未知边界不关闭；整体goal active，未推送/发布。
