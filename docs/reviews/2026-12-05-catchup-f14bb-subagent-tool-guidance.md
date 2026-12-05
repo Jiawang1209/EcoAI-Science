@@ -20,3 +20,9 @@ createSubagentTool生产description缺契约默认只读、宿主按证据/文�
 source/tool、Native与运行产物的运行前指纹和运行后逐个一致，branch-source-build-continuity.json记录。新增指导对外部模型的遵从效果未验证，localhost仅验证实际传输及已有执行链。
 
 独立只读审查无Critical/Important/Minor待改项，核对精确差异、实际API/执行证据、指纹和不同PID的真正重启；未亲跑测试、构建或检查截图。main复验待补，不用正式App配置/凭据/数据、不推送发布，完整矩阵与goal active。
+
+## 本地main复验
+
+4次分步提交d3f66977/8182f696/1ec90ea5/fbf97074，以27a28d42合main，合并树7fdd3409与分支一致。main71相关测试2.91s、类型/完整重建/凭据扫描、相同7实际Electron桌面34.37s通过，无skip/flaky；12正常code0父退出/5真正重启。真实API全部11条说明、schema/来源工具/私有reader名册保持；真实来源选择、历史v2胶囊/指纹/只读Pi/用户改写产物保持；五契约实际工具/文件/receipt和重启序列化结果一致，私有根全清。未量化该组重启请求总数，不声称0推理。
+
+运行前tool/Native源和UI入口与分支相同；原始主/子bundle仅共享依赖相对前缀956/379处差异，精确归一后字节一致，main-build-comparison.json保留各自原始SHA；main运行后再匹配运行前指纹。独立复核无问题，本片关闭，继续剩余执行链消费者和完整UI/资源/构建公开入口矩阵，goal active，无推送发布。
