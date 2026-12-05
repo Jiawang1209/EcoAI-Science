@@ -24,7 +24,7 @@ it('renders real thought deltas and stops the desktop circuit on output, tools a
   const f = fixture(100, 38, true)
   f.ui.thinking('检查目录与参数'); await f.flush()
   const frame = () => JSON.parse([...f.bytes().matchAll(/\x1b\]777;dawn-thinking;([^\x07]+)\x07/g)].at(-1)![1]!)
-  expect(f.text()).toContain('思考过程'); expect(frame().some((x: any) => x.active)).toBe(true)
+  expect(f.text()).toContain('正在思考'); expect(frame().some((x: any) => x.active)).toBe(true)
   f.ui.reply('开始检查'); await f.flush()
   expect(frame().every((x: any) => !x.active)).toBe(true)
   f.ui.thinking('复核结果'); f.ui.toolStart({toolCallId:'thought-tool',toolName:'bash',input:{command:'pwd'}}); await f.flush()
@@ -68,7 +68,7 @@ it('keeps thought anchors aligned after scrolling and out of search overlays',as
   const frame=()=>JSON.parse([...f.bytes().matchAll(/\x1b\]777;dawn-thinking;([^\x07]+)\x07/g)].at(-1)![1]!) as {row:number;active:boolean}[]
   expect(frame()).toHaveLength(1)
   const row=frame()[0]!.row
-  expect(f.text().split('\n')[row]).toContain('思考过程')
+  expect(f.text().split('\n')[row]).toContain('正在思考')
   f.input(`\x1b[<0;9;${row+1}M`);f.input(`\x1b[<0;9;${row+1}m`);await f.flush()
   expect(f.text()).toContain('当前真实思考')
   f.input('\x12');await f.flush();expect(frame()).toHaveLength(0)
@@ -301,7 +301,7 @@ it('keeps cumulative usage below the draft, replaces snapshots, and wraps all fi
   expect(f.text()).toContain('缓存 未确认'); expect(f.text()).toContain('命中 未提供'); expect(f.text()).not.toContain('命中 0%')
 })
 afterEach(() => { for (const close of cleanup.splice(0)) close() })
-function fixture(cols = 80, rows = 28, contextButton = false) {
+function fixture(cols = 80, rows = 28, contextButton = false, model = 'deepseek-flash') {
   const screen = new Headless({ cols, rows, allowProposedApi: true }), pending: Promise<void>[] = []
   let receive = (_: string) => {}, resize = () => {}, bytes = ''
   const terminal: Terminal = {
@@ -312,7 +312,7 @@ function fixture(cols = 80, rows = 28, contextButton = false) {
     hideCursor() {}, showCursor() {}, clearLine() {}, clearFromCursor() {}, clearScreen() {}, setTitle() {}, setProgress() {},
   }
   const submit = vi.fn(), interrupt = vi.fn(), exit = vi.fn()
-  const ui = new CliTui({ model: 'deepseek-flash', workspace: '/work/中文 project', terminal, color: false, contextButton,
+  const ui = new CliTui({ model, workspace: '/work/中文 project', terminal, color: false, contextButton,
     onSubmit: submit, onInterrupt: interrupt, onExit: exit })
   ui.start(); cleanup.push(() => { ui.stop(); screen.dispose() })
   const flush = async () => { ui.renderNow(); await Promise.all(pending.splice(0)) }
@@ -364,7 +364,7 @@ it('keeps a pasted multiline paragraph as one turn and can recall it from histor
 it('summarizes tools, expands them with Tab and keeps failures visible', async () => {
   const f = fixture(); f.ui.toolStart({ toolCallId: 't1', toolName: 'bash', input: { command: 'printf demo' } })
   f.ui.toolEnd({ toolCallId: 't1', toolName: 'bash', isError: false, text: Array.from({ length: 12 }, (_, i) => `RESULT_${i}`).join('\n'), truncated: false })
-  await f.flush(); expect(f.text()).not.toContain('RESULT_0'); expect(f.text()).not.toContain('RESULT_11'); expect(f.text()).toContain('运行命令')
+  await f.flush(); expect(f.text()).not.toContain('RESULT_0'); expect(f.text()).not.toContain('RESULT_11'); expect(f.text()).toContain('已执行 1 步')
   f.input('\t'); await f.flush(); expect(f.text()).toContain('RESULT_11')
   f.ui.toolStart({ toolCallId: 't2', toolName: 'read', input: { path: '/missing' } })
   f.ui.toolEnd({ toolCallId: 't2', toolName: 'read', isError: true, text: 'ENOENT missing', truncated: false })
@@ -372,7 +372,7 @@ it('summarizes tools, expands them with Tab and keeps failures visible', async (
 })
 it('uses only a prompt marker for historical questions and a light bullet for streamed answers', async () => {
   const f = fixture(); f.input('你是什么模型？'); f.input('\r'); f.ui.reply('我是 DeepSeek Flash。'); await f.flush()
-  expect(f.text()).toContain('❯ 你是什么模型？'); expect(f.text()).toContain('● 我是 DeepSeek Flash。')
+  expect(f.text()).toContain('❯ 你是什么模型？'); expect(f.text()).toContain('我是 DeepSeek Flash。'); expect(f.text()).toContain('● deepseek-flash')
   expect(f.text()).not.toContain('› 你'); expect(f.text()).not.toContain('● EcoAI'); expect(f.text()).not.toContain('你：')
   f.resize(38, 20); f.ui.reply('\n\n```python\nprint("STILL_CODE")\n```'); await f.flush()
   expect(f.text()).toContain('STILL_CODE'); expect(f.text()).toContain('> EcoAI')
@@ -457,4 +457,13 @@ it('displays live permission tier and treats /permissions as a local command wit
   expect(f.text()).not.toContain('› /permissions deny-risky')
   f.ui.setPermissions({ current: 'allow-all', effective: 'allow-all' }); await f.flush()
   expect(f.text()).toContain('完全访问权限')
+})
+
+it('restores old identities and normalizes the selected model before the next desktop response',async()=>{
+  const f=fixture(120,40,true,'deepseek/deepseek-flash')
+  f.ui.restore({items:[{kind:'text',who:'user',text:'old question'},{kind:'text',who:'agent',text:'old answer',provider:'openai',model:'old-model'}],pictures:[],truncated:false})
+  f.ui.user('new question');f.ui.reply('new answer');f.ui.finish();await f.flush()
+  const frame=JSON.parse([...f.bytes().matchAll(/\x1b\]777;dawn-model;([^\x07]+)\x07/g)].at(-1)![1]!)
+  expect(frame.map((x:any)=>({provider:x.provider,model:x.model}))).toEqual([{provider:'openai',model:'old-model'},{provider:'deepseek',model:'deepseek-flash'}])
+  expect(f.text()).not.toContain('DeepSeek · deepseek/deepseek-flash')
 })

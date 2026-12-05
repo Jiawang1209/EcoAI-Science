@@ -12,12 +12,13 @@ const harness = vi.hoisted(() => ({
   usages: [] as SessionUsage[],
   suggestions: [] as string[], draft: '',
   permissions: [] as unknown[], notices: [] as string[],
-  plans: [] as unknown[], users: [] as string[], thoughts: [] as string[],
+  models: [] as {provider:string;model:string}[], plans: [] as unknown[], users: [] as string[], thoughts: [] as string[],
   questions: [] as { record: QuestionRecord; index: number; answers: unknown[] }[],
 }))
 vi.mock('../../src/cli/context.js', () => ({ openCliContext: async () => harness.context }))
 vi.mock('../../src/cli/tui.js', () => ({
   CliTui: class {
+    setModel(provider:string,model:string) { harness.models.push({provider,model}) }
     constructor(options: NonNullable<typeof harness.options>) { harness.options = options }
     start() { harness.started = true }
     stop() {}
@@ -46,7 +47,7 @@ afterEach(() => { vi.restoreAllMocks() })
 
 async function interactiveAgent(options: { shared?: boolean; directory?: string } = {}) {
   harness.permissions = []; harness.notices = []
-  harness.plans = []; harness.users = []; harness.questions = []; harness.thoughts = []
+  harness.models = []; harness.plans = []; harness.users = []; harness.questions = []; harness.thoughts = []
   harness.options = undefined; harness.states = []; harness.started = false; harness.usages = []; harness.suggestions = []; harness.draft = ''
   // Replace only the stream getters; the worker's actual terminal and signal
   // handlers are never driven by these controller tests.
@@ -295,6 +296,7 @@ it('refreshes the current model and context after model switches and compaction'
   try {
     agent.usage.mockResolvedValue({ context: { model: 'changed-model', usedTokens: 100, contextWindow: 128000 } } as never)
     agent.emit({ kind: 'model', sessionId: 'state-test-session', provider: 'deepseek', model: 'changed-model' })
+    expect(harness.models.at(-1)).toEqual({provider:'deepseek',model:'changed-model'})
     await vi.waitFor(() => expect(harness.usages.at(-1)).toMatchObject({ context: { model: 'changed-model', usedTokens: 100 } }))
     agent.usage.mockResolvedValue({ context: { model: 'changed-model', contextWindow: 128000, afterCompaction: true } } as never)
     agent.emit({ kind: 'compaction_end', sessionId: 'state-test-session', reason: 'manual', status: 'done' })

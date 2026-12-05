@@ -93,7 +93,7 @@ agents:
     await expect(cards.nth(0)).toContainText('DESeq2')
     await expect(cards.nth(1)).toContainText('Mantel')
     await expect.poll(()=>cards.locator('img').evaluateAll(images=>images.length===2&&images.every(img=>(img as HTMLImageElement).naturalWidth>0))).toBe(true)
-    const process=dawn.page.locator('.completed-process-head')
+    const process=dawn.page.locator('.response-process-head')
     if(await process.getAttribute('aria-expanded')==='false')await process.click()
     await dawn.page.locator('.tool-head').click()
     await expect(dawn.page.locator('.tool-spill')).toContainText('已截断')
@@ -164,7 +164,7 @@ agents:
     await expect(cards.locator("img.case-cover")).toHaveCount(2)
     await expect.poll(async () => cards.locator("img").evaluateAll((images) => images.every((x) => (x as HTMLImageElement).naturalWidth > 0))).toBe(true)
     // 验的是原来的截断链路确实被触发，而非把预算加大绕过去。
-    const process = dawn.page.locator(".completed-process-head")
+    const process = dawn.page.locator(".response-process-head")
     if (await process.getAttribute("aria-expanded") === "false") await process.click()
     await expect(process).toHaveAttribute("aria-expanded", "true")
     await dawn.page.locator(".tool-head").click()

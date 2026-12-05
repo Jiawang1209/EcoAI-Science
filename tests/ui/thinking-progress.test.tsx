@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { ConversationView, ThinkingBlock, TranscriptRow } from "../../src/ui/views.js"
+import { resetAllState } from "../../src/ui/state/index.js"
+import { $workStepMode } from "../../src/ui/state/work-steps.js"
 import { setLang } from "../../src/ui/i18n/index.js"
 import { SessionTranscripts } from "../../src/workbench/events.js"
 
 afterEach(cleanup)
-beforeEach(() => setLang("zh"))
+beforeEach(() => { resetAllState(); $workStepMode.set("simple"); setLang("zh") })
 
 describe("思考段落摘要组件", () => {
   it('keeps expanded thinking through actual host absorption, without opening the next response or another session',()=>{
@@ -15,24 +17,27 @@ describe("思考段落摘要组件", () => {
     const session={sessionId:'absorption',projectId:'p1',agentId:'agent',kind:'native' as const,pinned:false,sortOrder:0,state:'alive' as const,createdAt:'2026-12-05T00:00:00Z'}
     const frame=()=> <ConversationView session={session} items={[...hub.peekItems('absorption')]} onSend={()=>{}} />
     const {container,rerender}=render(frame())
-    fireEvent.click(container.querySelector('.thought-head')!)
-    const original=container.querySelector('.turn.agent')?.getAttribute('data-turn-id')
+    fireEvent.click(container.querySelector('.response-process-head')!)
+    const original=hub.peekItems('absorption').find(x=>x.type==='turn'&&x.who==='agent')?.id
     hub.ingest('absorption',{kind:'tool_start',sessionId:'absorption',toolCallId:'check',toolName:'bash',input:{command:'pwd'}})
     hub.ingest('absorption',{kind:'tool_end',sessionId:'absorption',toolCallId:'check',toolName:'bash',isError:false,text:'ok',truncated:false,bytes:2})
     hub.ingest('absorption',{kind:'turn_end',sessionId:'absorption'})
     rerender(frame())
+    expect(container.querySelector<HTMLDetailsElement>('.response-thought')?.open,'visible original remains open across a tool result').toBe(true)
     hub.ingest('absorption',{kind:'thinking',sessionId:'absorption',delta:'核查结果'})
     rerender(frame())
-    expect(container.querySelector('.turn.agent')?.getAttribute('data-turn-id')).not.toBe(original)
-    expect(container.querySelector('.thought-head')?.getAttribute('aria-expanded')).toBe('true')
-    expect(container.querySelector('.thought-body')?.textContent).toBe('检查目录核查结果')
+    expect(hub.peekItems('absorption').find(x=>x.type==='turn'&&x.who==='agent')?.id).not.toBe(original)
+    expect(container.querySelector('.response-process-head')?.getAttribute('aria-expanded')).toBe('true')
+    expect(Array.from(container.querySelectorAll('.response-thought-text')).map(x=>x.textContent).join('')).toBe('检查目录核查结果')
+    expect(container.querySelector<HTMLDetailsElement>('.response-thought')?.open,'absorbed original fragment stays open under the new turn id').toBe(true)
     hub.ingest('absorption',{kind:'output',sessionId:'absorption',data:'完成'})
     hub.ingest('absorption',{kind:'turn_end',sessionId:'absorption'})
+    hub.userTurn('absorption','下一轮问题')
     hub.ingest('absorption',{kind:'thinking',sessionId:'absorption',delta:'另一段答复'})
     rerender(frame())
-    expect(container.querySelectorAll('.thought-head')[1]?.getAttribute('aria-expanded')).toBe('false')
+    expect(container.querySelectorAll('.response-process-head')[1]?.getAttribute('aria-expanded')).toBe('false')
     rerender(<ConversationView session={{...session,sessionId:'other'}} items={[{type:'turn',id:'other',who:'agent',text:'',thinking:'独立会话',final:false}]} onSend={()=>{}} />)
-    expect(container.querySelector('.thought-head')?.getAttribute('aria-expanded')).toBe('false')
+    expect(container.querySelector('.response-process-head')?.getAttribute('aria-expanded')).toBe('false')
   })
   it('收到思考内容后用脑形电路替代等待提示，不同时显示两个思考状态',()=>{
     const session={sessionId:'single-thought',projectId:'p1',agentId:'agent',kind:'native' as const,pinned:false,sortOrder:0,state:'alive' as const,createdAt:'2026-12-05T00:00:00Z'}
