@@ -20,7 +20,8 @@ afterEach(()=>{
 it.each(['1',undefined,'0'])('packaged smoke honors explicit mock keychain opt-in %s at the launch boundary',async value=>{
  const root=mkdtempSync(join(tmpdir(),'ecoai-packaged-launch-'));roots.push(root)
  const executable=join(root,'private-package-executable');writeFileSync(executable,'Not executed: the subprocess and launch boundaries are intercepted')
- vi.stubEnv('TMPDIR',root);vi.stubEnv('DAWN_PACKAGED_BIN',executable);vi.stubEnv('DAWN_PACKAGED_MOCK_KEYCHAIN',value)
+ for(const name of ['TMPDIR','TMP','TEMP'])vi.stubEnv(name,root)
+ vi.stubEnv('DAWN_PACKAGED_BIN',executable);vi.stubEnv('DAWN_PACKAGED_MOCK_KEYCHAIN',value)
  launch.mockRejectedValue(stopped)
  // @ts-expect-error the public acceptance entry is JavaScript
  await expect(import('../../scripts/test-packaged.mjs')).rejects.toBe(stopped)
