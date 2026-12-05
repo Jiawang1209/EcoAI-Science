@@ -8,7 +8,7 @@
 
 **Tech Stack:** Node22, Vitest, existing MCP SDK, Electron/Playwright.
 
-- [ ] Baseline: five existing files74 tests already passed in baseline-existing-checks/receipt.json. Write tests/scripts/mcp-fixture-parity.test.ts with the complete six-case code below, run isolated baseline-red via external run-checks.py. Expect two failures (missing large structured result; no HTTP0 listening), four controls pass. Await terminal result before edits; retain failed evidence and cleanup.
+- [x] Baseline: five existing files74 tests already passed in baseline-existing-checks/receipt.json. Write tests/scripts/mcp-fixture-parity.test.ts with the complete six-case code below, run isolated baseline-red via external run-checks.py. Expect two failures (missing large structured result; no HTTP0 listening), four controls pass. Await terminal result before edits; retain failed evidence and cleanup.
 
 ```ts
 import { afterEach, beforeEach, expect, it } from 'vitest'
@@ -117,14 +117,18 @@ return result
 
 In the HTTP block, use the exact conditions/endpoint observation below; leave handlers and gallery unchanged:
 
-```js
-if (process.env.DAWN_MCP_HTTP_PORT?.trim() && Number.isFinite(端口) && 端口 >= 0) {
-  const server = http.createServer(/* existing handler, unchanged */)
-    .listen(端口, () => process.stderr.write(`[假 MCP] streamable HTTP 起在 ${server.address().port}\\n`))
-}
+```diff
+-if (Number.isFinite(端口) && 端口 > 0) {
++if (process.env.DAWN_MCP_HTTP_PORT?.trim() && Number.isFinite(端口) && 端口 >= 0) {
+-  http
++  const server = http
+-    .listen(端口, () => process.stderr.write(`[假 MCP] streamable HTTP 起在 ${端口}\n`))
++    .listen(端口, () => process.stderr.write(`[假 MCP] streamable HTTP 起在 ${server.address().port}\n`))
 ```
 
 - [ ] Green: run the same new and existing tests with typecheck/security:check/full build. Run UI case-card component tests as related coverage. Preserve new test source SHA and fixture SHA; do not edit related source/tests while checks/build/runtime live. Commit test/spec/plan red separately from implementation after verifying results.
 - [ ] Actual consumer: update e2e/case-cards.spec.ts startup to request HTTP0 and parse the actual reported positive port before using existing providersYaml. Remove the now-unused net reservation import/step. Run the complete case-cards spec against the real newly built Electron, retain screenshots/normal exits/reopens/own root cleanup. Keep all card, truncation, cover, selection, history and guide assertions. This is the shared script, not a separate fake server.
 - [ ] Fresh readonly review, record exact scope/evidence, commit and merge local main; rerun appropriate checks/build/full card spec on main. Update only the MCP source row/current helper evidence and resolve the concrete F14cl candidate, preserving prior acceptances, other900 rows and both original boundaries. No other18-source closure assumed.
 - [ ] After actual cleanup, restore audit attachment, archive the feature tree through managed tools and confirm attachment/path/Git/retained branch, then check final tasks and commit closing docs. Keep overall goal active; no push/release/formal App replacement.
+
+Baseline red result:78passed/2failed across6files; four new controls and74 prior tests pass, missing structured output and HTTP0 startup fail as intended; terminal9.99s, owned root removed.
