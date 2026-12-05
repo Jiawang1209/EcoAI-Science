@@ -12,3 +12,8 @@
 - 独立只读审查无生产待改项；唯一测试时序意见修复后复核确认无剩余问题。目录来自实际宿主/SDK与私有配置，本项未验证外部商业服务可用性或跨平台。
 
 外部证据：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14ar/`，含旧红例、分列初次验证、最终16项收据、SHA/退出/清理、source-proof和review。仅用拥有的合成凭据及mock keychain，不读取正式App凭据或研究数据。待本地main复验；完整App/来源矩阵和总goal仍active，无推送发布。
+
+
+## 本地 main 最终收据
+
+4次分步提交c7bddc7e/937b17df/8708e09f/807eac83，以80c69c2d合入本地main；合并树0545f15f与分支一致。main相关65项7.73s、类型/完整Electron/CLI/UI重建/凭据扫描及完整16桌面64.61s通过，无skip/flaky；25正常退出/9真正重开。两个生产源码指纹与分支验收一致，手动两次重开向导41服务商及3模型建议与公共目录一致、私有配置/凭据SHA及引导标记保持、新用例两次真实重启且0推理请求，私有fixture和外层TMP清理核对。local-merge.json、desktop-main-summary.json保存实际收据。此功能片关闭，完整App/来源矩阵和总goal仍active，无推送发布。
