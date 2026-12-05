@@ -43,7 +43,7 @@
     "test:e2e": "npm run build && npm run test:e2e:only && npm run test:e2e:kernel",
     "test:e2e:only": "playwright test --config playwright.normal.config.ts",
     "perf:streaming": "playwright test -c playwright.perf.config.ts",
-    "test:e2e:kernel": "playwright test e2e/kernel-session.spec.ts",
+    "test:e2e:kernel": "playwright test --config playwright.kernel.config.ts",
     "test:e2e:visual": "npm run build && playwright test e2e/visual.spec.ts",
     "test:e2e:visual:only": "playwright test e2e/visual.spec.ts",
     "test:e2e:visual:update": "npm run build && playwright test e2e/visual.spec.ts --update-snapshots=all",
