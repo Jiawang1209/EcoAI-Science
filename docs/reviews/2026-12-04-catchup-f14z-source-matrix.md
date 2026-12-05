@@ -536,3 +536,31 @@ main109相关测试3.09s、类型/完整重建/凭据扫描、新真实Pi5项6.2
 | 14 | 私有messageIdentity委托同一函数；全部change在0600临时文件/rename和内存发布前做完整严格解析，磁盘失败不发布，保留增强。 |
 
 当前main跑10组110既有隔离Node控制2.87s通过，涵盖store/冷读/消息/预算/用量/纠偏/观测/事件/冻结绑定/历史receipt；额外实际schema对象身份与Zod安全整数控制均真。冷读错误消息身份拒绝且文件字节不变、构造恢复、磁盘提交失败不发布、暂停/重复/原子崩溃恢复等代表案例源码已核对。不声称新穷举模糊测试、所有文件系统故障或跨平台验收；本轮无产品修改。store14当前差异消费者分类闭合，service12/executor17/tool13共42段及其他完整来源矩阵继续，goal active，无推送发布。
+
+
+## service / executor / tool 当前42段消费者分类闭合
+
+三份完整当前diff已逐段重读：service154行12段、executor249行17段、tool222行13段。与检查点/当前main2bdc271e源SHA逐个相同；外部同名`*-consumer-classification.json`记录每段header/行范围/hunk SHA、具体区别和调用方，`execution-chain-current-consumer-classification.json`汇总四源56段。此处关闭当前执行链差异，不等于其他运行、UI、资源或公开入口已完成。
+
+| 文件与hunk | 分类及实际消费者 |
+|---|---|
+| service 1/3/4/6/7 | 导入、预算timer字段位置、空行及取消分支内联；相同字段和排队移除/活动取消观察门保持。 |
+| service 5/8 | controlPhase方法搬移，不是缺失；实际liveRunOverview/纠偏观察仍区分queued/running/stopping/drained。 |
+| service 2/9/10/12 | 保留本地统一持久化错误报告：纠偏与外层begin/settle/enforce失败在run拒绝后，close等待排空再聚合报告。work自身异常仍由内部catch转为失败outcome，不混同文件持久化异常。 |
+| service 11 | 每次派单后重新核对逐项预算，enforceBudget对各自reviewAdmission判定；不能回退成普通run耗尽时一并取消受保护review。已有审阅预留/降低limits控制保持。 |
+| executor 1/3/5/6/7/10/16/17 | 导入/注释/合法回调类型及字段、对象空格顺序；supportsSteering与远端禁用等门保持。 |
+| executor 2 | 本地导出包装仍调用同一killOwnedProcessTree；实际executor中止/超时/协议失败与team runner只调用函数，不依赖函数对象身份。 |
+| executor 4/8/9 | 保留taskSettingsOf、准备后克隆及排队后只读复核；store/meta/scope或handoff变更在spawn前失败，不维修变动记录、不扩大权限。 |
+| executor 11/12 | 与参考相同的前置forced早门已先返回，后续call/event缺重复!forced不构成缺口。此前真实缓冲Node证据正常授权1/前后进度、失败授权0/仅前进度且自有进程回收，门未改变。 |
+| executor 13 | 按原计划第4条保留非法usage降级：有效任务结果不因坏观测整体失败，但当前用量记未知；既有预算测试确认不捏造已知数值。 |
+| executor 14 | taskTrace证据投影从tool移入executor，并保留合法诊断；生产child-task成功只有真实evidence、独立trace只在失败给出，因此生产meta仍有同一有界投影。可选替代child诊断不是验收依据；宿主契约检查仍使用evidence/真实文件。 |
+| executor 15 | 两个生产构造点每轮复制opts.context，provider/model成为数据值；route取值到spec写入之间无异步切换，独立model覆盖优先级相同。handoffPrompt只是空格变化，不丢快照。 |
+| tool 1/2/3/4/5/6/13 | 导入/类型搬移、schema对象键顺序或空格；全部字段仍在，F14bb真实HTTP schema/名册对照通过。 |
+| tool 7/8/9/11/12 | 保留准备前元数据落盘、只读绑定复核、请求克隆与全批契约预解析。合法单项/并行/链参数不变；顶层批任务契约不再被忽略，排队期间外部变更和别名修改不能放宽冻结范围。foreground/follow-up控制门相同。 |
+| tool 10 | 实际Pi成功诊断已由executor证据投影到r.trace，metadata消费位置迁移；失败诊断只用于解释，不生成accepted outputs/receipt。 |
+
+本轮18组187既有隔离Node控制3.11s通过，包括service/预算/纠偏/总览、普通执行、契约/恢复/工具门、冻结交接/版本、用量降级/前台回执及F14az/ba边界。没有新增产品或测试源码，也未把旧实机验收冒称本轮重跑；F14az/ba具体真实Pi、F14bb实际API及七桌面证据按各自范围引用。只判这些当前差异与实际生产调用方，不宣称任意外部factory副作用或所有平台都等价。
+
+补做私有真实文件系统反例：工作执行完毕前把自有orchestration目录备份，并以文件阻挡mkdir，实际settleRun报EEXIST。run拒绝、service已排空、close聚合同一个错误，原索引备份SHA不变；内存最后提交状态仍running，未伪报completed。正常对照完成且close成功。`service-close-persistence-probe.mts/json/log`保留命令及效果，两个自有根finally清理；这是实际宿主service/FS控制，不是Pi场景。由此保留更完整的关闭错误报告，而非为了字节靠齐删除。
+
+四源当前56段消费者已分类闭合，既有F14ax/ay/az/ba/bb真实差距保持已验收；完整来源矩阵仍active。下一步依据来源SHA和既有分类证据刷新剩余消费者队列，再核对未关闭的UI/编辑器/内核与资源、打包公开入口；不以行数或模块数作总目标完成率。
