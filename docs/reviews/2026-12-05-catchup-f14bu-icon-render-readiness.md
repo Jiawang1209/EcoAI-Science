@@ -23,3 +23,11 @@
 ## 范围与接续
 
 外部证据：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14bu/`。需独立审查、合本地main并复验后接受本修复。仅给make-icon来源新增SHA及限定范围generatorAcceptance，其他900行和81整体来源待办保留；19资源审阅计划仍为后续，原有部分验收字段不得覆盖。目标继续active，无推送/发布或正式App替换。
+
+## main复验与环境前提
+
+独立只读审查未见阻断，11bb529b经930eabbc合main。原9项测试、类型/凭据扫描/完整构建通过，原生夹具再次完整生成177662绿色像素，full和windows-only各自六输出与分支原字节相同，20个源/资源文件前后不变，已有evaluate-current-api.js开发产物也保全。
+
+补查CI发现node项目包含这两条桌面Electron测试，Linux并无显式显示服务启动。独立复核同意只明确前置条件：2bead8cd使Linux未提供DISPLAY时显式报告两项skipped；Mac/Windows及有DISPLAY的Linux仍实际执行，任何启动或渲染错误仍失败，不在异常后改判跳过。此改动经5167cc95合main，原9项再次全通过（本机零跳过），类型/凭据/完整构建退出0；原生两模式再验与分支六输出逐字节相同，私有根清理。没有宣称Linux或Windows原生运行已验证。
+
+最终2070输入逐项匹配main Git blob，审计树ff后输入相同，628份已接受dist原字节匹配，复用既有构建而未宣称新审计构建。候选仅更新make-icon行的SHA和限定generatorAcceptance，其余900行完整保留，旧字段/三类accepted statuses及81待办/raw586/269/35/11不变。canonical目前仍原基线，最终文档提交后备份再原子接续；实际验收头5167cc95，文档头另记。19资源整批审查仍待继续，功能分支归档在审计树重新附着后执行。
