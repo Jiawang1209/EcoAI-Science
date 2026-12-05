@@ -13,3 +13,8 @@ App openFile 成功已检查递增读取票，旧错误却直接全局提示。�
 - 独立只读审查及更新基线后的复核无待改项；旧/新实机截图已看。范围为本地macOS Electron与受控实际文件错误交付，不作跨平台或外部模型服务可用性结论。
 
 外部证据：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14as/`，含独立基线、夹具分列、最终红/绿、源码/SHA/退出/重启/清理与review。四个功能提交另含一次F14at基线集成；待本地main复验。完整来源/功能矩阵和goal仍active，无推送发布，正式App配置/凭据/研究数据未作夹具。
+
+
+## 本地 main 最终收据
+
+4个功能提交f0fe609f/d50cd016/24440987/d7021670，另集成已单独验收的F14at基线，以64150f11合本地main；树bf3b6149与分支相同。main相关63项7.38s、类型/完整Electron/CLI/UI重建/凭据扫描及完整8真实桌面32.11s通过，无skip/flaky；10正常退出/2真正重开，3生产源码指纹与分支一致。新选择后的旧错误提示0/当前错误1、实际文件预览、输入/移动保全文件/新文件SHA、原owner重开0新增推理及私有根全清保持；既有标题1px门、产物刷新乱序、收起返回原组均通过。local-merge.json/desktop-main-summary.json保存实际收据。此片关闭，完整App/来源矩阵与goal仍active，无推送发布。
