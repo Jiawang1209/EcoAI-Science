@@ -31,3 +31,5 @@
 feature/main的2033输入和587UI全同；CLI/preload/MCP三产物原字节相同，main/child仅固定共享依赖前缀956/379处差异，精确替换后整字节相同。审计树已ff接续main并重新完整构建，2033/587/5与feature原字节全同，避免继续用旧凭据实现的缓存产物；587UI还与前一检查点已接受UI相同。
 
 候选队列仅credentials一行改当前SHA和证据状态，其余900行保持，包括table.ts已有140/6验收字段。raw仍586/269/35/11，当前来源状态586字节相同、197消费者记录、26仅差异、92待索引，pending118；37份预检来源继续deferred。canonical仍119，最终文档提交后备份再原子替换，实际runtimeAcceptanceMain固定efeeb993，文档头单独记录。功能树将在审计工作区重新附着后托管归档，最终状态见外部final-state与archive回执，归档完成前不宣称路径已清理。总goal active，无推送发布或正式App/Keychain操作。
+
+后续实际收尾：16746ea9文档已合main，重新附着审计树后完成托管归档。附件类型已为archived_worktree，功能路径不存在且已不在git worktree列表，codex/credential-recovered-handoff分支保留16746ea9；回执见feature-archive.json。最后只补本文及计划的归档状态，产品/测试和运行器输入保持；canonical在本次提交后备份替换，外部final-state记录最终文档头，实际运行头继续保留efeeb993。
