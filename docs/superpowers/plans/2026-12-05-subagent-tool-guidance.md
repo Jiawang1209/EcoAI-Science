@@ -1,0 +1,13 @@
+# Subagent tool guidance implementation plan
+
+> **For agentic workers:** execute inline with superpowers:executing-plans under the existing local-only workflow; request independent code review before merge.
+
+**Goal:** Give the real model API consumer the pinned contract and evidence-handoff guidance while retaining frozen snapshot reuse.
+**Architecture:** Change only the two description fragments in createSubagentTool/describe. Test the actual Electron → Native → Pi → HTTP tool registration, and preserve existing schema/dispatch safeguards.
+**Tech Stack:** TypeScript, Playwright/Electron, Pi, private localhost inference, Vitest.
+
+- [ ] Add e2e/subagent-guidance.spec.ts. Create a private reader definition before starting a session, send a plain prompt, await the real response, save request tools and clause coverage. Assert contract inputs/outputs/access and handoff recentMessages/messageIds/routeStepId/acceptedChildIds exist in the actual API schema, with source discovery tool present. Use soft assertions on each guidance clause so one red case proves both omitted fragments; existing snapshot-reuse wording is a positive control. Save evidence before assertions. Commit regression before source change.
+- [ ] Run `npm run build`, then the new actual desktop case with isolated profiles. Expect schema/discovery/reuse controls to pass and guidance clauses to fail on the old source, with a normally closed Electron parent and owned roots cleaned. Preserve the red log/report/JSON.
+- [ ] In src/subagent/tool.ts, insert the pinned contract guidance in describe and replace the shorter handoff description with the pinned full guidance plus existing reuse sentence. No schema, model/tool names, runtime, UI or permission changes. Run the six related Node suites, typecheck, full build and security:check. Run the new desktop case plus evidence-handoff and all five task-contract modes; expect seven passing cases with no skipped/flaky outcomes. Commit minimal fix.
+- [ ] Validate real API text and schema/roster controls, actual evidence capsule/fingerprints/readonly scope and five contract receipts/files, normal Electron exits and true restarts, preserved input/meta/result facts and fixture cleanup. Request independent read-only review of exact source diff and red/green evidence. Record acceptance as a separate commit.
+- [ ] Merge into clean local main. Repeat relevant Node/type/fullbuild/security and the same actual seven desktop cases. Compare branch/main source/UI and normalized build artifacts, recording dependency-path raw differences. Commit main receipt, archive feature worktree, update remaining-source matrix. Keep the full parity goal active.
