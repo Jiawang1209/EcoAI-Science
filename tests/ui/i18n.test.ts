@@ -39,13 +39,27 @@ function 界面文件(): string[] {
  * 不抓它的话，模块级常量表里那些句子在这条扫描眼里就不存在——
  * 而它们恰恰是最容易漏翻的一批。
  */
+function 文案字面量(literal: string): string {
+  if (literal.startsWith('"')) return JSON.parse(literal) as string
+  // Normalize a quoted literal; never execute source text. Keep escaped pairs intact.
+  const body = literal.slice(1, -1).replace(/\\.|"/gs, part => part === "\\'" ? "'" : part === '"' ? '\\"' : part)
+  return JSON.parse(`"${body}"`) as string
+}
+
 function 调用点的msgid(src: string): string[] {
   const out: string[] = []
-  for (const m of src.matchAll(/\b(?:tf?|msgid)\(\s*"((?:[^"\\]|\\.)*)"/g)) {
-    out.push(JSON.parse(`"${m[1]}"`) as string)
+  for (const m of src.matchAll(/\b(?:tf?|msgid)\(\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/g)) {
+    out.push(文案字面量(m[1]!))
   }
   return out
 }
+
+it('scans both quote styles and escaped quotes without changing message IDs', () => {
+  expect(调用点的msgid(String.raw`t('单引号'); tf("双引号 {0}", n); msgid('It\'s "quoted"');`))
+    .toEqual(['单引号', '双引号 {0}', `It's "quoted"`])
+  expect(文案字面量(String.raw`'a \\ path'`)).toBe(String.raw`a \ path`)
+  expect(文案字面量(String.raw`'It\'s \"quoted\"'`)).toBe(`It's "quoted"`)
+})
 
 /**
  * **英文表里不许有重复的键**（2026-08-15 踩的）。
@@ -61,8 +75,9 @@ describe("英文表 · 不重复", () => {
   it("**没有重复定义的 msgid**", () => {
     const src = readFileSync(join(UI, "i18n", "en.ts"), "utf8")
     const 见过 = new Map<string, number>()
-    for (const m of src.matchAll(/^\s{2}"((?:[^"\\]|\\.)+)":/gm)) {
-      见过.set(m[1]!, (见过.get(m[1]!) ?? 0) + 1)
+    for (const m of src.matchAll(/^\s{2}("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'):/gm)) {
+      const key = 文案字面量(m[1]!)
+      见过.set(key, (见过.get(key) ?? 0) + 1)
     }
     const 重的 = [...见过].filter(([, n]) => n > 1).map(([k]) => k)
     expect(重的, "后一个会静默覆盖前一个，症状出现在别处").toEqual([])

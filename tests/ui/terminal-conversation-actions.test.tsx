@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { TerminalConversationActions } from '../../src/ui/terminal-conversation-actions.js'
+import { $lang } from '../../src/ui/i18n/index.js'
 it('shows only content search and session export, with a reason when no EcoAI conversation is bound', () => {
   const find = vi.fn(), get = vi.fn()
   render(<TerminalConversationActions client={{ get: get as never }} terminalId="t" onFind={find} />)
@@ -38,4 +39,22 @@ it('drops an old export result after switching terminals and ignores duplicate c
   expect(screen.queryByText(/old.md/)).toBeNull()
   view.rerender(<TerminalConversationActions client={{ get: get as never }} terminalId="A" sessionId="old" onFind={() => {}} />)
   expect((screen.getByRole('button', { name: '导出会话' }) as HTMLButtonElement).disabled).toBe(false)
+})
+it('renders the complete English toolbar and a readable changed-binding error without exporting the wrong conversation', async () => {
+  $lang.set('en')
+  const get = vi.fn(async () => ({ mode: 'normal', sessionId: 'other' }))
+  const view = render(<TerminalConversationActions client={{ get: get as never }} terminalId="pty" onFind={() => {}} />)
+  expect.soft(screen.getByRole('group').getAttribute('aria-label')).toBe('Terminal conversation actions')
+  expect.soft(screen.queryByRole('button', { name: 'Find in history' })).not.toBeNull()
+  expect.soft(screen.queryByRole('button', { name: 'Export conversation' })).not.toBeNull()
+  expect.soft(screen.queryByText('Search current terminal history')).not.toBeNull()
+  expect.soft(screen.queryByText('Enter EcoAI mode to export the conversation')).not.toBeNull()
+  expect((view.container.querySelector('.conv-export') as HTMLButtonElement).disabled).toBe(true)
+  view.rerender(<TerminalConversationActions client={{ get: get as never }} terminalId="pty" sessionId="bound" onFind={() => {}} />)
+  expect.soft(screen.queryByText('Export the current EcoAI conversation')).not.toBeNull()
+  fireEvent.click(view.container.querySelector('.conv-export')!)
+  const notice = await screen.findByText(/^Could not export:/)
+  expect.soft(notice.textContent).toBe('Could not export: The terminal conversation has changed. Please try again shortly.')
+  expect(get).toHaveBeenCalledTimes(1)
+  expect(get).toHaveBeenCalledWith('getTerminalAgentMode', { terminalId: 'pty' })
 })
