@@ -1,0 +1,11 @@
+# Corrupt file-browser memory recovery
+
+The fixed DAWN reference rejects ASCII C0 control characters when restoring expanded paths, selected files and the remembered browsing directory. EcoAI's 8bdf8225 canonical-browser adaptation replaced that predicate with platform-aware parent traversal validation and omitted the control check. This may send malformed persisted paths, including an impossible NUL filename, to the actual file IPC before navigation fallback.
+
+Restore the C0 check alongside the current normalized traversal check. Preserve literal POSIX backslashes, Windows drive/UNC separator semantics, valid canonical browsing outside the owner workspace, per-owner pending debounce reads and fallback identity behavior. Do not rewrite storage or change backend path authorization. Every malformed field should be omitted independently while valid fields and the root remain usable.
+
+Alternatives considered: sanitize by stripping characters, or catch errors only after IPC. Stripping can change the target path; backend-only handling retains unnecessary invalid requests and stale selection errors. Filtering the invalid saved field at the existing restoration boundary preserves the fixed reference contract and current owner behavior.
+
+Verify all 32 C0 characters across all three fields, with valid POSIX backslash/Windows/root/traversal controls and current debounce/owner tests. Real Electron acceptance will write corrupt memory only into the disposable renderer profile, reload, passively observe the actual file IPC handler without changing its responses, assert no malformed paths reach it, and open an unchanged fixture CSV. Existing actual POSIX, owner-switch, short-window and loopback-SSH navigation cases remain selected. No formal App configuration, credential or research data is test material.
+
+Use independent codex/file-memory-control-characters, preserve true red evidence, apply the minimal predicate change, run appropriate unit/type/build/credential and actual desktop checks, obtain independent review, merge locally and revalidate before advancing this source. The other 36 deferred product sources remain unaccepted by this slice. No push, publication or installed-App replacement.
