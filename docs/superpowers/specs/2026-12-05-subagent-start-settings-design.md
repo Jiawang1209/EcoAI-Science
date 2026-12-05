@@ -1,0 +1,11 @@
+# F14az 子任务开始时保留冻结设置
+
+基线main e756749f，固定参考DAWN f8f0caabc0ba138c389b3b1edf1cc618c55acb42。
+
+原始createSubagentTool的started回调重写meta.json时没有复制previous.settings。无编排索引但有旧meta时，prepareSubagentTask因此读不到已冻结设置，按当前较宽策略重新生成；有索引则会从store修复，而拒绝冲突契约时旧meta.settings也会被清掉。实际Node探针已确认readonly/deny-risky变成workspace-exec/allow-all，子进程收到宽设置；索引阳性保留原设置，冲突拒绝仍丢meta设置。
+
+按参考在started写元数据时同时复制previous.settings，然后沿用现有严格prepare/绑定校验。保留完整TaskSettings（契约、scope和版本），保持handoff标记与开始/结束事件。可选把整个prepare移到started之前会改变账本时序；强制每个raw适配器跑Native启动扫描会扩大生命周期，故采用参考的一处字段保留。
+
+验证metadata-only、已有索引、冲突拒绝、非法settings对象和全新任务；真实Pi子进程使用构建的Electron child入口及私有模型配置/localhost决策，实际尝试写文件，证明冻结只读任务无产物、已有索引保持、全新allow-all控制能写；再验证续问仍沿用冻结设置。Native原有启动扫描已覆盖常规旧记录恢复，不宣称该UI启动路径原本也会放宽；真实Electron生产控制回归继续覆盖契约与旧记录恢复。
+
+每项独立分支分步提交，适当测试/实际运行/独立只读复核后本地main合并复验；不推送发布、不用正式配置/凭据/数据。历史用量标记和工具说明候选仍另行处理。
