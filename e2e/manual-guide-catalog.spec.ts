@@ -2,6 +2,7 @@ import {readFileSync, realpathSync} from 'node:fs'
 import {join} from 'node:path'
 import {createHash} from 'node:crypto'
 import {test, expect} from './fixtures.js'
+import type {ResponseOf} from '../src/protocol/index.js'
 
 const hash=(path:string)=>createHash('sha256').update(readFileSync(path)).digest('hex')
 test.use({dawnOptions:{showHome:true}})
@@ -28,7 +29,7 @@ test('configured cold boot and manual guide reopen load real provider and model 
   const initialMarkers=await markers()
   const catalogResponse=await page.evaluate(async()=>await window.dawn!.invoke('listKnownProviders',{}))
   expect(catalogResponse.ok).toBe(true)
-  const catalog=catalogResponse.data!
+  const catalog=catalogResponse.data as ResponseOf<'listKnownProviders'>
   expect(catalog.providers).toContain('deepseek')
   const models=[...new Set([...(catalog.connections?.deepseek?.models??[]),...(catalog.models?.deepseek??[])])]
   expect(models.length).toBeGreaterThan(0)
@@ -52,7 +53,7 @@ test('configured cold boot and manual guide reopen load real provider and model 
   page=await dawn.重开()
   await expect(page.getByRole('heading',{name:'EcoAI-Science',exact:true})).toBeVisible()
   await expect(page.locator('.setup-wizard')).toHaveCount(0)
-  expect(await metadata()).toMatchObject({configured:['deepseek'],verified:true})
+  await expect.poll(metadata).toMatchObject({configured:['deepseek'],verified:true})
   expect(await markers()).toEqual(initialMarkers)
   expect(files.map(hash)).toEqual(before)
   expect(await page.evaluate(()=>JSON.stringify(localStorage))).not.toContain('sk-synthetic-guide-catalog')

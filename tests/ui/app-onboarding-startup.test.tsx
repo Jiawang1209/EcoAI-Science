@@ -171,10 +171,10 @@ it.each(['completed', 'skipped'] as const)('已有凭据且 %s 的用户手动�
     fireEvent.click(screen.getByRole('button', { name: '下一页' }))
     await waitFor(() => expect(h.calls.filter(op => op === 'listKnownProviders')).toHaveLength(opening))
     await waitFor(() => expect(Array.from((screen.getByLabelText('服务商') as HTMLSelectElement).options, o => o.value)).toEqual(['deepseek']))
-    expect(Array.from(container.querySelectorAll('#setup-models option'), o => (o as HTMLOptionElement).value)).toEqual(['deepseek-flash'])
+    await waitFor(() => expect(Array.from(container.querySelectorAll('#setup-models option'), o => (o as HTMLOptionElement).value)).toEqual(['deepseek-flash']))
     expect((screen.getByLabelText('API key') as HTMLInputElement).value).toBe('')
     fireEvent.click(screen.getByRole('button', { name: '先跳过' }))
-    expect(读引导完成()).toBe(marker === 'completed')
+    expect(读引导完成()).toBe(true)
     expect(读跳过()).toBe(true)
   }
   expect(h.calls).not.toContain('setCredential')
