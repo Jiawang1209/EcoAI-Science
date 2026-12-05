@@ -39,6 +39,12 @@ test('narrow preview header aligns controls while full filename and actions rema
   await expect(close).toBeVisible()
  }
  await expect.poll(()=>actions.evaluate(el=>el.scrollLeft)).toBeGreaterThan(0)
+ // A focused action may be partially clipped in a very narrow viewport; verify activation too.
+ const expand=actions.getByRole('button',{name:'展开阅读',exact:true})
+ await expect(expand).toBeFocused();await expand.press('Enter')
+ const restore=actions.getByRole('button',{name:'还原',exact:true})
+ await expect(restore).toBeVisible();await restore.press('Enter')
+ await expect(expand).toBeFocused()
  await page.keyboard.press('Tab');await expect(close).toBeFocused()
  const after=await measure()
  writeFileSync(info.outputPath('header-after-keyboard.json'),JSON.stringify(after,null,2))
