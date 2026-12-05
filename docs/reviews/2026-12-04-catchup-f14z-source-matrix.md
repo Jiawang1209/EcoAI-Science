@@ -441,3 +441,14 @@ F14as将openFile错误分支补同一读取票，匹配pinned参考。旧App两�
 manager冷会话仅补保存模型元信息，不伪造usedTokens/contextWindow；rehome三个关闭门覆盖入队/出队/stop等待后并保留串行；其余路由变量、格式/品牌等价。operations的脚本协议从参考file-browser模块拆出，spread无交集；实际加载两仓协议235个操作名与全部mutating标记一致，逐项有效/无owner/多owner/未知字段及读写响应正负解析相同。参考Zod整数本就拒绝unsafe revision，显式MAX_SAFE不是新增能力；0/MAX_SAFE/溢出/负数/小数两仓实际结果相同。解析脚本与JSON留存，只证明列明字段，未冒称全部schema自动等价。
 
 backend技能所有权/符号链接重验和旧格式、远端lstat部分计数、服务商异步代次/可用性选择、Bot发送能力与结构化receipt路径、输出锁身份、恢复team订阅快照/交接绑定、终端纯响应及readOnly脚本/打开/工具配置门均是既有本地保护，保留；源码只改格式的、诊断品牌和重排单列。通过现有24文件283测试（159+99+25；2.94s/5.34s/0.61s），包括实际私有FS/DB和xterm响应，不称本轮新增真实SFTP、外部模型、系统废纸篓或跨平台验收。完整构建/资源/剩余执行链与其他UI来源图继续审阅，总goal active，无推送发布。
+
+
+## 科研执行链完整hunk阅读与待验证消费者
+
+固定main b564adb2重新读取orchestration/store360行14hunk、service154行12hunk、subagent/executor257行18hunk、tool246行15hunk，共59处正文。execution-chain-checkpoint.json保存当前源码SHA、读区间和六类候选，尚不把完整阅读当成完整消费者/功能闭合。
+
+前台subagent.render缺少宿主receipt分支，独立F14ax处理中：实际工具/Node子进程5红1无契约阳性；真实Electron/Native/Pi写入、只读和缺输入三红例13.39s，宿主accepted/blocked已落盘但父模型HTTP和Pi工具结果只有子模型原文/简短原因。初次单元夹具错将只读contract声明outputs，及isError可选false假设错误，单列修正后才计有效反例。未改其他执行链候选。
+
+其他待分别追证：(1) prepareSubagentTask和executor.resume的epoch0历史用量标记缺参考调用，不能用已完成Team恢复F14ao替代普通子任务；(2) forced之后call/event缺两个防线，需真实缓冲子协议反例；(3) 非法observation当前被丢弃而参考明确失败，需真实子进程与合法/缺省对照；(4) contract说明、handoff具体来源引用说明短于参考，参数schema存在不等于实际模型说明完整；(5) store.update事件缺receipt，但settleRun保留，先查恢复读元消费者再判是否业务缺口。service本地close持久化错误和store严格恢复/原子入队等增强保留待分类；不因参考缺少它们而回退。
+
+完整目标仍active；逐功能分支、本地合并与实机验收策略不变，无推送发布。
