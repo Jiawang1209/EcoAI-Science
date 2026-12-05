@@ -33,6 +33,39 @@ const unavailable: SafeStorageLike = {
   },
 }
 
+describe('update export after temporary safe-storage failure', () => {
+  it('exports readable recovered model, vision, MCP, SSH and channel values without rewriting the file', () => {
+    const file = newFile()
+    const saved = { deepseek: 'synthetic-model', 'vision:apiKey': 'synthetic-vision', 'mcp:example:API_KEY': 'synthetic-mcp', 'ssh:example': 'synthetic-ssh', 'feishu:appSecret': 'synthetic-channel' }
+    const original = new CredentialStore({ file, safeStorage: working })
+    for (const [id, value] of Object.entries(saved)) original.set(id, value)
+    let locked = true
+    const sender = new CredentialStore({ file, safeStorage: {
+      isEncryptionAvailable: () => false,
+      encryptString: () => { throw new Error('unavailable') },
+      decryptString: value => { if (locked) throw new Error('locked'); return working.decryptString(value) },
+    }, onInsecure: () => {} })
+    sender.set('openai', 'synthetic-normal')
+    const before = readFileSync(file)
+    expect(JSON.parse(before.toString()).undecrypted).toHaveProperty('ssh:example')
+    locked = false
+    for (const [id, value] of Object.entries(saved)) expect(sender.get(id)).toBe(value)
+    const exported = sender.导出明文()
+    expect(readFileSync(file)).toEqual(before)
+    expect(exported).toEqual({ openai: 'synthetic-normal', ...saved })
+  })
+
+  it('preserves current and empty values while excluding deleted and still-unreadable quarantine entries', () => {
+    const file = newFile()
+    writeFileSync(file, JSON.stringify({ encrypted: false, entries: { current: 'synthetic-new', empty: '' }, undecrypted: { current: 'old-ciphertext', deleted: 'deleted-ciphertext', unreadable: 'broken-ciphertext' } }))
+    const store = new CredentialStore({ file, safeStorage: unavailable, onInsecure: () => {} })
+    store.delete('deleted')
+    const before = readFileSync(file)
+    expect(store.导出明文()).toEqual({ current: 'synthetic-new', empty: '' })
+    expect(readFileSync(file)).toEqual(before)
+  })
+})
+
 describe("凭证库 · 基本读写", () => {
   it("存进去能取出来", () => {
     const s = new CredentialStore({ file: newFile(), safeStorage: working })

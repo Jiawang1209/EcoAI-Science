@@ -222,13 +222,13 @@ export class CredentialStore {
    * **交接用**（2026-09-06，规格 U5）：把此刻解得开的凭证全给出来。
    *
    * 只有一个调用点——换包之前把它们交给下一个二进制。
-   * 解不开的那些不在里面（它们本来就已经丢了），**不会因此少说一句**：
+   * 仍解不开的那些不在里面；暂存密文恢复可读后也要交接。**不会因此少说一句**：
    * `broken()` 照旧列着它们。
    */
   导出明文(): Record<string, string> {
     const data = this.read()
     const 出: Record<string, string> = {}
-    for (const id of Object.keys(data.entries)) {
+    for (const id of new Set([...Object.keys(data.entries), ...Object.keys(data.undecrypted ?? {})])) {
       const v = this.get(id)
       if (v !== undefined) 出[id] = v
     }
