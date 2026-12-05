@@ -56,7 +56,12 @@ test.describe("组一支团队", () => {
 
     // 坞里「团队」那一格
     await 进坞(page, "团队")
-    const 格 = page.locator(".team-panel")
+    await expect(page.getByRole("region", { name: "运行总览", exact: true })).toBeVisible()
+    const 管理 = page.locator(".collaboration-legacy")
+    await expect(管理.locator(".team-panel")).toBeHidden()
+    await 管理.locator(":scope > summary").click()
+    await expect(管理).toHaveAttribute("open", "")
+    const 格 = 管理.locator(".team-panel")
     await expect(格).toBeVisible()
     await expect(格.locator(".team-name")).toHaveText("审稿小队")
     // 按层次：两个成员组，各自底下一项任务（2026-08-23 起成员默认收起，点开才看任务——照 dsh-agent-teams 那张图）
