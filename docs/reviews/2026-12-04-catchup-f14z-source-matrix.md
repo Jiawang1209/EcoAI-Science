@@ -305,3 +305,13 @@ F14al四次分步提交以 `071b1a50` 合main，最终 `cd0a5824`；树 `e4a4610
 新待验证候选：(1) public backend.messageBotTask经范围检查后直达Native.messageBotTask，当前缺参考scheduler.assertExternalMutation；scheduler.改本身只负责归约/落盘、不做外部冻结门，而assertExternalMutation明确拒绝approvedPlan/pipeline，原sendMember入口已用它。因此优先验证固定科研团队公开补充任务入口是否绕过冻结门，同时保留普通Bot补充能力。(2) OrchestrationDelivery给父会话的sendCustomMessage缺参考宿主契约回执，需验证普通子任务真实结果是否仅回传模型output；不能拿已完成Bot宿主回执F14v替代此普通子agent消费者。(3) 恢复团队成员缺参考epoch0时markUsageHistoryLegacy，需先追当前store默认coverage/既有F11b保护再判缺口，不能仅看缺一行。均保持pending，未经运行反例不作已确认修复。
 
 当前inventory-after-f14al.json为588 exact/267 changed/32 local-only/11 reference-only，仅字节定位；全部运行/构建/资源与main一致，审阅分支额外仅矩阵/计划和既有Team用量兼容验收。其余大段/资源/样式/公开入口矩阵与总goal active，未推送发布。
+
+## F14am 科研Bot补充冻结门闭合及Native全hunk读取
+
+F14am四次分步提交以 `cb6986db` 合main，最终 `64aa0ffb`，树 `68073056` 与 `b8ddf0d0` 一致。main51项4.36s、类型/完整重建/凭据扫描、完整6实际桌面41.02s通过，无跳过/flaky；生产指纹一致，6正常退出/私有根清理核对。Native入口复用现有外部冻结门；旧运行/暂停两个边界反例及真实完成科研批次公开补充ok+新增持久消息反例闭合，固定状态文件/输入/已验收产物保持。普通公开派单完成后补充仍真实HTTP转发、成员轮次1→2、原task不重派。已批准绑定已有state.发消息底层冻结保护，作为旧版已正确拒绝的控制，不宣称旧缺陷；初次fixture ID/类型错误单列不计反例。前节候选(1)由本片关闭，详见F14am记录。
+
+现已完整读取旧Native1116行/65hunk（之前截断片段均补读），保留native-before-f14am-full.diff与checkpoint。修复后当前64hunk：逐段body与已读基线完全相同，仅消除参考-719处外部冻结门缺失hunk；native-current-full.diff和checkpoint记录当前main/SHA及匹配证明。**全部代码差异读完不代表全部消费者/行为已关闭。** import/方法移动、根Pi错误状态hook的inline形态、初始Skill诊断与附着重放、模型切换提交/落盘/代次屏障、文件存档先于最终idle、停止时捕获晚建协调器/projection/内核失败提示、任务参数复制及异步后重验范围等，需继续按已验收本地保护/真实调用方分类，不能整体覆盖参考。
+
+仍优先待验证普通子agent回父会话的宿主契约：OrchestrationDelivery的持久送达/去重存在，但Native.sendCustomMessage仅输出child output/error，缺参考结构化宿主回执；这是不同于Bot后端result的消费者，需真实普通契约子任务/父上下文验收。另保留epoch0恢复团队usage未知覆盖的store链检查；方案answer交易期间write/setConfigOption缺参考前置冻结检查也需实际竞态验证，不能凭少一行判故障。setModel虽然没有参考首行，但本仓checkIdle在resolve前后都检查方案答中，且有更强提交代次/落盘检查，不当成缺口。根Native的工具错误状态inline hook与参考helper调用形态不同；参考child.ts也调用该helper，当前child无afterToolCall，须独立追其工具错误传递再判，不把根hook当child入口证明。
+
+本审阅分支的运行/构建/资源与main一致，额外仅矩阵/计划及既有Team用量兼容验收；inventory-after-f14am.json仍为588 exact/267 changed/32 local-only/11 reference-only，仅定位而非功能计数。其余backend/operations/manager、Native消费者、构建资源、样式和公开入口完整矩阵/总goal继续active，无推送发布。
