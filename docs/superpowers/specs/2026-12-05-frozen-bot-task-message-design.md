@@ -1,0 +1,9 @@
+# F14am 冻结团队的Bot任务补充入口
+
+基线main cd0a5824，固定DAWN f8f0caab，参考59eccd6e。public messageBotTask经过owner/Bot作用域检查后进入Native.messageBotTask；当前直接发消息/写team再踢调度器，遗漏现有assertExternalMutation。scheduler.改为内部归约/持久化入口，不承担外部冻结检查。科研pipeline/已批准分工的外部修改本应走专用停止/恢复/另建流程，不能经此入口成功排入临时指令。
+
+采用参考的一行入口检查：沿用现有finished/owner/member验证，然后调用scheduler.assertExternalMutation，再执行原发送/调度逻辑。相比把冻结门放进所有内部写入或统一禁止Bot补充，这保持内部归约以及普通Bot团队补充能力，也不改变专用停止/恢复入口。协议/UI/权限层、冻结模型和文件范围、品牌不改。
+
+先用真实scheduler和持久化元数据验证pipeline运行/暂停拒绝，并保留已有下层邮箱对批准绑定的拒绝控制，普通完成任务补充仍调一次memberRunner；另保留finished/foreign-owner拒绝控制。此单元只测Native入口与真实状态归约，不声称启动真实Pi。再用隔离Electron/Pi/Python实际创建完整Bot科研批次，经公开API补充完成任务，检查错误/原team及已验收产物保持；独立普通Bot公开派单后补充，实际localhost HTTP收到指令且成员轮次增长。旧版先红，最小修复、相关回归、独立复核、分步提交、本地main复验。不推送发布/替换安装App，完整矩阵与总goal继续active。
+
+验证发现批准绑定已有state.发消息底层冻结拒绝，作为旧版已通过控制；实际缺陷为科研pipeline运行/暂停及完成批次的此公开入口，未声称所有冻结入口均缺保护。
