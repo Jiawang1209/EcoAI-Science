@@ -31,3 +31,5 @@
 复用同一签名私有包，未冒称重新从main生成分发包：包构建2069输入与main只有外部自测脚本及其测试两份变化，均不在App payload。包内627份dist与main相比625份原字节相同，main/child仅固定共享依赖前缀956/379处差异，精确替换后整字节相同。main额外已有evaluate-current-api.js开发产物原字节保留，未清理或借其测试。源私有包deep strict签名仍通过；main阶段finally确认无该包存活进程后移除精确owned根，包、profile和父检查根均不存在。
 
 审计树ff接续main，628份已接受分支dist原字节匹配，继续复用，不宣称新审计构建。候选仅更新smoke来源一行的新SHA和限定范围packagedSmokeAcceptance，其余900行完整保持，三类acceptedAuditStatuses及旧table/credentials/files-memory/测试bootstrap字段保留，81待办/raw586/269/35/11不变。canonical当前仍旧原件，最终文档提交后备份再原子接续；实际运行验收头为11603c0f，最终文档头另记。专属包已清理，功能工作树待重新附着审计树后归档、分支保留。
+
+最终接续：1b54d04f已ff进入main，旧canonical原字节备份为f14z/current-consumer-queue-before-f14bt.json，再原子接续限定范围的一行验收，落地版另存f14bt/canonical-after-packaged-smoke-acceptance.json。main最终2069输入逐项匹配Git blob；五份分支编译产物另置外部保留。功能附件已确认为archived_worktree，实际路径/Git worktree记录均无，codex/packaged-smoke-keychain-isolation保留74094d36；私有包及对应进程已清理。最后文档提交只接续队列runtimeMain元数据，实际验收头仍11603c0f，81来源仍待全范围核验，整体goal active。
