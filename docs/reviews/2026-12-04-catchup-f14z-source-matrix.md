@@ -463,3 +463,12 @@ backend技能所有权/符号链接重验和旧格式、远端lstat部分计数�
 四执行源码与分支提交树相同、UI入口相同；runner预存App/主进程/UI入口指纹，执行源另外在不变树补核并如实标注范围。Electron原始SHA仅956处共享依赖相对前缀差异，精确归一后完全相同，不称原始hash一致。
 
 execution-chain-checkpoint当前58hunk，前台render缺口已关闭；和旧源码精确比较只多已验收receipt行，其他三源SHA逐个确认不变。898来源候选仍588exact/267changed/32local-only/11reference-only，不作完成率。进一步追调用发现Native构造createSubagentOrchestration已在扫描旧meta时标记legacyHistory；因此不能仅凭prepareTask/executor两处缺调用就称普通Native启动恢复错误，须分别验证原始适配器/续问消费者。其余forced迟到协议、非法观测、工具说明和恢复事件回执消费者继续独立核对，完整矩阵和总goal active，无推送发布。
+
+
+## 失败协议/未知用量候选的消费者更正
+
+executor两处局部!forced虽比参考少，但其前的统一if(forced)解析门与参考相同。实际私有Node子进程把坏纠偏回执、授权call和进度event写入同一缓冲批：正常授权1/前后两条进度、失败授权0/仅失败前进度，两个自有进程均回收；forced-gate-closure.mts/json保存。首个脚本错用thinking.text而非schema要求delta，阳性被正确拒绝，修正后才计证明，未修改产品。既有steering/usage两组12项1.60s通过。
+
+usage-observation明确测试非法usage仍保留有效任务结果，预算knownTokens0/unknownRuns1；本计划第4条要求保留既有未知用量降级。故缺参考的整体observation失败分支不当作待补功能，保留此本地可用性/诚实降级策略，不凭一行差异回退。原始适配器历史标记和工具说明仍待核对。
+
+恢复事件receipt的调用已确认：subagent/orchestration旧meta恢复→store.update生成settled事件丢字段；进一步读取RunHistory又发现UI缺对应receipt展示行，正常settleRun已有状态也看不见。独立F14ay将事件与展示一并对齐，保留本地未记录耗时/RunUsage；Node/UI11项中9个有效失败2个无回执/不倒推对照，真实桌面正按任务记录tab验证当前与迁移历史。完整矩阵仍active。
