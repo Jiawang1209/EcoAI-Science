@@ -20,3 +20,7 @@
 证据根 /Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14cg/，保留 baseline-checks、baseline-public、branch-checks、branch-normal/fault-public、branch-public-verification、迟到字节注入器和所有复核/运行源码。注入器验证拥有的 TMPDIR 直辖运行根后才写入。此次只验证确定性 localhost 下真实软件执行与报告拒绝，不推断模型科研能力、生产环境、GUI或其他平台表现；F14cf 输出保护和信号覆盖边界及原MCP晚释放原因未明边界保持。
 
 main复验后才解析该必修候选为resolved，旧F14cf接受快照和knownRequiredFollowup原样作为历史保留。本片只更新一条已登记来源的当前摘要与接受证据，新增测试另记矩阵外；901 raw588/271/35/7及27条待验来源保持，不把修复错误当成关闭新来源数量。整体goal active，无推送发布。
+
+main复验完成：三次分支提交经独立只读代码及文档复核后合为2a0b4fb78795b916822780c01265626016e6fa6b。主线32 tests/9files、类型/凭据扫描/完整构建再次通过，0失败/跳过，69.12秒；公开正常退出0/135.68秒，故障退出1/76.88秒。正常十行全保留并完成后续，故障一行false/双报告保留/后续未启动；主线原始MD/JSON再次独立核对11列逐值对应、错误信息、真实字节变化与目录清理。86/53条观察到的真实Pi entry均无观察worker残留，所有所属运行根及外层私有根清理。源码72a99e67与测试b004e964前后/分支主线匹配，受保护额外构建文件cfa3…b4d74保持。后续仅文档，运行验收头固定2a0b4fb7。
+
+来源候选只更新incremental一行摘要及本次接受；其他900对象/所有旧Acceptance和缺席/outside原记录/原两边界保持。F14cf完整接受快照原字节内容保留并显式标为历史，顶层该必修候选解析为resolved并链接新证据；新测试另记矩阵外，不新增901池行。raw和27待验数保持。收尾独立复核后备份/原子接续canonical，恢复审计树并归档功能树；最终实际接续和清理见外部f14cg/final-state.json。整体goal active，不推送发布。
