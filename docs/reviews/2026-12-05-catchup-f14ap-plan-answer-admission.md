@@ -17,3 +17,8 @@ Native实际answerPlan在自然await期间同步尝试文字、直接图片、pl
 - 8正常Electron退出/4次真实重开，全部私有夹具与外层TMP清理。独立只读复核无actionable findings，未扩展为跨平台或真实外部模型服务验收。
 
 外部证据目录：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14ap/`。source-proof保存两守卫/Native SHA；红/绿日志、公开收据/HTTP计数/Pi保持、截图/真实退出/清理、review与可重放runner均保留。正式配置/凭据/研究数据未作夹具。待本地main复验；完整catchup goal active，无推送发布。
+
+
+## 本地 main 最终收据
+
+四次分步提交14843bd4/9f88d22e/de5bb547/e3a0b317，以672bfe11合本地main；合并树a03af29d与分支一致。main5文件73项3.94s、类型/完整重建/凭据扫描及完整4真实桌面26.00s通过，无skip/flaky。8正常退出/4真正重开；两个public并发入口明确拒绝、planning/Pi/输入保持/0额外HTTP，释放后真实批准/配置/消息正常，方案文件和Pi重开持久不重跑；既有实际批准DAG/中断保护保持。Native指纹与分支一致，local-merge.json保存树/源指纹，全部私有根清理核对。本片关闭；完整来源、消费者、构建资源/界面入口矩阵与总goal继续active，无推送发布。

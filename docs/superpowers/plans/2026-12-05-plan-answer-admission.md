@@ -11,4 +11,4 @@
 - [x] Create `e2e/plan-answer-admission.spec.ts`: private archive read wait through original fs, public concurrent requests, exact failure/no new inference/Pi user message, release and legitimate operations, true restart. Full old build and real red.
 - [x] Add at setConfigOption top: `if(this.方案答中.has(sessionId))throw new UserFacingError('正在处理方案，处理完再修改配置')`. Add at送一轮 before stop check: `if(this.方案答中.has(sessionId))throw new UserFacingError('正在处理方案，处理完再发送')`.
 - [x] Run related tests green; `npm run typecheck`, `npm run build`, `npm run security:check`, desktop new+existing plan execution; independent review.
-- [ ] Commit acceptance, local merge, main actual tests/build/desktop repeat and final receipt, archive feature checkout; refresh source audit and keep full goal active.
+- [x] Commit acceptance, local merge, main actual tests/build/desktop repeat and final receipt, archive feature checkout; refresh source audit and keep full goal active.
