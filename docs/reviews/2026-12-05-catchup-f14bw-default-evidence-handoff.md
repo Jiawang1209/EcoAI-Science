@@ -23,3 +23,5 @@
 实现提交47c36399、报告e614c767，经独立只读审查无问题后合入 a79815350cf3ffc756e81862b0ab103b68c94cb6。完整构建退出0；主线四文件30项零失败/跳过，typecheck/security退出0，默认及原历史交接两项Electron再次通过（9.8秒），两进程exit0/signalnull。主线四源/测试SHA与分支实际验收完全一致，前后未变；两个阶段私有根均清理，既有 dist/electron/evaluate-current-api.js 的SHA保持。
 
 候选清单固定901行，仅helper/server两行SHA改变，其余899行完整保持。新增helper从reference-only变为changed并接受小脚本消费者索引；大server保持pending并追加本分支部分回执。候选计数586字节相同、253当前消费者索引、1参考缺席已审、61待审；raw586/270/35/10。已有所有其他验收字段保留，未把测试/文档新增数量混入既定901来源口径。canonical须备份后原子替换，最后提交仅文档/状态元数据，不扩大实际验收头a7981535的范围。
+
+收尾复核：独立审查核对main实际记录与候选无阻断，62条旧canonical将原字节备份后接续61条。功能worktree已确认archived_worktree、目录不存在且不在Git工作树列表，分支e614c767保留；审计树恢复活动。后续仅更新canonical的文档头元数据，实际验收头仍a7981535。整体goal active，未推送/发布。
