@@ -1,0 +1,11 @@
+# 原始子任务的历史用量覆盖标记
+
+基线main 4f42ed1e，固定DAWN f8f0caab。沿用用户逐功能分支、测试和本地合main授权，不推送发布、不用正式App数据。
+
+真实原始适配器探针先用当前构建Pi子进程创建会话，再在同一私有目录建立空索引协调器：raw follow-up、direct executor resume、同call重试均只记新轮input12/output8但漏legacyHistory；保留索引的两轮对照累计24/16正常。Native标准启动扫描已标记旧历史，本片不宣称Native UI冷启动原本出错。初始探针误指未构建的audit dist，得到MODULE_NOT_FOUND并清理；改为已验收main实际child才计业务证据。
+
+选择对齐参考的两个既有store.markUsageHistoryLegacy调用，不重建未知旧token、不扩大扫描、不修改预算算法。prepareSubagentTask在epoch0且已有终态meta或真实transcript时标记；刚创建的running meta无transcript不标。executor显式resume且epoch0时标记，覆盖未使用prepareTask的直接消费者。两处幂等，保留所有严格冻结/owner/epoch检查、cacheWrite与未知usage降级。
+
+替代方案：仅依赖Native扫描会漏原始公开适配器；解析旧transcript追算数值既跨出参考范围，也会混淆实际覆盖。保留已知新轮值和all-field partial及legacyHistory，只声明历史未覆盖。
+
+验收：Node边界控制、真实Pi先生成再续接/重试的3反例和tracked/fresh对照、持久化读取及精确新轮预算；已有Native恢复桌面控制和契约控制保持。类型、完整构建、凭据扫描、独立只读审查后本地合main，再main复验。模型为localhost确定性夹具；Pi会话/工具/进程及生产Electron链真实，不宣称外部模型质量。
