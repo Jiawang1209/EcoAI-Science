@@ -386,7 +386,7 @@ export class DeliveryService {
       const availableCopies = record.evidence.filter(e => {
         if (!e.copyPath) return false;
         try {
-          const fd = openSync(deliveryPath(this.options.workspace, e.copyPath), constants.O_RDONLY | constants.O_NOFOLLOW);
+          const fd = openSync(deliveryPath(this.options.workspace, e.copyPath), constants.O_RDONLY | constants.O_NOFOLLOW | (constants.O_NONBLOCK ?? 0));
           try {
             const before = fstatSync(fd);
             if (!before.isFile()) throw new Error('不是普通文件');
