@@ -37,7 +37,7 @@ export function responseProcesses(items:readonly TranscriptItem[]):ResponseProce
       durationMs:durations.length&&durations.every(Number.isFinite)?durations.reduce((sum,value)=>sum+value,0):undefined,
       entries:pending.sort((a,b)=>a.position-b.position||a.order-b.order).map(x=>x.entry),provider:turns[0]?.by,model:turns[0]?.model,
       complete:end<items.length||Boolean(last?.final&&!last.thinkingActive&&!tools.some(t=>t.status==='running')),
-      steps:tools.length,failed:tools.filter(t=>t.status==='error'||t.interrupted).length})
+      steps:tools.length,failed:tools.filter(t=>t.status==='error'&&!t.interrupted).length})
   }
   for(let i=0;i<items.length;i++){const item=items[i]!;if(item.type==='turn'&&item.who==='user'){collect(i);start=i+1;key=item.id}}
   collect(items.length)

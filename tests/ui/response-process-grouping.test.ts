@@ -25,3 +25,9 @@ it('keeps partial answers and non-process results out of the fold and retains st
   expect(process.agentTurnIds).toEqual(['partial','a'])
   expect(process.complete).toBe(true)
 })
+
+it('does not count an intentionally interrupted tool as a failed execution',()=>{
+  const stopped={...tool,status:'error' as const,interrupted:true as const}
+  expect(responseProcesses([user,stopped,answer])[0]).toMatchObject({steps:1,failed:0})
+  expect(responseProcesses([user,{...stopped,interrupted:undefined},answer])[0]).toMatchObject({steps:1,failed:1})
+})
