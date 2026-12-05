@@ -1389,7 +1389,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
       const 票 = ++读票.current
       client.get<FileContent>("readFile", 去哪读)
         .then((c) => { if (票 === 读票.current) setFileContent(c) })
-        .catch(fail)
+        .catch(error => { if (票 === 读票.current) fail(error) })
     },
     [client, projectId, sessionId, 文件所在],
   )
