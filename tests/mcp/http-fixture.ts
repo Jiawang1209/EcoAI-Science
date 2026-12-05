@@ -2,7 +2,7 @@ import { createServer, type ServerResponse } from 'node:http'
 import type { McpServer } from '../../src/config/schema.js'
 
 /** Stateful loopback fixture: no external services, and writes can lose their reply. */
-export async function mcpHttpFixture(mode: 'http' | 'sse' = 'http', streaming: boolean | string = false, requiredHeaders: Record<string, string> = {}) {
+export async function mcpHttpFixture(mode: 'http' | 'sse' = 'http', streaming: boolean | string = false, requiredHeaders: Record<string, string> = {}, options: {redirect?: boolean} = {}) {
   let generations = 0, expireNext = false, catalogChanged = false
   let events: ServerResponse | undefined
   let sharedPendingId: unknown
@@ -11,11 +11,17 @@ export async function mcpHttpFixture(mode: 'http' | 'sse' = 'http', streaming: b
   const resumable = new Map<string, unknown>()
   let resumed = 0
   const calls: string[] = [], cancelled: string[] = [], closedWaits: string[] = []
+  const startedAt = performance.now()
+  const timeline: {event: string; ms: number; id?: string}[] = []
+  const note = (event: string, id?: string) => timeline.push({event, ms: performance.now() - startedAt, ...(id === undefined ? {} : {id})})
   const received: {method:string|undefined;url:string|undefined;headers:Record<string,string|string[]|undefined>}[] = []
   const server = createServer((req, res) => {
     received.push({method:req.method,url:req.url,headers:{...req.headers}})
     if(Object.entries(requiredHeaders).some(([key,value])=>req.headers[key.toLowerCase()]!==value)){
       res.writeHead(401).end('fixture requires configured headers');return
+    }
+    if (options.redirect && req.url === '/redirect') {
+      note('redirect'); res.writeHead(307, {location: mode === 'sse' ? '/sse' : '/mcp'}).end(); return
     }
     if (req.method === 'GET' && mode === 'http' && typeof streaming === 'string' && streaming.startsWith('shared')) {
       events = res
@@ -79,7 +85,8 @@ export async function mcpHttpFixture(mode: 'http' | 'sse' = 'http', streaming: b
         if (name === 'hold') {
           if (typeof streaming === 'string' && streaming.startsWith('shared')) { sharedPendingId = message.id; sharedPendingIds.push(message.id); res.writeHead(202).end(); return }
           pending.set(id, res)
-          res.on('close', () => { closedWaits.push(id); pending.delete(id) })
+          note('hold', id)
+          res.on('close', () => { note('response-close', id); closedWaits.push(id); pending.delete(id) })
           if (mode === 'sse') res.writeHead(202).end()
           else if (streaming) {
             res.writeHead(200, { 'content-type': typeof streaming === 'string' && !streaming.startsWith('resume') ? streaming : 'text/event-stream' })
@@ -96,16 +103,18 @@ export async function mcpHttpFixture(mode: 'http' | 'sse' = 'http', streaming: b
         }
         reply({ content: [{ type: 'text', text: name }], structuredContent: { generation: generations } })
       } else {
-        if (message.method === 'notifications/cancelled') cancelled.push(String(message.params.requestId))
+        if (message.method === 'notifications/cancelled') { cancelled.push(String(message.params.requestId)); note('cancel-notification', String(message.params.requestId)) }
         res.writeHead(202).end()
       }
     })
   })
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
   const port = (server.address() as { port: number }).port
-  const config = { type: mode, url: `http://127.0.0.1:${port}/${mode === 'sse' ? 'sse' : 'mcp'}` } satisfies McpServer
+  const config = { type: mode, url: `http://127.0.0.1:${port}/${options.redirect ? 'redirect' : mode === 'sse' ? 'sse' : 'mcp'}` } satisfies McpServer
   return {
     config, calls, cancelled, closedWaits, received,
+    note,
+    snapshot: () => ({timeline: [...timeline], calls: [...calls], cancelled: [...cancelled], closedWaits: [...closedWaits], pending: [...pending].map(([id, response]) => ({id, destroyed: response.destroyed, ended: response.writableEnded, socketDestroyed: response.socket?.destroyed}))}),
     generations: () => generations,
     resumed: () => resumed,
     expireNextWrite: () => { expireNext = true },
