@@ -356,7 +356,7 @@ export class OrchestrationStore {
     this.change(state => {
       if(patch.state&&patch.state!==child.state||patch.epoch!==undefined&&patch.epoch!==child.epoch){
         if(patch.state!=='running')finishActivity(next)
-        appendEvent(state,{type:patch.state==='running'?'started':patch.state==='queued'?'queued':'settled',childId:id,epoch:next.epoch,state:next.state})
+        appendEvent(state,{type:patch.state==='running'?'started':patch.state==='queued'?'queued':'settled',childId:id,epoch:next.epoch,state:next.state,...(patch.result?.receipt?{receipt:patch.result.receipt.state}:{})})
       }
       state.children[state.children.findIndex(item => item.id === id)] = next
     })
