@@ -1,6 +1,6 @@
 # F14z 剩余源码语义矩阵（进行中）
 
-初始基线main `0d69940d`，当前检查点已合并刷新至main `44e32217`（含F14bd已验收的交付副本非阻塞增量），固定参考DAWN `f8f0caab`。本记录只关闭已读差异的分类，完整来源/功能与导入闭环仍进行中；不能将字节/编译输出相同或下表视为总goal完成。
+初始基线main `0d69940d`，当前检查点已合并刷新至main `946ad96c`（含F14bd交付副本非阻塞、F14be长纠偏回执滚动增量），固定参考DAWN `f8f0caab`。本记录只关闭已读差异的分类，完整来源/功能与导入闭环仍进行中；不能将字节/编译输出相同或下表视为总goal完成。
 
 ## 范围与证据
 
@@ -651,3 +651,18 @@ main15相关UI2.51s、类型/完整重建/凭据扫描及5实际Electron/PTY/Nat
 ## F14bd 交付副本变化的非阻塞修复闭合
 
 复读checkpoint624段落diff及delivery完整差异时，确认本仓copy校验在模型返回后遭FIFO替换会卡在fstat前的同步open。已独立codex/delivery-copy-nonblocking分支完成实际子进程1红1正、唯一copy open加NONBLOCK、115相关/6真实Electron与main复验、独立只读复核并合main aa46d3ea，验收及源/构建/输入SHA/退出/清理证据见F14bd。保留原更强SHA/mtime/ctime/大小/链接守卫，不回退到参考stat-only；其他读取调用未扩大改动。工作树已归档。checkpoint28hunk仍与旧0d69940d完整源码相同，当前消费者逐项索引继续；delivery/service当前相对旧源仅再多这一非阻塞标志，参考helper内联布局保持。完整矩阵和goal active，无推送发布。
+
+
+## checkpoint / delivery 当前消费者闭合与长回执功能修复
+
+`checkpoint-delivery-current-consumer-classification.json` 将四份当前来源与消费者补入索引：checkpoint 全 28 hunk 保留 SHA/模式一致性、异步同 fd 散列、首个 await 前的哈希与 reflink 锚点、同步 4MiB/25ms 预算、单文件 50MiB/总计 2GiB、raw/已批准计划排除、COW 失败不普通复制、归档 SHA 校验、rename 前最终同步散列、并发新增/删除及跨重开 userChanged。当前完整源码仍与已读 `0d69940d` 相同；未将最终校验称为操作系统原子 CAS。实际入链包含 Native 构造/preview/rewind、SessionManager 分派与 backend 错误映射。
+
+交付 service 完整 4 hunk 除已验收 F14bd 的唯一 NONBLOCK open 外与原已读来源相同；verify 的 1 hunk 只有 helper/type 导入来源与排版。参考独有 files.ts 的两个完整 helper 函数在本仓 service 中逐字相同，公共 service 导出名保留，延后调用不提前访问 ESM 循环初始化。该参考独有文件本仓 SHA 为 null，未伪造为存在文件。前置 checkpoint/delivery 11 文件 152 项 2.57s 与 F14bd main 后置 12 文件 115 项 5.10s/6 次实际桌面验证分别记账，不相加当一轮测试。
+
+`views-styles-current-consumer-classification.json` 登记 views 全 38 hunk、styles 全 23 hunk 的当前阅读与实际消费者。views 整个文件与已接受 main `7bb06cb0` 逐字相同；此前 styles 也整文件相同，之后仅增加 F14be 两条样式规则及一行注释，已用精确移除还原证明。对照保留 EcoAI 品牌、项目/任务选择、latest committed callback、按会话附件与失败恢复、linked-script 恢复、真实 scrollbar gutter、输入 locale/文本指纹、首页工作区意图和本地布局增强。原 PostCSS 与最终属性投影只保留为修复前定位记录，不升级成当前 cascade/视觉等价证据。
+
+这轮审阅发现长纠偏回执实际挤压转录并裁剪续问，已独立分支完成 F14be：旧源码两种窗口 2 红、参考 cap 1 红 1 绿，适应矮窗口修复后 201 相关 UI 与真实纠偏/轮次/布局验收、独立只读审查和 main 复验通过。main 合并 `8308a346`、验收文档 `946ad96c`；具体像素、输入/构建 SHA、退出与清理边界见 F14be。工作树已由工具归档且路径不存在，分支保留。
+
+源码阅读阶段另运行 18 文件 241 项 UI（7.75s）及 15 例真实 Electron（33.77s）：首页/项目进入、composer sizing/single-row/send-recovery，保存的旧输入 SHA 与当前已接受前置来源逐个吻合；新增的子任务样式由 F14be 的当前实际用例覆盖，未将 15 例称为本次 main 重跑。该运行的私有根已清除。
+
+最新固定参考 inventory 仍为 898 路径：588 字节相同、267 差异、32 本仓独有、11 参考独有。当前生成的证据队列为 64 份明确当前消费者记录、103 份仅完整差异阅读、143 份待补消费者索引。数字只是来源证据分层，不是功能数量或完成率。剩余优先项为 electron/main、浏览器会话、wiring 等公开入口/运行链，以及固定基线之外另记的四个新参考提交；完整 goal active。无推送、发布或正式 App 数据变动。
