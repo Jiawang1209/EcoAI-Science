@@ -253,7 +253,7 @@ export function createSubagentTool(opts: SubagentToolOptions) {
             const previous = 读元(目录(p.index))
             const persisted = (opts.taskStore ?? opts.orchestration?.store)?.get(childIdentity('subagent', [子目录段(toolCallId), String(p.index)], opts.sessionId))?.handoffSha256
             const marker = previous?.handoffSha256 !== undefined ? previous.handoffSha256 : persisted !== undefined ? persisted : previous ? null : undefined
-            记(p.index, { agent: p.agent, task: p.task, status: "running", startedAt: Date.now(), ...(marker !== undefined ? {handoffSha256: marker} : {}) })
+            记(p.index, { agent: p.agent, task: p.task, status: "running", startedAt: Date.now(), ...(previous?.settings ? {settings: previous.settings} : {}), ...(marker !== undefined ? {handoffSha256: marker} : {}) })
             opts.emit({
               kind: "subagent_start",
               sessionId: opts.sessionId,
