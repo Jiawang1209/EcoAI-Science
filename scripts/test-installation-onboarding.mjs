@@ -1,15 +1,16 @@
 /** Real macOS packaged acceptance; only a private clone/profile may be changed. */
 import { _electron, expect } from '@playwright/test'
+import { build } from 'esbuild'
 import { execFileSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, renameSync, realpathSync, rmSync, existsSync, readdirSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, renameSync, realpathSync, rmSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { startMockInferenceServer, mockModelsJson } from './mock-inference-server.mjs'
 import { startFakeReleaseFeed } from './fake-release-feed.mjs'
 import { getInstallationId } from '../src/electron/installation-id.ts'
 import { preserveUpdatedOnboarding } from '../src/electron/onboarding-installation-state.ts'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { killOwnedProcessTree } from '../src/runtime/process-tree.ts'
 
 if (process.platform !== 'darwin' || !process.argv[2] || !isAbsolute(process.argv[3] ?? '')) {
@@ -27,7 +28,9 @@ const within = (parent, child) => { const part = relative(parent, child); return
 if (within(sourceBundle, evidence) || within(realpathSync(resolve(import.meta.dirname, '..')), evidence)) throw new Error('Evidence must be outside the source bundle and checkout')
 if (existsSync(evidence) && readdirSync(evidence).length) throw new Error('Evidence directory must be empty; choose a fresh run directory')
 mkdirSync(evidence, { recursive: true, mode: 0o700 })
-const receipt = { runId: randomUUID(), stage: 'preflight', passed: false, platform: process.platform, arch: process.arch, sourceUnchanged: false, privateRootRemoved: false, launches: 0, normalCloses: 0, packagedPageLoads: 0, sourceCheckCoverage: [] }
+const receipt = { runId: randomUUID(), stage: 'preflight', passed: false, platform: process.platform, arch: process.arch, sourceUnchanged: false, privateRootRemoved: false, launches: 0, normalCloses: 0, packagedPageLoads: 0, sourceCheckCoverage: [], scenarioChecks: [], retentionSnapshots: [] }
+const save = () => writeFileSync(join(evidence, 'acceptance.json'), JSON.stringify(receipt, null, 2), { mode: 0o600 })
+const checked = id => { receipt.scenarioChecks.push({ id, passed: true }); save() }
 writeFileSync(join(evidence, 'acceptance.json'), JSON.stringify(receipt, null, 2), { mode: 0o600 })
 const sourceResources = join(sourceBundle, 'Contents', 'Resources')
 const sourceEntry = join(sourceResources, 'app', 'dist', 'electron', 'main.js')
@@ -43,17 +46,36 @@ receipt.sourceCheckCoverage = Object.keys(initialBytes)
 const dir = mkdtempSync(join(tmpdir(), 'ecoai-packaged-install-onboarding-'))
 const bundle = join(dir, 'EcoAI-Science.app'), executablePath = join(bundle, 'Contents', 'MacOS', basename(sourceExe))
 let app, page, server, releases, profile, config, database, scenariosPassed = false
+let retainedConfig, retainedTaskId
 
 const modelFile = join(dir, 'models.json'), workspace = join(dir, 'workspace')
 const selectProfile = name => {
   profile = join(dir, name); mkdirSync(profile, { recursive: true, mode: 0o700 })
   config = join(profile, 'providers.yaml'); database = join(profile, 'dawn.db')
-  writeFileSync(config, 'agents: {}\n')
+  writeFileSync(config, 'agents:\n  ds-chat:\n    kind: native\n    provider: deepseek\n    model: deepseek-flash\n    capabilities: [chat, exec]\n')
 }
 const installation = () => page.evaluate(() => window.dawn.installationId)
 const wizard = () => page.locator('.setup-wizard')
 const home = () => page.getByRole('heading', { name: 'EcoAI-Science', exact: true })
 const snapshot = name => page.screenshot({ path: join(evidence, name), animations: 'disabled' })
+const cloneIdentity = () => getInstallationId({ platform: 'darwin', executablePath, entryPath: join(bundle, 'Contents', 'Resources', 'app', 'dist', 'electron', 'main.js'), resourcesPath: join(bundle, 'Contents', 'Resources') })
+const retained = async phase => {
+  await expect.poll(() => page.evaluate(async () => (await window.dawn.invoke('listCredentials', {})).data), { timeout: 20_000 })
+    .toMatchObject({ configured: ['deepseek'], verified: true })
+  const value = await page.evaluate(async () => {
+    const credentials = await window.dawn.invoke('listCredentials', {})
+    const tasks = await window.dawn.invoke('listTasks', {})
+    if (!credentials.ok || !tasks.ok) throw new Error('Retention IPC failed')
+    return { credentials: credentials.data, tasks: tasks.data, sentinel: localStorage.getItem('onboarding-test-preserved') }
+  })
+  expect(value.credentials).toMatchObject({ configured: ['deepseek'], verified: true })
+  expect(value.tasks.some(task => task.taskId === retainedTaskId)).toBe(true)
+  expect(value.sentinel).toBe('existing-user-data')
+  const currentConfig = readFileSync(config)
+  expect(currentConfig.equals(retainedConfig)).toBe(true)
+  receipt.retentionSnapshots.push({ phase, taskId: retainedTaskId, configured: value.credentials.configured, sentinel: value.sentinel, configSha256: createHash('sha256').update(currentConfig).digest('hex') })
+  save()
+}
 const closeApp = async () => {
   if (!app) return
   const current = app, child = current.process(); app = undefined
@@ -106,6 +128,7 @@ try {
   const firstId = await installation(); expect(firstId).toMatch(/^[a-f0-9]{64}$/)
   await expect(wizard().getByRole('heading', { name: '欢迎使用 EcoAI-Science' })).toBeVisible()
   await snapshot('01-fresh-welcome.png')
+  checked('fresh-welcome')
   await wizard().getByRole('button', { name: '下一页', exact: true }).click()
   await wizard().getByRole('button', { name: '下一页', exact: true }).click()
   await wizard().getByLabel('服务商', { exact: true }).selectOption('deepseek')
@@ -117,8 +140,37 @@ try {
   await expect(wizard().getByRole('heading', { name: '连接你的计算环境' })).toBeVisible()
   await wizard().getByRole('button', { name: '跳过，继续使用', exact: true }).click()
   await expect(wizard()).toHaveCount(0); await expect(home()).toBeVisible()
+  retainedTaskId = await page.evaluate(async workspace => {
+    localStorage.setItem('onboarding-test-preserved', 'existing-user-data')
+    const result = await window.dawn.invoke('createTask', { agentId: 'ds-chat', workspace })
+    if (!result.ok) throw new Error(`Fixture task failed: ${JSON.stringify(result.error)}`)
+    return result.data.taskId
+  }, workspace)
+  retainedConfig = readFileSync(config)
+  receipt.retainedTaskId = retainedTaskId; receipt.retainedConfigSha256 = createHash('sha256').update(retainedConfig).digest('hex')
+  await retained('seeded-user')
   await closeApp(); await launch()
   expect(await installation()).toBe(firstId); await expect(wizard()).toHaveCount(0); await expect(home()).toBeVisible()
+  await retained('accepted-restart'); checked('accepted-restart')
+  await closeApp()
+  const helper = join(dir, 'production-installer.mjs')
+  await build({ stdin: { contents: 'export {本机安装器} from "./src/update/本机安装器.ts";', resolveDir: resolve(import.meta.dirname, '..') }, outfile: helper, bundle: true, platform: 'node', format: 'esm' })
+  const { 本机安装器 } = await import(pathToFileURL(helper).href)
+  const version = JSON.parse(readFileSync(join(bundle, 'Contents', 'Resources', 'app', 'package.json'), 'utf8')).version
+  const zip = join(dir, 'production-update.zip'), physicalBefore = cloneIdentity()
+  execFileSync('/usr/bin/ditto', ['-c', '-k', '--keepParent', sourceBundle, zip])
+  let callbackInstalledId
+  const installer = 本机安装器({ 下载目录: join(dir, 'update'), 应用路径: bundle, 重启: () => {}, 已安装: () => {
+    callbackInstalledId = cloneIdentity()
+    preserveUpdatedOnboarding(join(profile, 'onboarding-installation.json'), firstId, callbackInstalledId)
+  } })
+  await installer.换包({ 方式: 'mac-zip', 包路径: zip, 期望版本: version, 当前版本: version })
+  const physicalAfter = cloneIdentity(), backupExists = existsSync(`${bundle}.old-${version}`)
+  expect(physicalAfter).not.toBe(physicalBefore); expect(callbackInstalledId).toBe(physicalAfter); expect(backupExists).toBe(true)
+  receipt.productionUpdate = { sourceMethod: '本机安装器.换包', physicalBefore, physicalAfter, callbackInstalledId, backupExists, version }
+  await launch()
+  expect(await installation()).toBe(firstId); await expect(wizard()).toHaveCount(0); await expect(home()).toBeVisible()
+  await retained('production-mac-zip'); await snapshot('05-production-mac-zip.png'); checked('production-mac-zip')
   await closeApp()
   replaceBundle('before-automatic-update')
   preserveUpdatedOnboarding(join(profile, 'onboarding-installation.json'), firstId, getInstallationId({
@@ -126,6 +178,7 @@ try {
   }))
   await launch()
   expect(await installation()).toBe(firstId); await expect(wizard()).toHaveCount(0); await expect(home()).toBeVisible()
+  await retained('simulated-automatic-update'); checked('simulated-automatic-update')
   await closeApp()
   replaceBundle('before-manual-reinstall')
   await launch()
@@ -134,18 +187,57 @@ try {
   await expect.poll(() => page.evaluate(async () => (await window.dawn.invoke('listCredentials', {})).data), { timeout: 20_000 })
     .toMatchObject({ configured: ['deepseek'], verified: true })
   await snapshot('02-reinstalled-retained.png')
+  await retained('manual-reinstall'); checked('manual-reinstall')
   await page.getByRole('button', { name: '导航栏', exact: true }).click()
   await expect(wizard().getByRole('heading', { name: '欢迎使用 EcoAI-Science' })).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('dawn.global.setupSkipped'))).toBe('1')
   await snapshot('03-manual-reopened.png')
+  await wizard().getByRole('button', { name: '下一页', exact: true }).click()
   await closeApp(); await launch()
   expect(await installation()).toBe(reinstalledId); await expect(wizard()).toHaveCount(0); await expect(home()).toBeVisible()
+  await retained('manual-reopen-restart'); checked('manual-reopen-restart')
+  await page.getByRole('button', { name: '导航栏', exact: true }).click()
+  await expect(wizard().getByRole('heading', { name: '欢迎使用 EcoAI-Science' })).toBeVisible()
+  await wizard().getByRole('button', { name: '下一页', exact: true }).click()
+  await wizard().getByRole('button', { name: '下一页', exact: true }).click()
+  await expect(wizard()).toContainText('已填 deepseek')
+  await snapshot('07-retained-key-wizard.png')
+  await wizard().getByRole('button', { name: '下一页', exact: true }).click()
+  await expect(wizard().getByRole('heading', { name: '连接你的计算环境' })).toBeVisible()
+  await wizard().getByRole('button', { name: /^(开始使用 →|跳过，继续使用)$/ }).click()
+  await expect(wizard()).toHaveCount(0); await expect(home()).toBeVisible()
+  await retained('manual-finish-retained-key'); checked('manual-finish-retained-key')
+  await closeApp()
+  const overlayBefore = cloneIdentity(), directoryInodeBefore = String(statSync(bundle, { bigint: true }).ino)
+  execFileSync('/usr/bin/ditto', [sourceBundle, bundle])
+  const overlayAfter = cloneIdentity(), directoryInodeAfter = String(statSync(bundle, { bigint: true }).ino)
+  expect(directoryInodeAfter).toBe(directoryInodeBefore); expect(overlayAfter).not.toBe(overlayBefore)
+  receipt.inPlaceOverwrite = { physicalBefore: overlayBefore, physicalAfter: overlayAfter, directoryInodeBefore, directoryInodeAfter }
+  await launch()
+  const overwrittenId = await installation(); expect(overwrittenId).not.toBe(reinstalledId)
+  await expect(wizard()).toHaveCount(0); await expect(home()).toBeVisible()
+  await retained('in-place-overwrite'); await snapshot('06-inplace-overwrite.png'); checked('in-place-overwrite')
   await closeApp()
   selectProfile('new-user'); await launch()
-  expect(await installation()).toBe(reinstalledId)
+  expect(await installation()).toBe(overwrittenId)
   await expect(wizard().getByRole('heading', { name: '欢迎使用 EcoAI-Science' })).toBeVisible()
   expect((await page.evaluate(async () => (await window.dawn.invoke('listCredentials', {})).data)).configured).toEqual([])
+  expect(await page.evaluate(() => localStorage.getItem('onboarding-test-preserved'))).toBeNull()
   await snapshot('04-independent-user-welcome.png')
+  checked('independent-user')
+  const legacyConfig = readFileSync(config)
+  await page.evaluate(() => {
+    localStorage.setItem('dawn.global.onboardingDone.legacy-install', '1')
+    localStorage.setItem('onboarding-legacy-preserved', 'legacy-user-data')
+  })
+  await page.reload()
+  await expect(wizard()).toHaveCount(0); await expect(home()).toBeVisible()
+  const migrated = await page.evaluate(() => ({ accepted: localStorage.getItem('dawn.global.onboardingDone'), legacy: localStorage.getItem('dawn.global.onboardingDone.legacy-install'), sentinel: localStorage.getItem('onboarding-legacy-preserved') }))
+  expect(migrated).toEqual({ accepted: '1', legacy: '1', sentinel: 'legacy-user-data' })
+  expect(readFileSync(config).equals(legacyConfig)).toBe(true)
+  expect((await page.evaluate(async () => (await window.dawn.invoke('listCredentials', {})).data)).configured).toEqual([])
+  receipt.legacyMigration = { ...migrated, configSha256: createHash('sha256').update(legacyConfig).digest('hex') }
+  await snapshot('08-legacy-migration-home.png'); checked('legacy-completion-migration')
   receipt.firstId = firstId; receipt.reinstalledId = reinstalledId; scenariosPassed = true
 } finally {
   let closeSucceeded = false
@@ -162,5 +254,5 @@ try {
   }
 }
 if (!receipt.passed) throw new Error('Packaged acceptance or cleanup failed; inspect acceptance.json')
-console.log('PASS: packaged identity remains independent; acceptance survives restarts and both simulated replacements; a new user still sees onboarding.')
+console.log('PASS: packaged identity remains independent; task, credentials, config and storage survive production mac-zip, simulated replacements and in-place overwrite; a new user still sees onboarding.')
 console.log(`Evidence: ${evidence}`)
