@@ -666,3 +666,18 @@ main15相关UI2.51s、类型/完整重建/凭据扫描及5实际Electron/PTY/Nat
 源码阅读阶段另运行 18 文件 241 项 UI（7.75s）及 15 例真实 Electron（33.77s）：首页/项目进入、composer sizing/single-row/send-recovery，保存的旧输入 SHA 与当前已接受前置来源逐个吻合；新增的子任务样式由 F14be 的当前实际用例覆盖，未将 15 例称为本次 main 重跑。该运行的私有根已清除。
 
 最新固定参考 inventory 仍为 898 路径：588 字节相同、267 差异、32 本仓独有、11 参考独有。当前生成的证据队列为 64 份明确当前消费者记录、103 份仅完整差异阅读、143 份待补消费者索引。数字只是来源证据分层，不是功能数量或完成率。剩余优先项为 electron/main、浏览器会话、wiring 等公开入口/运行链，以及固定基线之外另记的四个新参考提交；完整 goal active。无推送、发布或正式 App 数据变动。
+
+
+## 启动、安装身份与浏览器生命周期的当前消费者检查点
+
+`electron-browser-current-consumer-classification.json` 关闭七份来源的当前差异/消费者索引：main 14 hunk、wiring 10 hunk、browser/session 4 hunk，及本仓 installation-id、onboarding-installation-state、product-identity 三份完整实现与参考独有 onboarding-installation 完整 helper。六份本仓完整源码均与已接受 main `7bb06cb0` 相同；参考独有 helper 本仓 SHA 为 null。未把源码位置不同当作缺功能，也未新增闲置参考模块。
+
+实际调用链核对：main 早期保留旧加密身份/显式 user-data-dir、ready 后显示 EcoAI；安装标识经 additionalArguments/preload 暴露，界面仍按用户长期保留引导接受状态。物理安装身份和成功换包后的 scope 接续由本仓两 helper 承担；wiring 将回调交给本机安装器，只有 await 换包成功后才调用，失败不预设接续标记。NSIS 资源标记位置、便携文件与 mac translocation 来源在 fixture 层检查，本轮未执行原生 Windows/Linux 安装器或替换正式 App。
+
+browserTools 经 NativeRuntime 按会话装配，open/read/act/artifact/tabs/close 均调用同一 session 层；后台 browserObserve/browserFrame 连接 App/web/AgentBrowserPane，旁观不隐式启动。保留单次共享启动、关闭去重、generation 拒绝晚到 launch/newPage/navigation、关后重开及按会话的活跃页/切换/关闭隔离。main/wiring 的 graceful gate 仍实际包括 pending starts、native work、MCP、PTY、内核及传输，不因旧注释缩写而漏读实际表达式。
+
+当前 14 文件 158 项通过、1 项条件跳过（12.78s）；其中真实本机浏览器 open/snapshot/elements/type/click/eval/screenshot/frame 与双会话隔离 5 项全部运行通过。首轮缺 DAWN_FAKE_SSH_PYTHON，远端探测/执行用例跳过；随后显式 `/usr/bin/python3` 并隔离 Jupyter/IPython/runtime/cache 补跑 wiring：51 项通过（12.49s），真实探测与 ipykernel 执行通过，仅反向的“没设 PY”提示用例跳过。这是重叠补跑，不相加为不同测试。外部运行器最初过严拒绝全部条件跳过，及报告读取器误按 pending 而非 skipped 字段检查的两次校验错误已单列；不是产品失败，也没有改测试来隐藏跳过。
+
+当前 9 例真实 Electron 通过（53.37s）：浏览器插件开关持久/工具实际装配/旁观空态、四类引导启动/重开/跨安装接受迁移、更新下载与忽略持久；实际共 16 次正常 App 启动（含重开），exit code 0/signal null，无 shutdown 超时/失败/回退。更新发布源为 localhost、换包为私有标记，下载/校验/落盘真实；凭据仅私有 profile、mock keychain 和合成内容。已抽看未配置启动截图，所有私有根最终移除。
+
+测试前确认 F14be 已验收 main 的 Electron/CLI bundle 与完整 587 个 UI 文件 SHA 未变，因此直接验证当前构建，不新增重建声明。启动/导航 generation 竞态由受控测试覆盖，5 项真实浏览器测试不冒充延迟真实启动竞态；开发构建桌面不冒充已安装 App 或跨平台验收。生成队列现为 71 当前消费者、103 仅差异阅读、136 待补消费者、588 字节相同，共 898 来源；不解释为功能完成率。继续 subagent orchestration、ACP 工具与下载等运行/公开入口，完整 goal active，无推送发布。
