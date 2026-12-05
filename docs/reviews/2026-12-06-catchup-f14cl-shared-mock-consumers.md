@@ -14,6 +14,10 @@
 
 第八份mcp-test-server仍待修复。实际SDK/子进程对照：当前DAWN_MCP_HTTP_PORT=0进入stdio，固定参考启动HTTP并公布实际分配端口，实际echo通过；large-case-cards当前仅文本，参考另返回structuredContent.result，与文本42条案例一致。本仓multi-block-case-cards两文本块和独立structuredContent.matches阳性保持。两项是共享演练服务/覆盖范围缺口，不冒称生产MCP客户端或卡片功能缺失；下片独立分支写红灯后补齐并保留较强本仓场景。
 
-诊断错误另保留：初次清单对本地独有文件git show失败，改由固定ls-tree明确absence；minimatch探针误调用现代导出没有的legacy.makeRe，改核验真实Minimatch.set中的Matcher；MCP探针误把大结果总数写成2，实际40个未推荐加2目标项，按原始返回修正为42。三者不是产品故障。原始失败及修正对照均在外部f14cl证据根。
+诊断错误另保留：初次清单对本地独有文件git show失败，改由固定ls-tree明确absence，该盘点错误记于source-start；minimatch探针误调用现代导出没有的legacy.makeRe，改核验真实Minimatch.set中的Matcher；MCP探针误把大结果总数写成2，实际40个未推荐加2目标项，按原始返回修正为42。三者不是产品故障；两探针的原始失败及修正对照在外部f14cl证据根。
 
 候选只追加七来源当前消费者记录，待证据25→18，是来源索引数而非功能数。其他894行、旧嵌套接受/矩阵外记录、raw588/271/35/7、固定901行、原两开放边界及旧已解析候选保持，新增MCP候选尚未修复。未关闭全部公开模式、平台、打包、真实模型或系统钥匙串门禁，旧MCP晚释放原因仍未明。证据根为 /Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14cl，保存完整差异/8源SHA/155项/11桌面/退出/构建连续性/实际协议及候选。待独立只读复核和本地main检查后原子登记，goal active。
+
+独立只读审查通过，8c1bcfcb审计提交以0bfec4706a0e8f019339dff775eeb4eba28488cf合本地main；直接main的155项/22文件、类型检查、凭据扫描全部通过，49.90秒，0失败/跳过，私有根移除。与审计实际运行头相比只有三份文档改变，八源及全部产品/测试Git对象保持。main未重复构建或再跑Electron，桌面结论仍明确指审计树的11场景及已核验构建连续性；不混称新main桌面运行。最终候选保留MCP行原状及两项待修，原有接受/边界不变，待收尾只读核对后原字节备份并原子接续canonical。
+
+收尾只读复核通过，canonical已在原字节备份后原子接续，七来源当前消费者正式登记、待证据18项；MCP候选仍未修复，下一片独立分支继续。实际main检查头固定0bfec470，最后仅三份文档和运行头元数据更新；自有副本/探针/应用临时根均已清理，审计工作树保留接续，无新增待归档功能树。最终状态见外部f14cl/final-state.json，整体goal active，无推送发布。
