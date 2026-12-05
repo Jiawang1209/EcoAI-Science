@@ -35,3 +35,5 @@
 main的2079个旧构建输入仅外部helper改变，全部生产src保持。包内627份dist与主线对比，625原字节同，main/child仅既有依赖前缀精确替换956/379处后整字节相同；额外evaluate-current-api.js按前次接受SHA保持。因此使用本次新包复验main有明确输入/产物连续性，未重建第二个App包。自建包源627摘要再次核验、共享Electron两样本保持后已精确移除本次owned包根，私有克隆/用户/ZIP/helper/外层环境根也已清理，证据与截图保留。
 
 独立预审支持参考 test-packaged-onboarding.mjs 的缺席以replaced-by-existing-public-entry说明，映射普通重启、旧完成状态、手动重开/完成、手动重装、生产mac-zip、原位覆盖和完整保留。候选仅两行更新，其他899行、旧Acceptance、三个accepted类别和MCP未明时延边界完整保全；raw586/272/35/8不变，源SHA只有helper一行变化。拟来源待办59→58；不是减少产品功能，也不承诺参考原文件名/env接口。canonical仍须备份后原子接续，实际验收头固定b2f3add9、文档提交头另记，整体goal active。
+
+最终接续：独立收尾复核无阻断，旧59条canonical原字节备份为f14z/current-consumer-queue-before-f14bz.json后原子接续58条；主线/审计树901来源逐项匹配，旧验收/原MCP边界保全。功能工作区确认为archived_worktree、路径及Git工作树均移除，分支b7cc1a4d保留，审计树恢复活动；自建包根已删除。最后仅接续文档头元数据，实际验收头仍b2f3add9，整体goal active，未推送/发布。
