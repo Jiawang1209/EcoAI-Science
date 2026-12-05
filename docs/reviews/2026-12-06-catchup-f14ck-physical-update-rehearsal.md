@@ -23,3 +23,11 @@
 独立只读复核确认十份冻结SHA相同，退出判据及错误保留问题闭合，无待改阻断。证据根为 /Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14ck，保留构建清单、有效/无效失败、单元与公开命令回执、截图、进程观察和独立verify-public.py核对。下一步合本地main复验后接续来源矩阵与资源收尾。
 
 边界：本机macOS arm64、两个独立测试版本包、真实生产换包/自动重启、本地确定性模型和mock-keychain。付费provider、系统钥匙串跨包ACL、其他平台、发布/正式安装仍未验收；固定901来源/25待证据数不因本片缩减。原两开放边界（包括旧MCP晚释放原因未明）及历史/矩阵外接受保持。整体追平goal active。
+
+main复验完成：三次分支提交以a422fe3190d82d304841a3f8095ed2d4745c8bc2合入本地main；直接main的54 tests/11files、类型/凭据扫描/完整build全部通过，34.24秒，0失败/跳过。公开正向115.90秒、版本拒绝107.09秒、旧F14cj公开入口37.77秒、实际SIGKILL控制14.90秒均exit0（控制成功表示正确拒绝崩溃，非被杀App正常退出）。正向旧PID47507正常退出0、一次自动拉起新版，内外55/698观察记录无残留；拒绝例46/654无残留且handoffRemains=true，私有根均移除。父任务查看main实际新版最终答复与错包拒绝截图。
+
+main完整排空模型计数正向4/1/2、7授权1拒绝，负向2/1/1、4授权1拒绝；兼容性控制3/1/2、6授权1拒绝，三组已解析模型请求均完整对应授权数。兼容性160观察记录最终无残留、三正常启动/关闭、实际缺失凭据门禁0模型增量保持。main实际使用相同两套自有包：各764运行时源码/资源输入与main一致，package及lock完整对象仅明确测试版本号不同，各627打包dist文件和ZIP字节保持，未声称从main当前头重新打包。main受保护额外evaluate-current-api.js原SHA及inode468618666保持，共享Electron executable/plist保持。
+
+外部候选追加physicalUpdateAcceptance及当前共享fixture兼容接受，保留旧F14ci/F14cj每项原始接受，不覆盖历史字节；其他899来源行对象、旧矩阵外记录、固定901/raw/25待证据数、原两开放边界与F14cg已解析候选全部不变。旧真实key默认模式仍未运行，因此两演练入口来源继续pending；不是把本地模型阳性替代付费API验收。待候选只读复核及原子接续，再清理两包并归档工作树。
+
+收尾已完成：独立只读复核直接比较旧canonical/candidate与main原始回执，无阻断；已原字节备份旧canonical并原子接续，实际源码验收头固定a422fe31，后续仅文档提交/运行头元数据变化。两输入ZIP在最终SHA核对后，连同本次独立源码导出/构建根一起移除，未动正式App或共享Electron。审计树已恢复，功能树通过managed archive归档，attachment类型为archived_worktree、物理路径和Git worktree列表均已不存在，codex/physical-update-rehearsal分支99b3dc66保留。最后两计划项在实际清理和归档后勾选；最终状态见外部f14ck/final-state.json。整体goal保持active，继续剩余消费者与真实功能差距，无推送发布。
