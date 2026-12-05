@@ -1,6 +1,6 @@
 # F14z 剩余源码语义矩阵（进行中）
 
-初始基线main `0d69940d`，当前检查点已合并刷新至main `a090b553`，固定参考DAWN `f8f0caab`。本记录只关闭已读差异的分类，完整来源/功能与导入闭环仍进行中；不能将字节/编译输出相同或下表视为总goal完成。
+初始基线main `0d69940d`，当前检查点已合并刷新至main `dad8fb73`，固定参考DAWN `f8f0caab`。本记录只关闭已读差异的分类，完整来源/功能与导入闭环仍进行中；不能将字节/编译输出相同或下表视为总goal完成。
 
 ## 范围与证据
 
@@ -370,3 +370,14 @@ native-current-full.diff当前1094行/63hunk；61个body与已读基线完全一
 当前App.tsx完整705行/43hunk（外部app-current-full.diff）已逐段读完1–705，不能把完整阅读当消费者分类结束。明确需验证：team更新仅setTeam而参考还为活动owner刷新listArtifacts。ArtifactCapture.recordTaskVersions会在版本记录后发artifactsChanged，但任务result/receipt和Team终态可能随后才结算；listArtifacts的projectAcceptedArtifacts读实际settled overview，因此前一较早刷新不必然替代后续team刷新。接下来独立分支验证实际团队宿主验收及UI产物列表自动更新、owner隔离和既有刷新generation围栏。
 
 其他待追：resync后上下文读取、预览旧read失败未检查ticket、删除文件/目录时绝对预览路径归一、协作返回重置及provider/setup/editor/layout其余差异。部分只是品牌/位置/本地更强guard（如stable编辑上下文、首启等待、local tools active），需依消费者与真实验收分类，不能整体覆盖参考。app-current-checkpoint.json记录双方SHA、main身份及全量阅读范围；总goal仍active。
+
+
+## F14aq 团队变更产物来源闭合与 App 剩余消费者
+
+四次分步提交以462c0229合本地main，最终dad8fb73，树44a63d6b与99b2802f一致。main5文件38项3.89s、类型/完整重建/凭据扫描及完整3真实桌面15.63s通过，无skip/flaky；4正常退出/1真正重开、App与sync两个源码指纹一致及全部私有根清理。只将team分支补到固定参考的活动owner loadArtifacts，保留原请求代次/owner围栏。
+
+决定性真实旧红例14.81s：批准DAG确有宿主版本产物，初始文件及最终成果本来可见，真正重开0新增请求；结束旧安排并通过public createBot/dispatchBotTask换新当前Team后，public listArtifacts已无taskArtifacts，旧UI仍有1个验收来源区域。修复后该区域0，文件预览仍在、输入/输出SHA及旧receipt完整字段保持。旁路记录原样Team/IPC结果，无事件/数据注入或传输故障。13条Team/旧3个查询仅作辅助诊断，不冒称其本身证明丢文件。普通Team无版本夹具及首次绿色JSON键顺序断言问题均独立保存，未算生产缺陷或弱化原UI门；对象深比较仍逐字段保持，独立只读复核及后续测试修正复核无问题，已查看旧/新截图。详见F14aq记录。
+
+app-current-full.diff现在696行/42hunk，43→42只移除该Team刷新缺失hunk，其余body与已完整读过的基线完全相同；current checkpoint保存双方SHA与当前main。Native源码未变，63hunk/16组消费者分类继续成立，metadata刷新到当前main。
+
+另两处“少调用/少catch”已追至真实helper：resyncSession成功恢复快照后本就return loadContextUsage，App少外层重复调用不是未刷新；loadProviders自身已有带generation的catch与fail，App少外层catch不是缺失错误处理。保留F14ae已验收的模型观测/恢复/Provider围栏，不新增重复请求。仍需独立验证预览旧失败ticket、绝对预览路径在文件/目录删除后的清空、协作返回重置、已有凭据时手动向导的服务目录，以及其余editor/setup/layout消费者。完整backend/manager/operations、样式/翻译/资源/构建/公开命令与最终整体矩阵保持active，总goal未完成，无推送发布。
