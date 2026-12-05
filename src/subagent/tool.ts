@@ -417,6 +417,7 @@ function render(
 ): string {
   const parts = results.map((r, i) => {
     const head = `## [${i + 1}] ${r.agent}：${r.ok ? "完成" : "失败"}`
+    if(r.receipt)return `${head}\n任务回执（格式/文件检查不等于科学验收）：${JSON.stringify(r.receipt)}`
     if (!r.ok) return `${head}\n${r.error ?? "（没有给出原因）"}`
     // 截断了就说清省了多少——真数，不是「已截断」四个字（规格 7.5）
     const note = r.outputTruncated
