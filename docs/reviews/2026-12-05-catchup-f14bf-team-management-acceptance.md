@@ -1,0 +1,17 @@
+# F14bf — 通过真实入口验收团队管理
+
+基线 main `f37fac33`。用户已授权独立分支、适当测试、分次提交及合入本地 main；不推送、发布或使用正式 App 数据。
+
+## 已复现及原因
+
+当前运行链桌面验收 14 例中 13 通过、1 失败（83.74s）：`e2e/team.spec.ts` 在 `.team-panel.toBeVisible()` 等待 25s 后失败。截图显示两个成员任务完成，默认协作视图可见。当前及固定参考 `f8f0caab` 都把 LegacyTeamPanel 放入默认关闭的 `<details className="collaboration-legacy">`，用户入口是“团队管理与原始记录”。旧测试未点击这个入口；失败不是任务执行故障或需要延长超时的证据。
+
+外部旧证据保留在 `/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14z/run-team-pty-cli-current-desktop*`，包含失败截图、trace、13 个正对照及私有根清理回执。
+
+## 方案和验收
+
+1. 测试先确认默认协作面可见、旧管理面折叠，然后真实点击 summary，再检查展开状态和原管理面。
+2. 保留原有所有断言：成员/任务依赖、两项完成、结果文字、模型归属、对话 chip、team.json 与成员目录。
+3. 运行完整 team spec 及相邻真实桌面/相关 UI 测试、类型/凭据检查；独立审查后合本地 main 并复验。
+
+不调整产品布局、超时或强行改 DOM 的 open/hidden；修改的是过期的测试操作路径。所有运行只使用私有配置/DB/工作区、localhost 模型和实际子进程。完整追平目标继续。
