@@ -564,3 +564,14 @@ main109相关测试3.09s、类型/完整重建/凭据扫描、新真实Pi5项6.2
 补做私有真实文件系统反例：工作执行完毕前把自有orchestration目录备份，并以文件阻挡mkdir，实际settleRun报EEXIST。run拒绝、service已排空、close聚合同一个错误，原索引备份SHA不变；内存最后提交状态仍running，未伪报completed。正常对照完成且close成功。`service-close-persistence-probe.mts/json/log`保留命令及效果，两个自有根finally清理；这是实际宿主service/FS控制，不是Pi场景。由此保留更完整的关闭错误报告，而非为了字节靠齐删除。
 
 四源当前56段消费者已分类闭合，既有F14ax/ay/az/ba/bb真实差距保持已验收；完整来源矩阵仍active。下一步依据来源SHA和既有分类证据刷新剩余消费者队列，再核对未关闭的UI/编辑器/内核与资源、打包公开入口；不以行数或模块数作总目标完成率。
+
+
+## 当前消费者证据队列与旧模型快照pending更正
+
+`refresh-consumer-queue.py`按固定参考与当前main2bdc271e重新验证898路径的双方SHA，并将已保存记录关联到当前源码。小文件早期审阅按各自runtimeBase取Git原文复算SHA，仅保留其“差异已读”依据，不自动当作全消费者闭合。首次索引发现state/index一项旧记录后源码变过；进一步追实际来源后已更正，详见下段。
+
+当前索引：588路径逐字节相同（仍非整体运行/打包验收），20路径有当前SHA匹配的明确差异消费者记录，133路径的完整差异审阅仍需独立判消费者闭包，157路径需补当前索引或继续审阅。数字是证据记录状态，不是功能数或完成率；157内也包含本文件已经叙述过、尚未转为当前机器记录的checkpoint/delivery等，不能因此重复开发已验收功能。`current-consumer-queue.json/log`列出逐路径来源、旧审阅base、当前hash和剩余定位队列。
+
+state/index当前5段完整差异已核对：导入重排；本地额外failedDrafts导出与附件清理；resetAllState少showHome只影响当前测试辅助函数，src/scripts/e2e没有其调用，不能冒称已在实际App执行此分支，也不把未调用辅助差异当首页缺失。真正App首页导航沿用App/app-page，App完整消费者审阅已闭合。现有sessionModelSnapshotWriter已重新导出，由App、sync与bots实际调用；旧8fcc2b81的pending不是当前事实。
+
+catalog当前仅1段：TaskArtifact[]比参考readonly TaskArtifact[]类型更宽，不能称类型完全相同；当前artifact-list/artifacts/plan-card仅遍历、filter/some/map，不在原数组原地写入，运行字段未变。两份完整源码与已验收F14ae main a022e707逐字节相同，源SHA已保存；因此先前模型snapshot闭合证据可按明确范围引用，不声称本轮重跑其10桌面。当前另跑7组52既有UI控制3.69s通过，覆盖状态、模型观测围栏、侧栏重同步、路由恢复、产物刷新/任务/团队清单；无产品源码修改。`state-index-current-consumer-classification.json`与`catalog-current-consumer-classification.json`逐段保存SHA/分类/消费者。完整矩阵继续active，无推送发布。
