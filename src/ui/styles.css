@@ -10176,4 +10176,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .collaboration-outcome-next{align-items:center}
 .collaboration-outcome-inspection{border-top:1px solid var(--dawn-stroke-2);padding-top:10px}
 .collaboration-delivery-notice{padding:10px;border-left:3px solid var(--dawn-accent)}
+/* 长回执独立滚动；矮窗口优先保留两行转录和续问区，再压缩控制区。 */
+.subagent-pane:has(> .subagent-live-control) > .subagent-turns { min-height: 64px; }
+.subagent-live-control { border-top: 1px solid var(--dawn-stroke-3); flex-shrink: 1; min-height: 0; max-height: 40vh; overflow-y: auto; }
 .subagent-live-control [data-steering-status] { overflow-wrap: anywhere; font-size: var(--dawn-fs-meta); }
