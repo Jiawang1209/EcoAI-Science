@@ -15,3 +15,8 @@
 - 独立只读复核无actionable findings。新桌面主要验证API字段，不声称其截图证明旧历史标签；后续实际child只覆盖Team，Bot验证恢复路径。初始预算不虚构历史计费，before/after比较从恢复后开始；生产标记不接触budget。
 
 外部证据：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14ao/`，含红/绿日志、实际HTTP数/公开快照/哈希、进程退出/清理、review与runner。正式App/凭据/研究数据未作夹具。待本地main实际复验后补最终收据，总goal active，未推送发布。
+
+
+## 本地 main 最终收据
+
+四次分步提交832c2a3f/704bc76c/142bd9a9/4e1f22f8，以381368d3合本地main；合并树36bcd618与分支一致。main69项3.83s、类型/完整重建/凭据扫描以及完整3真实桌面34.66s通过，无skip/flaky。8正常退出/5真正重开、公开旧Team/Bot的四字段历史未知/新成员零污染、预算持久一致、源team和输入哈希保持、恢复0额外HTTP、全部私有根清理再次核对。Native SHA256与分支一致，local-merge.json保存。此功能切片关闭，完整来源/消费者/构建资源矩阵与总goal仍active；无推送发布。

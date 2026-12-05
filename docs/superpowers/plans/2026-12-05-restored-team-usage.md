@@ -11,4 +11,4 @@
 - [x] Add `e2e/restored-team-usage.spec.ts`: real public subscribe after persisted old metadata, public legacy/partial fields, real restart idempotence; source/input hashes and zero extra HTTP. Build and run red before production edit.
 - [x] In `src/runtime/native.ts` expand idle/turns>0 block: `if(child.epoch===0) orchestration.store.markUsageHistoryLegacy(child.id)` before existing update. Run both test groups green.
 - [x] Run related usage/store/UI/recovery tests, `npm run typecheck`, `npm run build`, `npm run security:check`; independent source/test review.
-- [ ] Commit acceptance; merge local main; repeat relevant tests/build/desktop on actual main, save exact results, commit final receipt and archive feature checkout. Keep overall catchup active.
+- [x] Commit acceptance; merge local main; repeat relevant tests/build/desktop on actual main, save exact results, commit final receipt and archive feature checkout. Keep overall catchup active.
