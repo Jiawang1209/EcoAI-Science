@@ -13,3 +13,8 @@
 - 独立静态只读审查无待改项，不冒称审查者复核过运行截图；父任务已实际查看旧/新返回截图。未验证外部商业模型或跨平台。
 
 外部证据：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14av/`，含旧UI/桌面、分列测量假设、最终9项、原始模型请求/精确辅助分类、执行身份/输入/退出/重启/清理、源码与review。正式App配置/凭据/研究数据未作夹具，待本地main复验；完整来源矩阵与goal active，无推送发布。
+
+
+## 本地 main 最终收据
+
+4次分步提交bdef401c/ed097a7b/7ab6b6d0/27bb1b3f，以36a6fe02合本地main，树64e80523与分支相同。main相关51项3.99s、类型/完整Electron/CLI/UI重建/凭据扫描及完整9真实桌面67.10s通过，无skip/flaky；13正常退出/4真正重开，3生产指纹相同。专用返回恢复selected/记录tab/展开态，普通同target重入返回清单1、旧总览/模态0；真实恢复后结果可读、输入SHA和0新增执行请求保持。原始请求实测4→5→6，源精确无工具建议1/2独立计数，其他执行始终4；原始JSON再次汇总核对。不称0全部推理。完整锁等待/owner隔离/续问/焦点/长chip与私有根清理保持。local-merge.json/desktop-main-summary.json保存收据。此片关闭，完整来源矩阵和goal仍active，无推送发布。
