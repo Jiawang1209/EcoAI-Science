@@ -709,7 +709,8 @@ test.describe("上传", () => {
 
   test("**传上去、撞名问三选一、落一条账**", async ({ dawn }, info) => {
     const { page, dbPath } = dawn
-    const { readFileSync, writeFileSync } = await import('node:fs')
+    const { readFileSync, realpathSync, writeFileSync } = await import('node:fs')
+    const { relative, isAbsolute } = await import('node:path')
     const { createHash } = await import('node:crypto')
     const input = info.outputPath('picker-input', 'dawn-上传的.txt')
     const source = readFileSync(input)
@@ -778,10 +779,20 @@ test.describe("上传", () => {
     expect(renamedDetail.entries[0]).toMatchObject({ state: 'completed', size: 28, transferred: 28 })
     const renamedTarget = renamedDetail.entries[0].target as string
     expect(renamedTarget).toBeTruthy(); expect(renamedTarget).not.toBe(originalTarget)
-    const originalContent = (await call('readFile', { connectionId: first.connectionId, path: originalTarget })).text
-    const renamedContent = (await call('readFile', { connectionId: first.connectionId, path: renamedTarget })).text
-    expect(originalContent).toBe(source.toString('utf8')); expect(renamedContent).toBe(source.toString('utf8'))
-    expect(Buffer.byteLength(originalContent, 'utf8')).toBe(28); expect(Buffer.byteLength(renamedContent, 'utf8')).toBe(28)
+    const originalPreview = await call('readFile', { connectionId: first.connectionId, path: originalTarget })
+    const renamedPreview = await call('readFile', { connectionId: first.connectionId, path: renamedTarget })
+    const downloadBytes = async (path: string) => {
+      const downloaded = await call('startDownload', { connectionId: first.connectionId, path })
+      await expect.poll(async () => (await call('transferStatus', { transferId: downloaded.transferId })).state).toBe('done')
+      const local = relative(realpathSync(dawn.dir), realpathSync(downloaded.target))
+      expect(isAbsolute(local) || local.startsWith('..')).toBe(false)
+      return readFileSync(downloaded.target)
+    }
+    // 另存按现行策略在全名后编号，预览可能是other；以真实下载字节验内容。
+    const originalBytes = await downloadBytes(originalTarget)
+    const renamedBytes = await downloadBytes(renamedTarget)
+    expect(originalBytes).toEqual(source); expect(renamedBytes).toEqual(source)
+    expect(originalBytes.length).toBe(28); expect(renamedBytes.length).toBe(28)
     expect(readFileSync(input)).toEqual(source)
     expect(await page.locator('main.main .conversation').getAttribute('data-quote-session-id')).toBe(owner)
 
@@ -797,7 +808,9 @@ test.describe("上传", () => {
     const uploadRunCount = (await readRuns(dbPath)).filter(r => String(r['request_type']).startsWith('file_upload')).length
     writeFileSync(info.outputPath('upload-rename-evidence.json'), JSON.stringify({ owner, connectionId: first.connectionId, input,
       sourceBytes: source.length, sourceSha256Before: hash(source), sourceSha256After: hash(readFileSync(input)),
-      originalTarget, renamedTarget, originalContent, renamedContent, firstDetail, renamedDetail, uploadRunCount,
+      originalTarget, renamedTarget, originalPreview, renamedPreview,
+      originalDownloadedSha256: hash(originalBytes), renamedDownloadedSha256: hash(renamedBytes),
+      bothDownloadedBytes: [originalBytes.length, renamedBytes.length], firstDetail, renamedDetail, uploadRunCount,
       conflictAndThreeChoicesObserved: true, renameCompleted: true, overwriteConfirmationNotExecuted: true,
       pickerFixtureUsed: true, fakeSshUsed: true }, null, 2) + '\n')
     await page.screenshot({ path: info.outputPath('upload-rename-completed.png') })
