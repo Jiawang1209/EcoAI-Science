@@ -1,9 +1,16 @@
 import { test, expect } from './fixtures.js'
-import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 // Reproduce Finder's missing locale, independently of the test runner's shell.
-test.use({ dawnOptions: { env: { LANG: '', LC_ALL: '', LC_CTYPE: '', SHELL: '/bin/zsh' }, reply: '中文回复：生态数据检查完成。' } })
+test.use({ dawnOptions: async ({}, use, info) => {
+  const zdotdir = info.outputPath('zsh-profile')
+  mkdirSync(zdotdir, { recursive: true })
+  // Physical End was observed as ESC [ F; bare zsh only bound ESC O F.
+  // Keep this explicit Shell contract private, without loading a personal rc.
+  writeFileSync(join(zdotdir, '.zshrc'), "HISTFILE=/dev/null\nSAVEHIST=0\nbindkey -e\nbindkey '^[[F' end-of-line\n")
+  await use({ env: { LANG: '', LC_ALL: '', LC_CTYPE: '', SHELL: '/bin/zsh', ZDOTDIR: zdotdir }, reply: '中文回复：生态数据检查完成。' })
+} })
 test.skip(process.platform !== 'darwin', 'The reported regression uses macOS zsh')
 
 type EndProbe = { records: { sessionId: string; data: string; utf8Hex: string }[]; restore: () => boolean }
@@ -26,6 +33,7 @@ test('Chinese paths and editing remain readable, and a Unicode right prompt allo
     try { return readFileSync(bindingFile, 'utf8').endsWith('ECOAI_END_BINDINGS_COMPLETE\n') } catch { return false }
   }).toBe(true)
   copyFileSync(bindingFile, info.outputPath('observed-shell-bindings.txt'))
+  expect(readFileSync(bindingFile, 'utf8')).toContain('bindkey "^[[F" end-of-line')
   await input.focus(); await page.keyboard.type("printf '%s' '中文输入错'")
   await page.keyboard.press('ArrowLeft'); await page.keyboard.press('Backspace')
   await expect(screen).toContainText("printf '%s' '中文输入'")
@@ -65,6 +73,8 @@ test('Chinese paths and editing remain readable, and a Unicode right prompt allo
     writeFileSync(info.outputPath('physical-end-observation.json'), JSON.stringify({ terminalId, key: 'End', ...observed,
       bindingFile: 'observed-shell-bindings.txt', bindingObservedFromSameShell: true, noInputModifiedOrDelayed: true }, null, 2) + '\n')
     expect(observed.restored).toBe(true)
+    expect(observed.privateZdotdir).toBe(info.outputPath('zsh-profile'))
+    expect(observed.records).toEqual([{ sessionId: terminalId, data: '\u001b[F', utf8Hex: '1b5b46' }])
   }
   await page.keyboard.type(' > proof.txt')
   await page.keyboard.press('Enter')

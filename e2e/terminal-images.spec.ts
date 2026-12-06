@@ -1,8 +1,8 @@
 import { test, expect, 在项目里开会话, 等进了对话 } from './fixtures.js'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { stripVTControlCharacters } from 'node:util'
 import type { Page } from '@playwright/test'
+import { terminalReady } from './helpers/terminal-ready.js'
 
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGO4o6YGRAwQCgAjRgSh7v9IEwAAAABJRU5ErkJggg=='
 async function open(page: Page) {
@@ -10,19 +10,26 @@ async function open(page: Page) {
   await page.locator('.composer-card textarea.composer-field').fill('原会话的草稿 IMAGE_ORIGINAL_DRAFT')
   await page.getByRole('button', { name: '终端面板', exact: true }).click()
   await expect(page.locator('.dock .term-host')).toBeVisible()
+  const terminals = await page.evaluate(async () => {
+    const p = (await window.dawn!.invoke('listProjects', {}) as any).data
+    const s = (await window.dawn!.invoke('listSessions', { projectId: p[0].projectId }) as any).data
+    return s.filter((x: any) => x.kind === 'pty').map((x: any) => x.sessionId) as string[]
+  })
+  expect(terminals).toHaveLength(1)
+  const terminalId = terminals[0]!
   await expect.poll(async () => {
-    const tail = await page.locator('.dock .xterm-screen').innerText()
-    return stripVTControlCharacters(tail).trimEnd().endsWith('$')
+    const { control, raw } = await page.evaluate(async id => ({
+      control: (await window.dawn!.invoke('getTerminalControl', { terminalId: id }) as any).data,
+      raw: (await window.dawn!.invoke('subscribeSession', { sessionId: id }) as any).data.terminal,
+    }), terminalId)
+    return terminalReady(raw, control.cols, control.rows)
   }).toBe(true)
   await page.getByRole('button', { name: 'EcoAI 模式', exact: true }).click()
   await expect(page.getByRole('button', { name: 'EcoAI 模式', exact: true })).toHaveAttribute('aria-pressed', 'true', { timeout: 15000 })
-  return page.evaluate(async () => {
-    const p = (await window.dawn!.invoke('listProjects', {}) as any).data
-    const s = (await window.dawn!.invoke('listSessions', { projectId: p[0].projectId }) as any).data
-    const terminalId = s.find((x: any) => x.kind === 'pty').sessionId
+  return page.evaluate(async terminalId => {
     const state = (await window.dawn!.invoke('getTerminalAgentMode', { terminalId }) as any).data
     return { terminalId, sessionId: state.sessionId }
-  })
+  }, terminalId)
 }
 async function text(page: Page, value: string) {
   await page.locator('.dock .xterm-helper-textarea').focus(); await page.keyboard.type(value); await page.keyboard.press('Enter')
@@ -86,8 +93,10 @@ test.describe('output pictures', () => {
     await text(page, '请返回图表 IMAGE_OUTPUT_ROUND')
     const image = page.getByRole('button', { name: '放大 plot.png', exact: true })
     await expect(image.locator('img')).toBeVisible()
+    await expect(image.locator('img')).toHaveJSProperty('naturalWidth', 2)
     await image.click()
     await expect(page.getByRole('dialog', { name: '图片预览', exact: true })).toBeVisible()
+    await expect(page.locator('.terminal-image-preview > img')).toHaveJSProperty('naturalWidth', 2)
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog', { name: '图片预览', exact: true })).toHaveCount(0)
   })
