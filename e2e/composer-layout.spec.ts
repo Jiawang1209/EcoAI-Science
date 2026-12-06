@@ -233,7 +233,7 @@ test("主侧对话输入区在窄栏可操作且不横向溢出", async ({ dawn 
   }
 })
 
-test("终端跟随强调色，上下文平时透明悬停有反馈，菜单跟随主题色", async ({ dawn }) => {
+test("终端跟随强调色，上下文平时透明悬停有反馈，菜单跟随主题色", async ({ dawn }, info) => {
   const { page } = dawn
   mkdirSync(shots, { recursive: true })
   await 在项目里开会话(page)
@@ -245,6 +245,7 @@ test("终端跟随强调色，上下文平时透明悬停有反馈，菜单跟�
   await expect(environment).toHaveCSS("background-color", inputBackground)
   await expect(environment).toHaveCSS("border-bottom-width", "0px")
   expect(await page.locator(".composer-footer").evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe(inputBackground)
+  const menuGeometry: unknown[] = []
   for (const theme of ["亮色", "暗色"]) {
     await 进设置(page, "外观")
     await page.getByRole("radio", { name: theme, exact: true }).click()
@@ -300,12 +301,36 @@ test("终端跟随强调色，上下文平时透明悬停有反馈，菜单跟�
     await page.locator(".composer-environment .ws-chip").click()
     const directories = page.getByRole("dialog", { name: "工作目录", exact: true })
     await expect(directories).toBeVisible()
+    const settled = await directories.evaluate(async el => {
+      const sample = () => ({
+        transform: getComputedStyle(el).transform,
+        box: el.getBoundingClientRect().toJSON(),
+        rowHeights: Array.from(el.querySelectorAll(".btn-menu-row"), row => row.getBoundingClientRect().height),
+        animations: el.getAnimations().map(animation => ({
+          playState: animation.playState, currentTime: animation.currentTime,
+          duration: animation.effect?.getComputedTiming().duration,
+          endTime: animation.effect?.getComputedTiming().endTime,
+        })),
+      })
+      const before = sample()
+      const animations = el.getAnimations()
+      if (animations.some(animation => !Number.isFinite(animation.effect?.getComputedTiming().endTime ?? 0))) {
+        throw new Error("Workspace menu has an unexpected infinite animation")
+      }
+      await Promise.all(animations.map(animation => animation.finished))
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+      return { before, after: sample() }
+    })
+    expect(settled.after.transform).toBe("none")
+    expect(settled.after.animations.every(animation => animation.playState === "finished")).toBe(true)
     await expect.poll(async () => Math.round((await directories.boundingBox())!.width)).toBe(360)
     const search = directories.getByRole("searchbox")
     await expect(search).toBeFocused()
     await expect(search).toHaveCSS("outline-style", "none")
     const directoryTrigger = page.locator(".composer-environment .ws-chip")
     const triggerSize = await directoryTrigger.evaluate(el => ({ font: getComputedStyle(el).fontSize, height: el.getBoundingClientRect().height, icon: getComputedStyle(el.querySelector("svg")!).width }))
+    menuGeometry.push({ theme, ...settled, triggerSize })
+    writeFileSync(info.outputPath("workspace-menu-geometry.json"), JSON.stringify(menuGeometry, null, 2) + "\n")
     const rows = directories.locator(".btn-menu-row")
     for (const row of await rows.all()) {
       expect((await row.boundingBox())!.height).toBe(triggerSize.height)
