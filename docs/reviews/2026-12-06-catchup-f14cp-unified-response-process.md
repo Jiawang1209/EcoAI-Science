@@ -30,7 +30,7 @@ CLI 用每轮身份节点保留长记录裁剪后的原模型与折叠入口，O
 - [x] 独立只读审查，发现已处理。
 - [x] 本地 main 合并并重新验收最终输入。
 - [x] 固定来源20实际变化行和新增增量单独登记，其他881行保持。
-- [ ] 审计附着恢复、特性 worktree 归档及资源关闭核对。
+- [x] 审计附着恢复、特性 worktree 归档及资源关闭核对。
 
 17待来源证据和整体追平目标继续进行；本项不推送、不发布。
 
@@ -41,3 +41,9 @@ CLI 用每轮身份节点保留长记录裁剪后的原模型与折叠入口，O
 独立只读复核后登记候选 `7bd8cbd7bf619fff5e9b8e7492d7e0f991b331e4ee642a472b1c9caa58f364e7`，旧canonical原字节备份 `f14z/current-consumer-queue-before-f14cp.json`。固定901行中20行更新、881行完全不变；restored-items原exact变changed，raw587 exact/272 changed/35 local-only/7 reference-only，状态587 equal/292 consumer/17 pending/5 unused。旧evidence/嵌套接受/10组池外历史/两边界/两个已解决候选逐项保持；30个本项池外输入单独登记，新增selection仍待独立功能。数量均不是功能数或完成率。
 
 `runtimeAcceptanceMain` 固定上述实际运行头；后续只追加文档的头仅更新 `runtimeMain`。本地main验收完成，托管资源归档仍待实际核对，未提前勾选。
+
+## 资源关闭
+
+恢复审计附着后才归档特性树；观察到 managed attachment 为 archived_worktree，原特性路径与 Git worktree 条目均消失，`codex/unified-response-process` 保留于 `83d64abc7b51fd7bf2f26f3155bd4b5fac351808`。自有运行根均已删除，50次main正常退出已有原始证据；特性dist随树移除，外部日志/截图/冻结输入保留。本项未创建分发包根。实际观察后才勾选资源项，详见 f14cp/resource-closure.json。
+
+本项完成。固定来源待证据仍17、原两边界保持，整体追平目标继续active，下一独立分支补划选引用；未推送、未发布。
