@@ -150,8 +150,10 @@ test.describe("调整方向 · 假模型", () => {
  */
 const KERNEL = "dawn-spike"
 const KERNEL_JSON = join(homedir(), "Library", "Jupyter", "kernels", KERNEL, "kernel.json")
-const 有 = existsSync(KERNEL_JSON)
+const 测试解释器 = process.env.DAWN_TEST_PYTHON
+const 有 = 测试解释器 ? existsSync(测试解释器) : existsSync(KERNEL_JSON)
 function 解释器路径(): string {
+  if (测试解释器) return 测试解释器
   const spec = JSON.parse(readFileSync(KERNEL_JSON, "utf8")) as { argv?: string[] }
   const p = spec.argv?.[0]
   if (!p) throw new Error(`${KERNEL_JSON} 里没有 argv[0]`)
