@@ -2,6 +2,7 @@ import { test, expect, 在项目里开会话, 等进了对话 } from './fixtures
 import type { Page } from '@playwright/test'
 import { stripVTControlCharacters } from 'node:util'
 import { readFileSync } from 'node:fs'
+import { observeTerminalSearchKeys } from './helpers/terminal-search-key-probe.js'
 
 test.use({ dawnOptions: { reply: Array.from({ length: 28 }, (_, i) => `历史正文 SEARCH_BODY_${i}。`).join('\n\n') } })
 async function open(page: Page, agent = false) {
@@ -46,7 +47,7 @@ test('EcoAI searches offscreen history and finds prior input without submitting 
   expect(exported).not.toContain('KEEP_SEARCH_DRAFT'); expect(await turns()).toBe(1)
 })
 
-test('Normal searches retained output with matches and no-results while preserving the Shell draft', async ({ dawn }) => {
+test('Normal searches retained output with matches and no-results while preserving the Shell draft', async ({ dawn }, info) => {
   const { page } = dawn; await open(page)
   await expect(page.getByRole('button', { name: '导出会话', exact: true })).toBeDisabled()
   await input(page, "printf 'NORMAL_SEARCH_ROW_A\\nNORMAL_SEARCH_ROW_B\\n'", true)
@@ -55,15 +56,18 @@ test('Normal searches retained output with matches and no-results while preservi
   await input(page, 'printf UNSENT_SHELL_DRAFT')
   await page.getByRole('button', { name: '查找终端文本', exact: true }).click()
   const query = page.getByRole('textbox', { name: '搜索终端历史内容', exact: true })
-  await query.fill('NORMAL_SEARCH_ROW_A'); await expect(page.locator('.terminal-find [role="status"]')).toContainText(/\d+\/\d+/)
-  await query.press('Enter'); await query.press('Shift+Enter')
-  await query.fill('不存在的内容'); await expect(page.locator('.terminal-find [role="status"]')).toContainText('没有匹配结果')
-  await query.press('Escape'); await expect(query).toBeHidden(); await expect(screen).toContainText('printf UNSENT_SHELL_DRAFT')
-  await page.keyboard.press('Control+u'); await page.keyboard.press('Meta+f'); await expect(query).toBeVisible()
-  await query.fill('NORMAL_SEARCH_ROW_B'); await expect(page.locator('.terminal-find [role="status"]')).toContainText(/\d+\/\d+/)
-  await page.getByRole('button', { name: '关闭终端搜索', exact: true }).click()
-  await page.locator('.dock .xterm-helper-textarea').focus(); await page.keyboard.press('Control+r'); await page.keyboard.type('NORMAL_SEARCH_ROW_A')
-  await expect(screen).toContainText(/(?:reverse|bck)-i-search/); await page.keyboard.press('Escape'); await page.keyboard.press('Control+u')
+  const stopObserving = await observeTerminalSearchKeys(page, info)
+  try {
+    await query.fill('NORMAL_SEARCH_ROW_A'); await expect(page.locator('.terminal-find [role="status"]')).toContainText(/\d+\/\d+/)
+    await query.press('Enter'); await query.press('Shift+Enter')
+    await query.fill('不存在的内容'); await expect(page.locator('.terminal-find [role="status"]')).toContainText('没有匹配结果')
+    await query.press('Escape'); await expect(query).toBeHidden(); await expect(screen).toContainText('printf UNSENT_SHELL_DRAFT')
+    await page.keyboard.press('Control+u'); await page.keyboard.press('Meta+f'); await expect(query).toBeVisible()
+    await query.fill('NORMAL_SEARCH_ROW_B'); await expect(page.locator('.terminal-find [role="status"]')).toContainText(/\d+\/\d+/)
+    await page.getByRole('button', { name: '关闭终端搜索', exact: true }).click()
+    await page.locator('.dock .xterm-helper-textarea').focus(); await page.keyboard.press('Control+r'); await page.keyboard.type('NORMAL_SEARCH_ROW_A')
+    await expect(screen).toContainText(/(?:reverse|bck)-i-search/); await page.keyboard.press('Escape'); await page.keyboard.press('Control+u')
+  } finally { await stopObserving() }
 })
 
 test('search state stays local when switching modes and closing the last terminal', async ({ dawn }) => {
