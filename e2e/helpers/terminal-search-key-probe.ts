@@ -19,6 +19,10 @@ export async function observeTerminalSearchKeys(page: Page, info: TestInfo) {
         keyCode: key.keyCode, isComposing: key.isComposing, isTrusted: event.isTrusted,
         defaultPrevented: event.defaultPrevented, target: element(event.target), activeElement: element(document.activeElement),
         compositionData: composition.data, searchPresent: Boolean(document.querySelector('.terminal-find')),
+        selectionToolbars: document.querySelectorAll('.selection-actions').length,
+        retainedBarIsCurrent: document.querySelector('.terminal-find') === bar,
+        targetConnected: event.target instanceof Node ? event.target.isConnected : null,
+        cancelBubble: event.cancelBubble,
         query: document.querySelector<HTMLInputElement>('.terminal-find input')?.value })
     }
     const capture = (event: Event) => {
