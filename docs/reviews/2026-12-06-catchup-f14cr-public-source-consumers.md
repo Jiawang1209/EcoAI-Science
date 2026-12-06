@@ -34,7 +34,15 @@
 
 - [x] 完整差异、当前143项/类型扫描和自有公开运行完成。
 - [x] 独立只读审查分类及来源候选。
-- [ ] 本地main合入后适当重验；原canonical备份、原子接续七行当前证据。
-- [ ] 最终main/audit清洁和源码/测试/构建/资源保持核对。
+- [x] 本地main合入后适当重验；原canonical备份、原子接续七行当前证据。
+- [x] 最终main/audit清洁和源码/测试/构建/资源保持核对。
 
 当前拟将七行补为限定范围消费者记录，17→10；其他894行、所有901摘要、raw585/274/35/7、旧evidence/嵌套接受/12组outside及四个已解决候选保留。登记数量不是功能数或完成率。原两边界保持：尚未证明全部平台/包/公开入口；MCP初始两次晚释放原因仍未知，后续通过不代表根因修复。整体追平goal继续active，无推送、无发布。
+
+## Main最终验收与登记
+
+main/audit实际运行头 `ad87b8a85307e6df8c3e4d3f6a303b7cf74916c6`：143项/22文件71.94秒、类型和凭据扫描8.13秒通过，0失败/跳过。相对起点仅三份docs变化；2086项源/测试/资产、其余冻结tracked输入、main631和audit629构建文件全部保持。独立只读复核再次现场核对2086摘要和受保护bundle SHA/inode，未发现阻断。
+
+最终候选 `8497c149db3dc01b7d1265b3af7c3c13e3de6a12c1b9b04f497be31627a17897` 已登记，原canonical原字节备份为 `f14z/current-consumer-queue-before-f14cr.json`。只更新七行证据/状态，其他894行完全不变、901来源摘要全保持；pending17→10，状态585 equal/301 consumer/10 pending/5 unused，raw585/274/35/7不变。旧evidence/嵌套接受、12组池外、四个已解决候选、原两边界全部保留。
+
+原有audit是唯一活动托管附件，Git仅main和audit两树；本项未创建功能worktree或分发包根。测试/检查/源码导出及postinstall自有根均已清理，外部报告和日志保留。资源事实观察后才关闭checkbox，见 `f14cr/resource-closure.json`。`runtimeAcceptanceMain` 固定上述实际运行头，最后文档头只推进外层runtimeMain。无新增产品构建/Electron/真实API/跨平台声明，无推送发布，整体goal继续active。
