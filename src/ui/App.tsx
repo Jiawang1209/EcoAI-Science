@@ -3979,6 +3979,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   const deleteBrowserFile = (path: string) => { if (文件所在) 删一个(path); else { const relative = browserWorkspaceRelative(path); if (relative) 删一个(relative) } }
   const deleteBrowserDirectory = (path: string) => { if (文件所在) 删一个目录(path); else { const relative = browserWorkspaceRelative(path); if (relative) 删一个目录(relative) } }
 
+  // 宽窄只改变布局；同一 owner 的阅读与滚动状态应继续留在原面板中。
   const 造文件面板 = (铺开: boolean) => (
     <CodeEditingContext.Provider value={codeEditing}>
       <FilesView
@@ -3986,7 +3987,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         navigation={browserNavigation}
         canModifyPath={browserCanModify}
         onClosePreview={() => setFilePreviewOpen(false)}
-        key={`${文件面板身份}#${铺开 ? "宽" : "窄"}`}
+        key={文件面板身份}
         铺开={铺开}
         {...(rightDockWidth > workbenchLayout.dockDefault
           ? { onShrink: resetWorkbenchDock }
