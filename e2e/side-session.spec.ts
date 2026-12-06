@@ -153,6 +153,14 @@ test.describe("侧边对话 · native", () => {
     })
 
     await test.step("B：刻度尺——坞默认宽放得下就画；压到 344px 以下收起，正文把留白要回去", async () => {
+      const measured = await 格.locator('.turn-nav').evaluate(el => {
+        let container = el.parentElement
+        while (container && !getComputedStyle(container).containerType.includes('inline-size')) container = container.parentElement
+        return { viewportWidth: innerWidth, containerWidth: container?.getBoundingClientRect().width,
+          rulerDisplay: getComputedStyle(el).display, dockWidth: el.closest('.right-dock')?.getBoundingClientRect().width }
+      })
+      const native = await dawn.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getContentBounds())
+      writeFileSync(test.info().outputPath('side-ruler-before.json'), JSON.stringify({ ...measured, nativeContentBounds: native }, null, 2) + '\n')
       await expect(格.locator(".turn-nav")).toBeVisible()
       await 坞(page).evaluate((el) => {
         ;(el as HTMLElement).style.width = "300px"
