@@ -24,9 +24,12 @@ for(const ratio of [.2,.5])test(`opening a script restores proportions across co
  await page.setViewportSize({width:1920,height:1000})
  const intended=ratio===.2?1/3:ratio,expected=ratio===.2?640:960
  await expect.poll(async()=>(await read()).viewport).toBe(1920)
+ const beforeLayoutReady=await read()
+ // The browser viewport changes before the resize-driven React layout commits.
+ await expect.poll(async()=>(await read()).width).toBe(`${expected}px`)
  const wide=await read()
  await page.screenshot({path:info.outputPath('wide-open.png'),animations:'disabled'})
- writeFileSync(info.outputPath('resize-observations.json'),JSON.stringify({ratio,narrow,wide,intended,expected,inputHash,sourcePreserved:sha(input)===inputHash,modelRequests:dawn.requests.length},null,2))
+ writeFileSync(info.outputPath('resize-observations.json'),JSON.stringify({ratio,narrow,beforeLayoutReady,wide,intended,expected,inputHash,sourcePreserved:sha(input)===inputHash,modelRequests:dawn.requests.length},null,2))
  expect(narrow.viewport).toBe(1080);expect(narrow.width).toBe('336px');expect(narrow.overflow).toBe(false)
  expect(wide.ratio).toBe(intended);expect(wide.width).toBe(`${expected}px`);expect(wide.overflow).toBe(false)
  expect(sha(input)).toBe(inputHash);expect(dawn.requests).toHaveLength(0)
