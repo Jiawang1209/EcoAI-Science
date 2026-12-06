@@ -19,6 +19,8 @@
 外部证据：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14di/`。13运行门输入与main保护成立，私有根均移除；126份本工作区生成的非build截图/结果已逐字节保存在runtime-owned-generated，audit原有截图保持。旧R22 live字段将在新状态层保留为历史对象并替换为本轮明确终态。后续桌面几何、终端宽态各独立codex分支分提交维护，再合本地main及重新完整验收。
 
 - [x] 完整终态、逐ID/跳过/视觉及退出解析，全部失败和生成证据保存。
-- [ ] 恢复audit附着，实际托管归档观察后关闭本轮工作区。
+- [x] 恢复audit附着，实际托管归档观察后关闭本轮工作区。
 
 当前完整普通验收失败，整体goal继续active；其他OS、云Actions、付费API、系统Keychain及科学质量不冒称已验，原MCP两次晚释放原因仍未知。
+
+资源关闭已实际观察：audit恢复附着后托管归档，附件archived_worktree、final-runtime-acceptance路径及Git条目消失，分支保留c98b9b49（1次纯证据文档提交）。126份生成截图/结果已先逐字节保存外部，再随托管归档移除工作区；13门私有运行根均已移除，audit三份既有忽略截图、main原631与保护SHA/inode保持。当前普通整轮实际1098通过/7失败/1跳过，原32失败本轮已过但不能称全量成功；后续桌面几何与终端宽态两维护分支继续，goal active。

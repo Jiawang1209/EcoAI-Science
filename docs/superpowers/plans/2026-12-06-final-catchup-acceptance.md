@@ -55,3 +55,5 @@ F14df增量已关闭：55a3bad4筛选5桌面/2586全UI，main实际0ebd3bc0同�
 F14dg增量已关闭：33882e26 18桌面/2586全UI、main实际6a9088b9同头audit构建/18桌面通过；物理End诊断、私有绑定、图片解码及GUI继续证据已存。资源关闭已实际观察：恢复audit附着后托管归档，附件archived_worktree、特性路径及Git条目消失，codex/terminal-input-image-contracts保留14f33726六次特性提交。8自有门根均已移除，4个自有zsh profile作为明确外部case证据保留；main631及保护SHA/inode不变。固定901/23旧组及全部原边界保持，新增后24组。原普通1071/32/3不变，本项覆盖5、累计22、其余10视觉与最终完整门继续；goal active。
 
 F14dh增量已关闭：仅10已审PNG，四原通过基线及原参数保持，c10dd4f5两轮14项和2586全UI、main实际9cd887b5同头audit构建/14项通过。资源关闭已实际观察：恢复audit附着后托管归档，附件archived_worktree、特性路径及Git条目消失，codex/reviewed-visual-baselines保留804528da四次特性提交。7自有门根移除、main原631及保护SHA/inode保持，全部旧expected/actual/diff保留外部证据。固定901/24旧组及全部原边界保持，新增后25组。原普通1071/32/3不变，累计32项原失败均有定向验收；最终完整普通、明确私有Python/R及其余最终门待办，goal active。
+
+F14di整轮实际终态c5852615：完整CI与前置门通过；普通1106为1098通过/7失败/1设计取舍跳过、0重试，14visual与私有Py/R2过、1193正常退出。R22旧live字段在新requirements-after-f14di.json历史层保留并以明确失败终态替代；不把原32转绿称全量通过。资源关闭已实际观察：audit恢复附着后托管归档，附件archived_worktree、final-runtime-acceptance路径及Git条目消失，分支保留c98b9b49（1次纯证据文档提交）。126份生成截图/结果已先逐字节保存外部，再随托管归档移除工作区；13门私有运行根均已移除，audit三份既有忽略截图、main原631与保护SHA/inode保持。当前普通整轮实际1098通过/7失败/1跳过，原32失败本轮已过但不能称全量成功；后续桌面几何与终端宽态两维护分支继续，goal active。
