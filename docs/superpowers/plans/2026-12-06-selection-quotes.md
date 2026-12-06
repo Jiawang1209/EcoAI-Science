@@ -33,4 +33,4 @@
 - [x] 独立只读审查，处理缺陷并补红绿回归；必要的完整UI与相关Node、类型/安全/构建通过。提交验收报告和ledger。
 - [x] 本地main fast-forward后重验当前输入，比较构建及2018基线输入到新增实际集合；固定901池逐行核对更新、池外新增单独接受，保留原历史和边界。
 - [x] 独立核对来源候选后登记；提交main验收文档，不推送发布。
-- [ ] 恢复audit附着后managed归档，确认attachment归档、路径/Git条目消失、分支保留，最后勾选资源并保持整体goal active。
+- [x] 恢复audit附着后managed归档，确认attachment归档、路径/Git条目消失、分支保留，最后勾选资源并保持整体goal active。

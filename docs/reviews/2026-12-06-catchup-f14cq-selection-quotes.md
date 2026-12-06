@@ -28,7 +28,7 @@ xterm正常选区、备用缓冲拖选与点击重放、宽字符及跨行保持
 - [x] 独立只读审查，发现已处理。
 - [x] 本地main合入后最终输入全组复验。
 - [x] 固定901池只登记实际变动行，新增池外接受单列并保留历史。
-- [ ] 审计附着恢复、托管特性树归档与资源状态实际核对。
+- [x] 审计附着恢复、托管特性树归档与资源状态实际核对。
 
 17待来源证据与原两条未闭合边界不自动关闭。此前MCP初始GC-direct两次晚释放虽在清理前关闭，原因仍未知；后续通过不称根因已修。数量不是功能数或完成率。整体追平目标继续active，无推送、无发布。
 
@@ -39,3 +39,9 @@ xterm正常选区、备用缓冲拖选与点击重放、宽字符及跨行保持
 独立只读复核通过后，登记候选 `8ba6ffc28dcec4399e00714a8951d7b5e729b1d4c900e4afb8d1d3d5a2548bcd`，旧canonical原字节保存在 `f14z/current-consumer-queue-before-f14cq.json`。固定901池仅16实际行更新/885不变，raw585 exact/274 changed/35 local-only/7 reference-only，状态585 equal/294 consumer/17 pending/5 unused；旧evidence和嵌套接受、11组池外历史、两原边界及三个已解决候选逐项保留。本项33个池外输入单列，selection候选另行解决。数量不是功能数或完成率。
 
 `runtimeAcceptanceMain` 保留上述实际运行头，后续仅文档的关闭头只推进外层 `runtimeMain`。来源登记完成，托管资源归档仍待实际核对，未提前勾选。整体goal继续active，无推送发布。
+
+## 资源关闭
+
+先恢复审计附着、main/audit同步到 `444f65716e0fc1f4924662abdd0c5ac96d9f6128`，再调用managed归档。已观察 attachment 为 archived_worktree，原selection-quotes路径和Git worktree条目均消失，`codex/selection-quotes`仍保留于该提交。自有运行根全部删除，64正常关闭/4重开、2038冻结源码main/audit相同、受保护额外bundle SHA/inode保持；本项无分发包根。确认这些事实后才勾选资源项，原始记录见外部 `f14cq/resource-closure.json`。
+
+本项完成，特性分支六次提交，关闭补记仅改文档；17待来源证据、两个原边界和整体追平目标继续进行。后续继续核对其余公开入口、平台和来源证据，不把源码统计当功能完成率。未推送、未发布。
