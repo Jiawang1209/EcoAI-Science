@@ -1,8 +1,9 @@
-import type { Page, TestInfo } from '@playwright/test'
+import { expect, type Page, type TestInfo } from '@playwright/test'
 import { writeFileSync } from 'node:fs'
 
 /** Passive observation only: never consumes, changes or replays an input event. */
 export async function observeTerminalSearchKeys(page: Page, info: TestInfo) {
+  await expect(page.locator('.terminal-find')).toBeVisible()
   await page.evaluate(() => {
     const bar = document.querySelector('.terminal-find')
     if (!bar) throw new Error('Open the original search bar before observing keys')
