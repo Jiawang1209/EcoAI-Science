@@ -152,7 +152,7 @@ test.describe("侧边对话 · native", () => {
       await expect(头).toContainText("已导出 3 轮")
     })
 
-    await test.step("B：刻度尺——坞默认宽放得下就画；压到 344px 以下收起，正文把留白要回去", async () => {
+    await test.step("B：刻度尺——真实分隔条跨过 344px 显隐阈值，窄时把正文留白还回去", async () => {
       const measured = await 格.locator('.turn-nav').evaluate(el => {
         let container = el.parentElement
         while (container && !getComputedStyle(container).containerType.includes('inline-size')) container = container.parentElement
@@ -161,13 +161,58 @@ test.describe("侧边对话 · native", () => {
       })
       const native = await dawn.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getContentBounds())
       writeFileSync(test.info().outputPath('side-ruler-before.json'), JSON.stringify({ ...measured, nativeContentBounds: native }, null, 2) + '\n')
-      await expect(格.locator(".turn-nav")).toBeVisible()
-      await 坞(page).evaluate((el) => {
-        ;(el as HTMLElement).style.width = "300px"
+      // 小屏默认 dock 上限可能不足344；显式建立可达的宽态，保留产品布局限制。
+      await dawn.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setContentSize(1280, 900))
+      await expect.poll(() => page.evaluate(() => innerWidth)).toBe(1280)
+      const sash = 坞(page).getByRole('separator', { name: '调整面板宽度', exact: true })
+      const min = Number(await sash.getAttribute('aria-valuemin'))
+      const max = Number(await sash.getAttribute('aria-valuemax'))
+      expect(max).toBeGreaterThan(344)
+      const settle = () => page.locator('.body').evaluate(async el => {
+        await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+        await Promise.all(el.getAnimations().map(animation => animation.finished))
       })
+      const contentWidth = () => 格.locator('.turn-nav').evaluate(el => {
+        let container = el.parentElement
+        while (container && !getComputedStyle(container).containerType.includes('inline-size')) container = container.parentElement
+        if (!container) throw new Error('Missing ruler query container')
+        const css = getComputedStyle(container)
+        return container.getBoundingClientRect().width - parseFloat(css.borderLeftWidth) - parseFloat(css.borderRightWidth)
+          - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight)
+      })
+      const toMin = async () => {
+        let width = Number(await sash.getAttribute('aria-valuenow'))
+        const steps = Math.ceil((width - min) / 16)
+        expect(steps).toBeGreaterThanOrEqual(0); expect(steps).toBeLessThan(100)
+        for (let i = 0; i < steps; i++) {
+          await sash.press('ArrowRight'); width = Math.max(min, width - 16)
+          await expect(sash).toHaveAttribute('aria-valuenow', String(width))
+        }
+        await settle()
+        await expect(sash).toHaveAttribute('aria-valuenow', String(min))
+      }
+      await toMin()
+      for (let i = 0; await contentWidth() < 344; i++) {
+        expect(i).toBeLessThan(100)
+        const width = Number(await sash.getAttribute('aria-valuenow'))
+        expect(width).toBeLessThan(max)
+        await sash.press('ArrowLeft')
+        await expect(sash).toHaveAttribute('aria-valuenow', String(Math.min(max, width + 16)))
+        await settle()
+      }
+      const wide = await contentWidth()
+      expect(wide).toBeGreaterThanOrEqual(344)
+      await expect(格.locator(".turn-nav")).toBeVisible()
+      expect(await 格.locator('.turns').evaluate(el => getComputedStyle(el).paddingLeft)).toBe('32px')
+      await toMin()
+      const narrow = await contentWidth()
+      expect(narrow).toBeGreaterThan(0); expect(narrow).toBeLessThan(344)
       await expect(格.locator(".turn-nav")).toBeHidden()
       const 左 = await 格.locator(".turns").evaluate((el) => getComputedStyle(el).paddingLeft)
       expect(左).toBe("12px")
+      writeFileSync(test.info().outputPath('side-ruler-threshold.json'), JSON.stringify({ viewportWidth: 1280, min, max,
+        wideContentWidth: wide, narrowContentWidth: narrow, widePaddingLeft: '32px', narrowPaddingLeft: 左,
+        realSeparatorUsed: true, noDomWidthOverride: true }, null, 2) + '\n')
     })
   })
 
