@@ -599,7 +599,8 @@
 /** 8.35: endpoint defaults include per-model API and base URL metadata. */
 /** 8.52: explicit thinking activity and shared conversation/terminal process presentation. */
 /** 8.53: per-reply model identity and ordered thinking fragments. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.53"
+/** 8.54: selected conversation/terminal context and scoped pending terminal quotes. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.54"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 

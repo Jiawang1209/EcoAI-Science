@@ -466,7 +466,7 @@ describe("协议版本 · 5.5", () => {
    */
   // 8.40：远端共享终端的明确选择与可选连接/目录元信息。
   it("版本号与这份说明一致", () => {
-    expect(WORKBENCH_PROTOCOL_VERSION).toBe("8.53")
+    expect(WORKBENCH_PROTOCOL_VERSION).toBe("8.54")
   })
 
   it("major 不同即不兼容，1.x 的界面连不上 2.0 的服务端", () => {
