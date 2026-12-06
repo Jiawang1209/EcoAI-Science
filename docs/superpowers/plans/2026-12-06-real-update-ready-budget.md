@@ -10,9 +10,9 @@
 
 证据：F14cu原公开60秒入口138.79秒exit1且正常退出/输入保持；只读诊断导出记录162297ms首次ready并完成生产自动重启269.06秒，诊断helper不当作原入口通过。main187Node/11UI/type/security基线通过且2090源码与本分支相同。
 
-- [ ] tests/scripts/rehearsal-update-download.test.ts：假时钟模拟90000ms才ready，在显式180000预算下应成功；无ready须到180000才拒绝。默认60000拒绝与小包提前ready作为控制。先跑原helper，预期2红/2控制通过，保存完整结果。
-- [ ] scripts/rehearsal-ui.mjs：签名改为`downloadRehearsalUpdate(page, { readyTimeoutMs = 60_000 } = {})`，最后waitFor用`timeout: readyTimeoutMs`。scripts/rehearse-isolated-real-update.mjs调用传`{ readyTimeoutMs: 180_000 }`。仅恢复参考真实ZIP预算。
-- [ ] 运行全部相关Node/UI、类型/凭据扫描。现有自有两包776运行输入与分支相同，helper在包外，不重复build；核对包/dist/ZIP/签名、共享Electron和main额外bundle身份。
+- [x] tests/scripts/rehearsal-update-download.test.ts：假时钟模拟90000ms才ready，在显式180000预算下应成功；无ready须到180000才拒绝。默认60000拒绝与小包提前ready作为控制。先跑原helper，预期2红/2控制通过，保存完整结果。
+- [x] scripts/rehearsal-ui.mjs：签名改为`downloadRehearsalUpdate(page, { readyTimeoutMs = 60_000 } = {})`，最后waitFor用`timeout: readyTimeoutMs`。scripts/rehearse-isolated-real-update.mjs调用传`{ readyTimeoutMs: 180_000 }`。仅恢复参考真实ZIP预算。
+- [x] 运行全部相关Node/UI、类型/凭据扫描。现有自有两包776运行输入与分支相同，helper在包外，不重复build；核对包/dist/ZIP/签名、共享Electron和main额外bundle身份。
 - [ ] 本分支原公开npm real-update正向、错包拒绝和handoff兼容实际运行；保留原始退出/正常关机/自动重启/实际版本/备份inode/输入与根清理证据。
 - [ ] 独立只读复核，分次提交合本地main，同组测试及上述三公开命令main复验。canonical固定901摘要/旧嵌套接受/两边界和4pending保持，包外变更单独登记，四来源F14cu完整登记继续。
 - [ ] 全部执行终态后清理自有两包，恢复audit托管附着，再归档feature；观察路径/Git条目消失且分支保留后关闭资源项。goal保持active，无网络推送发布。

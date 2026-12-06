@@ -82,7 +82,7 @@ export async function runPhysicalUpdate({ previousZip, nextZip, evidence, isolat
     expect(taskIds.length).toBeGreaterThan(0)
     receipt.before = { identity: launched.identity, inode: initialInode, files: initialFiles, binding: initialBinding, configSha, taskIds, credentialsSha: sha(credentials) }
     checked('previous-ui-and-credential')
-    await downloadRehearsalUpdate(page)
+    await downloadRehearsalUpdate(page, { readyTimeoutMs: 180_000 })
     const ready = await invoke('getUpdateState'); expect(ready.状态.阶段).toBe('ready')
     receipt.download = { bytes: statSync(ready.状态.包路径).size, sha256: sha(ready.状态.包路径) }; expect(receipt.download.sha256).toBe(served.sha256)
     const captureHandoff = () => {

@@ -41,8 +41,8 @@ export async function sendRehearsalMessage(page, text, expectedReply) {
   return answer
 }
 
-export async function downloadRehearsalUpdate(page) {
+export async function downloadRehearsalUpdate(page, { readyTimeoutMs = 60_000 } = {}) {
   await page.locator('.update-row').waitFor({ state: 'visible', timeout: 30_000 })
   await page.locator('.update-download-icon').click()
-  await page.getByRole('button', { name: /^(重启并更新|Restart and update)$/ }).waitFor({ state: 'visible', timeout: 60_000 })
+  await page.getByRole('button', { name: /^(重启并更新|Restart and update)$/ }).waitFor({ state: 'visible', timeout: readyTimeoutMs })
 }
