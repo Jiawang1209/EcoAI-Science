@@ -698,13 +698,17 @@ test("本地文件没有「下载」那颗按钮", async ({ dawn }) => {
  * 从哪儿进去的，不该只有你自己记得）。
  */
 test.describe("上传", () => {
-  test.use({ dawnOptions: { fakeSsh: true, pickFiles: ["/tmp/dawn-上传的.txt"] } })
+  test.use({ dawnOptions: async ({}, use, info) => {
+    const { mkdirSync, writeFileSync } = await import("node:fs")
+    const { dirname } = await import("node:path")
+    const input = info.outputPath("picker-input", "dawn-上传的.txt")
+    mkdirSync(dirname(input), { recursive: true })
+    writeFileSync(input, "这是从本机传上去的\n")
+    await use({ fakeSsh: true, pickFiles: [input] })
+  } })
 
   test("**传上去、撞名问三选一、落一条账**", async ({ dawn }) => {
     const { page, dbPath } = dawn
-    const { writeFileSync } = await import("node:fs")
-    writeFileSync("/tmp/dawn-上传的.txt", "这是从本机传上去的\n")
-
     await 展开远端(page)
     await 加一台(page, { label: "假机器" })
     await page.locator(".remote-row").first().getByRole("button", { name: "新建远端任务", exact: true }).click()
