@@ -611,3 +611,6 @@ F14cq main最终复验：1fb06f36实际输入552Node/2586全UI/60Electron全部�
 
 
 F14cq最终关闭：特性分支六次分步提交，main实际1fb06f36已通过完整552Node/2586全UI/60Electron；接受补记444f6571后恢复audit并观察managed archived_worktree、特性路径/Git条目消失和分支保留，才关闭资源计划。2038源码/631构建/64正常退出与4重开、自有根及受保护额外bundle保持均有证据。16固定行更新/885不变、33池外、17待证据及两原边界保留，整体goal继续active，无推送发布。
+
+
+F14cr当前公开消费者核对：七份来源完整逐字符/JSON差异已读，143项/22文件、类型扫描及自有源码导出原npm smoke正向/无key拒绝和真实科研fixtureCLI通过；48阶段缓存写入格与JSON逐项一致、五配对/缺单位两组不执行。历史spike只验清单锁/静态关系/自有postinstall，不称运行或spawnteract等价；708静态输入无spike，既有direct-eval警告保持。NUL盘点2086含旧2038外48中文路径，3618输入与主631构建保持，执行根已清。独立只读审查七行拟17→10及894其他/901摘要/12外部历史/四resolved/两原边界无阻断；接着main143及类型扫描，尚未登记canonical，goal active，无推送发布。
