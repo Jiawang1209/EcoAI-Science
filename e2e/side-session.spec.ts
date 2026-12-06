@@ -321,7 +321,12 @@ test.describe("侧边对话 · 团队 chip", () => {
     })
 
     await 坞(page).locator(".side-chat .chip-group .chip").first().click()
-    const 格 = 坞(page).locator(".team-panel")
+    const surface = 坞(page).locator(".collaboration-team-surface")
+    await expect(surface).toBeVisible()
+    await expect(surface.locator(':scope > [data-team-source="side"]')).toBeVisible()
+    await expect(surface.getByRole('region',{name:'运行总览',exact:true})).toContainText('把这个仓库审一遍')
+    await surface.getByText('团队管理与原始记录',{exact:true}).click()
+    const 格 = surface.locator(".team-panel")
     await expect(格).toBeVisible({ timeout: 30_000 })
     await expect(格.locator(".team-name")).toHaveText("审稿小队")
     await expect(格.locator('[data-team-source="side"]')).toBeVisible()
@@ -352,12 +357,12 @@ test("**新建任务那一屏：坞里另开一段是普通对话，不带文件
 })
 
 /**
- * **坞里的输入卡与主区同高、底边对齐**（2026-09-29，作者选的「底边对齐 + 同高」）。
- * 笔记本屏（坞开着）主区附栏折两行，坞里也两行；大屏主区一行放得下，坞里跟着排成一行（「上传文件」只留图标）。
- * 两种宽度都量：只量一种的话，另一种会悄悄错开一行（实测 1920 下 203 vs 176）。
+ * 输入正文区同高、底边对齐；当前440px以下侧栏按既有样式分行，保留模型和发送按钮的可点击空间。
+ * 窄栏总高差必须恰好来自附栏行数，而不能来自空占位符撑高或错位。
+ * 两种宽度和短窗都量；宽栏仍要求整卡同高。
  */
 for (const [宽, 高] of [[1280, 900], [1920, 1080], [1280, 480]] as const) {
-  test(`**${宽} 宽${高 === 480 ? " · 480 高" : ""}：坞里的输入卡与主区一样高、底边对齐**`, async ({ dawn }) => {
+  test(`**${宽} 宽${高 === 480 ? " · 480 高" : ""}：两处输入正文区等高、底边对齐且窄栏按钮可点**`, async ({ dawn }) => {
     const { page, app } = dawn
     await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0]!.setContentSize(w!, h!), [宽, 高])
     await 开一段临时会话(page, "你好")
@@ -365,9 +370,24 @@ for (const [宽, 高] of [[1280, 900], [1920, 1080], [1280, 480]] as const) {
     const 量 = async () => {
       const 主 = await 主区(page).locator(".composer-card").boundingBox()
       const 侧 = await 坞(page).locator(".composer-card").boundingBox()
-      return 主 && 侧 ? { 高差: Math.round(Math.abs(主.height - 侧.height)), 底差: Math.round(Math.abs(主.y + 主.height - (侧.y + 侧.height))) } : undefined
+      const 主附栏 = await 主区(page).locator(".composer-footer").boundingBox()
+      const 侧附栏 = await 坞(page).locator(".composer-footer").boundingBox()
+      if (!主 || !侧 || !主附栏 || !侧附栏) return undefined
+      const 侧容器宽 = await 坞(page).locator('.conversation').evaluate(el => { const css=getComputedStyle(el); return el.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight) })
+      const 正文高差 = Math.abs((主.height - 主附栏.height) - (侧.height - 侧附栏.height))
+      return { 正文高差: Math.round(正文高差), 底差: Math.round(Math.abs(主.y + 主.height - (侧.y + 侧.height))), 宽栏高差: 侧容器宽 > 440 ? Math.round(Math.abs(主.height - 侧.height)) : 0 }
     }
-    await expect.poll(量, { timeout: 10_000 }).toEqual({ 高差: 0, 底差: 0 })
+    await expect.poll(量, { timeout: 10_000 }).toEqual({ 正文高差: 0, 底差: 0, 宽栏高差: 0 })
+    for (const root of [主区(page), 坞(page)]) {
+      const card = (await root.locator('.composer-card').boundingBox())!
+      for (const selector of ['.model-trigger','.send-btn']) {
+        const button = (await root.locator('.composer-footer '+selector).boundingBox())!
+        expect(button.width).toBeGreaterThanOrEqual(24);expect(button.height).toBeGreaterThanOrEqual(24)
+        expect(button.x).toBeGreaterThanOrEqual(card.x);expect(button.x+button.width).toBeLessThanOrEqual(card.x+card.width+1)
+        expect(button.y).toBeGreaterThanOrEqual(card.y);expect(button.y+button.height).toBeLessThanOrEqual(card.y+card.height+1)
+        if(selector==='.model-trigger')await root.locator('.composer-footer '+selector).click({trial:true})
+      }
+    }
     if (高 === 480) {
       for (const root of [主区(page), 坞(page)]) {
         expect((await root.locator('.turns > div').first().boundingBox())!.height, "矮窗两处转录均须保留可读空间").toBeGreaterThan(48)
@@ -385,10 +405,11 @@ for (const [宽, 高] of [[1280, 900], [1920, 1080], [1280, 480]] as const) {
       await input.evaluate(el => el.clientHeight + 1),
     )
     await input.fill("第一行\n第二行\n第三行")
+    await 坞(page).locator('.composer-footer .send-btn').click({trial:true})
     await expect.poll(() => input.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThan(空高)
     await input.fill("")
     await expect.poll(() => input.evaluate(el => el.getBoundingClientRect().height)).toBe(空高)
-    await expect.poll(量).toEqual({ 高差: 0, 底差: 0 })
+    await expect.poll(量).toEqual({ 正文高差: 0, 底差: 0, 宽栏高差: 0 })
     await test.info().attach("aligned-composers", { body: await page.screenshot({ path: test.info().outputPath("aligned-composers.png") }), contentType: "image/png" })
   })
 }
