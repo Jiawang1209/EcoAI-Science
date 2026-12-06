@@ -18,10 +18,11 @@
  * **describe 名字里刻意不含「内核会话」或「解释器路径」**：`test:e2e:only`
  * 用这两个词把机器相关的 spec 排除在外，本文件靠 `test.skip` 自己把关。
  */
-import { existsSync, readFileSync, readdirSync } from "node:fs"
+import { copyFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { join, resolve } from "node:path"
-import { test, expect, 开一段临时会话, 等进了对话, 进设置, 进坞, 用某个agent开一段 } from "./fixtures.js"
+import { test, expect, CANNED_REPLY, 开一段临时会话, 等进了对话, 进设置, 进坞, 用某个agent开一段 } from "./fixtures.js"
+import { expectContinuedNativeReply, mainConversationOwner } from "./helpers/continued-native-reply.js"
 
 const KERNEL = "dawn-spike"
 const KERNEL_JSON = join(homedir(), "Library", "Jupyter", "kernels", KERNEL, "kernel.json")
@@ -58,7 +59,7 @@ test.describe("笔记本 · 真内核链路", () => {
 
   test.skip(!有, `本机没有 ${KERNEL} kernelspec`)
 
-  test("agent 跑的与人敲的落在同一台内核；下一条消息给模型带前缀、转录只显示人敲的", async ({ dawn }) => {
+  test("agent 跑的与人敲的落在同一台内核；下一条消息给模型带前缀、转录只显示人敲的", async ({ dawn }, info) => {
     const { page } = dawn
     await expect(page.locator(".app-shell")).toBeVisible()
     await expect(page.getByRole("button", { name: "新建任务" })).toBeEnabled()
@@ -75,7 +76,7 @@ test.describe("笔记本 · 真内核链路", () => {
     await page.getByRole("button", { name: "新建任务" }).click()
     await 开一段临时会话(page)
     await 等进了对话(page)
-    const 输入 = page.getByPlaceholder(/输入问题/)
+    const 输入 = page.locator("main.main textarea.composer-field")
     await 输入.fill("@Py 算一下")
     await page.getByRole("button", { name: "发送", exact: true }).click()
 
@@ -84,6 +85,8 @@ test.describe("笔记本 · 真内核链路", () => {
     const cells = page.locator(".nb-cell")
     await expect(cells).toHaveCount(1, { timeout: 90_000 })
     await expect(cells.first().locator(".kout-text")).toContainText("42", { timeout: 60_000 })
+    await expect(page.locator("main.main").getByText(CANNED_REPLY, { exact: true })).toHaveCount(1, { timeout: 30_000 })
+    const owner = await mainConversationOwner(page)
 
     // ④ 人在输入框里接着用 x —— **同一台内核的判据**
     const 代码框 = page.getByRole("textbox", { name: "要跑的代码" })
@@ -95,12 +98,18 @@ test.describe("笔记本 · 真内核链路", () => {
 
     // ⑤ 再对模型说一句——请求体里那条 user message 带前缀，转录里只显示「继续」
     const 之前 = dawn.requests.length
-    await 输入.fill("继续")
-    await page.getByRole("button", { name: "发送", exact: true }).click()
+    const 期待wire = "[用户在 Python 内核里跑了]\n```python\nprint(x * 2)\n```\n输出：84\n\n继续"
+    await expectContinuedNativeReply(dawn, owner, "继续", async () => {
+      await 输入.fill("继续")
+      await page.getByRole("button", { name: "发送", exact: true }).click()
+    }, info, 期待wire)
     await expect(page.getByText(/假模型已应答/).last()).toBeVisible({ timeout: 30_000 })
     expect(dawn.requests.length).toBeGreaterThan(之前)
 
-    const 最后请求 = dawn.requests.at(-1) as { body?: { messages?: Array<{ role?: string; content?: unknown }> } }
+    const 最后请求 = dawn.requests.slice(之前).findLast(r => {
+      const messages = (r as { body?: { messages?: Array<{ role?: string; content?: unknown }> } }).body?.messages ?? []
+      return 文本(messages.findLast(m => m.role === "user")?.content) === 期待wire
+    }) as { body?: { messages?: Array<{ role?: string; content?: unknown }> } }
     const 最后user = [...(最后请求.body?.messages ?? [])].reverse().find((m) => m.role === "user")
     const 模型看的 = 文本(最后user?.content)
     expect(模型看的.startsWith("[用户在 Python 内核里跑了]"), `模型看的：${模型看的}`).toBe(true)
@@ -139,6 +148,12 @@ test.describe("笔记本 · 真内核链路", () => {
     const md = readFileSync(join(下载, readdirSync(下载).find((f) => f.startsWith("笔记本-") && f.endsWith(".md"))!), "utf8")
     expect(md).toContain("### [2] Python · 你")
     expect(md).toContain("print(x * 2)")
+    copyFileSync(join(下载, readdirSync(下载).find(f => f.endsWith(".ipynb"))!), info.outputPath("shared-kernel.ipynb"))
+    copyFileSync(join(下载, readdirSync(下载).find(f => f.startsWith("笔记本-") && f.endsWith(".md"))!), info.outputPath("shared-kernel.md"))
+    writeFileSync(info.outputPath("shared-kernel-evidence.json"), JSON.stringify({ owner, executable: PY, agentValue: 42, humanValue: 84,
+      modelWireUser: 模型看的, visibleUserMarker: "继续", cells: nb.cells.length, cellOwners: nb.cells.map(c => c.metadata.dawn.who),
+      ipynbAndMarkdownRetained: true }, null, 2) + "\n")
+    await page.screenshot({ path: info.outputPath("shared-kernel-notebook.png") })
   })
 })
 

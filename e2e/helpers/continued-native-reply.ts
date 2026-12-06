@@ -18,7 +18,7 @@ const lastUser = (request: unknown): string => text((request as {
 
 /** Observe the existing one-way event bridge; this helper never invokes a backend operation. */
 export async function expectContinuedNativeReply(
-  dawn: DawnFixture, owner: string, marker: string, send: () => Promise<void>, info: TestInfo,
+  dawn: DawnFixture, owner: string, marker: string, send: () => Promise<void>, info: TestInfo, wireUser = marker,
 ): Promise<void> {
   const { page } = dawn
   expect(await mainConversationOwner(page)).toBe(owner)
@@ -38,8 +38,8 @@ export async function expectContinuedNativeReply(
   }, owner)
   try {
     await send()
-    // A new native request whose latest user message is this exact marker, not an old/auxiliary request.
-    await expect.poll(() => dawn.requests.slice(requestStart).some(r => lastUser(r) === marker), { timeout: 30_000 }).toBe(true)
+    // The wire text can include explicit Notebook context; the visible user turn remains marker.
+    await expect.poll(() => dawn.requests.slice(requestStart).some(r => lastUser(r) === wireUser), { timeout: 30_000 }).toBe(true)
     const observed = () => page.evaluate(() => (window as unknown as {
       __continuedReply: { items: TranscriptItem[] }
     }).__continuedReply.items)
@@ -55,8 +55,8 @@ export async function expectContinuedNativeReply(
     const visibleReply = page.locator(`main.main [data-turn-id="${reply!.id}"]`)
     await expect(visibleReply).toBeVisible()
     await expect(visibleReply).toContainText(CANNED_REPLY)
-    writeFileSync(info.outputPath("continued-native-reply.json"), JSON.stringify({ owner, marker, oldIds, requestStart,
-      matchingNewRequests: dawn.requests.slice(requestStart).filter(r => lastUser(r) === marker).length,
+    writeFileSync(info.outputPath("continued-native-reply.json"), JSON.stringify({ owner, marker, wireUser, oldIds, requestStart,
+      matchingNewRequests: dawn.requests.slice(requestStart).filter(r => lastUser(r) === wireUser).length,
       user, reply, observedViaExistingOneWayBridge: true, noBackendInvoke: true }, null, 2) + "\n")
   } finally {
     await page.evaluate(() => {

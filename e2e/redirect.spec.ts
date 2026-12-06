@@ -17,10 +17,11 @@
  * 不停的话那条 bash 会一直跑满 20 秒，关应用时还挂着一个子进程（Task 6 审查点过）。
  */
 import type { Locator, Page } from "@playwright/test"
-import { existsSync, readFileSync } from "node:fs"
+import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
 import { test, expect, CANNED_REPLY, 开一段临时会话, 在项目里开会话, 等进了对话, 进坞, 进设置 } from "./fixtures.js"
+import { mainConversationOwner } from "./helpers/continued-native-reply.js"
 
 const 主区 = (page: Page) => page.locator("main.main")
 const 坞 = (page: Page) => page.locator("aside.right-dock")
@@ -166,14 +167,14 @@ test.describe("停止 · 真内核", () => {
       realKernels: true,
       toolCall: {
         toolName: "run_code",
-        args: { language: "python", code: 'import time\nprint("开始了", flush=True)\ntime.sleep(30)' },
+        args: { language: "python", code: 'import time, os\nprint("开始了", os.getpid(), flush=True)\ntime.sleep(30)' },
         say: "我跑一段。",
       },
     },
   })
   test.skip(!有, `本机没有 ${KERNEL} kernelspec`)
 
-  test("**按停止时内核真的停了**：run_code 在跑 sleep(30)，停止后 10 秒内内核回到空闲、那格标已中断", async ({ dawn }) => {
+  test("**按停止时内核真的停了**：run_code 在跑 sleep(30)，停止后 10 秒内内核回到空闲、那格标已中断", async ({ dawn }, info) => {
     const { page } = dawn
     const PY = 解释器路径()
     await 进设置(page, "内核")
@@ -191,12 +192,30 @@ test.describe("停止 · 真内核", () => {
     const 胶囊 = page.locator(".nb-pill")
     await expect(胶囊).toContainText("运行中", { timeout: 90_000 })
     await expect(page.locator(".nb-cell").first().locator(".kout-text")).toContainText("开始了", { timeout: 60_000 })
+    const owner = await mainConversationOwner(page)
+    const pid = Number((await page.locator(".nb-cell").first().locator(".kout-text").innerText()).match(/开始了\s+(\d+)/)?.[1])
+    expect(pid).toBeGreaterThan(1)
 
+    const 停止时刻 = Date.now()
     await 主区(page).getByRole("button", { name: "停止", exact: true }).click()
     /** 修之前：pi 等着工具返回、工具等着内核跑完——胶囊要「运行中」整整 30 秒，停止键按下去这一轮也停不下来 */
     await expect(胶囊).toContainText("空闲", { timeout: 10_000 })
+    const 停止耗时 = Date.now() - 停止时刻
+    expect(停止耗时).toBeLessThan(10_000)
     await expect(page.locator(".nb-cell").first()).toContainText("（已中断）")
     await expect(主区(page).locator(".tool").first().locator(".tool-status")).toHaveText("已中断")
     await expect(主区(page).getByRole("button", { name: "发送", exact: true })).toBeVisible()
+    // 原进程与命名空间继续可用；新建空内核既没有 os，也不应有相同 PID。
+    const 代码框 = page.getByRole("textbox", { name: "要跑的代码" })
+    await 代码框.fill('print("STOP_CONTINUE", os.getpid(), 40 + 2)')
+    await 代码框.press(process.platform === "darwin" ? "Meta+Enter" : "Control+Enter")
+    await expect(page.locator(".nb-cell")).toHaveCount(2)
+    await expect(page.locator(".nb-cell").nth(1).locator(".kout-text")).toContainText(`STOP_CONTINUE ${pid} 42`, { timeout: 10_000 })
+    expect(await mainConversationOwner(page)).toBe(owner)
+    await expect(胶囊).toContainText("空闲")
+    writeFileSync(info.outputPath("kernel-stop-evidence.json"), JSON.stringify({ owner, executable: PY, kernelPid: pid,
+      sleepSeconds: 30, stopMilliseconds: 停止耗时, originalCellAndToolInterrupted: true, sameProcessAndNamespaceContinued: true,
+      continuedOutput: `STOP_CONTINUE ${pid} 42` }, null, 2) + "\n")
+    await page.screenshot({ path: info.outputPath("kernel-stop-continued.png") })
   })
 })
