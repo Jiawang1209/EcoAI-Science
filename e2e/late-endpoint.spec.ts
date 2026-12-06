@@ -22,12 +22,15 @@
  * 它把起点调回和真实安装一样。
  */
 import { test, expect, CANNED_REPLY, 等进了对话 , 进设置 } from "./fixtures.js"
+import { writeFileSync } from "node:fs"
+import { expectContinuedNativeReply, mainConversationOwner } from "./helpers/continued-native-reply.js"
 
 test.describe("启动时一个 provider 覆盖都没有", () => {
   test.use({ dawnOptions: { noModelsBase: true } })
 
-  test("**中途加一个自定义端点，当场就能选到、能对话** —— 不用重启", async ({ dawn }) => {
+  test("**中途加一个自定义端点，当场就能选到、能对话** —— 不用重启", async ({ dawn }, info) => {
     const { page, mockUrl, requests } = dawn
+    const mainPid = await dawn.app.evaluate(() => process.pid)
 
     await 进设置(page, "模型服务")
     await page.getByRole("button", { name: /添加模型服务/ }).click()
@@ -56,18 +59,32 @@ test.describe("启动时一个 provider 覆盖都没有", () => {
      * 而这个用例刻意没有基底目录、也没给 deepseek 填过 key——
      * 拿它开会话本来就该失败。**要验的是 `late` 这一条路。**
      */
-    // 2026-08-11：这颗从「换一个 agent」改叫「换一个 LLM」——DAWN 自己才是那个 agent
-    await page.getByRole("button", { name: /切换服务|选择 agent|ds-chat|DeepSeek/ }).click()
+    // 当前默认服务可以已是 late；仍通过实际服务菜单选择，不依赖旧默认名。
+    await page.locator(".agent-pill").getByRole("button").click()
     await page.getByRole("menuitem", { name: "late" }).click()
     await 等进了对话(page)
     // **模型选择的地方有它**——作者说的正是这一句
     await expect(page.locator(".composer")).toContainText("late-7b", { timeout: 20_000 })
 
-    await page.getByPlaceholder(/输入问题/).fill("你好")
-    await page.getByRole("button", { name: "发送", exact: true }).click()
+    const owner = await mainConversationOwner(page)
+    const requestStart = requests.length
+    const marker = "你好，新增端点聊天标记"
+    await expectContinuedNativeReply(dawn, owner, marker, async () => {
+      await page.locator("main.main textarea.composer-field").fill(marker)
+      await page.getByRole("button", { name: "发送", exact: true }).click()
+    }, info)
     await expect(page.locator(".turns")).toContainText(CANNED_REPLY, { timeout: 60_000 })
 
     // **反空转**：请求真的打到了刚填的那个地址上
     expect(JSON.stringify(requests)).toContain("late-7b")
+    const chat = requests.slice(requestStart).find(r => {
+      const messages = (r as { body?: { messages?: { role: string; content: unknown }[] } }).body?.messages ?? []
+      return messages.findLast(m => m.role === "user")?.content === marker
+    }) as { body: { model: string } }
+    expect(chat.body.model).toBe("late-7b")
+    expect(await dawn.app.evaluate(() => process.pid)).toBe(mainPid)
+    writeFileSync(info.outputPath("late-chat-route.json"), JSON.stringify({ owner, marker, model: chat.body.model, mainPid,
+      mainProcessUnchanged: true, noModelsBase: true, modelCount: 1, newChatRequestMatched: true }, null, 2) + "\n")
+    await page.screenshot({ path: info.outputPath("late-chat-route.png") })
   })
 })
