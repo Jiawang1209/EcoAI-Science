@@ -16,7 +16,7 @@
 
 - [x] 独立分支、计划、缺步骤红灯、最小恢复及实际Git验证。
 - [x] 独立只读复核、main同组重验和来源摘要接续。
-- [ ] 恢复audit附着、托管归档及资源状态实证后关闭。
+- [x] 恢复audit附着、托管归档及资源状态实证后关闭。
 
 本片只给workflow行追加局部验收与新摘要，release整份来源及其余项仍待后续完整核对，pending10不因本片减少；旧全部历史、四已解决候选和两原边界保留。整体goal继续active，无推送发布。
 
@@ -29,3 +29,9 @@
 独立最终只读复核后登记候选 `edafb608891244aaea9f06ec83c463372e2f2446e5bcdeccd59eeae662d80fe3`，原canonical原字节备份为 `f14z/current-consumer-queue-before-f14cs.json`。固定901池只更新release.yml实际摘要/差异定位并追加局部接受，pending副本同步、状态仍待完整核对，10→10。其他900行、旧evidence和嵌套接受、12组outside、四已解决候选及两原边界保持，仅新测试作为第13组池外单列。原raw和状态计数不变，不是功能数。
 
 `runtimeAcceptanceMain` 保留上述实际运行头，最后只改文档的关闭头仅推进外层runtimeMain。整体goal active，无新产品构建/正式Actions/Windows原生/发布证明。托管资源归档待实际观察，未提前关闭。
+
+## 资源关闭
+
+main/audit同步到 `8dfffcf27e6806feb0aa7bcc9138687efd2c159e`，恢复audit附着后才managed归档。已观察archived_worktree，原特性路径和Git worktree条目消失，`codex/windows-checkout-longpaths`保留于该头。2090输入、主631构建与私有根清理核对完成，feature未创建dist或分发包。实际观察后才关闭资源项，原始记录为外部 `f14cs/resource-closure.json`。
+
+本片五次特性分支提交，另以文档补记关闭资源；整体goal继续active，pending10和两原边界保持。未推送、未发布。
