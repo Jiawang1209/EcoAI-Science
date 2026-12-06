@@ -31,12 +31,12 @@
 表中每项当前状态均为“历史定位已有，当前逐项语义与最终门待核”，尚未据此宣布完成。外部 f14cw/requirements-initial.json 将保存历史报告摘要、当前具体源/测试入口及后续逐项状态。
 
 - [x] 从原差距报告和 F14 关闭判据列要求；六个原独有文件从初始 Git 对象重新定位。
-- [x] 逐行查当前实现、测试/实机具体断言、历史 main 及保留修复；弱/缺证据保持未完成，发现功能缺口另开 codex 分支。
-- [x] 按 CI 原 body 分进程运行完整 Node/UI（forks、2 workers、verbose/hanging/JSON），类型及凭据扫描；使用独立临时 config/db/CLI/skills/Jupyter/shell，HOME 不覆盖。
-- [x] 完整构建后核对普通/专门内核逐 ID 选集，执行普通 Electron、专门内核与串行真实 R/Python kernel；用明确解释器和自有 kernelspec，不借正式 App 数据。
-- [x] 原 14 视觉/3 性能门、实际适用脚本/包/资源/公开入口逐项确认；失败先看 actual/diff，不擅自更新快照，不把其他 OS/云 Actions/付费 API/科学质量写成已验。
-- [x] 独立只读完成审计：逐要求给当前直接证据、反例、未完成或明确边界；满足全范围才考虑 goal complete。
-- [x] 核对所有自有运行根/包/进程清理、main 受保护文件及两树状态，保留失败日志/报告/分支，不推送发布。
+- [ ] 逐行查当前实现、测试/实机具体断言、历史 main 及保留修复；弱/缺证据保持未完成，发现功能缺口另开 codex 分支。
+- [ ] 按 CI 原 body 分进程运行完整 Node/UI（forks、2 workers、verbose/hanging/JSON），类型及凭据扫描；使用独立临时 config/db/CLI/skills/Jupyter/shell，HOME 不覆盖。
+- [ ] 完整构建后核对普通/专门内核逐 ID 选集，执行普通 Electron、专门内核与串行真实 R/Python kernel；用明确解释器和自有 kernelspec，不借正式 App 数据。
+- [ ] 原 14 视觉/3 性能门、实际适用脚本/包/资源/公开入口逐项确认；失败先看 actual/diff，不擅自更新快照，不把其他 OS/云 Actions/付费 API/科学质量写成已验。
+- [ ] 独立只读完成审计：逐要求给当前直接证据、反例、未完成或明确边界；满足全范围才考虑 goal complete。
+- [ ] 核对所有自有运行根/包/进程清理、main 受保护文件及两树状态，保留失败日志/报告/分支，不推送发布。
 
 首个运行门是完整 Node/UI 的本机 CI body。npm pretest 会重建 audit 的忽略 electron 缓存，属于本阶段有意验证输出；main 的原 631 文件及额外 evaluate-current-api.js SHA/inode 必须保持。后续门依赖真实终态，不因观察超时重启进程；验证期间不编辑相关源/测试。
 
