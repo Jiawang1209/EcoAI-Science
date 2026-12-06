@@ -682,3 +682,7 @@ F14cy最终关闭：当前完整CI在9820f85b取得5831Node通过/22条件跳过
 ### F14df：项目科研目录与远端上传验收
 
 独立codex/project-upload-regression-contracts先隔离picker输入再保留旧定位复现2失败，原中间新增group/预览类型假设失败保留。最终55a3bad4筛选5桌面26.24秒/5正常退出、2586全UI132.11秒及构建通过；main实际0ebd3bc0同头audit构建8.65秒、筛选5桌面26.12秒通过。项目canonical地址、primary初始化/反馈、真实目录及AGENTS约定/canary保持；上传原件和另存件使用同connection实际不同target，下载28字节均与保留输入及SHA一致，原冲突3选项/另存完成/两upload账本保留，不称未执行覆盖、真SSH/OSchooser或neverrewritten。六次特性提交保留5d9ada67，独立审查、来源发布及托管归档实际观察完成，8门根清理，main保护保持。固定901/22旧组保持、新增后23组；原1071/32/3不改，累计17项、其余15项及最终整轮待办，goal active，未推送发布。
+
+### F14dg：终端图片与中文输入验收
+
+33882e26四文件18桌面/2586全UI通过；main实际6a9088b9同头audit构建8.66秒及18桌面65.88秒/18正常退出通过。旧图片美元号判据迁移为唯一PTY实际raw/cols/rows生产同源就绪；End实传1b5b46与原私有zsh绑定缺失已观察，仅自有profile补明确绑定，保留物理中文编辑和图片全部行为。资源关闭已实际观察：恢复audit附着后托管归档，附件archived_worktree、特性路径及Git条目消失，codex/terminal-input-image-contracts保留14f33726六次特性提交。8自有门根均已移除，4个自有zsh profile作为明确外部case证据保留；main631及保护SHA/inode不变。固定901/23旧组及全部原边界保持，新增后24组。原普通1071/32/3不变，本项覆盖5、累计22、其余10视觉与最终完整门继续；goal active。
