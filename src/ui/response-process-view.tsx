@@ -13,7 +13,7 @@ export function ResponseIdentity({provider,label,model}:{provider?:string|undefi
 }
 function ResponseThought({entry,fragmentKey}:{entry:Extract<ProcessEntry,{kind:'thought'}>;fragmentKey:string}){
   const [open,setOpen]=useResponseThoughtExpansion(fragmentKey,entry.active)
-  return <details className="response-thought" data-thought-id={entry.id} open={open} onToggle={event=>setOpen(event.currentTarget.open)}><summary>{t("思考内容")}</summary><div className="response-thought-text">{entry.text}</div></details>
+  return <details className="response-thought" data-thought-id={entry.id} data-source-turn-id={entry.turnId} open={open} onToggle={event=>setOpen(event.currentTarget.open)}><summary>{t("思考内容")}</summary><div className="response-thought-text">{entry.text}</div></details>
 }
 export function ResponseProcessView({process,open,onToggle,renderTool}:{process:ResponseProcess;open:boolean;onToggle:()=>void;renderTool:(item:Extract<TranscriptItem,{type:'tool'}>)=>ReactNode}){
   if(!process.entries.length)return null

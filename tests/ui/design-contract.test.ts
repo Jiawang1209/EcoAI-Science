@@ -2184,3 +2184,16 @@ it("顶栏按钮复用可见浮层，不靠原生title，宽度与侧栏共用�
   expect(topbar).toContain('role="tooltip"')
   expect(styles).toContain('width: calc(var(--dawn-sidebar-content-w) - var(--dawn-space-4))')
 })
+
+
+describe("划选引用保持纯文本与来源定位身份",()=>{
+  it("浮层与引用卡不把选中原文或来源解释为HTML，思考来源与答案定位属性分开",()=>{
+    for(const file of ["selection-actions.tsx","selection-quote-cards.tsx"]){
+      const source=read(file)
+      expect(source).not.toMatch(/dangerouslySetInnerHTML|\.innerHTML\s*=|insertAdjacentHTML/)
+    }
+    const process=read("response-process-view.tsx")
+    expect(process).toContain('data-source-turn-id={entry.turnId}')
+    expect(process).not.toContain('data-turn-id={entry.turnId}')
+  })
+})

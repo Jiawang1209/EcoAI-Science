@@ -2,6 +2,11 @@ import {autoArrangementRequestPrefix} from '../protocol/task-arrangement.js'
 import { ThinkingExpansionScope, useThinkingExpansion } from './thinking-expansion.js'
 import { KernelPlotImage } from './kernel-plot-image.js'
 import { isKernelPlotMediaType } from './kernel-plot-model.js'
+import { SelectionActions } from './selection-actions.js'
+import { SelectionQuoteCards } from './selection-quote-cards.js'
+import { type SelectionQuote } from '../protocol/selection-quotes.js'
+import {formatConversationSelectionQuotes} from './selection-quote-prompt.js'
+import { $selectionQuotes, $selectionQuoteJump, selectionQuoteSourceHandled, acknowledgeSelectionQuoteSource, addSelectionQuote, removeSelectionQuote, takeSelectionQuotes, restoreSelectionQuotes, finishSelectionQuotes } from './state/selection-quotes.js'
 import { splitLinkedScriptPrompt } from "./code-editor-ai.js"
 import {useComposerAttachments} from './use-composer-attachments.js'
 import { ProjectInfo } from './project-info.js'
@@ -3802,6 +3807,7 @@ export function ConversationView({
   models,
   model,
   onSend: send,
+  onSelectionSideAsk,
   prepareMessage,
   scriptContext,
   allowBotDispatch = false,
@@ -3987,6 +3993,7 @@ export function ConversationView({
   allowBotDispatch?: boolean | undefined
   /** Snapshot linked editor context before clear/echo/queue; a thrown error preserves input. */
   prepareMessage?: ((text: string) => string) | undefined
+  onSelectionSideAsk?: ((quote: SelectionQuote) => void | Promise<void>) | undefined
   scriptContext?: React.ReactNode
   onSend: (
     text: string,
@@ -4131,6 +4138,8 @@ export function ConversationView({
    */
   const [附过文件, 设附过文件] = useState(false)
   /** 外部文件只在内存排队；发送时才经原IPC落盘到本项目的 .dawn/attachments。 */
+  const selectionQuotes = useStore($selectionQuotes)[session.sessionId] ?? []
+  const quoteSourceJump = useStore($selectionQuoteJump)
   const failedDraft = useStore($failedDrafts)[session.sessionId]
   /** 点开看大图的那张（2026-08-25，学 Codex）；undefined = 没开 */
   const [看大图, 设看大图] = useState<待发的图 | undefined>(undefined)
@@ -4731,11 +4740,38 @@ export function ConversationView({
     )
     return () => clearTimeout(限)
   }, [搜索跳到, 会话搜索目标, items, session.sessionId, on跳空, 可收过程])
+  useEffect(() => {
+    const quote = quoteSourceJump?.quote
+    if (selectionQuoteSourceHandled(quoteSourceJump)) return
+    if (!quote || quote.source.kind !== "conversation" || quote.source.sessionId !== session.sessionId || !quote.source.itemId) return
+    const id = quote.source.itemId
+    设搜索命中id(id)
+    行回调最新.current.确保可见(id)
+    const owner = 可收过程.find(group => group.itemIds.includes(id) || group.thinkingTurnIds.includes(id))
+    if (owner) 设轮次过程展开(old => ({...old, [owner.turnId]: true}))
+    let remaining = 20, frame = 0
+    const locate = () => {
+      const root = 对话根.current
+      const thought = Array.from(root?.querySelectorAll<HTMLElement>('[data-source-turn-id]') ?? []).find(el => el.dataset.sourceTurnId === id && el.textContent?.includes(quote.text))
+      if (thought) {
+        if (thought instanceof HTMLDetailsElement) thought.open = true
+        thought.scrollIntoView?.({block:"center"}); thought.dataset.searchHit = "true"
+        setTimeout(() => { delete thought.dataset.searchHit }, 2400)
+      } else if (!滚到并高亮(root, id, [quote.text.trim().slice(0, 80).toLowerCase()])) {
+        if (--remaining > 0) { frame = requestAnimationFrame(locate); return }
+        设发送出错(t("无法定位这段引用，原内容可能已不在当前记录中"))
+      }
+      acknowledgeSelectionQuoteSource(quoteSourceJump)
+      贴底.current?.stopScroll()
+    }
+    frame = requestAnimationFrame(locate)
+    return () => cancelAnimationFrame(frame)
+  }, [quoteSourceJump, session.sessionId, 可收过程])
   /**
    * 框里有没有东西可发。**只有图也算**（协议 4.12）：
    * 「看看这张图」这种意图人常常懒得打字。
    */
-  const 有东西要发 = draft.trim().length > 0 || 待发图.length > 0
+  const 有东西要发 = draft.trim().length > 0 || 待发图.length > 0 || selectionQuotes.length > 0
   const lastTurn = items.filter((i) => i.type === "turn").at(-1)
   const suggestionTurnId = lastTurn?.type === "turn" && lastTurn.who === "agent" && lastTurn.final ? lastTurn.id : ""
   const nextPrompt = useNextPrompt(
@@ -4896,7 +4932,8 @@ export function ConversationView({
   )
 
   return (
-    <div className="conversation" ref={对话根}>
+    <div className="conversation" ref={对话根} data-quote-session-id={session.sessionId}>
+      {!disabled ? <SelectionActions root={对话根} sessionId={session.sessionId} onAdd={quote => { addSelectionQuote(session.sessionId, quote); 对话根.current?.querySelector<HTMLTextAreaElement>("textarea.composer-field")?.focus() }} onSideAsk={onSelectionSideAsk} /> : null}
       {/* agent 名与 kind 已经搬到 composer 的 pill 里——**一个事实只显示一次**。
           这里留下的是会话生死与中止入口，它们属于顶部 */}
       {主顶栏 ? createPortal(会话头, 主顶栏) : 会话头}
@@ -5126,7 +5163,7 @@ export function ConversationView({
            * 「看看这张图」这种意图，人常常懒得打字——
            * 拦下来的话表现是「按了发送什么都没发生」。
            */
-          if (!text && 待发图.length === 0 && 待发文件.length === 0) return
+          if (!text && 待发图.length === 0 && 待发文件.length === 0 && selectionQuotes.length === 0) return
           /**
            * **`/plan`（先出方案，2026-09-27，D4）**：界面拦下来切开关，**不把 `/plan` 送给模型**。
            * `/plan 问题` = 打开开关 + 发「问题」；只打 `/plan` = 只打开开关。
@@ -5156,7 +5193,7 @@ export function ConversationView({
            * 失败（这一轮还在跑、写权不在）照「乐观清空、失败还回去」那一套：话放回框里，原因写在框下。
            */
           // `/plan /compact x`：`/plan` 已经被剥掉，余下的是**方案期里的一个问题**，不再当斜杠命令拦（否则开关没开、倒去压缩了）
-          const 压缩令 = !先开方案 && onCompact && 待发图.length === 0 && 待发文件.length === 0 ? 是压缩命令(text) : undefined
+          const 压缩令 = !先开方案 && onCompact && selectionQuotes.length === 0 && 待发图.length === 0 && 待发文件.length === 0 ? 是压缩命令(text) : undefined
           if (压缩令 && onCompact) {
             clearDraft(session.sessionId)
             设发送出错(undefined)
@@ -5214,6 +5251,7 @@ export function ConversationView({
            * 但**清了就必须接得住失败**——否则字和图一起消失，
            * 而屏幕上什么都没有，那正是作者看见的「没有任何反应」。
            */
+          const 这次的引用 = takeSelectionQuotes(session.sessionId)
           const 这次的图 = 待发图
           const 这次的文件 = 待发文件
           设待发图([])
@@ -5239,7 +5277,7 @@ export function ConversationView({
           const 撤回显 = 送法
             ? undefined
             : onEcho?.(
-                剥掉粘贴标记(text),
+                formatConversationSelectionQuotes(这次的引用, 剥掉粘贴标记(text)),
                 这次的图.flatMap((x) => (x.预览 ? [x.预览] : [])),
               )
           void (async () => {
@@ -5281,12 +5319,14 @@ export function ConversationView({
              * 「这一句是怎么发出去的」的断言都要跟着改，而它们关心的不是这个。
              */
             if (scriptEnvelope) 终文 += scriptEnvelope
+            终文 = formatConversationSelectionQuotes(这次的引用, 终文)
             return 这次的图.length > 0
               ? onSend(终文, 这次的图.map(报给协议), ...(送法 ? [送法] : []))
               : 送法
                 ? onSend(终文, undefined, 送法)
                 : onSend(终文)
-          })().catch((e: unknown) => {
+          })().then(() => finishSelectionQuotes(session.sessionId, 这次的引用)).catch((e: unknown) => {
+            restoreSelectionQuotes(session.sessionId, 这次的引用)
             撤回显?.()
             if (pendingSendWait.current === thisSendWait) {
               pendingSendWait.current = undefined
@@ -5314,6 +5354,7 @@ export function ConversationView({
         ) : null}
         {onAnswerQuestion ? pendingQuestions.map((record) => <QuestionCard key={record.requestId} sessionId={session.sessionId} record={record} onAnswer={(answer) => onAnswerQuestion(record.requestId, answer)} />) : null}
         <div className="composer-card" hidden={questionTakeover}>
+        <SelectionQuoteCards quotes={selectionQuotes} onRemove={id => removeSelectionQuote(session.sessionId, id)} />
         <ComposerEnvironment remote={session.remote}>
             {session.remote || onPickWorkspace || workspace ? (
               <WorkspaceEntry key={session.sessionId}
