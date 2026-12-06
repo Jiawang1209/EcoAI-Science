@@ -26,8 +26,8 @@ export async function observeTerminalSearchKeys(page: Page, info: TestInfo) {
       if (!(target instanceof Element) || !target.closest('.terminal-find, .xterm-helper-textarea')) return
       record(event, 'document-capture')
       if (event.type === 'keydown') {
-        queueMicrotask(() => record(event, 'after-dispatch-microtask'))
-        const id = requestAnimationFrame(() => { frames.delete(id); record(event, 'after-dispatch-frame') })
+        queueMicrotask(() => record(event, 'capture-microtask'))
+        const id = requestAnimationFrame(() => { frames.delete(id); record(event, 'next-frame') })
         frames.add(id)
       }
     }
