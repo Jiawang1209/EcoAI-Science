@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import { stripVTControlCharacters } from 'node:util'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { prepareWideTerminal } from './helpers/wide-terminal-fixture.js'
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGO4o6YGRAwQCgAjRgSh7v9IEwAAAABJRU5ErkJggg=='
 async function open(page: Page) {
   await page.getByRole('button', { name: '终端面板', exact: true }).click()
@@ -155,20 +156,26 @@ test('an unsupported old image preview warns while the same conversation and ori
   await expect(page.locator('.session-tab[aria-selected="true"]')).toHaveAttribute('data-session', target.sessionId)
 })
 
-test('the current owner can close its last resumed terminal, reopen directly and continue the original image without reconnecting the GUI', async ({ dawn }) => {
+test('the current owner can close its last resumed terminal, reopen directly and continue the original image without reconnecting the GUI', async ({ dawn }, info) => {
   const { page, requests } = dawn
+  const wide = await prepareWideTerminal(dawn.app, page, info)
   await 在项目里开会话(page); await 等进了对话(page)
   const ownerId = await page.locator('.session-tab[aria-selected="true"]').getAttribute('data-session')
   expect(ownerId).toBeTruthy()
   await page.evaluate(async sessionId => { await window.dawn!.invoke('renameSession', { sessionId: sessionId!, title: 'CURRENT_OWNER_HISTORY' }) }, ownerId)
   const count = await page.evaluate(async () => (await window.dawn!.invoke('listTasks', {}) as any).data.length)
   await open(page)
+  await wide('initial-shell')
   const resumeOwner = async () => {
     await type(page, `dawn --resume ${ownerId}`)
     await expect(page.getByRole('button', { name: 'EcoAI 模式', exact: true })).toHaveAttribute('aria-pressed', 'true')
     expect((await mode(page, await terminal(page))).sessionId).toBe(ownerId)
   }
-  const ready = async () => expect.poll(async () => /[$#%]$/.test(stripVTControlCharacters(await page.locator('.dock .xterm-screen').innerText()).trimEnd())).toBe(true)
+  let readySequence = 0
+  const ready = async () => {
+    await expect.poll(async () => /[$#%]$/.test(stripVTControlCharacters(await page.locator('.dock .xterm-screen').innerText()).trimEnd())).toBe(true)
+    await wide(`shell-ready-${++readySequence}`)
+  }
   await resumeOwner()
   await expect(page.locator('.dock .xterm-screen')).toContainText('输入 未提供')
   await page.locator('.dock .term-host').evaluate((el, data) => {
