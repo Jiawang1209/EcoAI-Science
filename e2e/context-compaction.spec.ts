@@ -177,6 +177,10 @@ test.describe("窄附栏", () => {
       await expect(缝).toHaveAttribute("aria-valuenow", String(宽))
     }
     await expect(缝).toHaveAttribute("aria-valuenow", String(下限))
+    // ARIA 先更新，grid 仍可能在过渡；等真实布局结束再量最窄状态。
+    await page.locator(".body").evaluate(async el => { await Promise.all(el.getAnimations().map(animation => animation.finished)) })
+    await expect.poll(async () => Math.abs((await 坞.boundingBox())!.width - 下限)).toBeLessThan(1)
+    const 坞盒 = (await 坞.boundingBox())!
     const 钮 = 仪表(坞)
     await expect(钮).toHaveAccessibleName(/^上下文 <1%$/)
     const 容器宽 = await 钮.evaluate(el => {
@@ -213,7 +217,7 @@ test.describe("窄附栏", () => {
     expect(弹层盒.y).toBeGreaterThanOrEqual(0)
     expect(弹层盒.x + 弹层盒.width).toBeLessThanOrEqual(窗口.width)
     expect(弹层盒.y + 弹层盒.height).toBeLessThanOrEqual(窗口.height)
-    writeFileSync(info.outputPath("narrow-context-meter.json"), JSON.stringify({ separatorMin: 下限, separatorNow: 宽, containerWidth: 容器宽,
+    writeFileSync(info.outputPath("narrow-context-meter.json"), JSON.stringify({ separatorMin: 下限, separatorNow: 宽, dock: 坞盒, containerWidth: 容器宽,
       card: 卡, permission: 权限, meter: 仪表盒, model: 模型盒, popup: 弹层盒, window: 窗口 }, null, 2) + "\n")
     await page.screenshot({ path: info.outputPath("narrow-context-meter.png") })
   })
