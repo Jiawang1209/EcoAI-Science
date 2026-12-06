@@ -8,6 +8,9 @@ import { followEditorScript, LinkedScript, openEditorFile } from './linked-scrip
 import { CodeEditingContext, useStableCodeEditing } from './code-editing-context.js'
 import { createCodeEditorStore, editorDocumentPath, type EditorScope } from './state/code-editor.js'
 import { Topbar } from './topbar.js'
+import { selectionNavigation } from './selection-navigation.js'
+import type { SelectionQuote } from '../protocol/selection-quotes.js'
+import { $selectionQuoteJump, addSelectionQuote } from './state/selection-quotes.js'
 import { resolveWorkbenchLayout, readWorkbenchProportions, saveWorkbenchProportions } from './workbench-layout.js'
 import { ProjectDialog } from './project-dialog.js'
 import { AppHome, HomeButton } from './app-home.js'
@@ -2639,6 +2642,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     地方: string,
     说: (m: string) => void,
     inherit?: { agentId: string; contextFromSessionId: string },
+    commitAttach?: (attach: () => void) => boolean,
   ): Promise<string | undefined> => {
     let id: string | undefined
     if (地方.startsWith("r:")) {
@@ -2660,7 +2664,12 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     }
     if (!id) return undefined
     if ($侧边地方.get() === 地方) {
-      挂进坞(地方, id)
+      const createdId = id
+      const attach = () => 挂进坞(地方, createdId)
+      // A selection request must still own navigation before persisting/resetting the side slot.
+      if (commitAttach) {
+        if (!commitAttach(attach)) { 说(t("当前会话已变化，请重新选择文字")); return undefined }
+      } else attach()
       return id
     }
     说(t("新的一段已在原来那一处建好；这边已换了地方，没挂进坞里"))
@@ -3332,12 +3341,14 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     // A legacy PTY selection must show that exact record, including its exited state.
     const legacyTerminal = session?.kind === 'pty' && 终端们.find(t => t.sessionId === sessionId)
     if (legacyTerminal) { 选中终端(legacyTerminal.sessionId); return }
-    const 活着的 = 终端们.find((t) => t.state !== "exited")
+    const 活着的 = 终端们.find(t => t.sessionId === $dockSessionId.get() && t.state !== "exited")
+      ?? 终端们.find(t => t.state !== "exited")
     if (活着的) {
       选中终端(活着的.sessionId)
       return
     }
-    setDockSessionId(undefined)
+    // Preserve a requested target until the authoritative scope list arrives.
+    // An old owner cannot render here because currentTerminalId is scope-filtered.
     // A project's list may still belong to the previous view. Read the intended
     // scope before deciding there is no PTY, rather than creating a duplicate.
     const request = terminalIntent.current
@@ -3362,9 +3373,10 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           || !sessionId && (owner === 无会话 || !owner) && (!projectId || x.projectId === projectId))
       })
       setLinkedTerminals(owned)
-      const live = owned.find(x => x.state !== 'exited')
+      const live = owned.find(x => x.sessionId === $dockSessionId.get() && x.state !== 'exited')
+        ?? owned.find(x => x.state !== 'exited')
       if (live) 选中终端(live.sessionId)
-      else 开一个终端()
+      else { setDockSessionId(undefined); 开一个终端() }
     }).catch(error => { if (current()) fail(error) })
   }, [dockOpen, 终端主人, 终端们, ptyAgentId, 开一个终端, 选中终端])
 
@@ -4474,6 +4486,81 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
    * `槽.$待答权限` / `槽.$会话开关` 的当下值由**订着它们的那一处**交进来（`现`）：主槽 App 自己订着，缺省
    * `.get()` 就是新的；侧槽订在坞格 `挂着` 里（Task 6 审查 M1），由它渲染时带着值来调。
    */
+  const askSelectionInSide = async (quote: SelectionQuote) => {
+    const navigation = quoteNavigation(true)
+    const originSession = $activeSessionId.get(), originTerminal = $dockSessionId.get()
+    const terminal = quote.source.terminalId ? 终端们.find(row => row.sessionId === quote.source.terminalId) : undefined
+    const terminalProject = terminal?.projectId ? projects.find(row => row.projectId === terminal.projectId) : undefined
+    const place = terminal?.remote ? `r:${terminal.remote.connectionId}` : terminalProject && !terminalProject.temporary ? `p:${terminalProject.projectId}` : $侧边地方.get() ?? 临时地方
+    if ($侧边地方.get() !== place) navigation.commit(() => 载入侧边(place))
+    let id = $侧边会话id.get()
+    if (!id) {
+      let reason = ""
+      id = await 另开到坞里(place, message => { reason = message }, undefined, attach => navigation.commit(attach))
+      if (!id) throw Error(reason || t("无法打开侧边对话，请重试"))
+    }
+    if (!navigation.current() || $activeSessionId.get() !== originSession || $dockSessionId.get() !== originTerminal || $侧边地方.get() !== place || $侧边会话id.get() !== id) throw Error(t("当前会话已变化，请重新选择文字"))
+    addSelectionQuote(id, quote)
+    navigation.commit(() => { showWorkbench(); 打开坞里的对话() })
+    let attempts = 30
+    const focus = () => {
+      if (!navigation.current() || $侧边会话id.get() !== id) return
+      const input = document.querySelector<HTMLTextAreaElement>('aside.right-dock textarea.composer-field')
+      if (input) input.focus()
+      else if (--attempts > 0) requestAnimationFrame(focus)
+    }
+    requestAnimationFrame(focus)
+  }
+  const quoteNavigation = (includeSide = false) => selectionNavigation(() => [$activeSessionId.get(), $activeProjectId.get(), $dockSessionId.get(), $dockOpen.get(), $view.get(), appPageRevision(), ...(includeSide ? [$侧边地方.get(), $侧边会话id.get()] : [])])
+  const addNormalTerminalQuote = async (quote: SelectionQuote, target: string) => {
+    const navigation = quoteNavigation()
+    const state = await client.get<TerminalAgentState>('getTerminalAgentMode', {terminalId:quote.source.terminalId!})
+    if (!navigation.current() || $dockSessionId.get() !== quote.source.terminalId || state.mode !== "normal" || state.sessionId !== target) throw Error(t("当前终端会话已变化，请重新选择文字"))
+    await returnToTerminalConversation()
+    if ($activeSessionId.get() !== target) throw Error(t("无法打开关联对话，引用尚未添加"))
+    addSelectionQuote(target, quote)
+    requestAnimationFrame(() => { if ($activeSessionId.get() === target && !$dockOpen.get()) document.querySelector<HTMLTextAreaElement>('main.main textarea.composer-field')?.focus() })
+  }
+  const selectionQuoteJump = useStore($selectionQuoteJump)
+  useEffect(() => {
+    const source = selectionQuoteJump?.quote.source
+    if (!source) return
+    const navigation = quoteNavigation()
+    const route = 回段依赖()
+    const guardedRoute: 回到那段依赖 = {...route,
+      开坞: () => { navigation.commit(route.开坞) },
+      切到: (id, project) => { navigation.commit(() => route.切到(id, project)) },
+      说没了: () => { if (navigation.current()) route.说没了() },
+    }
+    if (source.kind === "terminal" && source.terminalId) {
+      void (async () => {
+        const id = source.terminalId!
+        const state = await client.get<import('../protocol/terminal.js').TerminalControlState>('getTerminalControl', {terminalId:id})
+        if (!navigation.current()) return
+        if (!state.alive) { note(t("原终端已经关闭，引用原文仍保留")); return }
+        // Reserve the requested target before owner changes can auto-select another Shell.
+        if (!navigation.commit(() => setDockSessionId(id))) return
+        const owner = state.ownerSessionId ?? $终端归属.get().get(id)
+        if (owner?.startsWith("project:")) {
+          navigation.commit(() => { setActiveProjectId(owner.slice("project:".length)); setActiveSessionId(undefined) })
+        } else if (owner && owner !== 无会话 && owner !== $activeSessionId.get()) {
+          await 回到那段(owner, {...guardedRoute, 侧边id:()=>undefined})
+          if (!navigation.current() || $activeSessionId.get() !== owner) return
+        } else if (!owner || owner === 无会话) {
+          const record = [...$sessions.get(), ...$tempSessions.get()].find(row => row.sessionId === id)
+          navigation.commit(() => { if (record?.projectId) setActiveProjectId(record.projectId); setActiveSessionId(undefined) })
+        }
+        navigation.commit(() => { setView("conversation"); setDockOpen(true) })
+        requestAnimationFrame(() => { if (navigation.current()) void 选中终端(id) })
+      })().catch(error => { if (navigation.current()) fail(error) })
+    } else if (source.sessionId) {
+      navigation.commit(showWorkbench)
+      if (source.sessionId === $侧边会话id.get()) navigation.commit(打开坞里的对话)
+      else { navigation.commit(() => setDockOpen(false)); void 回到那段(source.sessionId, guardedRoute).catch(error => { if (navigation.current()) fail(error) }) }
+    }
+    return navigation.dispose
+  }, [selectionQuoteJump])
+
   const 对话回调 = (s: SessionSummary, 槽: 转录槽, 现: 槽现值 = { 待答权限: 槽.$待答权限.get(), 会话开关们: 槽.$会话开关.get() }): 坞格对话回调 => {
     const { 待答权限, 会话开关们 } = 现
     const 这段任务 = tasks.find((x) => x.sessionId === s.sessionId)
@@ -4554,6 +4641,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
               client.get("setSessionConfigOption", { sessionId: s.sessionId, configId: "dawn.plan", value: on ? "1" : "" }).then(() => undefined),
           }
         : {}),
+      onSelectionSideAsk: askSelectionInSide,
       stoppedInputId: 槽.$stoppedInputId.get(),
       externalInputRunning: 跑着的会话.has(s.sessionId),
       onAnswerPlan: (planId: string, action: "approve" | "discard" | "execute" | "stop" | "finish", text?: string) =>
@@ -6152,6 +6240,8 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           {/* 原生终端占据主区；原对话保持挂载，CLI 在同一 PTY 中运行。 */}
           {dockOpen ? (
             <TerminalDock
+              onSelectionSideAsk={askSelectionInSide}
+              onSelectionConversation={addNormalTerminalQuote}
               client={client}
               fullPage={view === "conversation"}
               onResize={(cols, rows) => {

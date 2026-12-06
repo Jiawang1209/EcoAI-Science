@@ -4,12 +4,16 @@ import { showHome, $appPage } from '../../src/ui/state/app-page.js'
 import { App } from '../../src/ui/App.js'
 import { createClient } from '../../src/ui/client.js'
 import { OPERATIONS, WORKBENCH_PROTOCOL_VERSION, type SessionSummary } from '../../src/protocol/index.js'
-import { $dockOpen, $dockSessionId, $dockChunks, $activeSessionId, $projects, $providers, $sessions, $tempSessions, $终端归属, $terminalAgentSessions, setActiveProjectId, setActiveSessionId, setDockOpen, setDockSessionId, setView } from '../../src/ui/state/index.js'
+import { $items, $dockOpen, $dockSessionId, $dockChunks, $activeSessionId, $activeProjectId, $projects, $providers, $sessions, $tempSessions, $终端归属, $terminalAgentSessions, setActiveProjectId, setActiveSessionId, setDockOpen, setDockSessionId, setView } from '../../src/ui/state/index.js'
+import {$selectionQuotes,requestSelectionQuoteSource} from '../../src/ui/state/selection-quotes.js'
+import {$侧边会话id,$侧边地方,挂进坞,载入侧边,SIDE_SESSION_KEY} from '../../src/ui/state/side-chat.js'
 
 // The state/navigation integration is under test; real PTYs and canvas are covered in Electron.
 vi.mock('../../src/ui/terminal.js', () => ({ TerminalPane: () => <div className="term-host" /> }))
+// Exercise App's async ownership, while selection capture itself is covered separately.
+vi.mock('../../src/ui/selection-actions.js',()=>({SelectionActions:({onSideAsk}:any)=>onSideAsk?<button onClick={()=>void onSideAsk({id:'00000000-0000-4000-8000-000000000001',text:'SELECT_THIS_REPLY',source:{kind:'conversation',sessionId:'s1',itemId:'quote-source',label:'会话文字片段'}}).catch(()=>{})}>试验侧边提问</button>:null}))
 const date = '2026-10-23T00:00:00Z'
-beforeEach(() => { setDockOpen(false); setDockSessionId(undefined); $终端归属.set(new Map()); $terminalAgentSessions.set(new Map()) })
+beforeEach(() => { localStorage.removeItem(SIDE_SESSION_KEY);载入侧边(undefined);setDockOpen(false); setDockSessionId(undefined); $终端归属.set(new Map()); $terminalAgentSessions.set(new Map()) })
 const session = (id: string, kind: 'native' | 'pty', projectId = 'p1'): SessionSummary => ({ sessionId: id, projectId, agentId: kind === 'pty' ? 'shell' : 'chat', kind, state: 'alive', title: id, pinned: false, sortOrder: 0, createdAt: date })
 function harness() {
   const calls: { op: string; req: any }[] = [], entries = [session('s1', 'native'), session('s2', 'native')]
@@ -19,6 +23,7 @@ function harness() {
   const modeReplies: ((value: unknown) => void)[] = []
   const modeChangeReplies: (() => void)[] = []
   const selectionReplies: (() => void)[] = []
+  const sideCreations: (() => void)[] = []
   const tasks: { taskId: string; workspace: string; pinned: boolean; sortOrder: number; createdAt: string }[] = []
   let projectIds = ['p1', 'p2']
   let serial = 0, defer = false, deferSnapshots = false, holdMode = false, holdSelection = false, holdModeChange = false, rejectModeChange = false, rejectedSelection: string | undefined
@@ -47,6 +52,11 @@ function harness() {
         }
         entries.push(made); value = made; break
       }
+      case 'createTask': {
+        await new Promise<void>(resolve=>sideCreations.push(resolve))
+        const made=session('side-created','native');entries.push(made)
+        value={taskId:'side-task',sessionId:made.sessionId,workspace:'/work/p1',pinned:false,sortOrder:0,createdAt:date};break
+      }
       case 'subscribeSession': {
         const kind = entries.find(x => x.sessionId === req.sessionId)?.kind ?? 'native'
         const terminal = deferSnapshots && kind === 'pty' ? await new Promise<string>(resolve => snapshots.push(resolve)) : ''
@@ -55,6 +65,7 @@ function harness() {
       case 'getTerminalAgentMode': value = holdMode
         ? await new Promise(resolve => { holdMode = false; modeReplies.push(resolve) })
         : modes.get(req.terminalId) ?? { mode: 'normal' }; break
+      case 'getTerminalControl': value={id:req.terminalId,instanceId:'i-'+req.terminalId,pid:42,cwd:'/work/p2',command:'/bin/bash',alive:true,controlled:true,ownerSessionId:'project:p2',mode:'shell',cols:80,rows:24,revision:0};break
       case 'getTerminalAgentAttachments': value = { revision: 0, pending: [] }; break
       case 'setTerminalAgentMode':
         if (rejectModeChange) throw Error('remote detach rejected')
@@ -70,7 +81,8 @@ function harness() {
     ;(OPERATIONS as any)[op]?.response.parse(value)
     return { ok: true, workbenchProtocolVersion: WORKBENCH_PROTOCOL_VERSION, data: value, warnings: [] }
   }
-  return { client: createClient(invoke, () => () => {}, async () => null), calls, pending, modes, snapshots, modeReplies, modeChangeReplies, selectionReplies,
+  return { client: createClient(invoke, () => () => {}, async () => null), calls, pending, modes, snapshots, modeReplies, modeChangeReplies, selectionReplies,sideCreations,
+    projectQuoteSources() { entries.push(session('quote-first','pty','p2'),session('quote-target','pty','p2'),session('p2-side','native','p2'));$终端归属.set(new Map([['quote-first','project:p2'],['quote-target','project:p2']]));localStorage.setItem(SIDE_SESSION_KEY,JSON.stringify({'p:p2':'p2-side'})) },
     holdNextModeChange() { holdModeChange = true },
     rejectModeChange() { rejectModeChange = true },
     rejectSelection(id: string) { rejectedSelection = id },
@@ -86,6 +98,48 @@ function harness() {
     async fail(index: number) { await act(async () => { pending[index]!.fail() }) },
   }
 }
+it('Side Ask does not reopen the workbench after Home supersedes pending creation',async()=>{
+  const h=harness();await mount(h,'s1')
+  await act(async()=>{setDockOpen(false);$items.set([{type:'turn',id:'quote-source',who:'agent',text:'SELECT_THIS_REPLY',final:true}])})
+  fireEvent.click(screen.getByRole('button',{name:'试验侧边提问'}))
+  await waitFor(()=>expect(h.sideCreations).toHaveLength(1))
+  fireEvent.click(screen.getByRole('button',{name:'首页'}));expect($appPage.get()).toBe('home')
+  await act(async()=>{h.sideCreations[0]!()})
+  expect($侧边会话id.get()).toBeUndefined()
+  expect($appPage.get()).toBe('home');expect($selectionQuotes.get()['side-created']).toBeUndefined()
+})
+it('Side Ask cannot replace a later same-place side selection while creation is pending',async()=>{
+  const h=harness();await mount(h,'s1')
+  await act(async()=>{setDockOpen(false);$items.set([{type:'turn',id:'quote-source',who:'agent',text:'SELECT_THIS_REPLY',final:true}])})
+  fireEvent.click(screen.getByRole('button',{name:'试验侧边提问'}))
+  await waitFor(()=>expect(h.sideCreations).toHaveLength(1))
+  await act(async()=>{挂进坞($侧边地方.get()!,'s2')})
+  expect($侧边会话id.get()).toBe('s2')
+  const savedSelection=localStorage.getItem(SIDE_SESSION_KEY)
+  await act(async()=>{h.sideCreations[0]!()})
+  expect(localStorage.getItem(SIDE_SESSION_KEY)).toBe(savedSelection)
+  expect($侧边会话id.get()).toBe('s2')
+  expect($selectionQuotes.get()['side-created']).toBeUndefined()
+})
+it('Side Ask cannot attach to a different main conversation in the same place after creation',async()=>{
+  const h=harness();await mount(h,'s1')
+  await act(async()=>{setDockOpen(false);$items.set([{type:'turn',id:'quote-source',who:'agent',text:'SELECT_THIS_REPLY',final:true}])})
+  fireEvent.click(screen.getByRole('button',{name:'试验侧边提问'}))
+  await waitFor(()=>expect(h.sideCreations).toHaveLength(1))
+  await act(async()=>{setActiveSessionId('s2')})
+  await act(async()=>{h.sideCreations[0]!()})
+  expect($activeSessionId.get()).toBe('s2')
+  expect($侧边会话id.get()).toBeUndefined()
+  expect($selectionQuotes.get()['side-created']).toBeUndefined()
+})
+it.each([false,true])('a cross-project source jump keeps its non-default target with the dock initially open=%s',async keepOpen=>{
+  const h=harness();h.projectQuoteSources();await mount(h,'s1')
+  await waitFor(()=>expect($dockSessionId.get()).toBeDefined())
+  await act(async()=>{if(!keepOpen)setDockOpen(false);requestSelectionQuoteSource({id:'00000000-0000-4000-8000-000000000002',text:'TARGET_TERMINAL_OUTPUT',source:{kind:'terminal',terminalId:'quote-target',label:'终端输出片段',itemId:'row:0:0'}})})
+  await waitFor(()=>expect($activeProjectId.get()).toBe('p2'))
+  await waitFor(()=>expect($dockSessionId.get(),JSON.stringify({calls:h.calls.filter(x=>['selectTerminal','getTerminalControl','listSessions','createTerminalSession'].includes(x.op)),owners:[...$终端归属.get()],active:$activeSessionId.get(),project:$activeProjectId.get()})).toBe('quote-target'))
+  expect(h.calls.filter(x=>x.op==='selectTerminal').at(-1)?.req.terminalId).toBe('quote-target')
+})
 async function mount(h: ReturnType<typeof harness>, owner?: string) {
   render(<App client={h.client} />)
   await waitFor(() => expect($providers.get().agents).toHaveLength(2))
