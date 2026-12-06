@@ -11,7 +11,9 @@
 外部证据：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14df/`。已查看初始化及上传截图。各终态门输入冻结、main原631及额外保护文件SHA/inode保持、自有根移除。相关历史模块级tmp夹具仅在runner私有TMPDIR运行并随finally根清理，新输入则为明确保留的case输出证据。合成文件只验软件流程，不称科研质量；正式App配置/凭据/数据不作夹具，不替换安装App、不构建main、不推送发布。
 
 - [x] 旧入口红灯、中间失败保留、最终5桌面及fresh全UI、独立审查。
-- [ ] 合本地main后同头audit实际复验与池外来源登记。
+- [x] 合本地main后同头audit实际复验与池外来源登记。
 - [ ] 恢复audit附着、实际托管归档观察后关闭资源。
 
 原完整普通Electron仍为04bc946c的1071通过/32失败/3跳过。本项覆盖原609/669两项，累计17项、其余15项及最终普通/视觉整轮待办；不拼接为新全量通过。固定901来源pending0不代表整体完成，goal继续active。
+
+main实际运行头0ebd3bc0ba5cfd3d29a4466ff99fdf31d946d247：同头audit类型/凭据/完整构建8.65秒、筛选5桌面26.12秒/5正常退出，0失败/跳过/重试，errors为空，3650输入保持。AGENTS/目录/canary及两个实际目标下载28字节/SHA同保留输入、同connection/owner与两条upload账本均复验。fresh UI准确绑定55a3bad4，到此main仅两份说明MD变化。main及来源独立复核通过，候选仅新增两份池外测试与outerruntimeMain，旧901/22组及全部原边界保持。8自有门根移除、main631及保护身份保持；来源发布及实际归档见资源回执。
