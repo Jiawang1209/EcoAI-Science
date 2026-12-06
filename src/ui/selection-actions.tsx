@@ -28,7 +28,12 @@ export function SelectionActions({root,sessionId,selection,onAdd,onSideAsk,addUn
       const signature=next?`${next.source.itemId}:${next.text}`:''
       if(!next){dismissed.current='';setSelected(null)}else if(signature!==dismissed.current){setSelected(next);setError('')}
     }
-    const key=(e:KeyboardEvent)=>{if(e.key==='Escape'&&selected){e.preventDefault();e.stopPropagation();dismissed.current=selected?`${selected.source.itemId}:${selected.text}`:'';setSelected(null);setError('')}}
+    const key=(e:KeyboardEvent)=>{
+      if(e.key!=='Escape'||!selected)return
+      // Focused terminal search owns Escape; PTY selection dismissal still consumes it here.
+      if(e.target instanceof Element&&e.target.closest('.terminal-find'))return
+      e.preventDefault();e.stopPropagation();dismissed.current=`${selected.source.itemId}:${selected.text}`;setSelected(null);setError('')
+    }
     const close=()=>setSelected(null)
     const reposition=()=>{ if(selection===undefined)sync();else close() }
     document.addEventListener('selectionchange',sync);document.addEventListener('mouseup',sync);document.addEventListener('keyup',sync);document.addEventListener('keydown',key,true)
