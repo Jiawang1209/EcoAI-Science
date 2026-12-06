@@ -620,3 +620,6 @@ F14cr最终接续：main/ad87b8a8同143项/22文件71.94秒、类型扫描8.13�
 
 
 F14cs Windows checkout前置长路径：剩余release来源审阅发现本仓缺固定参考已有core.longpaths步骤，独立codex/windows-checkout-longpaths恢复四行。旧工作流2语义红/15控制，新17项和类型/扫描通过；从实际YAML提取命令，在自有Git配置完成393字符路径的9条真实提交/fetch/checkout命令，内容/原配置保持、根清理。仅macOS实测，不称当前标准runner已有故障或Windows原生验证；原workflow其余字节和保护保持，独立只读审查无阻断。待main同组、单行摘要接续和managed归档；整份release来源仍pending10，两原边界和整体goal active，无推送发布。
+
+
+F14cs main最终验收：9f44497d实际输入17项/4文件1.44秒、类型扫描7.56秒及9命令真实Git探针0.289秒全通过；393字符路径、内容/配置保持与根清理，2090输入/631主构建/受保护bundle保持，feature无dist。独立最终只读复核后，仅workflow来源更新摘要与局部接受，900其他行/旧证据/12outside/四resolved/两边界保持，新测试池外单列；整份release来源仍pending10。接着恢复audit和managed归档实证，整体goal active，无推送发布。
