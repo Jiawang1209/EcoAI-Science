@@ -19,24 +19,35 @@ export async function prepareWideTerminal(app: ElectronApplication, page: Page, 
   expect(after.native.pid).toBe(before.native.pid)
   evidence.after = after; save()
 
-  // Observe the UI's existing resize notification; never choose a different PTY.
-  await page.evaluate(() => {
-    const api = window.dawn! as any
-    const original = api.invoke
-    const observer = { terminalId: null as string | null, restore: () => { api.invoke = original } }
-    ;(window as any).__wideTerminalObserver = observer
-    api.invoke = function (...args: any[]) {
-      if (args[0] === 'resizeTerminal') observer.terminalId = args[1].terminalId
-      return Reflect.apply(original, this, args)
-    }
+  // Observe the UI's actual IPC without changing any arguments or responses.
+  await app.evaluate(({ ipcMain }) => {
+    const handlers = (ipcMain as any)._invokeHandlers as Map<string, (...args: any[]) => any>
+    const channel = 'dawn:workbench:invoke', original = handlers.get(channel)
+    if (!original) throw new Error('Actual IPC handler is missing')
+    const observer = { terminalId: null as string | null, restore: () => {
+      ipcMain.removeHandler(channel); ipcMain.handle(channel, original)
+      return handlers.get(channel) === original
+    } }
+    ;(globalThis as any).__wideTerminalObserver = observer
+    ipcMain.removeHandler(channel)
+    ipcMain.handle(channel, (...args: any[]) => {
+      if (args[1] === 'resizeTerminal') observer.terminalId = args[2].terminalId
+      return original(...args)
+    })
   })
   const restore = async () => {
-    if (!page.isClosed()) await page.evaluate(() => {
-      ;(window as any).__wideTerminalObserver?.restore()
-      delete (window as any).__wideTerminalObserver
+    const restored = await app.evaluate(() => {
+      const observer = (globalThis as any).__wideTerminalObserver
+      const restored = observer.restore()
+      delete (globalThis as any).__wideTerminalObserver
+      return restored
     })
+    evidence.ipcHandlerRestored = restored; save()
+    expect(restored).toBe(true)
   }
-  const readPty = () => page.evaluate(async () => {
+  const readPty = async () => {
+    const terminalId = await app.evaluate(() => (globalThis as any).__wideTerminalObserver.terminalId as string | null)
+    return page.evaluate(async terminalId => {
     const projects = await window.dawn!.invoke('listProjects', {}) as any
     if (!projects.ok) throw new Error('Cannot list the owned fixture projects')
     const groups = await Promise.all(projects.data.map(async (project: any) => {
@@ -46,10 +57,10 @@ export async function prepareWideTerminal(app: ElectronApplication, page: Page, 
     }))
     const activePtyIds = groups.flat().filter((session: any) => session.kind === 'pty' && session.state !== 'exited')
       .map((session: any) => session.sessionId) as string[]
-    const terminalId = (window as any).__wideTerminalObserver.terminalId as string | null
     const response = terminalId ? await window.dawn!.invoke('getTerminalControl', { terminalId }) as any : null
     return { activePtyIds, terminalId, control: response?.ok ? response.data : null, viewport: { width: innerWidth, height: innerHeight } }
-  })
+    }, terminalId)
+  }
 
   const wide = async (stage: string) => {
     // 110 covers the reviewed steady-state full permission/unknown-usage fields.
