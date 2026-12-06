@@ -154,15 +154,25 @@ test("搜不到时说明情况，不是留白", async ({ dawn }) => {
   await expect(page.getByText(/没有匹配/)).toBeVisible()
 })
 
-test("搜索旁的快捷键速查：分组、只读、退出与命令面板各自可用", async ({ dawn }) => {
+test("搜索旁的快捷键速查：分组、只读、退出与命令面板各自可用", async ({ dawn }, info) => {
   const { page } = dawn
   const trigger = page.getByRole("button", { name: "快捷键速查", exact: true })
   const search = page.getByRole("button", { name: "搜索", exact: true })
   await expect(trigger).toBeVisible()
-  const a = (await search.boundingBox())!, b = (await trigger.boundingBox())!
-  expect(b.x).toBeGreaterThan(a.x + a.width)
-  expect(b.x - a.x - a.width).toBeLessThanOrEqual(16)
+  // 入口现在位于顶栏折叠钮旁，搜索仍在侧栏，分别保留各自操作检查。
+  const [a, b, top] = await page.locator('.topbar').evaluate(el => [
+    el.querySelector('.side-toggle')!.getBoundingClientRect().toJSON(),
+    el.querySelector('.shortcut-toggle')!.getBoundingClientRect().toJSON(),
+    el.getBoundingClientRect().toJSON(),
+  ])
+  expect(Math.abs(b.x - a.x - a.width - 4)).toBeLessThanOrEqual(1)
+  expect(Math.abs(b.y + b.height / 2 - a.y - a.height / 2)).toBeLessThanOrEqual(2)
+  expect(b.width).toBe(32)
   expect(b.height).toBe(32)
+  expect(b.x).toBeGreaterThanOrEqual(top.x)
+  expect(b.x + b.width).toBeLessThanOrEqual(top.x + top.width)
+  expect(b.y).toBeGreaterThanOrEqual(top.y)
+  expect(b.y + b.height).toBeLessThanOrEqual(top.y + top.height)
   await page.getByPlaceholder(/输入问题/).fill("速查不会发送这段草稿")
   await trigger.click()
   const dialog = page.getByRole("dialog", { name: "快捷键速查", exact: true })
@@ -172,11 +182,13 @@ test("搜索旁的快捷键速查：分组、只读、退出与命令面板各�
   const mac = await page.evaluate(() => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent))
   const mod = mac ? "⌘" : "Ctrl"
   // 现行速查包含当前对话查找；核对具体键位，避免只改总数而漏掉错误内容。
-  expect(await dialog.locator(".shortcut-keys").evaluateAll(elements => elements.map(el => el.getAttribute("aria-label")))).toEqual([
+  const keys = [
     `${mod} K`, `${mod} P`, mac ? "⌃ ⇧ G" : "Ctrl Shift G", `${mod} F`,
     "Enter", "Shift Enter", `${mod} Enter`, mac ? "⌘⇧E" : "Ctrl+Shift+E",
     "Esc", "Tab", "↑ ↓", `${mod} Enter`, "Ctrl C",
-  ])
+  ]
+  await expect(dialog.locator('.shortcut-keys')).toHaveCount(keys.length)
+  for (let i = 0; i < keys.length; i++) await expect(dialog.locator('.shortcut-keys').nth(i)).toHaveAttribute('aria-label', keys[i]!)
   await expect(dialog.locator(".shortcut-row").filter({ hasText: "查找当前对话" }).locator(".shortcut-keys")).toHaveAttribute("aria-label", `${mod} F`)
   await page.keyboard.press("Tab")
   await expect(dialog.getByRole("button")).toBeFocused()
@@ -199,15 +211,14 @@ test("搜索旁的快捷键速查：分组、只读、退出与命令面板各�
   await page.keyboard.press("Escape")
   await trigger.click()
   await expect(page.getByRole("dialog")).toHaveCount(1)
-  const { mkdirSync } = await import("node:fs")
-  mkdirSync("tmp/ui-refresh-verification/shortcuts", { recursive: true })
   for (const width of [1080,1440]) {
     await page.setViewportSize({ width, height: 900 })
+    await page.locator('.shortcut-panel').evaluate(async el => { await Promise.all(el.getAnimations().map(animation => animation.finished)) })
     const bounds = (await page.locator(".shortcut-panel").boundingBox())!
     expect(bounds.x).toBeGreaterThanOrEqual(16)
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(width - 16)
     expect(bounds.y + bounds.height).toBeLessThanOrEqual(900)
-    await page.screenshot({ path: `tmp/ui-refresh-verification/shortcuts/light-${width}.png`, animations: "disabled", caret: "hide" })
+    await page.screenshot({ path: info.outputPath(`shortcuts-light-${width}.png`), animations: "disabled", caret: "hide" })
   }
   await page.keyboard.press("Escape")
   await palette(page)
@@ -216,8 +227,8 @@ test("搜索旁的快捷键速查：分组、只读、退出与命令面板各�
   await expect(page.locator("html.dawn-dark")).toHaveCount(1)
   await trigger.click()
   await expect(dialog).toBeVisible()
-  await page.screenshot({ path: "tmp/ui-refresh-verification/shortcuts/dark-1440.png", animations: "disabled", caret: "hide" })
+  await page.screenshot({ path: info.outputPath("shortcuts-dark-1440.png"), animations: "disabled", caret: "hide" })
   await dialog.locator(".shortcut-panel-note").scrollIntoViewIfNeeded()
   await expect(dialog.getByText("焦点在终端时，命令面板和文件快捷键交给终端。", { exact: true })).toBeVisible()
-  await page.screenshot({ path: "tmp/ui-refresh-verification/shortcuts/dark-bottom-1440.png", animations: "disabled", caret: "hide" })
+  await page.screenshot({ path: info.outputPath("shortcuts-dark-bottom-1440.png"), animations: "disabled", caret: "hide" })
 })
