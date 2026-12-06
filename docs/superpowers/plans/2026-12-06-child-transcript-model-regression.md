@@ -7,7 +7,7 @@
 - [x] 单独运行tests/subagent/run-dir.test.ts，确认同一模型身份差异红灯；保留原完整失败。
 - [x] 仅在assistant text期望补provider="deepseek"、model="m"，精确匹配原fixture与当前DAWN断言；保留toEqual、原用户/工具/时间戳及全部其他检查。
 - [x] run-dir、response-identity-history、workbench子转录及UI状态相关检查、类型/凭据扫描通过。产品/协议/依赖/源转录fixture不改；不重复无关App构建或实机流程，真实SessionManager落盘/只读翻译由现有定向例实际执行。
-- [ ] 独立只读审查后多次提交合本地main，再定向复验；既有完整CI失败不覆盖，后续F14cw完整门另跑。
+- [x] 独立只读审查后多次提交合本地main，再定向复验；既有完整CI失败不覆盖，后续F14cw完整门另跑。
 - [ ] 固定901来源与所有旧接受/边界保持，新包外测试接受单列；恢复audit附着后托管归档，观察路径/Git消失和分支保留才关闭资源。
 
 F14cw完整UI/内核/桌面及两项直接补证仍待验，整体goal active。测试仅用私有配置/临时文件，不使用正式App数据、不推送发布。
