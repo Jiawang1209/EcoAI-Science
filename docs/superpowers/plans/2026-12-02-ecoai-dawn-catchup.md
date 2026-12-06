@@ -626,3 +626,6 @@ F14cs main最终验收：9f44497d实际输入17项/4文件1.44秒、类型扫描
 
 
 F14cs最终关闭：五次特性分支提交，经main实际9f44497d同组17项/类型扫描/9命令Git探针接受；恢复audit后观察managed archived_worktree、原路径/Git条目消失且8dfffcf2分支保留，才关闭资源计划。2090输入/631主构建和受保护bundle保持，自有根全清，无新feature dist/包。workflow仅四行Windows条件前置配置，darwin实测不当作Windows原生验收，整体release来源仍pending10；其余来源/两原边界及goal继续active，无推送发布。
+
+
+F14ct发布/包/说明完整来源核对：六份原文和包27/锁66 JSON差异、76直接依赖/lock/installed、53本地目标/5变更约定入口和发布实际谓词已核对。审计23项/6文件、类型扫描、31真实scanner临时Git canary、两root/spike假helper及复制模块兼容/幂等通过；8公开命令记录覆盖离线dry-run914、元数据正确/错tag/错repo和四种CLI帮助，包装修正和原始失败另存。无源/测试/依赖更改，无App/正式tag/网络推送/发布；私有canary有own tag和本机bare receiver测试push，根已清。独立只读初审六行拟10→4及895其他/901摘要/旧13outside/四resolved/两边界无阻断；main将同组及全8fresh复验，canonical仍未接续，goal active。
