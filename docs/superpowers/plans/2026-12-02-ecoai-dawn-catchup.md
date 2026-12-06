@@ -617,3 +617,6 @@ F14cr当前公开消费者核对：七份来源完整逐字符/JSON差异已读�
 
 
 F14cr最终接续：main/ad87b8a8同143项/22文件71.94秒、类型扫描8.13秒通过；源码/测试/依赖零改动，2086输入（含48中文路径）、main631/audit629构建及主受保护bundle SHA/inode保持。独立最终只读复核无阻断后，canonical原字节备份并原子接续七行当前消费者，17→10；894其他行、901摘要、旧嵌套证据/12组outside/四resolved/两原边界保持。仅既有audit活动，无新功能树/包，全部自有执行根清理；最后仅文档接续，不新增实机/构建/付费API或跨平台声称。其余发布/包/约定文档与四公开演练入口来源继续核对，整体goal active，无推送发布。
+
+
+F14cs Windows checkout前置长路径：剩余release来源审阅发现本仓缺固定参考已有core.longpaths步骤，独立codex/windows-checkout-longpaths恢复四行。旧工作流2语义红/15控制，新17项和类型/扫描通过；从实际YAML提取命令，在自有Git配置完成393字符路径的9条真实提交/fetch/checkout命令，内容/原配置保持、根清理。仅macOS实测，不称当前标准runner已有故障或Windows原生验证；原workflow其余字节和保护保持，独立只读审查无阻断。待main同组、单行摘要接续和managed归档；整份release来源仍pending10，两原边界和整体goal active，无推送发布。
