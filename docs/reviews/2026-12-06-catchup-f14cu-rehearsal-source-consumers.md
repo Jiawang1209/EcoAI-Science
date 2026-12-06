@@ -26,7 +26,12 @@ main631/audit629构建和受保护evaluate-current-api.js SHA/inode保持。两�
 外部证据根：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14cu/`，F14cv修复证据在兄弟目录。当前continuity、call-closure及候选均使用after-cv命名；原未执行的候选控制器不可针对新helper盲目重跑。
 
 - [x] 四来源完整差异、当前helper映射、真实运行头与当前静态连续性分层。
-- [ ] 独立只读最终复核四行候选、897其他行、901摘要、旧14outside/四resolved/两原边界。
-- [ ] 原canonical字节备份、限定原子登记与最终清洁/输入/构建/资源核对后，本地main文档接续。
+- [x] 独立只读最终复核四行候选、897其他行、901摘要、旧14outside/四resolved/两原边界。
+- [x] 原canonical字节备份、限定原子登记与最终清洁/输入/构建/资源核对后，本地main文档接续。
 
 拟登记仅四行当前消费者，pending4→0；这不表示901个功能完成，也不关闭整体F14、平台/包/生产公开入口或真实科研质量验收。整体goal继续active，不推送或发布。
+
+
+最终只读复核无阻断后，原canonical字节已备份至f14z/current-consumer-queue-before-f14cu.json，原子登记四行，发布SHA70fa683f4c1f78835452b57e2c4aafd98432daf8b6f4b2d28a1ec352ab893dd2。897其他行、全部901来源摘要、旧证据/嵌套/14outside/四resolved/两边界不变，当前队列为585相同、311消费者、5参考未使用，pending为0。此为来源记录完成，F14及总goal未据此勾选。
+
+资源实证先于末项勾选：仅既有audit活动、上一feature已托管归档/路径不存在，两包/运行根全清；main/audit的2091受测输入及631/629构建和受保护bundle保持，两树清洁，见resource-closure-after-cv.json。最后只接续文档，实际运行头仍为cec2c8a6与7878994e，未重跑或虚报新运行。下一步按原差距报告和F14关闭判据核对功能、受保护语义、资源和当前完整验证门，整体goal继续active。
