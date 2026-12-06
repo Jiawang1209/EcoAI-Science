@@ -53,3 +53,5 @@ F14de增量已关闭：5fd72752 24桌面/2586全UI及main实际c70c5d6a同头aud
 F14df增量已关闭：55a3bad4筛选5桌面/2586全UI，main实际0ebd3bc0同头audit构建及5桌面通过；项目初始化落盘/canary/约定与同connection两个实际目标下载28字节/SHA保持证据已存。非整份remote文件、非真SSH/OSchooser/overwrite确认；5d9ada67保留六次特性提交，托管归档及8根清理实际观察。固定901/22旧组不变、新增后23组；原1071/32/3保持，累计覆盖17项、其余15项及最终普通/视觉门继续，goal active。
 
 F14dg增量已关闭：33882e26 18桌面/2586全UI、main实际6a9088b9同头audit构建/18桌面通过；物理End诊断、私有绑定、图片解码及GUI继续证据已存。资源关闭已实际观察：恢复audit附着后托管归档，附件archived_worktree、特性路径及Git条目消失，codex/terminal-input-image-contracts保留14f33726六次特性提交。8自有门根均已移除，4个自有zsh profile作为明确外部case证据保留；main631及保护SHA/inode不变。固定901/23旧组及全部原边界保持，新增后24组。原普通1071/32/3不变，本项覆盖5、累计22、其余10视觉与最终完整门继续；goal active。
+
+F14dh增量已关闭：仅10已审PNG，四原通过基线及原参数保持，c10dd4f5两轮14项和2586全UI、main实际9cd887b5同头audit构建/14项通过。资源关闭已实际观察：恢复audit附着后托管归档，附件archived_worktree、特性路径及Git条目消失，codex/reviewed-visual-baselines保留804528da四次特性提交。7自有门根移除、main原631及保护SHA/inode保持，全部旧expected/actual/diff保留外部证据。固定901/24旧组及全部原边界保持，新增后25组。原普通1071/32/3不变，累计32项原失败均有定向验收；最终完整普通、明确私有Python/R及其余最终门待办，goal active。

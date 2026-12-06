@@ -686,3 +686,7 @@ F14cy最终关闭：当前完整CI在9820f85b取得5831Node通过/22条件跳过
 ### F14dg：终端图片与中文输入验收
 
 33882e26四文件18桌面/2586全UI通过；main实际6a9088b9同头audit构建8.66秒及18桌面65.88秒/18正常退出通过。旧图片美元号判据迁移为唯一PTY实际raw/cols/rows生产同源就绪；End实传1b5b46与原私有zsh绑定缺失已观察，仅自有profile补明确绑定，保留物理中文编辑和图片全部行为。资源关闭已实际观察：恢复audit附着后托管归档，附件archived_worktree、特性路径及Git条目消失，codex/terminal-input-image-contracts保留14f33726六次特性提交。8自有门根均已移除，4个自有zsh profile作为明确外部case证据保留；main631及保护SHA/inode不变。固定901/23旧组及全部原边界保持，新增后24组。原普通1071/32/3不变，本项覆盖5、累计22、其余10视觉与最终完整门继续；goal active。
+
+### F14dh：已接受界面的逐图视觉基线
+
+46ee4f16原14项4通过/10差异及30图审查证据保留；c10dd4f5仅复制十张已审actual、保留四原图，原脚本/阈值/遮罩不变，连续两轮14项及2586全UI通过。main实际9cd887b5同头audit构建9.19秒与14项34.01秒/14正常退出通过。资源关闭已实际观察：恢复audit附着后托管归档，附件archived_worktree、特性路径及Git条目消失，codex/reviewed-visual-baselines保留804528da四次特性提交。7自有门根移除、main原631及保护SHA/inode保持，全部旧expected/actual/diff保留外部证据。固定901/24旧组及全部原边界保持，新增后25组。原普通1071/32/3不变，累计32项原失败均有定向验收；最终完整普通、明确私有Python/R及其余最终门待办，goal active。
