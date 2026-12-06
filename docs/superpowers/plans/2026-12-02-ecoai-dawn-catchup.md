@@ -698,3 +698,5 @@ F14cy最终关闭：当前完整CI在9820f85b取得5831Node通过/22条件跳过
 ### F14dj：桌面几何就绪与原生窗口前提
 
 原三文件7项3通过/4失败保留；31f3c77a分案动画/宽度/窗口直接证据、11桌面/2586全UI通过。main实际cfc29ab3同头audit构建8.46秒、11桌面60.55秒/15正常退出通过；所有原尺寸/颜色/交互/源文件/重启断言保留，无产品/阈值/视觉变更。资源关闭已实际观察：恢复audit附着后托管归档，附件archived_worktree、特性路径/Git条目消失，codex/desktop-geometry-readiness保留ca4bf43b六次特性提交。10自有门根移除，分支与main同头audit各32份已知生成PNG外部保存，audit其他忽略产物不清理，原三份截图及main原631/保护SHA/inode保持。固定901/25旧组及全部边界保持，新增后26组。F14di1098/7/1原终态不变，本项仅定向关闭其中四项，余终端三项与下一完整门待办，goal active。
+
+F14dk增量关闭：5aa37b4f 11桌面、62 CLI及2586全UI，main实际e9f1636a同头audit构建/11桌面通过、12正常退出；三案9阶段实际123列/native1280，成功UI选择序号、resize/control和mode查询绑定同PTY，全部handler精确恢复。保留原红灯及调试失败，不改compact产品规则或任何原断言。资源关闭已实际观察：恢复audit附着后托管归档，附件archived_worktree、特性路径/Git条目消失，codex/terminal-wide-metadata-fixture保留e00b8fc2九次特性提交。15自有门根移除，分支无非构建忽略产物，audit其他忽略产物不清理，原三份截图及main原631/保护SHA/inode保持。固定901/26旧组和全部边界保持，新增后27组。F14di1098/7/1原终态保持；其中七项均已有定向闭合，但下一完整普通门仍必需，goal active。

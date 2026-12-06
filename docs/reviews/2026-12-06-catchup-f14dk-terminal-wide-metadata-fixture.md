@@ -15,6 +15,8 @@
 - [x] 原三案红灯、调试失败保留、成功选择身份关联及全部原断言。
 - [x] 最终11桌面、62 CLI、类型/凭据/完整构建、fresh全UI。
 - [x] 独立最终审查、合本地main后同头audit实机复验与来源登记。
-- [ ] 恢复audit附着、托管归档实际观察后关闭资源。
+- [x] 恢复audit附着、托管归档实际观察后关闭资源。
 
 main实际运行头e9f1636adf724e76f629cb3d70e7a6abf520d701：同头audit类型/凭据/完整构建8.54秒、同11桌面76.32秒/12正常退出通过，0失败/跳过/重试、errors为空，3660输入保持。三案9阶段仍为同selection/resize/control身份、123列/native1280、全部精确handler恢复；fresh UI准确绑定5aa37b4f，到main仅两份说明MD变化。独立main/来源复核通过，候选先备份旧原字节后原子发布，仅outer runtimeMain及新增两E2E和helper池外组，固定901/26旧组和全部边界保持，新增后27组。15自有门根实际移除，分支无须另存的非构建忽略产物，audit其他忽略产物不清理，原三份截图及main原631/保护SHA/inode保持。资源归档仍待实际观察；旧完整1098/7/1不改写，下一完整普通门必需。
+
+F14dk增量关闭：5aa37b4f 11桌面、62 CLI及2586全UI，main实际e9f1636a同头audit构建/11桌面通过、12正常退出；三案9阶段实际123列/native1280，成功UI选择序号、resize/control和mode查询绑定同PTY，全部handler精确恢复。保留原红灯及调试失败，不改compact产品规则或任何原断言。资源关闭已实际观察：恢复audit附着后托管归档，附件archived_worktree、特性路径/Git条目消失，codex/terminal-wide-metadata-fixture保留e00b8fc2九次特性提交。15自有门根移除，分支无非构建忽略产物，audit其他忽略产物不清理，原三份截图及main原631/保护SHA/inode保持。固定901/26旧组和全部边界保持，新增后27组。F14di1098/7/1原终态保持；其中七项均已有定向闭合，但下一完整普通门仍必需，goal active。
