@@ -166,16 +166,16 @@ test('the current owner can close its last resumed terminal, reopen directly and
     await page.evaluate(async sessionId => { await window.dawn!.invoke('renameSession', { sessionId: sessionId!, title: 'CURRENT_OWNER_HISTORY' }) }, ownerId)
     const count = await page.evaluate(async () => (await window.dawn!.invoke('listTasks', {}) as any).data.length)
     await open(page)
-    await wide('initial-shell')
+    let selectedTerminalId = (await wide('initial-shell')).terminalId!
     const resumeOwner = async () => {
       await type(page, `dawn --resume ${ownerId}`)
       await expect(page.getByRole('button', { name: 'EcoAI 模式', exact: true })).toHaveAttribute('aria-pressed', 'true')
-      expect((await mode(page, await terminal(page))).sessionId).toBe(ownerId)
+      expect((await mode(page, selectedTerminalId)).sessionId).toBe(ownerId)
     }
     let readySequence = 0
-    const ready = async () => {
+    const ready = async (afterSelection = 0) => {
       await expect.poll(async () => /[$#%]$/.test(stripVTControlCharacters(await page.locator('.dock .xterm-screen').innerText()).trimEnd())).toBe(true)
-      await wide(`shell-ready-${++readySequence}`)
+      selectedTerminalId = (await wide(`shell-ready-${++readySequence}`, afterSelection)).terminalId!
     }
     await resumeOwner()
     await expect(page.locator('.dock .xterm-screen')).toContainText('输入 未提供')
@@ -204,7 +204,9 @@ test('the current owner can close its last resumed terminal, reopen directly and
         await page.getByRole('button', { name: '终端面板', exact: true }).click()
       }
       // Deliberately never subscribe to the owner or click the GUI reconnect button here.
-      await page.getByRole('button', { name: '＋ 新开一个', exact: true }).click(); await ready()
+      if (viaGui) await ready()
+      const beforeNewSelection = await wide.mark()
+      await page.getByRole('button', { name: '＋ 新开一个', exact: true }).click(); await ready(beforeNewSelection)
       await resumeOwner()
       await usage(n - 1)
       await expect(page.locator('.terminal-inline-image img').first()).toBeVisible()
