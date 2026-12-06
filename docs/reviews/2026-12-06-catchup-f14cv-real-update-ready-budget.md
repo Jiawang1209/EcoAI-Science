@@ -27,7 +27,16 @@ F14cu四来源核对发现实际验收缺口：当前公开真实换包入口等
 外部证据根：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14cv/`；两包及原失败/诊断保留在兄弟f14cu。macOS arm64合成版本、mock keychain和共享本地授权模型；未用正式App、付费API或系统钥匙串ACL，不称冷OS、其他平台、生产发布或性能优化。
 
 - [x] 原失败保留、诊断分层、两红两控制与最小修复；分支相关检查和三原公开入口实际运行。
-- [ ] 独立实际证据复核、本地main合并及同组/三公开入口复验；限定登记包外三路径，901固定源/13旧outside/四resolved/两原边界与4pending保持。
+- [x] 独立实际证据复核、本地main合并及同组/三公开入口复验；限定登记包外三路径，901固定源/13旧outside/四resolved/两原边界与4pending保持。
 - [ ] 两自有测试包/运行根清理，恢复audit附着，观察feature托管归档、路径/Git消失和分支保留后关闭资源。
 
 F14cu四来源未提前登记，整体F14与goal保持active，无网络推送/发布。
+
+
+## main最终接受与限定登记
+
+main实际受测头`7878994ef9585039683e15b210b3a2d7ef61c2ca`：191Node/24文件、11UI、类型及凭据扫描全部通过35.00秒、0失败/跳过。三个原公开命令全部新执行：正向258.96秒、错包267.52秒、handoff38.53秒，均exit0；独立复算原/新PID、自动重启、版本、备份inode、配置/引导/task保留、负向及6正常退出/私有根清理，见main-public-verification.json。源码/测试2091SHA与分支受测文件相同，main-source-continuity.json核对原构建及共享Electron保持。
+
+最终只读复核无阻断后，原canonical字节备份至`f14z/current-consumer-queue-before-f14cv.json`，原子追加outside.f14cv三个路径，发布时SHA`b71d76b8c5d5bc140c95bcc0e39dcd4ef38220ee8affa7e82a5d3c290dc55de8`。全部901行/来源摘要、旧13outside、四resolved及两原边界保持；待补来源仍4→4，本轮没有提前关闭F14cu。
+
+所有运行终态后，两自有测试包/源码导出已按f14cu/packages-ownership.json精确清理并确认路径不存在，见package-cleanup.json。feature托管归档仍待实际观察，资源项继续未勾选；最后文档接续不新增运行声明，runtimeAcceptanceMain保留上述实际受测头。
