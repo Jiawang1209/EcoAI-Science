@@ -15,6 +15,27 @@ test('review reservation remains compact and saves through real budget UI and re
   await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))
   await Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{})))
  })
+ const nativeWindows:unknown[]=[]
+ async function nativeWide(stage:string){
+  const sash=page.getByRole('separator',{name:'调整面板宽度',exact:true})
+  const native=()=>dawn.app.evaluate(({BrowserWindow})=>({pid:process.pid,content:BrowserWindow.getAllWindows()[0]!.getContentBounds()}))
+  const viewport=()=>page.evaluate(()=>({width:innerWidth,height:innerHeight}))
+  const range=async()=>({min:await sash.getAttribute('aria-valuemin'),max:await sash.getAttribute('aria-valuemax')})
+  const before={native:await native(),viewport:await viewport(),range:await range()}
+  const record:Record<string,unknown>={stage,before,requestedContent:{width:1280,height:900}}
+  nativeWindows.push(record)
+  const save=()=>writeFileSync(info.outputPath('review-window-geometry.json'),JSON.stringify(nativeWindows,null,2)+'\n')
+  save()
+  await dawn.app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0]!.setContentSize(1280,900))
+  await expect.poll(async()=>(await native()).content.width).toBe(1280)
+  await expect.poll(async()=>(await viewport()).width).toBe(1280)
+  await expect.poll(async()=>Number(await sash.getAttribute('aria-valuemax'))).toBeGreaterThanOrEqual(380)
+  await settle()
+  const after={native:await native(),viewport:await viewport(),range:await range()}
+  record.after=after;save()
+  expect(after.native.pid).toBe(before.native.pid)
+  return after.native.pid
+ }
  async function openBudget(){
   await expect(overview()).toBeVisible()
   if(!await budget().isVisible())await overview().getByText(/^(查看额度|View allowance)$/).click()
@@ -53,7 +74,7 @@ test('review reservation remains compact and saves through real budget UI and re
   if(!response.ok)throw Error('Actual overview read failed')
   return(response.data as {budget:RunBudget}).budget
  },owner!)
- await openBudget();await width(380);await measure('wide-light-zh')
+ await openBudget();const initialNativePid=await nativeWide('initial');await width(380);await measure('wide-light-zh')
  await budget().getByLabel('累计执行轮次上限',{exact:true}).fill('3')
  const label=checkbox().locator('..')
  await label.click();await expect(checkbox()).toBeChecked()
@@ -64,14 +85,15 @@ test('review reservation remains compact and saves through real budget UI and re
  const saved=await readBudget();expect(saved.limits).toMatchObject({maxRuns:3,reserveReviewRuns:true});expect(saved.consumedRuns).toBe(0)
  await width(280);await measure('narrow-light-zh')
  page=await dawn.重开();await page.locator('.proj-session-list .sess-item .row').first().click();await 进坞(page,'团队')
- await openBudget();await expect(checkbox()).toBeChecked()
+ await openBudget();const restoredNativePid=await nativeWide('restored');await expect(checkbox()).toBeChecked()
+ expect(restoredNativePid).not.toBe(initialNativePid)
  const restored=await readBudget();expect(restored.limits).toEqual(saved.limits);expect(restored.consumedRuns).toBe(0)
  await 进设置(page,'外观');await page.getByRole('radio',{name:'暗色',exact:true}).click();await page.getByRole('radio',{name:'English',exact:true}).click()
  await page.getByRole('button',{name:'Back',exact:true}).click();await openBudget()
  await measure('restored-dark-en')
  await page.mouse.move(0,0);await checkbox().locator('..').screenshot({path:info.outputPath('review-checkbox-dark-en.png')})
  expect(readFileSync(input,'utf8')).toBe('preserve review control input\n');expect(dawn.requests).toHaveLength(0)
- writeFileSync(info.outputPath('review-checkbox.json'),JSON.stringify({snapshots,saved,restored,filesPreserved:true,modelRequests:dawn.requests.length},null,2))
+ writeFileSync(info.outputPath('review-checkbox.json'),JSON.stringify({snapshots,nativeWindows,saved,restored,restarts:1,filesPreserved:true,modelRequests:dawn.requests.length},null,2))
  for(const sample of snapshots as {stage:string;box:{width:number;height:number;right:number;top:number;bottom:number};text:{left:number;top:number;bottom:number}}[]){
   expect(sample.box.width,sample.stage).toBeGreaterThanOrEqual(12)
   expect(sample.box.height,sample.stage).toBeGreaterThanOrEqual(12)
