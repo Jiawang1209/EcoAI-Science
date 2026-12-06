@@ -32,7 +32,7 @@ export async function prepareWideTerminal(app: ElectronApplication, page: Page, 
   })
   const restore = async () => {
     if (!page.isClosed()) await page.evaluate(() => {
-      ;(window as any).__wideTerminalObserver.restore()
+      ;(window as any).__wideTerminalObserver?.restore()
       delete (window as any).__wideTerminalObserver
     })
   }

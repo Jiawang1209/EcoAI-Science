@@ -158,9 +158,9 @@ test('an unsupported old image preview warns while the same conversation and ori
 
 test('the current owner can close its last resumed terminal, reopen directly and continue the original image without reconnecting the GUI', async ({ dawn }, info) => {
   const { page, requests } = dawn
+  await 在项目里开会话(page); await 等进了对话(page)
   const wide = await prepareWideTerminal(dawn.app, page, info)
   try {
-  await 在项目里开会话(page); await 等进了对话(page)
   const ownerId = await page.locator('.session-tab[aria-selected="true"]').getAttribute('data-session')
   expect(ownerId).toBeTruthy()
   await page.evaluate(async sessionId => { await window.dawn!.invoke('renameSession', { sessionId: sessionId!, title: 'CURRENT_OWNER_HISTORY' }) }, ownerId)
