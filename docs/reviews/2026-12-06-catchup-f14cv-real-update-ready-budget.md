@@ -28,7 +28,7 @@ F14cu四来源核对发现实际验收缺口：当前公开真实换包入口等
 
 - [x] 原失败保留、诊断分层、两红两控制与最小修复；分支相关检查和三原公开入口实际运行。
 - [x] 独立实际证据复核、本地main合并及同组/三公开入口复验；限定登记包外三路径，901固定源/13旧outside/四resolved/两原边界与4pending保持。
-- [ ] 两自有测试包/运行根清理，恢复audit附着，观察feature托管归档、路径/Git消失和分支保留后关闭资源。
+- [x] 两自有测试包/运行根清理，恢复audit附着，观察feature托管归档、路径/Git消失和分支保留后关闭资源。
 
 F14cu四来源未提前登记，整体F14与goal保持active，无网络推送/发布。
 
@@ -40,3 +40,6 @@ main实际受测头`7878994ef9585039683e15b210b3a2d7ef61c2ca`：191Node/24文件
 最终只读复核无阻断后，原canonical字节备份至`f14z/current-consumer-queue-before-f14cv.json`，原子追加outside.f14cv三个路径，发布时SHA`b71d76b8c5d5bc140c95bcc0e39dcd4ef38220ee8affa7e82a5d3c290dc55de8`。全部901行/来源摘要、旧13outside、四resolved及两原边界保持；待补来源仍4→4，本轮没有提前关闭F14cu。
 
 所有运行终态后，两自有测试包/源码导出已按f14cu/packages-ownership.json精确清理并确认路径不存在，见package-cleanup.json。feature托管归档仍待实际观察，资源项继续未勾选；最后文档接续不新增运行声明，runtimeAcceptanceMain保留上述实际受测头。
+
+
+资源最终关闭：自有两包清理后恢复audit附着，实际观察feature为archived_worktree，原路径和Git worktree条目均不存在、功能分支de9727e3保留，才勾选资源项。main/audit的2091受测输入相同，631/629构建和受保护bundle SHA/inode保持，两树清洁，原失败及诊断证据保留；见resource-closure.json。四次功能分支提交后仅在audit接续本段文档，实际main接受仍是7878994e，未重跑相同代码的重型场景。F14cu四来源当前消费者登记及完整功能/资源矩阵继续，整体goal保持active，无推送发布。

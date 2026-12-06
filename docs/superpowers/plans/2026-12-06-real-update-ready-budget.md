@@ -15,4 +15,6 @@
 - [x] 运行全部相关Node/UI、类型/凭据扫描。现有自有两包776运行输入与分支相同，helper在包外，不重复build；核对包/dist/ZIP/签名、共享Electron和main额外bundle身份。
 - [x] 本分支原公开npm real-update正向、错包拒绝和handoff兼容实际运行；保留原始退出/正常关机/自动重启/实际版本/备份inode/输入与根清理证据。
 - [x] 独立只读复核，分次提交合本地main，同组测试及上述三公开命令main复验。canonical固定901摘要/旧嵌套接受/两边界和4pending保持，包外变更单独登记，四来源F14cu完整登记继续。
-- [ ] 全部执行终态后清理自有两包，恢复audit托管附着，再归档feature；观察路径/Git条目消失且分支保留后关闭资源项。goal保持active，无网络推送发布。
+- [x] 全部执行终态后清理自有两包，恢复audit托管附着，再归档feature；观察路径/Git条目消失且分支保留后关闭资源项。goal保持active，无网络推送发布。
+
+最终实证：main7878994e已通过191Node/11UI及三个原公开入口；managed归档/path/Git条目消失和de9727e3分支保留、两包与运行根清理均先于资源勾选观察。最后仅文档接续，F14cu四来源仍4pending、整体goal active。
