@@ -1,5 +1,5 @@
 import { test, expect, 在项目里开会话, 进设置 } from "./fixtures.js"
-import { writeFileSync } from "node:fs"
+import { writeFileSync, realpathSync } from "node:fs"
 import { join } from "node:path"
 import type { Locator } from "@playwright/test"
 
@@ -154,6 +154,11 @@ for (const extension of ["R", "py"]) {
         expect(await selectedName.evaluate(el => getComputedStyle(el).color)).toBe(await frame.evaluate(el => getComputedStyle(el).borderTopColor))
         expect(await navigation.evaluate(el => getComputedStyle(el).borderTopColor)).toBe(await frame.evaluate(el => getComputedStyle(el).borderTopColor))
         await dock.screenshot({ path: testInfo.outputPath("python-file-frame-wide-dark-english.png") })
+        await navigation.evaluate(el => { el.scrollTop = 90 })
+        const readingTreeScroll = await navigation.evaluate(el => el.scrollTop)
+        expect(readingTreeScroll).toBeGreaterThan(0)
+        const readingTree = await tree.elementHandle()
+        const readingPreview = await pre.elementHandle()
         await dock.getByRole("button", { name: "Reading view", exact: true }).click()
         await expect(dock.getByRole("button", { name: "Wrap lines", exact: true })).toHaveCount(0)
         await expectScriptSurface(frame)
@@ -163,8 +168,32 @@ for (const extension of ["R", "py"]) {
         expect(await pre.textContent()).toBe(code)
         await page.screenshot({ path: testInfo.outputPath("python-reading-wide-dark-english.png") })
         await dock.screenshot({ path: testInfo.outputPath("python-dock-wide-dark-english.png") })
-        await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setContentSize(1280, 650))
-        await expect(dock.getByRole("button", { name: "Restore", exact: true })).toBeInViewport()
+        await pre.evaluate(el => { el.scrollTop = 200 })
+        const readingCodeScroll = await pre.evaluate(el => el.scrollTop)
+        expect(readingCodeScroll).toBeGreaterThan(0)
+        const resizeEvidence = []
+        for (const [width, height] of [[1280, 650], [1600, 900]] as const) {
+          await app.evaluate(({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0]!.setContentSize(...size), [width, height] as [number, number])
+          // Both directions cross the real 560px file-layout breakpoint.
+          await expect.poll(() => dock.evaluate(el => el.clientWidth >= 560)).toBe(width === 1600)
+          await expect(dock.getByRole("button", { name: "Restore", exact: true })).toBeInViewport()
+          await expect(tree).toBeHidden()
+          const samePreview = await pre.evaluate((el, previous) => el === previous, readingPreview)
+          const sameTree = await tree.evaluate((el, previous) => el === previous, readingTree)
+          expect(samePreview).toBe(true)
+          expect(sameTree).toBe(true)
+          await expect.poll(() => pre.evaluate(el => el.scrollTop)).toBe(readingCodeScroll)
+          expect(await pre.textContent()).toBe(code)
+          resizeEvidence.push({ width, height, dockWidth: await dock.evaluate(el => el.clientWidth), samePreview, sameTree, codeScroll: await pre.evaluate(el => el.scrollTop) })
+          await dock.screenshot({ path: testInfo.outputPath(`python-reading-resize-${width}-dark-english.png`) })
+        }
+        await dock.getByRole("button", { name: "Restore", exact: true }).click()
+        await expect(tree).toBeVisible()
+        await expect(selectedName).toHaveText(file)
+        expect(await navigation.evaluate(el => el.scrollTop)).toBe(readingTreeScroll)
+        writeFileSync(testInfo.outputPath("reading-resize.json"), JSON.stringify({ resizeEvidence, treeScrollBefore: readingTreeScroll, treeScrollAfter: await navigation.evaluate(el => el.scrollTop), selectedFile: await selectedName.textContent() }, null, 2))
+        await readingPreview?.dispose()
+        await readingTree?.dispose()
       }
     })
   })
@@ -193,7 +222,7 @@ test.describe("长路径与受限预览高度", () => {
     await expect(code).toHaveAttribute("data-highlighted", "true")
     const pathName = preview.locator(".preview-head .name")
     await expect(pathName).toHaveText("regression_model.py")
-    await expect(pathName).toHaveAttribute("aria-label", deepPath)
+    await expect(pathName).toHaveAttribute("aria-label", realpathSync(join(dawn.workspace, deepPath)).replace(/\\/g, "/"))
     await expect(pathName).toHaveAttribute("tabindex", "0")
     const bounds = (await preview.boundingBox())!
     const codeBounds = (await code.boundingBox())!
