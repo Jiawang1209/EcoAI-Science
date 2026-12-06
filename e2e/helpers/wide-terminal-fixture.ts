@@ -19,6 +19,23 @@ export async function prepareWideTerminal(app: ElectronApplication, page: Page, 
   expect(after.native.pid).toBe(before.native.pid)
   evidence.after = after; save()
 
+  // Observe the UI's existing resize notification; never choose a different PTY.
+  await page.evaluate(() => {
+    const api = window.dawn! as any
+    const original = api.invoke
+    const observer = { terminalId: null as string | null, restore: () => { api.invoke = original } }
+    ;(window as any).__wideTerminalObserver = observer
+    api.invoke = function (...args: any[]) {
+      if (args[0] === 'resizeTerminal') observer.terminalId = args[1].terminalId
+      return Reflect.apply(original, this, args)
+    }
+  })
+  const restore = async () => {
+    if (!page.isClosed()) await page.evaluate(() => {
+      ;(window as any).__wideTerminalObserver.restore()
+      delete (window as any).__wideTerminalObserver
+    })
+  }
   const readPty = () => page.evaluate(async () => {
     const projects = await window.dawn!.invoke('listProjects', {}) as any
     if (!projects.ok) throw new Error('Cannot list the owned fixture projects')
@@ -29,12 +46,12 @@ export async function prepareWideTerminal(app: ElectronApplication, page: Page, 
     }))
     const activePtyIds = groups.flat().filter((session: any) => session.kind === 'pty' && session.state !== 'exited')
       .map((session: any) => session.sessionId) as string[]
-    const terminalId = activePtyIds.length === 1 ? activePtyIds[0]! : null
+    const terminalId = (window as any).__wideTerminalObserver.terminalId as string | null
     const response = terminalId ? await window.dawn!.invoke('getTerminalControl', { terminalId }) as any : null
     return { activePtyIds, terminalId, control: response?.ok ? response.data : null, viewport: { width: innerWidth, height: innerHeight } }
   })
 
-  return async (stage: string) => {
+  const wide = async (stage: string) => {
     // 110 covers the reviewed steady-state full permission/unknown-usage fields.
     const minimumColumns = 110
     let observed: Awaited<ReturnType<typeof readPty>> | undefined
@@ -47,9 +64,11 @@ export async function prepareWideTerminal(app: ElectronApplication, page: Page, 
       terminals.push({ stage, minimumColumns, ...observed, helperDoesNotSubscribeToOwner: true })
       save()
     }
-    expect(observed!.activePtyIds).toHaveLength(1)
+    await expect(page.locator('.dock-tab.current button[aria-current="true"]')).toHaveCount(1)
+    expect(observed!.activePtyIds).toContain(observed!.terminalId)
     expect(observed!.control.alive).toBe(true)
     expect(observed!.control.cols).toBeGreaterThanOrEqual(minimumColumns)
     return observed!
   }
+  return Object.assign(wide, { restore })
 }
