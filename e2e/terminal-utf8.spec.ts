@@ -1,13 +1,15 @@
 import { test, expect } from './fixtures.js'
-import { readFileSync } from 'node:fs'
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 // Reproduce Finder's missing locale, independently of the test runner's shell.
 test.use({ dawnOptions: { env: { LANG: '', LC_ALL: '', LC_CTYPE: '', SHELL: '/bin/zsh' }, reply: '中文回复：生态数据检查完成。' } })
 test.skip(process.platform !== 'darwin', 'The reported regression uses macOS zsh')
 
+type EndProbe = { records: { sessionId: string; data: string; utf8Hex: string }[]; restore: () => boolean }
+
 test('Chinese paths and editing remain readable, and a Unicode right prompt allows EcoAI mode', async ({ dawn }, info) => {
-  const { page, workspace } = dawn
+  const { page, workspace, app } = dawn
   await page.getByRole('button', { name: '终端面板', exact: true }).click()
   const screen = page.locator('.dock .xterm-screen')
   const input = page.locator('.dock .xterm-helper-textarea')
@@ -17,10 +19,53 @@ test('Chinese paths and editing remain readable, and a Unicode right prompt allo
   }
   await submit("PROMPT='%1~$ '; RPROMPT='130 ↵'; mkdir -p '中文目录'; cd '中文目录'")
   await expect(screen).toContainText('中文目录$')
+  // Read the bindings from this exact private interactive Shell, without changing them.
+  await submit('bindkey -L > end-bindings.txt; echo ECOAI_END_BINDINGS_COMPLETE >> end-bindings.txt')
+  const bindingFile = join(workspace, '中文目录', 'end-bindings.txt')
+  await expect.poll(() => {
+    try { return readFileSync(bindingFile, 'utf8').endsWith('ECOAI_END_BINDINGS_COMPLETE\n') } catch { return false }
+  }).toBe(true)
+  copyFileSync(bindingFile, info.outputPath('observed-shell-bindings.txt'))
   await input.focus(); await page.keyboard.type("printf '%s' '中文输入错'")
   await page.keyboard.press('ArrowLeft'); await page.keyboard.press('Backspace')
   await expect(screen).toContainText("printf '%s' '中文输入'")
-  await page.keyboard.press('End')
+  const terminals = await page.evaluate(() => Object.keys(JSON.parse(sessionStorage.getItem('dawn.window.terminal-owner') || '{}')))
+  expect(terminals).toHaveLength(1)
+  const terminalId = terminals[0]!
+  await app.evaluate(({ ipcMain }, terminalId) => {
+    const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, (...args: unknown[]) => Promise<unknown>> })._invokeHandlers
+    const channel = 'dawn:workbench:invoke', original = handlers.get(channel)
+    if (!original) throw new Error('Actual IPC handler is missing')
+    const records: EndProbe['records'] = []
+    const restore = () => {
+      ipcMain.removeHandler(channel); ipcMain.handle(channel, original)
+      return handlers.get(channel) === original
+    }
+    ;(globalThis as unknown as { ecoaiEndKeyProbe: EndProbe }).ecoaiEndKeyProbe = { records, restore }
+    ipcMain.removeHandler(channel)
+    ipcMain.handle(channel, (...args: unknown[]) => {
+      const request = args[2] as { sessionId?: string; data?: unknown } | undefined
+      if (args[1] === 'writeToSession' && request?.sessionId === terminalId && typeof request.data === 'string') {
+        records.push({ sessionId: terminalId, data: request.data, utf8Hex: Buffer.from(request.data, 'utf8').toString('hex') })
+      }
+      return original(...args)
+    })
+  }, terminalId)
+  try {
+    await page.keyboard.press('End')
+    await expect.poll(() => app.evaluate(() => (globalThis as unknown as { ecoaiEndKeyProbe: EndProbe }).ecoaiEndKeyProbe.records.length)).toBeGreaterThan(0)
+  } finally {
+    const observed = await app.evaluate(() => {
+      const global = globalThis as unknown as { ecoaiEndKeyProbe?: EndProbe }
+      const probe = global.ecoaiEndKeyProbe!
+      const result = { records: probe.records, restored: probe.restore(), privateZdotdir: process.env.ZDOTDIR }
+      delete global.ecoaiEndKeyProbe
+      return result
+    })
+    writeFileSync(info.outputPath('physical-end-observation.json'), JSON.stringify({ terminalId, key: 'End', ...observed,
+      bindingFile: 'observed-shell-bindings.txt', bindingObservedFromSameShell: true, noInputModifiedOrDelayed: true }, null, 2) + '\n')
+    expect(observed.restored).toBe(true)
+  }
   await page.keyboard.type(' > proof.txt')
   await page.keyboard.press('Enter')
   await expect.poll(() => {
