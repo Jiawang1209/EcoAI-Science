@@ -165,13 +165,16 @@ test.describe("侧边对话 · native", () => {
       await dawn.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setContentSize(1280, 900))
       await expect.poll(() => page.evaluate(() => innerWidth)).toBe(1280)
       const sash = 坞(page).getByRole('separator', { name: '调整面板宽度', exact: true })
-      const min = Number(await sash.getAttribute('aria-valuemin'))
-      const max = Number(await sash.getAttribute('aria-valuemax'))
-      expect(max).toBeGreaterThan(344)
       const settle = () => page.locator('.body').evaluate(async el => {
         await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
         await Promise.all(el.getAnimations().map(animation => animation.finished))
       })
+      // resize事件后的React提交晚于innerWidth变化，先等可达上限更新。
+      await expect.poll(async () => Number(await sash.getAttribute('aria-valuemax'))).toBeGreaterThan(344)
+      await settle()
+      const min = Number(await sash.getAttribute('aria-valuemin'))
+      const max = Number(await sash.getAttribute('aria-valuemax'))
+      expect(max).toBeGreaterThan(344)
       const contentWidth = () => 格.locator('.turn-nav').evaluate(el => {
         let container = el.parentElement
         while (container && !getComputedStyle(container).containerType.includes('inline-size')) container = container.parentElement
