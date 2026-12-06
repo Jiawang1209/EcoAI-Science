@@ -199,8 +199,6 @@ for (const extension of ["R", "py"]) {
           expect(samePreview).toBe(true)
           expect(sameTree).toBe(true)
           const sameAnchor = await anchor.evaluate((el, previous) => el === previous, readingAnchor)
-          resizeEvidence.push({ width, height, dockWidth: await dock.evaluate(el => el.clientWidth), samePreview, sameTree, codeScroll: await pre.evaluate(el => el.scrollTop), sameAnchor, anchor: await anchorGeometry() })
-          writeFileSync(testInfo.outputPath("reading-resize-diagnostic.json"), JSON.stringify({ anchorIndex, anchorBefore, readingCodeScroll, resizeEvidence, completed: false }, null, 2))
           expect(sameAnchor).toBe(true)
           // Rewrapping preceding lines changes scrollTop while preserving the visible text.
           await expect.poll(async () => Math.abs((await anchorGeometry()).offset - anchorBefore.offset)).toBeLessThanOrEqual(1)
@@ -212,6 +210,8 @@ for (const extension of ["R", "py"]) {
           expect(await pre.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
           if (width === 1600) await expect.poll(() => pre.evaluate(el => el.scrollTop)).toBe(readingCodeScroll)
           expect(await pre.textContent()).toBe(code)
+          resizeEvidence.push({ width, height, dockWidth: await dock.evaluate(el => el.clientWidth), samePreview, sameTree, codeScroll: await pre.evaluate(el => el.scrollTop), sameAnchor, anchor: await anchorGeometry() })
+          writeFileSync(testInfo.outputPath("reading-resize-diagnostic.json"), JSON.stringify({ anchorIndex, anchorBefore, readingCodeScroll, resizeEvidence, completed: false }, null, 2))
           await dock.screenshot({ path: testInfo.outputPath(`python-reading-resize-${width}-dark-english.png`) })
         }
         await dock.getByRole("button", { name: "Restore", exact: true }).click()
