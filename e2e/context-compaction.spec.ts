@@ -210,6 +210,7 @@ test.describe("窄附栏", () => {
     await 钮.click()
     const 弹层 = 坞.getByRole("dialog", { name: "上下文", exact: true })
     await expect(弹层).toBeVisible()
+    await 弹层.evaluate(async el => { await Promise.all(el.getAnimations().map(animation => animation.finished)) })
     await expect(弹层).toContainText("20 / 128k tokens")
     const 弹层盒 = (await 弹层.boundingBox())!
     const 窗口 = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }))
