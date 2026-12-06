@@ -164,7 +164,10 @@ test.describe("命令行的宽度", () => {
     await 开一段临时会话(page, "跑一条命令")
     await 等进了对话(page)
 
-    const 工具行 = page.locator(".tool").first()
+    const 过程 = page.locator(".response-process").first()
+    const 过程开关 = 过程.locator(".response-process-head")
+    if (await 过程开关.getAttribute("aria-expanded") === "false") await 过程开关.click()
+    const 工具行 = 过程.locator(".tool").first()
     await 工具行.waitFor({ timeout: 60_000 })
 
     const 内容层 = (await page.locator(".turns-inner").boundingBox())!
@@ -177,8 +180,15 @@ test.describe("命令行的宽度", () => {
     expect(命令.x + 命令.width).toBeLessThanOrEqual(内容层.x + 内容层.width + 1)
     expect(命令.x).toBeGreaterThanOrEqual(内容层.x - 1)
 
-    // 而且它与发言**左缘齐平**——差几像素在一列里一眼就看得出来
+    // 统一过程的外层与发言齐平，工具在其内按已接受的层级缩进。
     const 发言 = (await page.locator(".turn").first().boundingBox())!
-    expect(Math.round(命令.x)).toBe(Math.round(发言.x))
+    const 过程边界 = (await 过程.boundingBox())!
+    expect(Math.round(过程边界.x)).toBe(Math.round(发言.x))
+    const 缩进 = await 过程.locator(".response-process-body").evaluate(el => {
+      const s = getComputedStyle(el)
+      return { margin: parseFloat(s.marginLeft), border: parseFloat(s.borderLeftWidth), padding: parseFloat(s.paddingLeft) }
+    })
+    expect(缩进).toEqual({ margin: 12, border: 1, padding: 16 })
+    expect(Math.round(命令.x)).toBe(Math.round(过程边界.x) + 12 + 1 + 16)
   })
 })

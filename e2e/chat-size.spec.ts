@@ -4,6 +4,7 @@ test("对话字号按一根轴缩放，并在重载后保留", async ({ dawn }) 
   const { page } = dawn
   await 开一段临时会话(page, "检查字号缩放")
   await expect(page.locator(".turn.agent .turn-actions .btn-icon").first()).toBeVisible()
+  await expect(page.locator(".turns .response-identity .service-mark")).toBeVisible()
 
   const 读取样式 = () => page.locator(".turns").evaluate((turns) => {
     const 根 = getComputedStyle(document.documentElement)
@@ -20,7 +21,7 @@ test("对话字号按一根轴缩放，并在重载后保留", async ({ dawn }) 
       正文: 像素(对话.fontSize),
       行高: 对话.lineHeight,
       标题,
-      头像: 像素(getComputedStyle(document.querySelector(".who-avatar")!).width),
+      模型标识: ["width", "height"].map(dimension => 像素(getComputedStyle(turns.querySelector(".response-identity .service-mark")!).getPropertyValue(dimension))),
       // 用户操作行自 2026-10-14 起固定 32px，与时间同排；回答动作仍随字号缩放。
       用户操作图标: 像素(getComputedStyle(document.querySelector(".turn.user .turn-actions .btn-icon")!).width),
       回答操作图标: 像素(getComputedStyle(document.querySelector(".turn.agent .turn-actions .btn-icon")!).width),
@@ -32,7 +33,7 @@ test("对话字号按一根轴缩放，并在重载后保留", async ({ dawn }) 
     正文: 17,
     行高: "29.75px",
     标题: [23.8, 20.4, 17.9],
-    头像: 34,
+    模型标识: [22, 22],
     用户操作图标: 32,
     回答操作图标: 31.7,
   })
@@ -50,7 +51,7 @@ test("对话字号按一根轴缩放，并在重载后保留", async ({ dawn }) 
     正文: 18,
     行高: "31.5px",
     标题: [25.2, 21.6, 18.9],
-    头像: 36,
+    模型标识: [22, 22],
     用户操作图标: 32,
     回答操作图标: 33.6,
   })
@@ -65,7 +66,7 @@ test("对话字号按一根轴缩放，并在重载后保留", async ({ dawn }) 
     正文: 18,
     行高: "31.5px",
     标题: [25.2, 21.6, 18.9],
-    头像: 36,
+    模型标识: [22, 22],
     用户操作图标: 32,
     回答操作图标: 33.6,
   })

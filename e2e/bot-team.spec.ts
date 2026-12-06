@@ -27,7 +27,13 @@ test("native captain selects configured Bots and delivers executed dependency re
   const composer = main.getByPlaceholder(/输入问题/)
   await composer.fill("Bot协作验收：请根据已有 Bot 的职责组队，检查 input.csv，执行回归并交付脚本、说明和图表。")
   await composer.press("Enter")
-  await expect(main.getByRole("button", { name: /调用了.*bot_list.*team_create/ })).toBeVisible()
+  const process = main.locator(".response-process").first()
+  await expect(process).toBeVisible()
+  const processHead = process.locator(".response-process-head")
+  if (await processHead.getAttribute("aria-expanded") === "false") await processHead.click()
+  for (const tool of ["bot_list", "team_create"]) {
+    await expect(process.locator(`.tool[data-tool-name="${tool}"][data-status="ok"]`).first()).toBeVisible()
+  }
   await expect(main.locator(".bot-team-summary")).toBeVisible()
   await expect(main.locator('.bot-team-summary[data-returned="3"]')).toBeVisible({ timeout: 45_000 })
 
