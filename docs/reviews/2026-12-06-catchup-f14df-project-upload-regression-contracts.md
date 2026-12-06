@@ -12,8 +12,10 @@
 
 - [x] 旧入口红灯、中间失败保留、最终5桌面及fresh全UI、独立审查。
 - [x] 合本地main后同头audit实际复验与池外来源登记。
-- [ ] 恢复audit附着、实际托管归档观察后关闭资源。
+- [x] 恢复audit附着、实际托管归档观察后关闭资源。
 
 原完整普通Electron仍为04bc946c的1071通过/32失败/3跳过。本项覆盖原609/669两项，累计17项、其余15项及最终普通/视觉整轮待办；不拼接为新全量通过。固定901来源pending0不代表整体完成，goal继续active。
 
 main实际运行头0ebd3bc0ba5cfd3d29a4466ff99fdf31d946d247：同头audit类型/凭据/完整构建8.65秒、筛选5桌面26.12秒/5正常退出，0失败/跳过/重试，errors为空，3650输入保持。AGENTS/目录/canary及两个实际目标下载28字节/SHA同保留输入、同connection/owner与两条upload账本均复验。fresh UI准确绑定55a3bad4，到此main仅两份说明MD变化。main及来源独立复核通过，候选仅新增两份池外测试与outerruntimeMain，旧901/22组及全部原边界保持。8自有门根移除、main631及保护身份保持；来源发布及实际归档见资源回执。
+
+资源关闭已实际观察：audit恢复附着且main/audit同步5d9ada67后托管归档，附件archived_worktree、特性路径/Git条目消失，codex/project-upload-regression-contracts保留5d9ada67六次特性提交。来源已原子发布，旧canonical字节备份current-consumer-queue-before-f14df.json；固定901/22旧组/全部原边界保持，新增后23组。8自有门根移除、main631与保护身份保持；picker输入明确保留在外部case证据，实际观察后才勾资源。原1071/32/3不变，本项覆盖2项、累计17项、其余15项及最终完整门继续，goal active。
