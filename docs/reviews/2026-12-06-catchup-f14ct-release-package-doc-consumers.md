@@ -36,9 +36,20 @@
 外部根 `/Users/liuyue/.codex/audit-reports/EcoAI-Science/2026-12-03-catchup/f14ct/` 包含冻结输入、原失败记录、全部日志/原始JSON、文档/清单/库存证明和后续候选/审查。当前main631/audit629构建、受保护evaluate-current-api.js的SHA/inode保持，无新增产品构建或Electron声明。
 
 - [x] 六来源完整差异、当前消费者与隔离公开命令核对。
-- [ ] 独立只读复核、main同组检查和全8命令新导出重验。
-- [ ] 原canonical备份/原子接续六行当前证据，最终源码/资源保持核对。
+- [x] 独立只读复核、main同组检查和全8命令新导出重验。
+- [x] 原canonical备份/原子接续六行当前证据，最终源码/资源保持核对。
 
 拟登记仅六行消费者状态，10→4，其他895行、所有901摘要、旧evidence/嵌套接受/13组outside/四resolved及两原边界保持；README.en.md的local-only事实不变，来源数量不是功能数。平台、包、生产公开入口验收与来源记录分别判断；原MCP两次晚释放原因仍未知。剩余四个安装/更新演练来源及整体goal继续active，无推送发布。
 
 独立只读初审无阻断：仅六行候选/895其他/901摘要及旧嵌套证据保全；旧英文指针、dry-run和工作流实际tag谓词均明确限制。main全八条fresh及同组检查完成前不解除最终接受pending，不写canonical。
+
+
+## main最终接受与资源关闭
+
+实际main接受头为`bb01c6df47a7afe33e21c9bf1261eaab581287da`：23项/6文件全部通过，1.77秒、0失败/跳过；类型和凭据扫描均code0，7.26秒。main自有新导出全8条公开命令逐条重新执行，11.176秒；每条均有实际命令、预期及实际退出码、signal:null，没有复用审计npm记录。914项dry-run计划仍不等于实际洁净安装；错tag/错repo的预期code1、四别名相同帮助及未创建App状态分别有证据。
+
+独立最终只读复核无阻断后，已备份原canonical字节至`f14z/current-consumer-queue-before-f14ct.json`，并原子登记六行，发布时SHA为`e697f129b66450b9b4214aa32226add66186a529634a36295abef3fe2d3a3c40`。其余895行和所有901来源摘要保持，原evidence/嵌套接受/13组outside/四resolved/两原边界保留。待补当前来源证据10→4；状态为585相同、307消费者、4待证据、5参考未使用，原始来源分类不变。README.en.md仍为local-only；这些数量不代表功能完成率。
+
+main导出3625个tracked输入保持；2090运行/源码/测试/工作流输入在main/audit相同，主631和审计629构建字节、受保护bundle SHA/inode保持。实际资源观察仅原有audit托管附着，未新建功能树或发行包，所有自有探针/导出根已删除；两工作树清洁后才关闭资源项。依据见`source-continuity.json`、`review-final.json`、`canonical-transition.json`、`resource-closure.json`。最终提交只接续三份文档，canonical只更新外层runtimeMain，runtimeAcceptanceMain保留上述实际运行头，最终状态另记`final-state.json`。
+
+本轮没有产品/测试/依赖修改，未新增产品build、Electron、实际洁净安装、云Actions或Windows/Linux原生验收。canary的tag和本机bare测试push仅发生在自有夹具，源项目未作网络/外部推送或发布。剩余四份rehearse入口、平台/包/生产公开入口及参考后续增量继续逐项核对，整体goal保持active。

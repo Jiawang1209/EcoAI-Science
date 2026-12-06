@@ -629,3 +629,6 @@ F14cs最终关闭：五次特性分支提交，经main实际9f44497d同组17项/
 
 
 F14ct发布/包/说明完整来源核对：六份原文和包27/锁66 JSON差异、76直接依赖/lock/installed、53本地目标/5变更约定入口和发布实际谓词已核对。审计23项/6文件、类型扫描、31真实scanner临时Git canary、两root/spike假helper及复制模块兼容/幂等通过；8公开命令记录覆盖离线dry-run914、元数据正确/错tag/错repo和四种CLI帮助，包装修正和原始失败另存。无源/测试/依赖更改，无App/正式tag/网络推送/发布；私有canary有own tag和本机bare receiver测试push，根已清。独立只读初审六行拟10→4及895其他/901摘要/旧13outside/四resolved/两边界无阻断；main将同组及全8fresh复验，canonical仍未接续，goal active。
+
+
+F14ct最终关闭：main实际bb01c6df的23项/6文件1.77秒、类型扫描7.26秒及全8条fresh公开命令11.176秒通过，914离线dry-run只称计划，错误tag/repo预期拒绝及四帮助别名有实际退出记录。独立最终只读复核后，canonical原字节备份并原子接续六行，10→4；其余895行/901摘要、旧嵌套/13outside/四resolved/两边界和英文local-only保持。3625导出输入/2090运行输入、main631/audit629构建与受保护bundle SHA/inode不变；只原audit附着、自有根全清已实证，无新功能树/包。三次文档提交本地接续，不新增安装/Actions/跨平台或产品build/Electron声明；自有canary的tag/本机bare测试push与源项目网络推送/发布区分，后者未执行。剩余四rehearse来源及完整矩阵/参考增量、整体goal继续active。
