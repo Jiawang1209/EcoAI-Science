@@ -707,12 +707,26 @@ test.describe("上传", () => {
     await use({ fakeSsh: true, pickFiles: [input] })
   } })
 
-  test("**传上去、撞名问三选一、落一条账**", async ({ dawn }) => {
+  test("**传上去、撞名问三选一、落一条账**", async ({ dawn }, info) => {
     const { page, dbPath } = dawn
+    const { readFileSync, writeFileSync } = await import('node:fs')
+    const { createHash } = await import('node:crypto')
+    const input = info.outputPath('picker-input', 'dawn-上传的.txt')
+    const source = readFileSync(input)
+    expect(source.toString('utf8')).toBe('这是从本机传上去的\n')
+    expect(source.length).toBe(28)
+    const hash = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
+    const call = (op: string, request: unknown = {}) => page.evaluate(async ({ op, request }) => {
+      const result = await window.dawn!.invoke(op, request)
+      if (!result.ok) throw new Error(`${op}: ${JSON.stringify(result.error)}`)
+      return result.data
+    }, { op, request }) as Promise<any>
     await 展开远端(page)
     await 加一台(page, { label: "假机器" })
     await page.locator(".remote-row").first().getByRole("button", { name: "新建远端任务", exact: true }).click()
     await expect(page.locator(".conv-remote")).toBeVisible({ timeout: 30_000 })
+    const owner = await page.locator('main.main .conversation').getAttribute('data-quote-session-id')
+    expect(owner).toBeTruthy()
     await 进坞(page, "文件")
 
     const 面板 = page.locator(".right-dock .files-view")
@@ -722,11 +736,21 @@ test.describe("上传", () => {
     await expect.poll(async () => {
       const r = await page.evaluate(() => (window as any).dawn.invoke("listTransferBatches", {})); return r.data[0]?.state
     }).toBe("completed")
+    const first = (await call('listTransferBatches'))[0]
+    const firstDetail = await call('getTransferBatch', { batchId: first.id })
+    expect(firstDetail.entries).toHaveLength(1)
+    const originalTarget = firstDetail.entries[0].target as string
+    expect(originalTarget).toBeTruthy()
+    expect(firstDetail.entries[0]).toMatchObject({ state: 'completed', size: 28, transferred: 28 })
+    expect(first.source).toBe(input)
 
     // ① 树上真的多了那个文件
+    await 面板.getByRole('button', { name: '输入目录路径', exact: true }).click()
     await 面板.getByRole("textbox", { name: "跳到路径" }).fill("/home/dawn")
     await 面板.getByRole("textbox", { name: "跳到路径" }).press("Enter")
     await expect(面板.getByRole("button", { name: /^dawn-上传的\.txt/ })).toBeVisible({ timeout: 30_000 })
+    await 面板.getByRole("button", { name: /^dawn-上传的\.txt/ }).click()
+    await expect(page.locator('.file-preview')).toContainText(source.toString('utf8').trim())
 
     // ② **再传一次要问，不默默覆盖**
     await 面板.getByRole("button", { name: "上传", exact: true }).click()
@@ -748,6 +772,18 @@ test.describe("上传", () => {
     await expect.poll(async () => {
       const r = await page.evaluate(() => (window as any).dawn.invoke("listTransferBatches", {})); return r.data[0]?.state
     }).toBe("completed")
+    const renamedDetail = await call('getTransferBatch', { batchId: newest })
+    expect(renamedDetail.batch.connectionId).toBe(first.connectionId)
+    expect(renamedDetail.entries).toHaveLength(1)
+    expect(renamedDetail.entries[0]).toMatchObject({ state: 'completed', size: 28, transferred: 28 })
+    const renamedTarget = renamedDetail.entries[0].target as string
+    expect(renamedTarget).toBeTruthy(); expect(renamedTarget).not.toBe(originalTarget)
+    const originalContent = (await call('readFile', { connectionId: first.connectionId, path: originalTarget })).text
+    const renamedContent = (await call('readFile', { connectionId: first.connectionId, path: renamedTarget })).text
+    expect(originalContent).toBe(source.toString('utf8')); expect(renamedContent).toBe(source.toString('utf8'))
+    expect(Buffer.byteLength(originalContent, 'utf8')).toBe(28); expect(Buffer.byteLength(renamedContent, 'utf8')).toBe(28)
+    expect(readFileSync(input)).toEqual(source)
+    expect(await page.locator('main.main .conversation').getAttribute('data-quote-session-id')).toBe(owner)
 
     // ③ **上传进账本**（不变式 5）
     const { readRuns } = await import("./fixtures.js")
@@ -758,6 +794,13 @@ test.describe("上传", () => {
         { message: "上传没有落账", timeout: 15_000 },
       )
       .toBeGreaterThan(1)
+    const uploadRunCount = (await readRuns(dbPath)).filter(r => String(r['request_type']).startsWith('file_upload')).length
+    writeFileSync(info.outputPath('upload-rename-evidence.json'), JSON.stringify({ owner, connectionId: first.connectionId, input,
+      sourceBytes: source.length, sourceSha256Before: hash(source), sourceSha256After: hash(readFileSync(input)),
+      originalTarget, renamedTarget, originalContent, renamedContent, firstDetail, renamedDetail, uploadRunCount,
+      conflictAndThreeChoicesObserved: true, renameCompleted: true, overwriteConfirmationNotExecuted: true,
+      pickerFixtureUsed: true, fakeSshUsed: true }, null, 2) + '\n')
+    await page.screenshot({ path: info.outputPath('upload-rename-completed.png') })
   })
 })
 

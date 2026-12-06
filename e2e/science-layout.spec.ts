@@ -8,25 +8,28 @@
  * 建目录这件事在界面上没有任何视觉反馈（树是折叠的），
  * 按下去不说话就跟坏了一模一样。
  */
-import { readdirSync } from "node:fs"
-import { test, expect, 开一段临时会话, 进坞 } from "./fixtures.js"
+import { copyFileSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
+import { test, expect, 在项目里开会话, 进坞 } from "./fixtures.js"
 
-test("文件那一屏能按下去，目录真的建出来，且它说了自己做了什么", async ({ dawn }) => {
+test("文件那一屏能按下去，目录真的建出来，且它说了自己做了什么", async ({ dawn }, info) => {
   const { page, workspace } = dawn
   await expect(page.locator(".app-shell")).toBeVisible()
-  await 开一段临时会话(page)
+  const canary = join(workspace, 'init-preserved.txt')
+  writeFileSync(canary, 'science initialization canary\n')
+  await 在项目里开会话(page)
 
   await 进坞(page, "文件")
   const 项目栏 = page.getByRole("group", { name: "文件根目录" })
   const 按钮 = 项目栏.getByRole("button", { name: "初始化科研目录" })
   await expect(按钮, "文件这一屏上够不着这个动作").toBeVisible()
   await expect(按钮).toHaveClass(/btn-primary/)
-  await expect(项目栏.locator(".files-root-path")).toBeHidden()
-  await 项目栏.getByRole("button", { name: "完整路径" }).click()
-  await expect(项目栏.locator(".files-root-path")).toBeVisible()
-  await expect(项目栏.locator(".files-root-path")).toContainText(workspace)
-  await 项目栏.getByRole("button", { name: "收起路径" }).click()
-  await expect(项目栏.locator(".files-root-path")).toBeHidden()
+  await 项目栏.getByRole("button", { name: "输入目录路径", exact: true }).click()
+  const address = 项目栏.getByRole("textbox", { name: "跳到路径", exact: true })
+  const canonicalWorkspace = realpathSync(workspace)
+  await expect(address).toHaveValue(canonicalWorkspace)
+  await address.press("Escape")
+  await expect(address).toBeHidden()
   await 按钮.click()
 
   /**
@@ -42,4 +45,11 @@ test("文件那一屏能按下去，目录真的建出来，且它说了自己�
   expect(有的).toContain("results")
   expect(有的).toContain("data")
   expect(有的, "约定没写进去，模型就不知道有这回事").toContain("AGENTS.md")
+  const instructions = readFileSync(join(workspace, 'AGENTS.md'), 'utf8')
+  for (const path of ['figures/', 'results/', 'data/']) expect(instructions).toContain(path)
+  expect(readFileSync(canary, 'utf8')).toBe('science initialization canary\n')
+  copyFileSync(join(workspace, 'AGENTS.md'), info.outputPath('initialized-AGENTS.md'))
+  writeFileSync(info.outputPath('science-layout-evidence.json'), JSON.stringify({ canonicalWorkspace, entries: 有的,
+    instructionsContainOutputLocations: true, existingCanaryPreserved: true, projectFixtureUsed: true }, null, 2) + '\n')
+  await page.screenshot({ path: info.outputPath('science-layout-initialized.png') })
 })
