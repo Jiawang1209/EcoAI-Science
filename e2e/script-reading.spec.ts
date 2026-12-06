@@ -171,6 +171,22 @@ for (const extension of ["R", "py"]) {
         await pre.evaluate(el => { el.scrollTop = 200 })
         const readingCodeScroll = await pre.evaluate(el => el.scrollTop)
         expect(readingCodeScroll).toBeGreaterThan(0)
+        const anchorIndex = await pre.locator('[data-code-token]').evaluateAll(tokens => tokens.findIndex(token => {
+          const pre = token.closest('pre')!
+          const rects = token.getClientRects()
+          const top = pre.getBoundingClientRect().top + pre.clientTop
+          return Boolean(token.textContent?.trim()) && rects.length === 1 && rects[0]!.top >= top && rects[0]!.bottom <= top + pre.clientHeight
+        }))
+        expect(anchorIndex).toBeGreaterThanOrEqual(0)
+        const anchor = pre.locator('[data-code-token]').nth(anchorIndex)
+        const readingAnchor = await anchor.elementHandle()
+        const anchorGeometry = () => anchor.evaluate(el => {
+          const pre = el.closest('pre')!
+          const rects = el.getClientRects()
+          const top = pre.getBoundingClientRect().top + pre.clientTop
+          return { text: el.textContent, rectCount: rects.length, offset: rects[0]!.top - top, bottom: rects[0]!.bottom - top, viewportHeight: pre.clientHeight }
+        })
+        const anchorBefore = await anchorGeometry()
         const resizeEvidence = []
         for (const [width, height] of [[1280, 650], [1600, 900]] as const) {
           await app.evaluate(({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0]!.setContentSize(...size), [width, height] as [number, number])
@@ -182,16 +198,28 @@ for (const extension of ["R", "py"]) {
           const sameTree = await tree.evaluate((el, previous) => el === previous, readingTree)
           expect(samePreview).toBe(true)
           expect(sameTree).toBe(true)
-          await expect.poll(() => pre.evaluate(el => el.scrollTop)).toBe(readingCodeScroll)
+          const sameAnchor = await anchor.evaluate((el, previous) => el === previous, readingAnchor)
+          resizeEvidence.push({ width, height, dockWidth: await dock.evaluate(el => el.clientWidth), samePreview, sameTree, codeScroll: await pre.evaluate(el => el.scrollTop), sameAnchor, anchor: await anchorGeometry() })
+          writeFileSync(testInfo.outputPath("reading-resize-diagnostic.json"), JSON.stringify({ anchorIndex, anchorBefore, readingCodeScroll, resizeEvidence, completed: false }, null, 2))
+          expect(sameAnchor).toBe(true)
+          // Rewrapping preceding lines changes scrollTop while preserving the visible text.
+          await expect.poll(async () => Math.abs((await anchorGeometry()).offset - anchorBefore.offset)).toBeLessThanOrEqual(1)
+          const visibleAnchor = await anchorGeometry()
+          expect(visibleAnchor.rectCount).toBe(1)
+          expect(visibleAnchor.text).toBe(anchorBefore.text)
+          expect(visibleAnchor.offset).toBeGreaterThanOrEqual(0)
+          expect(visibleAnchor.bottom).toBeLessThanOrEqual(visibleAnchor.viewportHeight)
+          expect(await pre.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
+          if (width === 1600) await expect.poll(() => pre.evaluate(el => el.scrollTop)).toBe(readingCodeScroll)
           expect(await pre.textContent()).toBe(code)
-          resizeEvidence.push({ width, height, dockWidth: await dock.evaluate(el => el.clientWidth), samePreview, sameTree, codeScroll: await pre.evaluate(el => el.scrollTop) })
           await dock.screenshot({ path: testInfo.outputPath(`python-reading-resize-${width}-dark-english.png`) })
         }
         await dock.getByRole("button", { name: "Restore", exact: true }).click()
         await expect(tree).toBeVisible()
         await expect(selectedName).toHaveText(file)
         expect(await navigation.evaluate(el => el.scrollTop)).toBe(readingTreeScroll)
-        writeFileSync(testInfo.outputPath("reading-resize.json"), JSON.stringify({ resizeEvidence, treeScrollBefore: readingTreeScroll, treeScrollAfter: await navigation.evaluate(el => el.scrollTop), selectedFile: await selectedName.textContent() }, null, 2))
+        writeFileSync(testInfo.outputPath("reading-resize.json"), JSON.stringify({ anchorIndex, anchorBefore, resizeEvidence, treeScrollBefore: readingTreeScroll, treeScrollAfter: await navigation.evaluate(el => el.scrollTop), selectedFile: await selectedName.textContent(), completed: true }, null, 2))
+        await readingAnchor?.dispose()
         await readingPreview?.dispose()
         await readingTree?.dispose()
       }
