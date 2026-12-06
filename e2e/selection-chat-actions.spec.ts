@@ -3,9 +3,7 @@ import {join} from 'node:path'
 import {stripVTControlCharacters} from 'node:util'
 import {test,expect,开一段临时会话,在项目里开会话,等进了对话,进坞} from './fixtures.js'
 import type {Page,Locator} from '@playwright/test'
-const shots=process.env['ECOAI_SELECTION_EVIDENCE']!
-if(!shots)throw Error('ECOAI_SELECTION_EVIDENCE must identify an owned external directory')
-async function shot(page:Page,name:string){mkdirSync(shots,{recursive:true});await page.screenshot({path:`${shots}/${name}.png`})}
+async function shot(page:Page,name:string){const shots=process.env['ECOAI_SELECTION_EVIDENCE']||test.info().outputPath('selection-evidence');mkdirSync(shots,{recursive:true});await page.screenshot({path:`${shots}/${name}.png`})}
 async function selectText(page:Page,element:Locator){await element.selectText();await element.dispatchEvent('mouseup');await expect(page.getByRole('toolbar',{name:'选中文字操作'})).toBeVisible()}
 async function selectTerminalRow(page:Page,pane:Locator,text:string,exact=false){
   const row=pane.locator('.xterm-rows>div').filter({hasText:exact?new RegExp('^\\s*'+text+'\\s*$'):text}).first();await expect(row).toBeVisible();const box=(await row.boundingBox())!

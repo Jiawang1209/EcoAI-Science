@@ -2,9 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { stripVTControlCharacters } from 'node:util'
 import { test,expect,开一段临时会话,在项目里开会话,等进了对话 } from './fixtures.js'
 import type { Page,Locator } from '@playwright/test'
-const evidence=process.env['ECOAI_PROCESS_EVIDENCE']!
-if(!evidence)throw Error('ECOAI_PROCESS_EVIDENCE must identify an owned external evidence directory')
-async function shot(page:Page,name:string){mkdirSync(evidence,{recursive:true});await page.screenshot({path:`${evidence}/${name}.png`})}
+async function shot(page:Page,name:string){const evidence=process.env['ECOAI_PROCESS_EVIDENCE']||test.info().outputPath('process-evidence');mkdirSync(evidence,{recursive:true});await page.screenshot({path:`${evidence}/${name}.png`})}
 async function dark(page:Page){await page.getByRole('button',{name:'设置',exact:true}).click();await page.getByRole('button',{name:'展开',exact:true}).click();await page.getByRole('radio',{name:'暗色',exact:true}).click();await page.getByRole('button',{name:'返回',exact:true}).click();await expect(page.locator('html.dawn-dark')).toHaveCount(1)}
 async function clickRow(page:Page,pane:Locator,label:string){const row=pane.locator('.xterm-rows>div').filter({hasText:label}).first();await expect(row).toBeVisible();const box=await row.boundingBox();if(!box)throw Error('missing row');await page.mouse.click(box.x+65,box.y+box.height/2)}
 test.describe('unified response identity and process',()=>{
