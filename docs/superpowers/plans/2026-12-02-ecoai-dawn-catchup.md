@@ -647,3 +647,6 @@ F14cu最终接续：四份完整来源与当前helper映射、旧fresh/update ce
 
 
 F14cx测试契约回补：完整Node初轮5830通过/1失败/22跳过，唯一旧run-dir期望漏provider/model；独立分支定向12绿1红后仅按fixture与DAWN0d23精确行补两字段，保留toEqual全部其他字节，产品不改。分支48Node/12UI、类型/凭据扫描13.31秒通过；main24e249e6同组12.99秒全绿，0失败/跳过。独立只读代码/main/单池外路径候选复核无阻断，901行/旧14组/四resolved/两边界及source0保持；旧完整CI失败留证、完整门仍待重跑，托管资源归档待实证，goal active，无推送发布。
+
+
+F14cx最终关闭：三次功能分支提交，main24e249e6定向48Node/12UI及类型/凭据扫描均通过；源测试只改旧期望单行，产品不变。恢复audit后实际观察feature archived_worktree、路径/Git条目消失及792ad9c3分支保留，两检查根删除、main631及额外bundle身份保持后才关闭资源。仅单个池外测试接受，901来源/旧14组/四resolved/两边界及队列0保持。整体完整CI原1红不覆盖，继续F14cw重跑及R01/R04直接补证，goal active，无推送发布。

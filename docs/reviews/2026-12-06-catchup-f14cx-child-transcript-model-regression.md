@@ -13,8 +13,10 @@
 - [x] 原完整失败及定向红灯保留，测试仅补精确的既有模型身份期望。
 - [x] 独立代码审查、分支/main定向绿灯与输入/受保护main构建保持。
 - [x] 最终只读候选复核、限定单个池外测试路径登记，固定901来源/旧14outside/四resolved/两原边界保持。
-- [ ] 恢复audit附着后托管归档，观察路径/Git条目消失及分支保留才关闭资源。
+- [x] 恢复audit附着后托管归档，观察路径/Git条目消失及分支保留才关闭资源。
 
 来源队列仍0，整体goal active；F14cw下一步重跑完整门，并补R01并发峰值/R04任务在首页持续执行的直接证据。
 
 最终只读复核后，已将原canonical字节备份为f14z/current-consumer-queue-before-f14cx.json，仅追加一个池外测试路径接受组。全部901行和旧14组逐对象保持，四resolved及两原边界不变；runtimeAcceptanceMain保留既有实际App接受头7878994e，本次mainCheckHead24e249e6仅指Node/UI定向检查。资源项须在恢复audit并实际归档后关闭；旧完整门失败仍然保留，尚未重跑为全绿。
+
+资源最终实证：恢复audit后已观察feature为archived_worktree，原路径与Git worktree条目均消失，792ad9c3功能分支保留；两自有检查根已删除，main631构建及额外bundle SHA/inode保持，两树清洁，才关闭资源项。三次功能分支提交后仅接续本段文档；没有新增App运行声明，完整F14cw门仍待新一轮实际执行。
