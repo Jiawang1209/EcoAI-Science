@@ -79,11 +79,16 @@ test.describe("启动时一个 provider 覆盖都没有", () => {
     expect(JSON.stringify(requests)).toContain("late-7b")
     const chat = requests.slice(requestStart).find(r => {
       const messages = (r as { body?: { messages?: { role: string; content: unknown }[] } }).body?.messages ?? []
-      return messages.findLast(m => m.role === "user")?.content === marker
-    }) as { body: { model: string } }
+      const content = messages.findLast(m => m.role === "user")?.content
+      const text = typeof content === "string" ? content : Array.isArray(content)
+        ? content.map(part => typeof part?.text === "string" ? part.text : "").join("") : ""
+      return text === marker
+    }) as { body: { model: string; messages: { role: string; content: unknown }[] } }
+    expect(chat).toBeTruthy()
     expect(chat.body.model).toBe("late-7b")
     expect(await dawn.app.evaluate(() => process.pid)).toBe(mainPid)
     writeFileSync(info.outputPath("late-chat-route.json"), JSON.stringify({ owner, marker, model: chat.body.model, mainPid,
+      requestUserContent: chat.body.messages.findLast(m => m.role === "user")?.content,
       mainProcessUnchanged: true, noModelsBase: true, modelCount: 1, newChatRequestMatched: true }, null, 2) + "\n")
     await page.screenshot({ path: info.outputPath("late-chat-route.png") })
   })

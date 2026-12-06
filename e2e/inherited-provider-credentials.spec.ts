@@ -1,4 +1,4 @@
-import {existsSync,readFileSync,readdirSync,writeFileSync} from 'node:fs'
+import {readFileSync,readdirSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {createHash} from 'node:crypto'
 import {test,expect,CANNED_REPLY} from './fixtures.js'
