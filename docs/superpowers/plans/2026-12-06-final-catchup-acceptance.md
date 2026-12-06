@@ -1,0 +1,41 @@
+# F14cw：整体追平目标验收
+
+来源消费者队列已经清零；整体 F14 与 goal 仍 active。本表从原差距报告及关闭判据导出，历史报告只作证据定位，不把旧通过数量当作本轮通过。使用已有 audit 工作区、执行计划、证据优先与独立只读审查流程。
+
+| 要求 | 原目标范围 | 历史证据入口 |
+|---|---|---|
+| R01 | 定时队列大历史下 FIFO、并发上限、不重叠、不清未结束项 | docs/reviews/2026-12-02-catchup-f01-schedule-backlog.md |
+| R02 | 定义快照、revision 拒绝、旧 SQLite 迁移及兼容 | docs/reviews/2026-12-02-catchup-f02-schedule-snapshots.md |
+| R03 | Notebook 围栏、JSON 值、无效/截断回退、SVG、真实 Python 导出内容 | docs/reviews/2026-12-02-catchup-f03-notebook-export.md |
+| R04 | 首页最近会话/项目/收藏/远端地址，返回、草稿、运行任务保持 | docs/reviews/2026-12-02-catchup-f04-home-navigation.md |
+| R05 | 远端共享终端、cwd/项目归属、会话返回、本地运行时保持 | docs/reviews/2026-12-02-catchup-f04b-remote-terminal.md |
+| R06 | 项目信息、目录创建预览/冲突、目录别名复用与最近会话 | docs/reviews/2026-12-02-catchup-f05-project-management.md |
+| R07 | 自适应列宽、顶栏、旧偏好、窄窗、双语及明暗主题 | docs/reviews/2026-12-02-catchup-f06a-responsive-navigation.md |
+| R08 | 七种可选本地工具发现/配置/执行，向导和导航入口 | docs/reviews/2026-12-02-catchup-f06b-local-tools.md |
+| R09 | 本地/远端编辑保存，全文/选区内核归属，草稿/冲突/缩进/补全/换行/撤销 | docs/reviews/2026-12-02-catchup-f07-script-editor.md |
+| R10 | AI 差异审阅、应用原草稿、每请求快照、连续关联及路径/版本/附件/Unicode 保护 | docs/reviews/2026-12-02-catchup-f08-script-ai.md |
+| R11 | 图像放大、当前会话历史、原图导出、SVG/栅格及 Notebook | docs/reviews/2026-12-02-catchup-f09-plot-gallery.md |
+| R12 | 普通子任务/Team/Bot 生命周期、持久队列、准入/停止排空/取消恢复 | docs/reviews/2026-12-03-catchup-f10-child-lifecycle.md |
+| R13 | 冻结交接来源/指纹/排队复核，只读总览及转录导航 | docs/reviews/2026-12-03-catchup-f11a-frozen-handoff.md |
+| R14 | 持久预算、四项 token 核验、真实阶段资源、历史下界与退出排空 | docs/reviews/2026-12-03-catchup-f11b-run-budget.md |
+| R15 | 完整协作工作台、成员导航、实时纠偏、证据交接及累计四字段覆盖 | docs/reviews/2026-12-03-catchup-f11c-collaboration-workbench.md |
+| R16 | 冻结任务契约/执行范围、正式提交、真实文件及宿主内容验收 | docs/reviews/2026-12-03-catchup-f12-task-contracts.md |
+| R17 | 科研流水线、批量、内容版本、增量派生复用、恢复与审阅预算 | docs/reviews/2026-12-03-catchup-f13-science-pipelines.md |
+| R18 | 科研方案来源/CAS/就绪/冻结批准派单、停止恢复及 owner 草稿 | docs/reviews/2026-12-03-catchup-f13b-approved-science-plans.md |
+| R19 | F14 全部适用恢复/CLI/路径/凭据/升级/原生会话/科研变化，固定池外增量与当前参考头 | docs/reviews/2026-12-03-catchup-f14-remaining-audit.md |
+| R20 | 六个 EcoAI 独有源语义、品牌/加密身份、DAWN env 与协议兼容 | 原始 EcoAI 928e3f51 与 DAWN f8f0caab Git 对象及当前 tests |
+| R21 | 各功能独立 codex 分支、多次提交、红绿/实机、只读审查及本地 main 验收 | 追平台账、Git 历史与分片外部回执 |
+| R22 | 当前类型/凭据扫描/实际构建、完整 Node/UI、串行真实 kernel、普通及专门内核 Electron、视觉/性能原门限 | 当前 package.json、Vitest、Playwright/CI 配置与新运行结果 |
+| R23 | 资源/生产公开入口/跨平台/供应商/科学质量边界、原 MCP 两次晚释放原因未知、无正式 App 数据夹具及无推送发布 | canonical 两条原边界及各实际范围，不从来源数量推导完成 |
+
+表中每项当前状态均为“历史定位已有，当前逐项语义与最终门待核”，尚未据此宣布完成。外部 f14cw/requirements-initial.json 将保存历史报告摘要、当前具体源/测试入口及后续逐项状态。
+
+- [x] 从原差距报告和 F14 关闭判据列要求；六个原独有文件从初始 Git 对象重新定位。
+- [ ] 逐行查当前实现、测试/实机具体断言、历史 main 及保留修复；弱/缺证据保持未完成，发现功能缺口另开 codex 分支。
+- [ ] 按 CI 原 body 分进程运行完整 Node/UI（forks、2 workers、verbose/hanging/JSON），类型及凭据扫描；使用独立临时 config/db/CLI/skills/Jupyter/shell，HOME 不覆盖。
+- [ ] 完整构建后核对普通/专门内核逐 ID 选集，执行普通 Electron、专门内核与串行真实 R/Python kernel；用明确解释器和自有 kernelspec，不借正式 App 数据。
+- [ ] 原 14 视觉/3 性能门、实际适用脚本/包/资源/公开入口逐项确认；失败先看 actual/diff，不擅自更新快照，不把其他 OS/云 Actions/付费 API/科学质量写成已验。
+- [ ] 独立只读完成审计：逐要求给当前直接证据、反例、未完成或明确边界；满足全范围才考虑 goal complete。
+- [ ] 核对所有自有运行根/包/进程清理、main 受保护文件及两树状态，保留失败日志/报告/分支，不推送发布。
+
+首个运行门是完整 Node/UI 的本机 CI body。npm pretest 会重建 audit 的忽略 electron 缓存，属于本阶段有意验证输出；main 的原 631 文件及额外 evaluate-current-api.js SHA/inode 必须保持。后续门依赖真实终态，不因观察超时重启进程；验证期间不编辑相关源/测试。
