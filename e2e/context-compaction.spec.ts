@@ -11,11 +11,13 @@
  * 作者 2026-09-27 要的是「一开始压就马上看得到」，判据是**它出现过**，不是它停留多久。
  */
 import type { Locator, Page } from "@playwright/test"
+import { writeFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { test, expect, CANNED_REPLY, 开一段临时会话, 等进了对话, 用某个agent开一段, 在项目里开会话, 进坞 } from "./fixtures.js"
+import { expectContinuedNativeReply, mainConversationOwner } from "./helpers/continued-native-reply.js"
 
 const 主区 = (page: Page) => page.locator("main.main")
-const 框 = (区: Locator) => 区.getByPlaceholder(/输入问题/)
+const 框 = (区: Locator) => 区.locator("textarea.composer-field")
 const 仪表 = (区: Locator) => 区.locator(".ctx-meter-trigger")
 const 标记 = (区: Locator, status: string) => 区.locator(`.compaction-mark[data-status="${status}"]`)
 
@@ -82,7 +84,7 @@ test.describe("内置对话", () => {
     await expect(层).toBeVisible()
   })
 
-  test("**/compact**：不当一句话发；先出「正在压缩」，再收成压完的标记，写「你让压的」，点开看得到假模型写的摘要；仪表说刚压过，再说一句回来", async ({ dawn }) => {
+  test("**/compact**：不当一句话发；先出「正在压缩」，再收成压完的标记，写「你让压的」，点开看得到假模型写的摘要；仪表说刚压过，再说一句回来", async ({ dawn }, info) => {
     const { page } = dawn
     await 开一段临时会话(page)
     await 等进了对话(page)
@@ -101,7 +103,7 @@ test.describe("内置对话", () => {
     await 条.getByRole("button", { name: "这次的摘要" }).click()
     await expect(条.locator(".compaction-summary")).toContainText("假摘要：用户在试压缩")
     await expect(仪表(主区(page))).toHaveText(/已压缩/)
-    await 说完(主区(page), "第三句")
+    await expectContinuedNativeReply(dawn, await mainConversationOwner(page), "第三句", () => 说完(主区(page), "第三句"), info)
     await expect(仪表(主区(page))).toHaveText("<1%")
     await expect(仪表(主区(page))).toHaveAccessibleName("上下文 <1%")
   })
@@ -151,9 +153,9 @@ test.describe("内置对话", () => {
 test.describe("窄附栏", () => {
   /**
    * 2026-09-27 视觉基线抓的：坞里那张卡（对话格 380 宽）附栏五样都不缩，整句「上下文 <1%」把权限那颗顶出卡外，只剩「●完」。
-   * 判据量盒子，不看像素：权限那颗整颗在卡里；仪表只写数、读屏名字仍是全句（2026-09-28 起主区也只写数）。
+   * 判据量盒子：权限整颗在卡里；≤440px 的附栏显示环、隐藏数值，读屏名字仍是全句；宽主区仍显示数值。
    */
-  test("**坞里的输入卡**：仪表在右侧模型前可用，权限在左侧，弹层留在窗口内", async ({ dawn }) => {
+  test("**坞里的输入卡**：仪表在右侧模型前可用，权限在左侧，弹层留在窗口内", async ({ dawn }, info) => {
     const { page } = dawn
     const 坞 = page.locator("aside.right-dock")
     await 在项目里开会话(page)
@@ -162,10 +164,31 @@ test.describe("窄附栏", () => {
     await 坞.getByRole("button", { name: "另开一段", exact: true }).click()
     await 坞.locator(".side-chat-head").waitFor({ timeout: 30_000 })
     await 说完(坞, "你好")
+    // 走真实分隔条的键盘入口，保留比例布局，不写死 CSS 宽度。
+    const 缝 = 坞.getByRole("separator", { name: "调整面板宽度", exact: true })
+    const 下限 = Number(await 缝.getAttribute("aria-valuemin"))
+    let 宽 = Number(await 缝.getAttribute("aria-valuenow"))
+    const 步数 = Math.ceil((宽 - 下限) / 16)
+    expect(步数).toBeGreaterThanOrEqual(0)
+    expect(步数).toBeLessThan(100)
+    for (let i = 0; i < 步数; i++) {
+      await 缝.press("ArrowRight")
+      宽 = Math.max(下限, 宽 - 16)
+      await expect(缝).toHaveAttribute("aria-valuenow", String(宽))
+    }
+    await expect(缝).toHaveAttribute("aria-valuenow", String(下限))
     const 钮 = 仪表(坞)
     await expect(钮).toHaveAccessibleName(/^上下文 <1%$/)
-    // 2026-09-28 起处处只写环 + 数：「上下文」三个字不画——量画出来的字，不信 toBeVisible（opacity 那类坑）
-    expect(await 钮.evaluate((el) => (el as HTMLElement).innerText.trim())).toBe("<1%")
+    const 容器宽 = await 钮.evaluate(el => {
+      let parent = el.parentElement
+      while (parent && !getComputedStyle(parent).containerType.includes("inline-size")) parent = parent.parentElement
+      return parent?.getBoundingClientRect().width ?? 0
+    })
+    expect(容器宽).toBeGreaterThan(0)
+    expect(容器宽).toBeLessThanOrEqual(440)
+    await expect(钮.locator(".ctx-meter-ring")).toBeVisible()
+    await expect(钮.locator(".ctx-meter-value")).toBeHidden()
+    expect(await 钮.evaluate(el => (el as HTMLElement).innerText.trim())).toBe("")
     const 卡 = await 坞.locator(".composer-card").boundingBox()
     const 权限 = await 坞.locator(".composer-tools .perm-pill").boundingBox()
     expect(卡 && 权限).toBeTruthy()
@@ -183,12 +206,16 @@ test.describe("窄附栏", () => {
     await 钮.click()
     const 弹层 = 坞.getByRole("dialog", { name: "上下文", exact: true })
     await expect(弹层).toBeVisible()
+    await expect(弹层).toContainText("20 / 128k tokens")
     const 弹层盒 = (await 弹层.boundingBox())!
     const 窗口 = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }))
     expect(弹层盒.x).toBeGreaterThanOrEqual(0)
     expect(弹层盒.y).toBeGreaterThanOrEqual(0)
     expect(弹层盒.x + 弹层盒.width).toBeLessThanOrEqual(窗口.width)
     expect(弹层盒.y + 弹层盒.height).toBeLessThanOrEqual(窗口.height)
+    writeFileSync(info.outputPath("narrow-context-meter.json"), JSON.stringify({ separatorMin: 下限, separatorNow: 宽, containerWidth: 容器宽,
+      card: 卡, permission: 权限, meter: 仪表盒, model: 模型盒, popup: 弹层盒, window: 窗口 }, null, 2) + "\n")
+    await page.screenshot({ path: info.outputPath("narrow-context-meter.png") })
   })
 
   test("**主区（坞关着）也只写数**（2026-09-28 作者要的）：看得见「<1%」，名字仍是「上下文 <1%」", async ({ dawn }) => {

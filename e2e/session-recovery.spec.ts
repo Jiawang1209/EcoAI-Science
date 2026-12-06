@@ -3,6 +3,7 @@ import { join, resolve } from "node:path"
 import { test, expect, type DawnFixture } from "./fixtures.js"
 import type { Page } from "@playwright/test"
 import electron from "electron"
+import { expectContinuedNativeReply } from "./helpers/continued-native-reply.js"
 
 test.use({ dawnOptions: { fakeSsh: true } })
 
@@ -27,14 +28,14 @@ async function remoteChat(dawn: DawnFixture) {
   await expect(page.getByRole("dialog", { name: "添加服务器", exact: true })).toHaveCount(0)
   await page.locator(".remote-row").first().getByRole("button",{name:"新建远端任务",exact:true}).click()
   await expect(page.locator(".conv-remote")).toBeVisible()
-  await page.getByPlaceholder(/输入问题/).fill("保留在原对话里的话")
+  await page.locator("main.main textarea.composer-field").fill("保留在原对话里的话")
   await page.getByRole("button",{name:"发送",exact:true}).click()
   await expect(page.locator(".turns")).toContainText("假模型已应答")
   const sessions=await invoke(page,"listTemporarySessions")
   return sessions.find((s:any)=>s.remote) as {sessionId:string;remote:{connectionId:string}}
 }
 
-test("同库第二实例被拒绝，正在聊的远端会话仍 alive 且可发送",async({dawn})=>{
+test("同库第二实例被拒绝，正在聊的远端会话仍 alive 且可发送",async({dawn},info)=>{
   const s=await remoteChat(dawn)
   const child=spawn(electron as unknown as string,[resolve("dist/electron/main.js"),`--user-data-dir=${join(dawn.dir,"second-profile")}`],{
     env:{...process.env,ELECTRON_RUN_AS_NODE:undefined,DAWN_DB:dawn.dbPath,DAWN_CONFIG:join(dawn.dir,"second.yaml"),DAWN_HIDE_WINDOW:"1"},stdio:"ignore",
@@ -48,18 +49,20 @@ test("同库第二实例被拒绝，正在聊的远端会话仍 alive 且可发�
     expect(code).toBe(0)
     const sessions=await invoke(dawn.page,"listTemporarySessions")
     expect(sessions.find((x:any)=>x.sessionId===s.sessionId).state).toBe("alive")
-    const box=dawn.page.getByPlaceholder(/输入问题/)
+    const box=dawn.page.locator("main.main textarea.composer-field")
     await expect(box).toBeEnabled()
-    await box.fill("第二实例退出后继续")
-    await dawn.page.getByRole("button",{name:"发送",exact:true}).click()
+    await expectContinuedNativeReply(dawn,s.sessionId,"第二实例退出后继续",async()=>{
+      await box.fill("第二实例退出后继续")
+      await dawn.page.getByRole("button",{name:"发送",exact:true}).click()
+    },info)
     await expect(dawn.page.locator(".turns")).toContainText("第二实例退出后继续")
   } finally { if(child.exitCode===null) child.kill("SIGKILL") }
 })
 
-test("远端恢复失败显示真原因，服务器 ready 后原对话自动恢复并保留草稿",async({dawn})=>{
+test("远端恢复失败显示真原因，服务器 ready 后原对话自动恢复并保留草稿",async({dawn},info)=>{
   const {page}=dawn
   const s=await remoteChat(dawn)
-  const box=page.getByPlaceholder(/输入问题/)
+  const box=page.locator("main.main textarea.composer-field")
   await box.fill("还没有发送的草稿")
   await invoke(page,"stopSession",{sessionId:s.sessionId})
   await invoke(page,"disconnectRemote",{id:s.remote.connectionId})
@@ -74,6 +77,8 @@ test("远端恢复失败显示真原因，服务器 ready 后原对话自动恢�
   await expect(box).toHaveValue("还没有发送的草稿")
   await expect(page.locator(".turns")).toContainText("保留在原对话里的话")
   expect((await invoke(page,"listTemporarySessions")).filter((x:any)=>x.remote).map((x:any)=>x.sessionId)).toEqual([s.sessionId])
-  await page.getByRole("button",{name:"发送",exact:true}).click()
+  await expectContinuedNativeReply(dawn,s.sessionId,"还没有发送的草稿",async()=>{
+    await page.getByRole("button",{name:"发送",exact:true}).click()
+  },info)
   await expect(page.locator(".turns")).toContainText("还没有发送的草稿")
 })

@@ -22,38 +22,43 @@
  * 调小的是同一套机制，不是另造一个假的。
  */
 import { test, expect, 开一段临时会话 } from "./fixtures.js"
+import { expectContinuedNativeReply, mainConversationOwner } from "./helpers/continued-native-reply.js"
 
 test.use({ dawnOptions: { leaseTtlSeconds: 1 } })
 
-test("**租约过期之后，人照样能接着说**", async ({ dawn }) => {
+test("**租约过期之后，人照样能接着说**", async ({ dawn }, info) => {
   const { page } = dawn
   await 开一段临时会话(page)
 
-  await page.getByPlaceholder(/输入问题/).fill("第一句")
+  await page.locator("main.main textarea.composer-field").fill("第一句")
   await page.getByRole("button", { name: "发送", exact: true }).click()
   await expect(page.getByText(/假模型已应答/).last()).toBeVisible({ timeout: 30_000 })
 
+  const owner = await mainConversationOwner(page)
   // 等它过期（TTL = 1 秒）
   await page.waitForTimeout(2_500)
 
-  await page.getByPlaceholder(/输入问题/).fill("过期之后的第二句")
-  await page.getByRole("button", { name: "发送", exact: true }).click()
+  await expectContinuedNativeReply(dawn, owner, "过期之后的第二句", async () => {
+    await page.locator("main.main textarea.composer-field").fill("过期之后的第二句")
+    await page.getByRole("button", { name: "发送", exact: true }).click()
+  }, info)
 
   /**
-   * 第二句必须真的进去。**断言的是「话出现在对话里」**，
+   * 第二句必须真的进去，并收到同一会话的新回复。**也保留「话出现在对话里」**，
    * 不是「没有报错」——后者在一条静默失败的路径上同样成立。
    */
   await expect(page.locator(".turns").getByText("过期之后的第二句")).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText(/写入被拒/)).toHaveCount(0)
 })
 
-test("**开了新对话，回到旧的照样能说**", async ({ dawn }) => {
+test("**开了新对话，回到旧的照样能说**", async ({ dawn }, info) => {
   const { page } = dawn
   await 开一段临时会话(page)
-  await page.getByPlaceholder(/输入问题/).fill("旧对话的第一句")
+  await page.locator("main.main textarea.composer-field").fill("旧对话的第一句")
   await page.getByRole("button", { name: "发送", exact: true }).click()
   await expect(page.getByText(/假模型已应答/).last()).toBeVisible({ timeout: 30_000 })
 
+  const owner = await mainConversationOwner(page)
   // 开第二段（作者的原话就是「一旦点击了新对话」）
   await 开一段临时会话(page)
   await page.waitForTimeout(2_500)
@@ -63,8 +68,10 @@ test("**开了新对话，回到旧的照样能说**", async ({ dawn }) => {
   // **在对话区里找**：同一句话也是侧栏那一行的标题，不限定范围会撞上
   await expect(page.locator(".turns").getByText("旧对话的第一句")).toBeVisible()
 
-  await page.getByPlaceholder(/输入问题/).fill("回来之后还能说")
-  await page.getByRole("button", { name: "发送", exact: true }).click()
+  await expectContinuedNativeReply(dawn, owner, "回来之后还能说", async () => {
+    await page.locator("main.main textarea.composer-field").fill("回来之后还能说")
+    await page.getByRole("button", { name: "发送", exact: true }).click()
+  }, info)
   await expect(page.locator(".turns").getByText("回来之后还能说")).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText(/写入被拒/)).toHaveCount(0)
 })
