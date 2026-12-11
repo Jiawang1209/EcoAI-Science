@@ -10,20 +10,20 @@
 
 ## Task 1: Red behavior coverage
 
-- [ ] Add tests/ui/pdf-gallery-crop.test.tsx using real reader/gallery/page/selector, fake PDF engine/render layer and WorkbenchClient.
-- [ ] Click the existing PDF options/gallery entry, assert the new crop action is present; drag via pointer events and assert pending image, no onMainAsk and no library writes.
-- [ ] Verify explicit save uses the source document and chosen region; verify screenshot question still auto stages without writes.
-- [ ] Run `node_modules/.bin/vitest run --project ui tests/ui/pdf-gallery-crop.test.tsx`; record expected missing-entry failures and passing control. Commit tests.
+- [x] Add tests/ui/pdf-gallery-crop.test.tsx using real reader/gallery/page/selector, fake PDF engine/render layer and WorkbenchClient.
+- [x] Click the existing PDF options/gallery entry, assert the new crop action is present; drag via pointer events and assert pending image, no onMainAsk and no library writes.
+- [x] Verify explicit save uses the source document and chosen region; verify screenshot question still auto stages without writes.
+- [x] Run `node_modules/.bin/vitest run --project ui tests/ui/pdf-gallery-crop.test.tsx`; record expected missing-entry failures and passing control. Commit tests.
 
 ## Task 2: Minimal implementation
 
-- [ ] src/ui/pdf-reader.tsx: useState<'ask'|'gallery'|undefined>(); existing action toggles ask; onCrop sets gallery, clears stale selection, hides gallery; onRegion branches gallery to pending without stageQuote; retain ask route. Reset pending/gallery on document or scope change.
-- [ ] src/ui/pdf-gallery.tsx: accept onCrop:()=>void; render Button outline/sm disabled while busy or no session, with `onClick={onCrop}`.
-- [ ] src/ui/i18n/en.ts: translate the new entry and gallery-specific active crop hint.
-- [ ] Re-run red suite and existing crop/reading tests; commit implementation after green.
+- [x] src/ui/pdf-reader.tsx: useState<'ask'|'gallery'|undefined>(); existing action toggles ask; onCrop sets gallery, clears stale selection, hides gallery; onRegion branches gallery to pending without stageQuote; retain ask route. Reset pending/gallery on document or scope change.
+- [x] src/ui/pdf-gallery.tsx: accept onCrop:()=>void; render Button outline/sm disabled while busy or no session, with `onClick={onCrop}`.
+- [x] src/ui/i18n/en.ts: translate the new entry and gallery-specific active crop hint.
+- [x] Re-run red suite and existing crop/reading tests; commit implementation after green.
 
 ## Task 3: Integration evidence and self-review
 
-- [ ] Extend e2e/pdf-advanced-literature.spec.ts with real pointer crop, unchanged composer draft, no model requests, pending preview before explicit save, then source crop persistence. Do not launch Electron here.
-- [ ] Run targeted UI PDF tests, Node PDF library/read-only tests, i18n/design contracts, and `node_modules/.bin/tsc --noEmit` with isolated HOME/TMPDIR/JUPYTER_CONFIG_DIR.
-- [ ] Inspect git diff, record failures and execution limitations in external evidence folder, commit final docs/tests, report branch HEAD to parent. Parent owns build/Electron/full-suite and integration.
+- [x] Extend e2e/pdf-advanced-literature.spec.ts with real pointer crop, unchanged composer draft, no model requests, pending preview before explicit save, then source crop persistence. Do not launch Electron here.
+- [x] Run targeted UI PDF tests, Node PDF library/read-only tests, i18n/design contracts, and `node_modules/.bin/tsc --noEmit` with isolated HOME/TMPDIR/JUPYTER_CONFIG_DIR.
+- [x] Inspect git diff, record failures and execution limitations in external evidence folder, commit final docs/tests, report branch HEAD to parent. Parent owns build/Electron/full-suite and integration.

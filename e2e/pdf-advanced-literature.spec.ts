@@ -25,3 +25,54 @@ test('automatic raster/vector gallery persists source crops and stages image dis
 test('translated page preserves pixels, toggles original view and exports bilingual Word',async({dawn},info)=>{
  const {page,workspace}=dawn;await seed(workspace);await open(page);await pdfOption(page,'全文对照翻译');await page.getByRole('button',{name:'开始全文翻译',exact:true}).click();await expect(page.locator('.pdf-translation-panel').getByRole('status')).toContainText('逐段翻译已完成');await page.getByRole('button',{name:'切到版式译文',exact:true}).click();await expect(page.locator('.pdf-layout-paper canvas')).toBeVisible();await expect.poll(()=>page.locator('.pdf-layout-paper canvas').evaluate(canvas=>(canvas as HTMLCanvasElement).width)).toBeGreaterThan(1);await expect(page.locator('.pdf-layout-translation').first()).toBeVisible();await page.getByRole('button',{name:'暂看原始页面',exact:true}).click();await expect(page.locator('.pdf-layout-translation')).toHaveCount(0);await page.getByRole('button',{name:'显示译文覆盖层',exact:true}).click();await page.screenshot({path:info.outputPath('translated-layout.png'),animations:'disabled'});await page.getByRole('button',{name:'导出双语 Word',exact:true}).click();await expect.poll(()=>existsSync(join(workspace,'outputs','literature'))&&readdirSync(join(workspace,'outputs','literature')).some(name=>readdirSync(join(workspace,'outputs','literature',name)).includes('translation.docx'))).toBe(true);const exported=readdirSync(join(workspace,'outputs','literature')).map(name=>join(workspace,'outputs','literature',name,'translation.docx')).find(existsSync)!;copyFileSync(exported,info.outputPath('translation.docx'));copyFileSync(join(workspace,'advanced.pdf'),info.outputPath('source-fixture.pdf'))
 })
+
+test('manual gallery crop leaves the chat draft untouched until explicitly collected',async({dawn},info)=>{
+ const {page,workspace,dir}=dawn,bytes=await seed(workspace)
+ await open(page)
+ await expect(page.locator('.pdf-reading-status')).toContainText('阅读记录已保存')
+ const input=page.locator('main.main textarea.composer-field')
+ await input.fill('Keep my manual collection draft')
+ const calls=dawn.requests.length
+ await pdfOption(page,'自动图库')
+ const gallery=page.getByRole('complementary',{name:'自动文献图库',exact:true})
+ const snapshot=()=>{
+  const path=join(dir,'pdf-research.sqlite')
+  if(!existsSync(path))return{libraries:[],papers:[],figures:[]}
+  const db=new Database(path,{readonly:true})
+  try{return{libraries:db.prepare('SELECT * FROM literature_libraries').all(),papers:db.prepare('SELECT * FROM literature_papers').all(),figures:db.prepare('SELECT * FROM literature_figures').all()}}
+  finally{db.close()}
+ }
+ await expect.poll(()=>existsSync(join(dir,'pdf-research.sqlite'))).toBe(true)
+ const before=snapshot()
+ await gallery.getByRole('button',{name:'框选当前 PDF 图表',exact:true}).click()
+ await expect(gallery).toBeHidden()
+ await expect(page.getByLabel('PDF 阅读区域',exact:true)).toBeFocused()
+ await expect(page.getByRole('button',{name:'截图提问',exact:true})).toHaveAttribute('aria-pressed','false')
+ const overlay=page.getByLabel('框选 PDF 图表区域'),box=(await overlay.boundingBox())!
+ await page.mouse.move(box.x+box.width*.1,box.y+box.height*.2)
+ await page.mouse.down()
+ await page.mouse.move(box.x+box.width*.7,box.y+box.height*.65,{steps:10})
+ await page.mouse.up()
+ await expect(gallery).toBeVisible()
+ await expect(gallery.getByRole('img',{name:'待入库框选区域',exact:true})).toBeVisible()
+ expect(snapshot()).toEqual(before)
+ await expect(input).toHaveValue('Keep my manual collection draft')
+ await expect(page.locator('main.main').getByLabel('待发引用')).toHaveCount(0)
+ await expect(page.locator('main.main .composer-card img')).toHaveCount(0)
+ expect(dawn.requests.length).toBe(calls)
+ await page.screenshot({path:info.outputPath('manual-gallery-pending.png'),animations:'disabled'})
+ await gallery.getByRole('textbox',{name:'框选区域图注',exact:true}).fill('Manual source crop')
+ await gallery.getByRole('button',{name:'将框选图存入所选库',exact:true}).click()
+ await expect(gallery.getByRole('img',{name:'待入库框选区域',exact:true})).toHaveCount(0)
+ await expect(gallery.locator('.pdf-gallery-card')).toHaveCount(1)
+ const rows=snapshot().figures as {data:string}[],figure=JSON.parse(rows[0]!.data)
+ expect(figure).toMatchObject({page:1,fingerprint:createHash('sha256').update(bytes).digest('hex'),caption:'Manual source crop',label:'框选区域',imageHash:expect.stringMatching(/^[a-f0-9]{64}$/)})
+ for(const [index,value] of [.1,.2,.7,.65].entries())expect(figure.rect[index]).toBeCloseTo(value,2)
+ await expect(input).toHaveValue('Keep my manual collection draft')
+ expect(dawn.requests.length).toBe(calls)
+ await gallery.getByRole('button',{name:'收起文献图库',exact:true}).click()
+ await pdfOption(page,'自动图库')
+ await expect(page.locator('.pdf-gallery-card')).toHaveCount(1)
+ await expect(page.locator('.pdf-gallery-card img')).toBeVisible()
+ await page.screenshot({path:info.outputPath('manual-gallery-saved.png'),animations:'disabled'})
+})
