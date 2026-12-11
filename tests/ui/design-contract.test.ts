@@ -2195,7 +2195,7 @@ describe("划选引用保持纯文本与来源定位身份",()=>{
       expect(source).not.toMatch(/dangerouslySetInnerHTML|\.innerHTML\s*=|insertAdjacentHTML/)
     }
     const process=read("response-process-view.tsx")
-    expect(process).toContain('data-source-turn-id={entry.turnId}')
+    expect(process).toContain('data-source-turn-id={entry.sourceTurnId??entry.turnId}')
     expect(process).not.toContain('data-turn-id={entry.turnId}')
   })
 })
