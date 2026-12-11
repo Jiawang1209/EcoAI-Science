@@ -22,14 +22,14 @@ export class PdfResearchService{
  private jobs=new Map<string,{sessionId:string;controller:AbortController;task:Promise<unknown>}>()
  constructor(private path:string,private owner:(id:string)=>Owner|undefined,private model:(id:string)=>Model|undefined,private ask:Ask,private reading:PdfReadingStore,private readOnly=false){}
  get store(){return this.database??=new PdfResearchStore(this.path,this.readOnly)}
- get busy(){return this.jobs.size>0}
- async close(){for(const job of this.jobs.values())job.controller.abort(Error('Reading service closed'));await Promise.allSettled([...this.jobs.values()].map(job=>job.task));this.database?.close()}
+ get busy(){return this.jobs.size>0||this.advancedService?.busy===true}
+ async close(){for(const job of this.jobs.values())job.controller.abort(Error('Reading service closed'));await this.advancedService?.close();await Promise.allSettled([...this.jobs.values()].map(job=>job.task));this.database?.close()}
  session(id:string){const rec=this.owner(id);if(!rec||rec.connectionId)throw Error('请先打开本地项目会话');return rec}
  scope(id:string){return'local:'+this.session(id).workspace}
  private checked(id:string,document:PdfDocumentRef){const rec=this.session(id);return{workspace:rec.workspace,path:researchPdfPath(rec.workspace,document)}}
  async verified(id:string,document:PdfDocumentRef,signal?:AbortSignal){return verifyResearchPdf(this.session(id).workspace,document,signal)}
  async source(id:string,document:PdfDocumentRef){this.checked(id,document);return readResearchPdf(this.session(id).workspace,document)}
- cancel(sessionId:string,jobId:string){const job=this.jobs.get(jobId);if(job?.sessionId===sessionId)job.controller.abort(Error('Reading operation cancelled'))}
+ cancel(sessionId:string,jobId:string){const job=this.jobs.get(jobId);if(job?.sessionId===sessionId)job.controller.abort(Error('Reading operation cancelled'));this.advancedService?.cancelOpen(sessionId,jobId)}
  private async job<T>(sessionId:string,jobId:string,run:(signal:AbortSignal)=>Promise<T>):Promise<T>{
   this.session(sessionId);if(this.jobs.has(jobId)||this.jobs.size>=4)throw Error('阅读任务重复或过多，请等待或停止当前任务')
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(Error('Reading operation timed out')),120000),task=Promise.resolve().then(()=>run(controller.signal));this.jobs.set(jobId,{sessionId,controller,task})

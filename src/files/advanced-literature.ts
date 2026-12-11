@@ -19,7 +19,20 @@ async function signature(path:string,sqlite:boolean){const digest=createHash('sh
 async function directory(parent:string,...parts:string[]){let path=await realpath(parent);for(const part of parts){if(!/^[a-zA-Z0-9._-]+$/.test(part)||part==='..')throw Error('Invalid managed path');path=join(path,part);await mkdir(path,{mode:0o700}).catch(error=>{if(error.code!=='EEXIST')throw error});const info=await lstat(path);if(!info.isDirectory()||info.isSymbolicLink())throw Error('资料缓存路径被替换，请检查项目目录')}return path}
 async function bytesAt(path:string,limit:number){const info=await lstat(path);if(!info.isFile()||info.isSymbolicLink()||info.size>limit)throw Error('附件类型或大小不支持');const bytes=await readFile(path);if(bytes.length>limit)throw Error('附件超过大小上限');return bytes}
 type Host={verified:(id:string,document:PdfDocumentRef,signal?:AbortSignal)=>Promise<PdfFileSource>;path:string;reading:PdfReadingStore;store:()=>LiteratureLibraryStore;session:(id:string)=>{workspace:string};source:(id:string,document:PdfDocumentRef)=>Promise<{bytes:Buffer}>;job:<T>(id:string,jobId:string,run:(signal:AbortSignal)=>Promise<T>)=>Promise<T>}
+/** A cancelled waiter must stop immediately without releasing its predecessor's turn. */
+async function waitForOpenTurn(previous:Promise<void>,signal:AbortSignal){
+ signal.throwIfAborted()
+ let cancel!:()=>void
+ try{await new Promise<void>((resolve,reject)=>{cancel=()=>reject(signal.reason);signal.addEventListener('abort',cancel,{once:true});previous.then(resolve,reject)})}
+ finally{signal.removeEventListener('abort',cancel)}
+}
 export class AdvancedLiteratureService{
+ private openJobs=new Map<string,{sessionId:string;controller:AbortController;task:Promise<unknown>}>()
+ private opening=new Map<string,Promise<void>>()
+ get busy(){return this.openJobs.size>0}
+ cancelOpen(sessionId:string,jobId:string){const job=this.openJobs.get(jobId);if(job?.sessionId===sessionId)job.controller.abort(Error('Reading operation cancelled'))}
+ async close(){for(const job of this.openJobs.values())job.controller.abort(Error('Reading service closed'));await Promise.allSettled([...this.openJobs.values()].map(job=>job.task))}
+
  private previews=new Map<string,{session:string;path:string;signature:string;sqlite:boolean;at:number;entries:ImportedPaper[]}>()
  private assets:Promise<unknown>=Promise.resolve()
  private vaultBytes:number|undefined
@@ -50,7 +63,35 @@ export class AdvancedLiteratureService{
  editPaper(request:Input<'editLiteraturePaper'>){this.host.session(request.sessionId);return this.store.edit(request.id,request.metadata)}
  transfer(request:Input<'transferLiteraturePapers'>){this.host.session(request.sessionId);return this.store.transfer(request.ids,request.target,request.mode)}
  search(request:Input<'searchLiteratureLibraries'>){this.host.session(request.sessionId);return{hits:this.store.search(request.libraryIds,request.query)}}
- open(request:Input<'openLiteraturePaper'>){return this.host.job(request.sessionId,request.jobId??randomUUID(),signal=>this.openRun(request,signal))}
+ async open(request:Input<'openLiteraturePaper'>){
+  this.host.session(request.sessionId)
+  const jobId=request.jobId??randomUUID()
+  if(this.openJobs.has(jobId)||this.openJobs.size>=64)throw Error('阅读任务重复或过多，请等待或停止当前任务')
+  const controller=new AbortController(),task=Promise.resolve().then(()=>this.queuedOpen(request,jobId,controller.signal))
+  this.openJobs.set(jobId,{sessionId:request.sessionId,controller,task})
+  try{return await task}finally{this.openJobs.delete(jobId)}
+ }
+ private async queuedOpen(request:Input<'openLiteraturePaper'>,jobId:string,signal:AbortSignal){
+  signal.throwIfAborted()
+  const {workspace}=this.host.session(request.sessionId),paper=this.store.paper(request.id),source=paper.sources.find(item=>!request.fingerprint||item.fingerprint===request.fingerprint)
+  if(!source)throw Error('这条题录还没有可用的 PDF 附件')
+  const key=JSON.stringify([await realpath(workspace),paper.id,source.fingerprint])
+  signal.throwIfAborted()
+  const previous=this.opening.get(key)??Promise.resolve()
+  let release!:()=>void
+  const done=new Promise<void>(resolve=>{release=resolve}),tail=previous.then(()=>done)
+  this.opening.set(key,tail)
+  try{
+   await waitForOpenTurn(previous,signal);signal.throwIfAborted()
+   if(this.host.session(request.sessionId).workspace!==workspace)throw Error('会话工作区已变化，请重新打开馆藏')
+   // Waiting opens are cancellable, but acquire a work slot only when their PDF is free.
+   return await this.host.job(request.sessionId,jobId,active=>this.openRun({...request,fingerprint:source.fingerprint},AbortSignal.any([signal,active])))
+  }finally{
+   release()
+   // A cancelled tail still waits for its predecessor before removing the document lock.
+   void tail.then(()=>{if(this.opening.get(key)===tail)this.opening.delete(key)})
+  }
+ }
  private async openRun(request:Input<'openLiteraturePaper'>,signal:AbortSignal){
   const {workspace}=this.host.session(request.sessionId),paper=this.store.paper(request.id),source=paper.sources.find(item=>!request.fingerprint||item.fingerprint===request.fingerprint)
   if(!source)throw Error('这条题录还没有可用的 PDF 附件')

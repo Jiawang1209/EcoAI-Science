@@ -130,7 +130,28 @@ it('cancels queued opens promptly without consuming work slots and releases thei
  service.cancel('s',ids[0]!)
  const cancelled=await Promise.race([waiting[0]!.then(result=>result.error?.message??'resolved'),new Promise<string>(resolve=>setTimeout(()=>resolve('still waiting'),100))])
  for(const jobId of ids)service.cancel('s',jobId)
- service.cancel('s',aId);resume.release();await a;await Promise.all(waiting)
- expect(cancelled).toBe('Reading operation cancelled');expect(collection.error).toBeUndefined();expect(collection.value?.indexedPages).toBe(1);expect(service.busy).toBe(false)
- const retried=await api.open({sessionId:'s',id:paper.id,jobId:ids[0]!});expect(await readFile(retried.document.path)).toEqual(Buffer.from(bytes));expect(service.busy).toBe(false)
+ const allCancelled=await Promise.race([Promise.all(waiting),new Promise<undefined>(resolve=>setTimeout(()=>resolve(undefined),100))])
+ // Cancelling the last queued tail must not drop the still-active creator's lock.
+ const retry=api.open({sessionId:'s',id:paper.id,jobId:ids[0]!}),retryOutcome=retry.then(value=>({value,error:undefined}),error=>({value:undefined,error}))
+ const retryBeforeRelease=await Promise.race([retryOutcome.then(()=> 'returned'),new Promise<string>(resolve=>setTimeout(()=>resolve('waiting'),100))])
+ service.cancel('s',aId);resume.release();await a;await Promise.all(waiting);const retried=await retryOutcome
+ expect(cancelled).toBe('Reading operation cancelled');expect(allCancelled?.map(result=>result.error?.message)).toEqual(ids.map(()=> 'Reading operation cancelled'))
+ expect(collection.error).toBeUndefined();expect(collection.value?.indexedPages).toBe(1);expect(retryBeforeRelease).toBe('waiting');expect(retried.error).toBeUndefined()
+ expect(await readFile(retried.value!.document.path)).toEqual(Buffer.from(bytes));expect(service.busy).toBe(false)
+ const queues=api as unknown as {opening:Map<string,unknown>;openJobs:Map<string,unknown>}
+ await vi.waitFor(()=>{expect(queues.opening.size).toBe(0);expect(queues.openJobs.size).toBe(0)})
+})
+
+it('drains active and queued opens before closing the research database',async()=>{
+ const {api,service,reading,document}=await setup(),lib=api.editLibrary({sessionId:'s',action:'create',name:'Close queued opens'}),paper=await api.add({sessionId:'s',libraryId:lib.id,document,jobId:randomUUID()}),entered=gate(),resume=gate(),original=reading.read.bind(reading)
+ vi.spyOn(reading,'read').mockImplementation(async doc=>{const current=await original(doc);entered.release();await resume.promise;return current})
+ const active=api.open({sessionId:'s',id:paper.id,jobId:randomUUID()}).catch(error=>error)
+ await entered.promise
+ const queued=api.open({sessionId:'s',id:paper.id,jobId:randomUUID()}).then(()=> 'returned',error=>error.message)
+ await new Promise(resolve=>setTimeout(resolve,30))
+ const close=service.close(),queuedBeforeRelease=await Promise.race([queued,new Promise<string>(resolve=>setTimeout(()=>resolve('still waiting'),100))])
+ resume.release();await active;await queued;await close;services.splice(services.indexOf(service),1)
+ expect(queuedBeforeRelease).toBe('Reading service closed');expect(service.busy).toBe(false)
+ const queues=api as unknown as {opening:Map<string,unknown>;openJobs:Map<string,unknown>}
+ await vi.waitFor(()=>{expect(queues.opening.size).toBe(0);expect(queues.openJobs.size).toBe(0)})
 })
