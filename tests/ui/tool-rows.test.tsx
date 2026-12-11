@@ -49,10 +49,13 @@ const tool = (over: Partial<Extract<TranscriptItem, { type: "tool" }>> = {}) =>
  * 所以在这里统一展开，**七条断言的意图一个字都不用改**。
  * 折叠规则本身（默认折叠、报错默认展开）在 `tool-collapse.test.tsx` 里单独盯。
  */
+const openProcess = (container: HTMLElement) => {
+  for (const head of container.querySelectorAll('.response-process-head[aria-expanded="false"]')) fireEvent.click(head)
+}
 const show = (items: TranscriptItem[]) => {
   const r = render(<ConversationView session={session} items={items} onSend={() => {}} />)
   // Compact mode closes the outer process too; exercise the same explicit disclosure as a user.
-  for (const head of r.container.querySelectorAll('.response-process-head[aria-expanded="false"]')) fireEvent.click(head)
+  openProcess(r.container)
   // **只展开还没展开的**：报错那些默认就是展开的，再点一下会把它们收起来
   for (const head of r.container.querySelectorAll('.tool-head[aria-expanded="false"]')) {
     fireEvent.click(head)
@@ -99,6 +102,7 @@ describe("工具调用行 · 名称与状态", () => {
     const { container, rerender } = render(
       <ConversationView session={session} items={[tool({ status: "error", interrupted: true })]} onSend={() => {}} />,
     )
+    openProcess(container)
     const row = () => container.querySelector(".tool")!
     expect(row().classList.contains("error"), "挂着 .error 就会画红线、写红字——对错固定红绿，它没错").toBe(false)
     expect(row().classList.contains("interrupted")).toBe(true)
@@ -121,6 +125,7 @@ describe("工具调用行 · 名称与状态", () => {
     const { container } = render(
       <ConversationView session={session} items={[tool({ status: "error" })]} onSend={() => {}} />,
     )
+    openProcess(container)
     expect(container.querySelector(".tool.error")).not.toBeNull()
     expect(container.querySelector(".tool-head")?.getAttribute("aria-expanded")).toBe("true")
     expect(screen.getByText("这次调用失败了，但没有给出原因")).toBeTruthy()
@@ -260,6 +265,7 @@ describe("工具调用行 · 跑了多久", () => {
         onSend={() => {}}
       />,
     )
+    openProcess(r.container)
     expect(r.container.querySelector('.tool-head[aria-expanded="false"]')).toBeTruthy()
     expect(r.container.querySelector(".tool-elapsed")?.textContent).toContain("已跑")
   })
