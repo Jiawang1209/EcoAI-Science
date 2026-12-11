@@ -38,6 +38,8 @@ import { CaseResultSchema } from "./cases.js"
 import { QuestionRecordSchema } from "./questions.js"
 import { RemoteStateSchema, 更新状态Schema } from "./entities.js"
 
+export const THINKING_SOURCE_TURN_ID_MAX_CHARS = 256
+
 /** 一条对话发言。native 会话由 pi 的文本增量累积而成 */
 const TurnItem = z
   .object({
@@ -93,7 +95,7 @@ const TurnItem = z
     thinkingActive: z.boolean().optional(),
     /** Ordered fragments anchored to the last actual tool; absent in older histories.
      * sourceTurnId retains the original source through absorption: one bounded ID per fragment, no alias chain. */
-    thinkingSegments: z.array(z.object({ text: z.string().min(1), afterToolCallId: z.string().min(1).optional(), sourceTurnId: z.string().min(1).max(256).optional() }).strict()).optional(),
+    thinkingSegments: z.array(z.object({ text: z.string().min(1), afterToolCallId: z.string().min(1).optional(), sourceTurnId: z.string().min(1).max(THINKING_SOURCE_TURN_ID_MAX_CHARS).optional() }).strict()).optional(),
     /** Model snapshot for this reply; never inferred from a later selection. */
     model: z.string().min(1).optional(),
     /**

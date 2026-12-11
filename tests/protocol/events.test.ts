@@ -62,6 +62,8 @@ describe("transcript 条目", () => {
     expect(parse('x'.repeat(256)).success).toBe(true)
     expect(parse('').success).toBe(false)
     expect(parse('x'.repeat(257)).success).toBe(false)
+    expect(TranscriptItemSchema.safeParse(turn({thinkingSegments:[{text:'原文',sourceTurnId:42}]})).success).toBe(false)
+    expect(TranscriptItemSchema.safeParse(turn({thinkingSegments:[{text:'原文',sourceTurnId:'a1',extra:true}]})).success).toBe(false)
   })
   it("失败 notice 可以带可选的原始错误详情", () => {
     const notice = { type: "notice", id: "n1", text: "模型调用失败", failed: true, rawError: "HTTP 401: invalid key" }

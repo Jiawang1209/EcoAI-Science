@@ -785,6 +785,25 @@ describe("思考只出现一处", () => {
     expect(h.peekItems('a').find(x=>x.id===prior.id)).toEqual(prior)
     expect(h.peekItems('a').filter(x=>x.type==='turn'&&x.who==='agent')).toHaveLength(2)
   })
+  it('does not move a stale thought across an already spoken response from restored history',()=>{
+    const h=hub();h.track('a','native');h.restore('a',[
+      {type:'turn',id:'legacy-thought',who:'agent',text:'',thinking:'相同原文',final:true},
+      {type:'turn',id:'spoken',who:'agent',text:'已回答',final:true},
+    ])
+    h.ingest('a',{kind:'thinking',sessionId:'a',delta:'相同原文'})
+    expect(h.peekItems('a').some(x=>x.id==='legacy-thought')).toBe(true)
+    expect(h.peekItems('a').filter(x=>x.type==='turn'&&x.who==='agent')).toHaveLength(3)
+  })
+  it('keeps a legacy source with an over-bound ID in place rather than truncating its identity or emitting invalid metadata',()=>{
+    const h=hub();h.track('a','native')
+    const id='x'.repeat(257)
+    const legacy:TranscriptItem={type:'turn',id,who:'agent',text:'',thinking:'旧原文',final:true}
+    h.restore('a',[legacy]);h.subscribe('a')
+    const updates=collector(h)
+    h.ingest('a',{kind:'thinking',sessionId:'a',delta:'新原文'})
+    expect(h.peekItems('a').find(x=>x.id===id)).toEqual(legacy)
+    expect(updates.every(update=>SessionUpdateSchema.safeParse(update).success)).toBe(true)
+  })
   it("**「只想没说」那条被并进后面那条**，不留一个空气泡", () => {
     const h = 定时([1000, 2000, 5000, 6000])
     // 想 → 调工具（第一段思考在此收尾）

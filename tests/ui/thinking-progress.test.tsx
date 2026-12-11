@@ -5,9 +5,16 @@ import { resetAllState } from "../../src/ui/state/index.js"
 import { $workStepMode } from "../../src/ui/state/work-steps.js"
 import { setLang } from "../../src/ui/i18n/index.js"
 import { $selectionQuotes, requestSelectionQuoteSource } from "../../src/ui/state/selection-quotes.js"
+import type { SelectionQuote } from "../../src/protocol/selection-quotes.js"
+import { SessionSnapshotSchema, type TranscriptItem } from "../../src/protocol/events.js"
 import { SessionTranscripts } from "../../src/workbench/events.js"
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); window.getSelection()?.removeAllRanges() })
+const originalScrollIntoView=Object.getOwnPropertyDescriptor(HTMLElement.prototype,'scrollIntoView')
+afterEach(() => {
+  cleanup(); vi.restoreAllMocks(); window.getSelection()?.removeAllRanges()
+  if(originalScrollIntoView)Object.defineProperty(HTMLElement.prototype,'scrollIntoView',originalScrollIntoView)
+  else delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView
+})
 beforeEach(() => { resetAllState(); $workStepMode.set("simple"); setLang("zh") })
 
 describe("思考段落摘要组件", () => {
@@ -47,6 +54,50 @@ describe("思考段落摘要组件", () => {
     expect(scroll.mock.instances).toContain(thoughts[0])
     expect(container.querySelectorAll('.conversation')[1]?.querySelector('.response-process-head')?.getAttribute('aria-expanded')).toBe('false')
     expect(container.querySelectorAll('.conversation')[1]?.querySelector('[data-search-hit]')).toBeNull()
+  })
+  it('locates an absorbed origin after restored snapshot and trimmed tool anchor outside the render budget',async()=>{
+    const hub=new SessionTranscripts({terminalMaxChars:1000});hub.track('restored-source','native');hub.userTurn('restored-source','问题')
+    hub.ingest('restored-source',{kind:'thinking',sessionId:'restored-source',delta:'恢复前的原文'})
+    const sourceId=hub.peekItems('restored-source').find(x=>x.type==='turn'&&x.who==='agent')!.id
+    hub.ingest('restored-source',{kind:'tool_start',sessionId:'restored-source',toolCallId:'trimmed-tool',toolName:'bash',input:{}})
+    hub.ingest('restored-source',{kind:'turn_end',sessionId:'restored-source'})
+    hub.ingest('restored-source',{kind:'thinking',sessionId:'restored-source',delta:'恢复后的原文'})
+    hub.ingest('restored-source',{kind:'output',sessionId:'restored-source',data:'答案'})
+    hub.ingest('restored-source',{kind:'turn_end',sessionId:'restored-source'})
+    for(let i=0;i<25;i++){hub.userTurn('restored-source',`后续问题${i}`);hub.ingest('restored-source',{kind:'output',sessionId:'restored-source',data:`后续回答${i}`});hub.ingest('restored-source',{kind:'turn_end',sessionId:'restored-source'})}
+    const restored=new SessionTranscripts({terminalMaxChars:1000});restored.track('restored-source','native')
+    restored.restore('restored-source',SessionSnapshotSchema.parse(JSON.parse(JSON.stringify(hub.subscribe('restored-source')))).items.filter(x=>x.id!=='trimmed-tool'))
+    const session={sessionId:'restored-source',projectId:'p1',agentId:'agent',kind:'native' as const,pinned:false,sortOrder:0,state:'alive' as const,createdAt:'2026-12-05T00:00:00Z'}
+    const {container}=render(<ConversationView session={session} items={[...restored.peekItems(session.sessionId)]} onSend={()=>{}} />)
+    expect(container.querySelector('.response-thought')).toBeNull()
+    const quote:SelectionQuote={id:'00000000-0000-4000-8000-000000000001',text:'恢复前的原文',source:{kind:'conversation',sessionId:session.sessionId,itemId:sourceId,label:'思考片段'}}
+    act(()=>requestSelectionQuoteSource(quote))
+    await waitFor(()=>expect(container.querySelector('.response-thought[data-search-hit="true"]')?.textContent).toContain(quote.text))
+    expect(container.querySelector<HTMLDetailsElement>('.response-thought[data-search-hit="true"]')?.open).toBe(true)
+  })
+  it('reports an unavailable source after truncation instead of jumping to a new owner with identical text',async()=>{
+    const hub=new SessionTranscripts({terminalMaxChars:1000});hub.track('trim-source','native');hub.userTurn('trim-source','原问题')
+    hub.ingest('trim-source',{kind:'thinking',sessionId:'trim-source',delta:'重复原文'})
+    const old=hub.peekItems('trim-source').find(x=>x.type==='turn'&&x.who==='agent')!.id
+    const user=hub.peekItems('trim-source')[0]!.id
+    hub.ingest('trim-source',{kind:'turn_end',sessionId:'trim-source'})
+    expect(hub.truncateAt('trim-source',user)).toBe(true)
+    hub.userTurn('trim-source','新问题');hub.ingest('trim-source',{kind:'thinking',sessionId:'trim-source',delta:'重复原文'})
+    const session={sessionId:'trim-source',projectId:'p1',agentId:'agent',kind:'native' as const,pinned:false,sortOrder:0,state:'alive' as const,createdAt:'2026-12-05T00:00:00Z'}
+    const {container}=render(<ConversationView session={session} items={[...hub.peekItems(session.sessionId)]} onSend={()=>{}} />)
+    act(()=>requestSelectionQuoteSource({id:'00000000-0000-4000-8000-000000000001',text:'重复原文',source:{kind:'conversation',sessionId:session.sessionId,itemId:old,label:'思考片段'}}))
+    await waitFor(()=>expect(screen.getByText(/无法定位这段引用，原内容可能已不在当前记录中/)).toBeTruthy())
+    expect(container.querySelector('[data-search-hit="true"]')).toBeNull()
+    expect(container.querySelector('.response-process-head')?.getAttribute('aria-expanded')).toBe('false')
+  })
+  it.each(['fragments','holders'] as const)('does not guess between ambiguous identical %s carrying one source identity',async(ambiguity)=>{
+    const session={sessionId:'ambiguous-source',projectId:'p1',agentId:'agent',kind:'native' as const,pinned:false,sortOrder:0,state:'alive' as const,createdAt:'2026-12-05T00:00:00Z'}
+    const thought:TranscriptItem={type:'turn',id:'a',who:'agent',text:'',thinking:'重复原文重复原文',final:true,thinkingSegments:[{text:'重复原文',sourceTurnId:'a'},{text:'重复原文',sourceTurnId:'a'}]}
+    const items:TranscriptItem[]=ambiguity==='fragments'?[thought]:[thought,{...thought,id:'b',text:'另一回答'}]
+    const {container}=render(<ConversationView session={session} items={items} onSend={()=>{}} />)
+    act(()=>requestSelectionQuoteSource({id:'00000000-0000-4000-8000-000000000001',text:'重复原文',source:{kind:'conversation',sessionId:session.sessionId,itemId:'a',label:'思考片段'}}))
+    await waitFor(()=>expect(screen.getByText(/无法定位这段引用，原内容可能已不在当前记录中/)).toBeTruthy())
+    expect(container.querySelector('[data-search-hit="true"]')).toBeNull()
   })
   it('keeps expanded thinking through actual host absorption, without opening the next response or another session',()=>{
     const hub=new SessionTranscripts({terminalMaxChars:1000})

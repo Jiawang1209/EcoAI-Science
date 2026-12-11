@@ -17,6 +17,7 @@ import { ASK_USER_QUESTION } from "../protocol/questions.js"
  */
 import {
   没说话,
+  THINKING_SOURCE_TURN_ID_MAX_CHARS,
   SessionUpdateSchema,
   type KernelState,
   type QueuedMessage,
@@ -1152,6 +1153,9 @@ export class SessionTranscripts {
     )
     if (i < 0) return {}
     const 旧 = e.items[i] as Extract<TranscriptItem, { type: "turn" }>
+    // Legacy item IDs were unbounded. Keep an over-bound source in place rather than
+    // truncating it into another identity or publishing metadata that fails the schema.
+    if (旧.id.length > THINKING_SOURCE_TURN_ID_MAX_CHARS) return {}
     e.items.splice(i, 1)
     // **告诉实时流的订阅者把它删掉**（审查 debug F3）:它已经被推过去了,不发 dropItem 的话
     // 客户端那头还留着这条孤立的思考——「你出现了两次」。快照那一路不含它,只需补实时流这一条。

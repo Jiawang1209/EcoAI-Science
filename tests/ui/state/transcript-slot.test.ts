@@ -11,10 +11,10 @@ const 说 = (id: string, text: string, final = false) => ({ type: "turn", id, wh
 describe("创建转录槽", () => {
   it("thinking append updates the last positioned fragment without changing older fragments",()=>{
     const slot=创建转录槽()
-    slot.upsertItem({type:'turn',id:'a',who:'agent',text:'',final:false,thinking:'firstnext',thinkingSegments:[{text:'first'},{text:'next',afterToolCallId:'tool1'}]})
+    slot.upsertItem({type:'turn',id:'a',who:'agent',text:'',final:false,thinking:'firstnext',thinkingSegments:[{text:'first',sourceTurnId:'original'},{text:'next',sourceTurnId:'current',afterToolCallId:'tool1'}]})
     expect(slot.appendItem('a','thinking','delta')).toBe(true)
     slot.flush()
-    expect(slot.$items.get()[0]).toMatchObject({thinking:'firstnextdelta',thinkingSegments:[{text:'first'},{text:'nextdelta',afterToolCallId:'tool1'}]})
+    expect(slot.$items.get()[0]).toMatchObject({thinking:'firstnextdelta',thinkingSegments:[{text:'first',sourceTurnId:'original'},{text:'nextdelta',sourceTurnId:'current',afterToolCallId:'tool1'}]})
     slot.reset()
   })
   it("两个槽互不串", () => {
