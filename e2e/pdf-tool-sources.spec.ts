@@ -33,7 +33,7 @@ test('an answer cites the actual PDF tool result and opens the source in the sha
  expect(createHash('sha256').update(readFileSync(file)).digest('hex')).toBe(fingerprint)
  await page.getByRole('button',{name:'展开 PDF 阅读',exact:true}).click()
  await expect(page.locator('main.main textarea.composer-field')).toBeEditable()
- await expect(page.locator('.pdf-page canvas')).toHaveAttribute('data-rendered','true')
+ await expect(page.locator('.pdf-page > canvas[role="img"][data-page]')).toHaveAttribute('data-rendered','true')
  await citation.scrollIntoViewIfNeeded()
  await page.screenshot({path:info.outputPath('pdf-tool-source.png'),animations:'disabled'})
  await page.getByRole('button',{name:'还原 PDF 阅读',exact:true}).click()

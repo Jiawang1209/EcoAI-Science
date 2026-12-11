@@ -18,7 +18,7 @@ test('a closed PDF is read again and rejects its stale citation after the file c
  const {page,workspace}=dawn,file=join(workspace,'versioned.pdf')
  writeFileSync(file,await paper('A',2));await openFiles(page)
  await page.getByText('versioned.pdf',{exact:true}).click()
- await expect(page.locator('.pdf-page canvas')).toHaveAttribute('data-rendered','true')
+ await expect(page.locator('.pdf-page > canvas[role="img"][data-page]')).toHaveAttribute('data-rendered','true')
  const title=page.locator('.pdf-page .textLayer span').filter({hasText:'Version A, research page 1'})
  await title.selectText();await title.dispatchEvent('mouseup')
  await page.getByRole('button',{name:'向 AI 提问',exact:true}).click()
@@ -43,10 +43,10 @@ test('large PDF open-close cycles record retained memory and release every worke
  const baseline=await memory(),decoder=await page.evaluate(()=>typeof (Uint8Array as any).fromBase64),cycles=[]
  for(let index=0;index<3;index++){
   const started=Date.now();await page.getByText('lifecycle.pdf',{exact:true}).click()
-  await expect(page.locator('.pdf-page canvas')).toHaveAttribute('data-rendered','true')
+  await expect(page.locator('.pdf-page > canvas[role="img"][data-page]')).toHaveAttribute('data-rendered','true')
   const openMs=Date.now()-started,opened=await memory()
   // Keep the old element to check its pixel buffer, even after React removes it.
-  await page.evaluate(()=>{(window as any).__closedPdfCanvas=document.querySelector('.pdf-page canvas')})
+  await page.evaluate(()=>{(window as any).__closedPdfCanvas=document.querySelector('.pdf-page > canvas[role="img"][data-page]')})
   await page.getByRole('button',{name:'收起预览',exact:true}).click()
   await expect.poll(()=>page.workers().length).toBe(0)
   const closed=await memory(),canvas=await page.evaluate(()=>{const canvas=(window as any).__closedPdfCanvas as HTMLCanvasElement;const result={width:canvas.width,height:canvas.height};delete (window as any).__closedPdfCanvas;return result})

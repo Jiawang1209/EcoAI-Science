@@ -20,7 +20,7 @@ test('PDF controls stay responsive while an AI response streams',async({dawn},in
  const firstOpenMs=Date.now()-opened
  await expect(page.locator('.pdf-reader')).toHaveAttribute('data-range-length',String(fixture.length))
  await page.getByRole('button',{name:'展开 PDF 阅读',exact:true}).click()
- await expect(page.locator('.pdf-page canvas')).toHaveAttribute('data-rendered','true')
+ await expect(page.locator('.pdf-page > canvas[role="img"][data-page]')).toHaveAttribute('data-rendered','true')
  await expect.poll(()=>page.workers().length).toBeGreaterThan(baselineWorkers)
  const workersWithPdf=page.workers().length
  const rangeBytesAtFirstPaint=await page.locator('.pdf-reader').getAttribute('data-range-bytes');expect(Number(rangeBytesAtFirstPaint)).toBeGreaterThan(0);expect(Number(rangeBytesAtFirstPaint)).toBeLessThan(fixture.length/4)
@@ -55,7 +55,7 @@ test('PDF controls stay responsive while an AI response streams',async({dawn},in
   const start=Date.now()
   // Use the page input for an explicit destination so the measurement includes real controls.
   await page.getByRole('spinbutton',{name:'PDF 页码',exact:true}).fill(String(target));await page.getByRole('spinbutton',{name:'PDF 页码',exact:true}).press('Enter')
-  await expect(page.locator(`.pdf-page[data-page="${target}"] canvas`)).toHaveAttribute('data-rendered','true');jumps.push(Date.now()-start)
+  await expect(page.locator(`.pdf-page[data-page="${target}"] > canvas[role="img"][data-page="${target}"]`)).toHaveAttribute('data-rendered','true');jumps.push(Date.now()-start)
  }
  const renderJumps=await page.evaluate(()=>(window as any).__pdfPerformance.jumps as number[])
  await pdfOption(page,'连续阅读')

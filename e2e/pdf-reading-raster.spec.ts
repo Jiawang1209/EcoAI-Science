@@ -32,11 +32,11 @@ test('an image-heavy PDF renders actual raster pages and releases its worker on 
  writeFileSync(join(workspace,'raster-heavy.pdf'),bytes)
  await 在项目里开会话(page);await 进坞(page,'文件');await page.getByRole('button',{name:'刷新当前文件夹',exact:true}).click()
  const workers=page.workers().length,start=Date.now();await page.getByText('raster-heavy.pdf',{exact:true}).click()
- await expect(page.locator('.pdf-page canvas')).toHaveAttribute('data-rendered','true')
+ await expect(page.locator('.pdf-page > canvas[role="img"][data-page]')).toHaveAttribute('data-rendered','true')
  const firstOpenMs=Date.now()-start
  await page.getByRole('spinbutton',{name:'PDF 页码',exact:true}).fill('12');await page.getByRole('spinbutton',{name:'PDF 页码',exact:true}).press('Enter')
- await expect(page.locator('.pdf-page[data-page="12"] canvas')).toHaveAttribute('data-rendered','true')
- const rasterPixels=await page.locator('.pdf-page canvas').evaluate(element=>{const canvas=element as HTMLCanvasElement,data=canvas.getContext('2d')!.getImageData(0,0,canvas.width,canvas.height).data;let count=0;for(let index=0;index<data.length;index+=4)if(Math.max(data[index]!,data[index+1]!,data[index+2]!)-Math.min(data[index]!,data[index+1]!,data[index+2]!)>30)count++;return count})
+ await expect(page.locator('.pdf-page[data-page="12"] > canvas[role="img"][data-page="12"]')).toHaveAttribute('data-rendered','true')
+ const rasterPixels=await page.locator('.pdf-page > canvas[role="img"][data-page]').evaluate(element=>{const canvas=element as HTMLCanvasElement,data=canvas.getContext('2d')!.getImageData(0,0,canvas.width,canvas.height).data;let count=0;for(let index=0;index<data.length;index+=4)if(Math.max(data[index]!,data[index+1]!,data[index+2]!)-Math.min(data[index]!,data[index+1]!,data[index+2]!)>30)count++;return count})
  expect(rasterPixels).toBeGreaterThan(10_000)
  const title=page.locator('.pdf-page .textLayer span').filter({hasText:'Synthetic raster page 12'}),bounds=(await title.boundingBox())!
  await page.mouse.move(bounds.x+.1,bounds.y+bounds.height/2);await page.mouse.down();await page.mouse.move(bounds.x+bounds.width-.1,bounds.y+bounds.height/2,{steps:12});await page.mouse.up()

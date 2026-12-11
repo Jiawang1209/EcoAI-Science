@@ -30,7 +30,7 @@ test.describe('参考图：图表预览', () => {
     const preview = page.locator('.visual-preview')
     await expect(preview.locator('.preview-head .name')).toHaveText('fitting.pdf')
     await expect(page.locator('embed, iframe')).toHaveCount(0)
-    const canvas = preview.locator('canvas')
+    const canvas = preview.locator('.pdf-page > canvas[role="img"][data-page]')
     await expect(canvas).toHaveAttribute('data-rendered', 'true')
     expect(await canvas.evaluate(el => {
       const c = el as HTMLCanvasElement
@@ -51,7 +51,7 @@ test.describe('参考图：图表预览', () => {
     const expand = preview.getByRole('button', { name: '展开 PDF 阅读', exact: true })
     await expand.click()
     const expanded = page.locator('.pdf-reading-expanded')
-    await expect(expanded.locator('canvas')).toHaveAttribute('data-rendered', 'true')
+    await expect(expanded.locator('.pdf-page > canvas[role="img"][data-page]')).toHaveAttribute('data-rendered', 'true')
     await page.keyboard.press('Escape')
     await expect(expanded).toHaveCount(0)
     await expect(expand).toBeFocused()

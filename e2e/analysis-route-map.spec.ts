@@ -20,7 +20,7 @@ test.describe('route map shared viewer',()=>{
     await composer.fill('查看图表时保留的草稿')
     await pane.getByText('PDF 版本 · 1 个文件',{exact:true}).click()
     await pane.getByRole('button',{name:'figure.pdf',exact:true}).click()
-    const canvas=pane.locator('.route-file-preview canvas')
+    const canvas=pane.locator('.route-file-preview .pdf-page > canvas[role="img"][data-page]')
     await expect(canvas).toHaveAttribute('data-rendered','true')
     const pngData=await canvas.evaluate((el:HTMLCanvasElement)=>el.toDataURL('image/png'))
     writeFileSync(join(dawn.workspace,'figure.png'),Buffer.from(pngData.split(',')[1]!, 'base64'))

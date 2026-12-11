@@ -41,8 +41,8 @@ test('real paper fresh-process reading and renderer CPU throttling retain bounde
  const processReady=await app.evaluate(()=>({uptimeMs:process.uptime()*1000,platform:process.platform,arch:process.arch}))
  const firstOpenMs=await open(page,'real-study.pdf'),cdp=await page.context().newCDPSession(page),samples:unknown[]=[],jumps:number[]=[]
  await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});await pdfOption(page,'连续阅读')
- for(const target of [6,7]){await page.locator('.pdf-page-input').fill(String(target));await page.locator('.pdf-page-input').press('Enter');await expect(page.locator(`.pdf-page[data-page="${target}"] canvas`)).toHaveAttribute('data-rendered','true');if(target===6)await page.locator('.pdf-page[data-page="6"] canvas').evaluate(canvas=>{(window as any).__overlappingPageCanvas=canvas})}
- expect(await page.locator('.pdf-page[data-page="6"] canvas').evaluate(canvas=>{const same=(window as any).__overlappingPageCanvas===canvas;delete (window as any).__overlappingPageCanvas;return same})).toBe(true)
+ for(const target of [6,7]){await page.locator('.pdf-page-input').fill(String(target));await page.locator('.pdf-page-input').press('Enter');await expect(page.locator(`.pdf-page[data-page="${target}"] > canvas[role="img"][data-page="${target}"]`)).toHaveAttribute('data-rendered','true');if(target===6)await page.locator('.pdf-page[data-page="6"] > canvas[role="img"][data-page="6"]').evaluate(canvas=>{(window as any).__overlappingPageCanvas=canvas})}
+ expect(await page.locator('.pdf-page[data-page="6"] > canvas[role="img"][data-page="6"]').evaluate(canvas=>{const same=(window as any).__overlappingPageCanvas===canvas;delete (window as any).__overlappingPageCanvas;return same})).toBe(true)
 
  await page.evaluate(()=>{
   const metric={active:true,last:0,count:0,histogram:Array<number>(1001).fill(0),maxMs:0};(window as any).__soakFrames=metric
@@ -54,7 +54,7 @@ test('real paper fresh-process reading and renderer CPU throttling retain bounde
   while(Date.now()-started<duration){
    const target=(cycles*5)%pages+1,start=Date.now()
    await page.getByRole('spinbutton',{name:'PDF 页码',exact:true}).fill(String(target));await page.getByRole('spinbutton',{name:'PDF 页码',exact:true}).press('Enter')
-   await expect(page.locator(`.pdf-page[data-page="${target}"] canvas`)).toHaveAttribute('data-rendered','true');jumps.push(Date.now()-start)
+   await expect(page.locator(`.pdf-page[data-page="${target}"] > canvas[role="img"][data-page="${target}"]`)).toHaveAttribute('data-rendered','true');jumps.push(Date.now()-start)
    await page.locator('.pdf-reader-viewport').evaluate(el=>{el.scrollTop+=100})
    maxCanvases=Math.max(maxCanvases,await page.locator('.pdf-page canvas').count())
    if(cycles%10===0)samples.push({elapsedMs:Date.now()-started,heap:await cdp.send('Runtime.getHeapUsage'),processes:await app.evaluate(({app})=>app.getAppMetrics().map(p=>({type:p.type,memory:p.memory})))})

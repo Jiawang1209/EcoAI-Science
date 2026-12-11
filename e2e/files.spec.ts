@@ -72,7 +72,7 @@ test("**PDF 在应用里就能看**（②-A′ · F5），而且没有被 CSP �
   await 进坞(page, "文件")
   await page.getByRole("button", { name: /^报告\.pdf/ }).click()
 
-  const canvas = page.locator(".visual-preview canvas")
+  const canvas = page.locator('.visual-preview .pdf-page > canvas[role="img"][data-page]')
   await expect(canvas).toHaveAttribute("data-rendered", "true")
   await expect(page.locator("embed")).toHaveCount(0)
   // 实际绘制完成后再断言策略，元素挂载不代表内容可见。
