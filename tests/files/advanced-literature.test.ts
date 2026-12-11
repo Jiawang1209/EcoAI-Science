@@ -155,3 +155,26 @@ it('drains active and queued opens before closing the research database',async()
  const queues=api as unknown as {opening:Map<string,unknown>;openJobs:Map<string,unknown>}
  await vi.waitFor(()=>{expect(queues.opening.size).toBe(0);expect(queues.openJobs.size).toBe(0)})
 })
+
+it('preserves a replacement file when an open is cancelled after materializing its own copy',async()=>{
+ const {api,service,reading,document,first}=await setup(),lib=api.editLibrary({sessionId:'s',action:'create',name:'Replacement'}),paper=await api.add({sessionId:'s',libraryId:lib.id,document,jobId:randomUUID()}),jobId=randomUUID(),target=join(first,'.dawn','reading-library',paper.id,document.fingerprint+'.pdf'),entered=gate(),resume=gate(),original=reading.read.bind(reading)
+ vi.spyOn(reading,'read').mockImplementationOnce(async doc=>{const current=await original(doc);entered.release();await resume.promise;return current})
+ const outcome=api.open({sessionId:'s',id:paper.id,jobId}).then(value=>({value,error:undefined}),error=>({value:undefined,error}))
+ await entered.promise
+ const replacement=join(first,'replacement.pdf');await writeFile(replacement,'user replacement PDF');await fs.rename(replacement,target);const identity=await fs.lstat(target)
+ service.cancel('s',jobId);resume.release()
+ expect((await outcome).error?.message).toBe('Reading operation cancelled')
+ expect(await readFile(target,'utf8')).toBe('user replacement PDF');expect((await fs.lstat(target)).ino).toBe(identity.ino);expect(service.busy).toBe(false)
+})
+it('does not follow a replaced materialization parent while cleaning a cancelled open',async()=>{
+ const {api,service,reading,document,first,root,bytes}=await setup(),lib=api.editLibrary({sessionId:'s',action:'create',name:'Parent replacement'}),paper=await api.add({sessionId:'s',libraryId:lib.id,document,jobId:randomUUID()}),jobId=randomUUID(),parent=join(first,'.dawn','reading-library',paper.id),name=document.fingerprint+'.pdf',entered=gate(),resume=gate(),original=reading.read.bind(reading)
+ vi.spyOn(reading,'read').mockImplementationOnce(async doc=>{const current=await original(doc);entered.release();await resume.promise;return current})
+ const outcome=api.open({sessionId:'s',id:paper.id,jobId}).then(value=>({value,error:undefined}),error=>({value:undefined,error}))
+ await entered.promise
+ const outside=join(root,'outside-copy-cleanup'),moved=parent+'-moved';await mkdir(outside);await writeFile(join(outside,name),'outside user PDF');const identity=await fs.lstat(join(outside,name))
+ await fs.rename(parent,moved);await symlink(outside,parent)
+ service.cancel('s',jobId);resume.release()
+ expect((await outcome).error?.message).toBe('Reading operation cancelled')
+ expect(await readFile(join(outside,name),'utf8')).toBe('outside user PDF');expect((await fs.lstat(join(outside,name))).ino).toBe(identity.ino)
+ expect((await fs.lstat(parent)).isSymbolicLink()).toBe(true);expect(await readFile(join(moved,name))).toEqual(Buffer.from(bytes));expect(service.busy).toBe(false)
+})
