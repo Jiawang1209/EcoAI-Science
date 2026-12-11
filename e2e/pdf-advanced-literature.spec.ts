@@ -30,6 +30,8 @@ test('manual gallery crop leaves the chat draft untouched until explicitly colle
  const {page,workspace,dir}=dawn,bytes=await seed(workspace)
  await open(page)
  await expect(page.locator('.pdf-reading-status')).toContainText('阅读记录已保存')
+ await pdfOption(page,'适应整页')
+ await expect(page.locator('.pdf-page canvas').first()).toHaveAttribute('data-rendered','true')
  const input=page.locator('main.main textarea.composer-field')
  await input.fill('Keep my manual collection draft')
  const calls=dawn.requests.length
@@ -46,7 +48,7 @@ test('manual gallery crop leaves the chat draft untouched until explicitly colle
  const before=snapshot()
  await gallery.getByRole('button',{name:'框选当前 PDF 图表',exact:true}).click()
  await expect(gallery).toBeHidden()
- await expect(page.getByLabel('PDF 阅读区域',exact:true)).toBeFocused()
+ await expect(page.getByLabel('PDF 阅读区域',{exact:true})).toBeFocused()
  await expect(page.getByRole('button',{name:'截图提问',exact:true})).toHaveAttribute('aria-pressed','false')
  const overlay=page.getByLabel('框选 PDF 图表区域'),box=(await overlay.boundingBox())!
  await page.mouse.move(box.x+box.width*.1,box.y+box.height*.2)
