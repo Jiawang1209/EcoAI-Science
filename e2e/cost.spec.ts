@@ -51,7 +51,7 @@ const PROVIDERS = `agents:
 test.describe("claude 会话：金额是真数", () => {
   test.use({ dawnOptions: { providersYaml: PROVIDERS, gitInit: true } })
 
-  test("成本栏显示 CLI 自己报的金额，不是我们乘出来的估算", async ({ page: _p, dawn }) => {
+  test("成本栏显示 CLI 自己报的金额，不是我们乘出来的估算", async ({ dawn }) => {
     const { page } = dawn
     await expect(page.locator(".app-shell")).toBeVisible()
     await expect(page.getByRole("button", { name: "新建任务" })).toBeEnabled()
