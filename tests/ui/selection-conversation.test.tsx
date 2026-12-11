@@ -10,7 +10,7 @@ import {parseBotCommand} from '../../src/ui/state/bots.js'
 const session:SessionSummary={sessionId:'s',projectId:'p',agentId:'a',kind:'native',state:'alive',pinned:false,sortOrder:0,createdAt:'2026-12-05T00:00:00Z'}
 const quote:SelectionQuote={id:'00000000-0000-4000-8000-000000000001',text:'原回复片段',source:{kind:'conversation',sessionId:'s',itemId:'a',label:'会话文字片段'}}
 const items=[{type:'turn' as const,id:'u',who:'user' as const,text:'问题',final:true},{type:'turn' as const,id:'a',who:'agent' as const,text:'原回复片段',final:true}]
-beforeEach(resetAllState);afterEach(cleanup)
+beforeEach(resetAllState);afterEach(()=>{cleanup();vi.restoreAllMocks();window.getSelection()?.removeAllRanges()})
 it('keeps the draft and sends the selected text only after explicit submit',async()=>{
   addSelectionQuote('s',quote);const send=vi.fn(async()=>{})
   const {container}=render(<ConversationView session={session} items={items} onSend={send}/>)
@@ -63,4 +63,29 @@ it('opens the source tool detail again after its row was collapsed',async()=>{
   const {container}=render(<ConversationView session={session} items={[items[0]!,{type:'tool',id:'t',name:'bash',input:{command:'pwd'},status:'ok',result:'SOURCE_OUTPUT'},items[1]!]} onSend={()=>{}}/>)
   requestSelectionQuoteSource({...quote,text:'SOURCE_OUTPUT',source:{...quote.source,itemId:'t',label:'执行步骤片段'}})
   await waitFor(()=>expect(container.querySelector('.tool.open')?.textContent).toContain('SOURCE_OUTPUT'))
+})
+
+it.each([
+  {name:'paragraphs',markdown:'第一段原文。\n\n第二段原文。',selected:'第一段原文。\n\n第二段原文。',selector:'p',count:2},
+  {name:'list items',markdown:'- 第一项原文\n- 第二项原文',selected:'第一项原文\n第二项原文',selector:'li',count:2},
+  {name:'line breaks',markdown:'前半行  \n后半行',selected:'前半行\n后半行',selector:'br',count:1},
+])('locates the unique original item for a $name selection with layout newlines',async({name,markdown,selected,selector,count})=>{
+  const {container}=render(<ConversationView session={session} items={[items[0]!,{...items[1]!,text:markdown},{...items[1]!,id:'same-text-other-owner',text:markdown}]} onSend={()=>{}}/>)
+  const original=container.querySelector('[data-turn-id="a"] .md')!
+  expect(original.querySelectorAll(selector)).toHaveLength(count)
+  // jsdom does not implement layout-aware Selection.toString(). Keep the real Markdown DOM
+  // and Range, and supply only the Chromium selection string containing block/line breaks.
+  expect(original.textContent?.includes(selected)).toBe(name!=='paragraphs')
+  const range=document.createRange();range.selectNodeContents(original)
+  range.getBoundingClientRect=()=>({left:10,top:100,width:80,height:20,right:90,bottom:120,x:10,y:100,toJSON(){}})
+  const selection=window.getSelection()!;selection.addRange(range)
+  vi.spyOn(selection,'toString').mockReturnValue(selected)
+  fireEvent.mouseUp(original)
+  fireEvent.click(screen.getByRole('button',{name:'添加到对话'}))
+  expect($selectionQuotes.get().s?.[0]).toMatchObject({text:selected,source:{sessionId:'s',itemId:'a'}})
+  selection.removeAllRanges()
+  fireEvent.click(screen.getByRole('button',{name:'查看引用来源 1'}))
+  await waitFor(()=>expect(container.querySelector('[data-turn-id="a"]')?.getAttribute('data-search-hit')).toBe('true'))
+  expect(container.querySelector('[data-turn-id="same-text-other-owner"]')?.getAttribute('data-search-hit')).not.toBe('true')
+  expect(screen.queryByText(/无法定位这段引用/)).toBeNull()
 })

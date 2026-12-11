@@ -21,3 +21,7 @@ UI 限定当前会话、只解析真实 turn 或带该来源身份的片段，�
 ## 验证限制
 
 本分支只运行定向 Vitest Node/UI 与 tsc，不跑构建、全量、Electron、浏览器，不接触正式 App 配置数据。真实 Chromium 滚动/高亮视觉验收由主任务负责。runtime/history.ts 既有契约明确不恢复 thinking；本次恢复仅指带有分段的协议快照及 hub.restore，未改变 App 重启后的 pi 历史还原。
+
+## 独立复查修正：多段正文引用
+
+Selection.toString() 在段落等布局边界插入换行，而 Markdown DOM textContent 不一定包含同样换行。直接原 itemId 已唯一解析到当前会话条目时，沿用原滚到并高亮路径，不再以 textContent.includes(quote.text) 阻断。依然只定位该 ID，不用文本寻找其它条目；吸收思考路径仍要求精确来源片段，多个同文候选拒绝猜测。

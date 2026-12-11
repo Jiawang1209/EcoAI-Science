@@ -35,3 +35,12 @@
 - [x] 增加恢复、截断、同文字歧义、缺失旧来源不得误跳控制；检查现有搜索、思考展开、追加保持通过。
 - [x] 运行定向 UI/Node 与 `node_modules/.bin/tsc --noEmit`；完整输出保存至指定证据目录。
 - [x] 自审 diff 与 git 状态，记录限制、测试数量、提交 HEAD 和完整改动路径；独立提交交接，不合 main、不 push。
+
+### Task 4: 独立复查发现的多段正文回归
+
+**Files:** src/ui/views.tsx、tests/ui/selection-conversation.test.tsx、e2e/selection-chat-actions.spec.ts。
+
+- [x] 使用实际 Markdown DOM 和 Range，仅模拟 Chromium Selection.toString() 的布局换行；运行三个段落/列表/换行用例，预期红为段落来源高亮失败，另外两个控制通过。
+- [x] 将直接唯一原 ID 路径的 `direct` 条件改为 `id === sourceId`，仍由滚到并高亮确认该条目 DOM 存在；吸收片段精确定位与歧义拒绝保持。
+- [x] 写真实 Electron 跨段落、列表和 br 的 Selection/Range 用例，断言选区和 textContent 确实不同后，通过真实来源按钮回到原条目。遵循主任务约定，本 agent 不运行 Electron。
+- [x] 运行六个相关 UI 文件及 tsc，保存红绿证据并交主任务运行新增 Electron case。

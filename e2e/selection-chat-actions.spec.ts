@@ -133,3 +133,36 @@ test.describe('thought and actual tool result selection',()=>{
     await shot(page,'08-thought-and-tool-quotes')
   })
 })
+
+
+test.describe('multi-block reply quotation source',()=>{
+  test.use({dawnOptions:{reply:'QUOTE_FIRST_PARAGRAPH\n\nQUOTE_SECOND_PARAGRAPH\n\n- QUOTE_FIRST_LIST_ITEM\n- QUOTE_SECOND_LIST_ITEM\n\nQUOTE_FIRST_LINE  \nQUOTE_SECOND_LINE'}})
+  test('locates the original reply after a real Chromium selection crosses paragraphs, list items and a line break',async({dawn})=>{
+    const {page}=dawn;await 开一段临时会话(page,'检查跨段正文引用')
+    const main=page.locator('main.main'),reply=main.locator('.turn.agent').last(),markdown=reply.locator('.md')
+    await expect(markdown).toContainText('QUOTE_SECOND_LINE')
+    await expect(markdown.locator('li')).toHaveCount(2)
+    await expect(markdown.locator('br')).toHaveCount(1)
+    const before=dawn.requests.length
+    const selected=await markdown.evaluate(element=>{
+      const paragraphs=element.querySelectorAll('p'),first=paragraphs[0]!,last=paragraphs[paragraphs.length-1]!
+      const range=document.createRange();range.setStart(first,0);range.setEnd(last,last.childNodes.length)
+      const selection=window.getSelection()!;selection.removeAllRanges();selection.addRange(range)
+      return {text:selection.toString(),textContent:element.textContent??''}
+    })
+    expect(selected.text).toContain('QUOTE_FIRST_PARAGRAPH')
+    expect(selected.text).toContain('QUOTE_SECOND_LINE')
+    expect(selected.text).toMatch(/\n/)
+    expect(selected.textContent.includes(selected.text)).toBe(false)
+    await markdown.dispatchEvent('mouseup')
+    await expect(page.getByRole('toolbar',{name:'选中文字操作'})).toBeVisible()
+    await page.getByRole('button',{name:'添加到对话',exact:true}).click()
+    await expect(main.getByLabel('待发引用')).toContainText('QUOTE_FIRST_PARAGRAPH')
+    await main.getByRole('button',{name:'查看引用来源 1',exact:true}).click()
+    await expect(reply).toHaveAttribute('data-search-hit','true')
+    await expect(reply).toBeInViewport()
+    await expect(main.getByText(/无法定位这段引用/)).toHaveCount(0)
+    expect(dawn.requests.length).toBe(before)
+    await shot(page,'09-multiblock-quote-source')
+  })
+})
