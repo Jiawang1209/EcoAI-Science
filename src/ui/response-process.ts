@@ -43,3 +43,16 @@ export function responseProcesses(items:readonly TranscriptItem[]):ResponseProce
   collect(items.length)
   return result
 }
+
+/** Sum only known tool intervals. Missing terminal timestamps must not keep ticking. */
+export function processToolDuration(process:ResponseProcess,now:number):number|undefined{
+  const tools=process.entries.filter(x=>x.kind==='tool').map(x=>x.item)
+  if(!tools.length)return undefined
+  let total=0
+  for(const tool of tools){
+    const end=tool.status==='running'?now:tool.endedAt
+    if(tool.startedAt===undefined||end===undefined||end<tool.startedAt)return undefined
+    total+=end-tool.startedAt
+  }
+  return total
+}

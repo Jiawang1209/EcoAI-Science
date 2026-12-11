@@ -33,3 +33,17 @@ it('seeds initial reply identity without inventing a model-switch notice',()=>{
   expect(h.subscribe('seed').items.find(x=>x.type==='turn'&&x.who==='agent')).toMatchObject({by:'deepseek',model:'flash'})
   expect(h.subscribe('seed').items.some(x=>x.type==='notice')).toBe(false)
 })
+
+for(const end of ['idle','exited'] as const)it(`settles missing tool receipts on actual ${end}, retaining completed receipts`,()=>{
+ let now=1000
+ const h=new SessionTranscripts({terminalMaxChars:1000,now:()=>now});h.track('s','cli');h.userTurn('s','inspect')
+ h.ingest('s',{kind:'tool_start',sessionId:'s',toolCallId:'done',toolName:'read',input:{}})
+ h.ingest('s',{kind:'tool_end',sessionId:'s',toolCallId:'done',toolName:'read',isError:false,text:'real receipt',truncated:false,bytes:12})
+ h.ingest('s',{kind:'tool_start',sessionId:'s',toolCallId:'missing',toolName:'bash',input:{}})
+ h.ingest('s',{kind:'notice',sessionId:'s',text:'CLI failed',failed:true});now=3000
+ h.ingest('s',end==='idle'?{kind:'idle',sessionId:'s'}:{kind:'exited',sessionId:'s',exitCode:1})
+ expect(h.subscribe('s').items.find(x=>x.type==='tool'&&x.id==='missing')).toMatchObject({status:'error',interrupted:true,endedAt:3000})
+ expect(h.subscribe('s').items.find(x=>x.type==='tool'&&x.id==='done')).toMatchObject({status:'ok',result:'real receipt'})
+ now=5000;h.ingest('s',{kind:'idle',sessionId:'s'})
+ expect(h.subscribe('s').items.find(x=>x.type==='tool'&&x.id==='missing')).toMatchObject({endedAt:3000})
+})

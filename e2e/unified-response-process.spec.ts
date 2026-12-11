@@ -65,8 +65,8 @@ test.describe('unified response identity and process',()=>{
     if(home){await page.getByRole('button',{name:'首页',exact:true}).click();await page.getByRole('button',{name:'终端模式',exact:true}).click()}
     else{await 在项目里开会话(page);await 等进了对话(page);await page.getByRole('button',{name:'终端面板',exact:true}).click()}
     const pane=home?page.locator('.main .terminal-workspace'):page.locator('.dock'),screen=pane.locator('.xterm-screen'),input=pane.locator('.xterm-helper-textarea')
-    await expect.poll(async()=>stripVTControlCharacters(await screen.innerText()).trimEnd().endsWith('$')).toBe(true)
-    await pane.getByRole('button',{name:'DAWN 模式',exact:true}).click();await expect(screen).toContainText('> DAWN')
+    await expect.poll(async()=>stripVTControlCharacters(await screen.innerText()).trimEnd().match(/[$#%]$/)!==null).toBe(true)
+    await pane.getByRole('button',{name:'EcoAI 模式',exact:true}).click();await expect(screen).toContainText('> EcoAI')
     await input.focus();await page.keyboard.type('检查目录和环境');await page.keyboard.press('Enter')
     const logo=pane.locator('.terminal-model-anchor .service-mark').last(),brain=pane.locator('.terminal-thinking-anchor .brain-circuit-icon').last()
     await expect(logo).toHaveAttribute('data-service-mark','deepseek');await expect(brain).toHaveAttribute('data-active','true')

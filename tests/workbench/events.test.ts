@@ -62,7 +62,8 @@ describe("记录中枢 · 快照与 revision", () => {
     h.ingest("a", { kind: "output", sessionId: "a", data: "hi" })
     h.ingest("a", { kind: "tool_start", sessionId: "a", toolCallId: "t1", toolName: "bash", input: {} })
     h.ingest("a", { kind: "exited", sessionId: "a", exitCode: 0 })
-    expect(seen.length).toBe(3)
+    expect(seen.length).toBe(5) // output, tool start, missing receipt, turn finalization, exited
+    expect(h.subscribe("a").items.find(item=>item.type==="tool")).toMatchObject({status:"error",interrupted:true})
     for (const u of seen) expect(SessionUpdateSchema.safeParse(u).success).toBe(true)
   })
 })

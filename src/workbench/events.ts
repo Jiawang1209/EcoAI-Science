@@ -496,6 +496,7 @@ export class SessionTranscripts {
         return
 
       case "exited":
+        if (e.kind !== "pty") { this.收尾悬挂工具(sessionId, e); this.收尾当前发言(sessionId, e) }
         // 压缩压到一半会话就停了：pi 的 end 可能在 dispose 之后才到、再也收不到——
         // 那条「正在压缩…」不许永远挂着（2026-09-27 审查抓的），收成「停下了，没有改动」
         this.收掉悬着的压缩(sessionId, e)
@@ -774,7 +775,7 @@ export class SessionTranscripts {
          * codex 的 `fatal()` 只发 notice + idle——说到一半出错，那条发言就永远 `final: false`，界面据它算的「这一轮在跑」恒为真
          * （停止键不消失、模型菜单锁死）。`idle` 时什么都不在流了，收尾是安全的；与 `turn_end` 同一份实现，幂等。
          */
-        if (e.kind !== "pty") this.收尾当前发言(sessionId, e)
+        if (e.kind !== "pty") { this.收尾悬挂工具(sessionId, e); this.收尾当前发言(sessionId, e) }
         const 失败 = e.链上失败 ?? e.本轮失败
         e.本轮失败 = undefined
         e.链上失败 = undefined
@@ -1062,6 +1063,12 @@ export class SessionTranscripts {
    * 收尾当前发言（`turn_end`，以及 `idle` 兜底）。**幂等**：没有正在累积的发言时什么都不做——
    * 一个空的 turn 进了记录，界面上就是一个空气泡。
    */
+  private 收尾悬挂工具(sessionId: SessionId, e: Entry): void {
+    for (const item of [...e.items]) if (item.type === "tool" && item.status === "running") {
+      this.putItem(sessionId, e, { ...item, status: "error", interrupted: true, endedAt: this.now(), result: "本轮已结束，未收到工具结果" })
+    }
+  }
+
   private 收尾当前发言(sessionId: SessionId, e: Entry): void {
     // **收尾之前先停表**：清掉 openTurnId 之后就找不到那一条了
     this.思考停表(sessionId, e)
