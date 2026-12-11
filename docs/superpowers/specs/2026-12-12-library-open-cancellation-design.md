@@ -30,3 +30,10 @@ UI `run()` 创建 UUID，卸载时使用该 UUID 取消；`open()` 未发送它�
 按 canonical workspace + paper ID + fingerprint 对 open 串行。每个 open 先注册可取消的等待任务；只在获得该文档执行权后进入既有 host.job，因此等待者不占四个工作槽。等待者取消必须立即拒绝，并从等待任务 Map 清理；执行权尾链仅在前序释放后清理，避免取消最后一名等待者时提前删除仍执行中的锁。失败、取消、service.close 均释放队列；close 需等待全部 open 清理结束后再关数据库。保持现有 host.job 的四工作槽和重复 ID 校验，等待任务增加独立有界预算。
 
 新增两条真实 service 回归：A 持有副本、B 等待、A 取消、B 成功且文档存在；四名等待者不占工作槽，B 等待中取消迅速拒绝、复用该 jobId 重试正常，最终 service idle。先见有效红，再实现。
+
+
+## 独立审查补充：清理身份
+
+仅以 created=true 清理路径仍会删除别的工作流在复制完成后替换的文件，父目录替换为符号链接时还可能越界。复制函数从实际创建的 FileHandle.stat 记录文件 identity，复制前记录 canonical parent 和不跟链接的目录 dev/ino。返回 PDF 副本专用所有权描述；高级文献打开保留该描述。取消/失败清理时检查 parent realpath 与原 canonical path 一致、不跟链接的 parent dev/ino 一致、leaf 是普通文件且完整文件 identity 一致，才允许删除；任何不匹配或检查失败均保留现存文件/目录。该专用检查也用于复制中失败的半成品清理，避免裸 unlink 的第二入口。不回滚其它写入。
+
+验收新增 held reading→替换目标文件→取消后保留替换内容与身份，以及 held reading→父目录改名并在原位换外部符号链接→取消后外部目标与原目录内副本均保留。原有未替换时取消清理与并发队列测试必须继续通过。

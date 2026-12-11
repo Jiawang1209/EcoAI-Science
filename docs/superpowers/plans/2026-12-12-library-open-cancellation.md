@@ -67,3 +67,13 @@
 - Final production scope includes `pdf-research-service.ts` to forward cancellation/close to separately registered waiting opens and include them in busy status. Same-document locks use canonical workspace, paper and fingerprint; only the lock owner enters the existing four-slot host.job. Waiting opens have a separate 64-entry bound.
 - Additional controls cover cancellation of all queued tails while A remains active, immediate same-ID reentry without losing A's lock, complete Map cleanup, and service shutdown draining active/queued opens before database close.
 - Final after correction: `final-node.json` 43/43 across eight Node files; `final-ui.json` 12/12 across three UI files; `final-typecheck.command.json` exit 0. No source changes after these checks. Build and real UI runtime remain parent-owned.
+
+
+### Review Task 5: Preserve replaced files and parents during cancellation cleanup
+
+**Files:** `src/files/pdf-file-source.ts`, `src/files/advanced-literature.ts`, `tests/files/advanced-literature.test.ts`.
+
+- [ ] Add real service regressions holding reading after copy: replace PDF path with another file, cancel and assert replacement bytes/identity remain; move its parent, replace parent with an external symlink, cancel and assert external target and moved original remain.
+- [ ] Run the new cases against current branch and retain valid red JSON. Commit tests before production changes.
+- [ ] Return actual new file identity from copy FileHandle.stat with canonical parent/dev+ino ownership; introduce a PDF-copy-specific safe cleanup check using realpath/lstat identities. Use it both for copy failures and advanced open failures, skipping changed entities.
+- [ ] Run the original cancellation/queue controls, Node/UI neighbor selection and typecheck; verify diff, update final audit/result and hand off without integration.
