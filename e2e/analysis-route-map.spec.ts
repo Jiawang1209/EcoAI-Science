@@ -25,7 +25,11 @@ test.describe('route map shared viewer',()=>{
     const pngData=await canvas.evaluate((el:HTMLCanvasElement)=>el.toDataURL('image/png'))
     writeFileSync(join(dawn.workspace,'figure.png'),Buffer.from(pngData.split(',')[1]!, 'base64'))
     await expect(pane.getByRole('region',{name:'分析路线图'})).toBeVisible()
-    expect((await pane.locator('.pdf-reader-viewport').boundingBox())!.height).toBeGreaterThan(180)
+    await info.attach('route-preview-layout', {contentType:'application/json', body:JSON.stringify(await pane.evaluate(root=>Array.from(root.querySelectorAll<HTMLElement>('.route-overview,.route-lower,.route-detail-context,.route-back,.route-preview-path,.route-file-preview,.pdf-file-host,.pdf-file-preview,.pdf-reader,.pdf-reader-toolbar,.pdf-reader-body,.pdf-reader-viewport,.pdf-reading-status')).map(el=>({className:el.className,rect:el.getBoundingClientRect().toJSON(),minHeight:getComputedStyle(el).minHeight,flex:getComputedStyle(el).flex}))))})
+    const pdfViewport=(await pane.locator('.pdf-reader-viewport').boundingBox())!,panelBox=(await pane.boundingBox())!
+    expect(pdfViewport.height).toBeGreaterThan(180)
+    expect(pdfViewport.y).toBeGreaterThanOrEqual(panelBox.y)
+    expect(pdfViewport.y+pdfViewport.height).toBeLessThanOrEqual(panelBox.y+panelBox.height)
     await page.screenshot({path:info.outputPath('route-pdf-usable-height.png'),animations:'disabled'})
     await page.getByRole('button',{name:'关闭面板',exact:true}).click()
     await page.locator('.analysis-route-summary').click()

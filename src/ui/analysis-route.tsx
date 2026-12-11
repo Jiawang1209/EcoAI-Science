@@ -233,6 +233,10 @@ export function AnalysisRoutePanel(props: AnalysisRoutePanelProps) {
     <Button size="sm" variant="ghost" onClick={() => updateView({ version: "current", stepId: undefined, path: undefined, reading: false })}>{t("查看当前路线")}</Button>
   </div>
   const locked = Boolean(busy || readOnly || pending || historical)
+  const detailContext = selectedStep?<div className="route-detail-context"><span>{selectedStep.id===focusStep?.id?t("当前步骤"):t("正在查看")} · {tf("第 {0} 步",route.steps.indexOf(selectedStep)+1)}</span>
+        {selectedStep.id!==focusStep?.id?<Button size="sm" variant="text" onClick={()=>updateView({stepId:undefined,path:undefined,reading:false,tab:"log"})}>{t("回到当前步骤")}</Button>:null}
+      </div>:null
+
   return <section ref={pane} className={`analysis-route-pane route-map-pane${preview ? " route-file-level" : ""}${preview && reading ? " route-reading" : ""}`} aria-label={t("分析路线详情")}>
     <div className="route-overview">
     <header className="route-map-head"><h2>{route.title}</h2>
@@ -258,12 +262,13 @@ export function AnalysisRoutePanel(props: AnalysisRoutePanelProps) {
       {busy&&!workingId?<p className="route-notice">{t("会话忙碌，请等当前回合结束")}</p>:readOnly?<p className="route-notice">{t("会话只读，仍可查看路线和文件")}</p>:null}
       {props.awaitingInput&&workingId?<p className="route-notice">{t("请在主对话完成提问或权限确认。")}</p>:null}
       {feedback}
-      {selectedStep?<div className="route-detail-context"><span>{selectedStep.id===focusStep?.id?t("当前步骤"):t("正在查看")} · {tf("第 {0} 步",route.steps.indexOf(selectedStep)+1)}</span>
-        {selectedStep.id!==focusStep?.id?<Button size="sm" variant="text" onClick={()=>updateView({stepId:undefined,path:undefined,reading:false,tab:"log"})}>{t("回到当前步骤")}</Button>:null}
-      </div>:null}
+      {!preview?detailContext:null}
       {preview?<>
+        <div className="route-preview-context">
+        {detailContext}
         <Button className="route-back" size="sm" variant="ghost" onClick={closePreview}><返回图标/>{tf("返回{0}",selectedStep!.title)}</Button>
         <p className="route-preview-path" hidden={reading}>{preview}</p>
+        </div>
         <div className="route-file-preview">
           {fileError?<div className="route-file-error" role="alert"><h3>{preview.split("/").pop()}</h3><p>{fileError}</p>
             <Button size="sm" variant="ghost" onClick={()=>setRetry(value=>value+1)}>{t("重试")}</Button><Button size="sm" variant="ghost" onClick={closePreview}>{t("关闭预览")}</Button>

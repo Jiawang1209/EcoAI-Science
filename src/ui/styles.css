@@ -9130,6 +9130,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .route-file-error { padding:12px; overflow:auto; }
 /* 文件预览优先保留正文高度；路线图仍常驻并可在自己的区域滚动。 */
 .route-file-level .route-overview { max-height:32%; }
+/* PDF controls need room beside the persistent, independently scrollable route map. */
+.route-preview-context { display:flex; flex-wrap:wrap; align-items:center; gap:2px 10px; flex:0 0 auto; margin-bottom:4px; }
+.route-preview-context .route-detail-context { flex:1; margin:0; }
+.route-preview-context .route-back { margin:0; flex:0 1 auto; }
+.route-preview-context .route-preview-path { flex-basis:100%; margin:0; }
+.route-file-level .pdf-file-preview > .preview-head { padding-block:0; margin-bottom:0; }
 .route-file-level :is(.route-map-count, .route-current-position) { margin-block:2px; }
 .route-file-level .route-map-legend { margin-top:4px; }
 .route-file-level .route-map-node { min-height:60px; gap:4px; padding-block:6px; }
