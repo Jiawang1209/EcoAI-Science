@@ -105,3 +105,32 @@ it('cancels during a real reading temporary-file write without acknowledging or 
  const copied={scope:document.scope,path:join(first,'.dawn','reading-library',paper.id,document.fingerprint+'.pdf'),fingerprint:document.fingerprint}
  expect((await reading.read(copied)).revision).toBe(0);await expect(fs.stat(copied.path)).rejects.toMatchObject({code:'ENOENT'});expect(await fs.readdir(join(root,'reading'))).toEqual([])
 })
+
+it('serializes same-document opens so cancelling the creator cannot delete the next successful document',async()=>{
+ const {api,service,reading,document,bytes}=await setup(),lib=api.editLibrary({sessionId:'s',action:'create',name:'Concurrent opens'}),paper=await api.add({sessionId:'s',libraryId:lib.id,document,jobId:randomUUID()}),aId=randomUUID(),entered=gate(),resume=gate(),original=reading.read.bind(reading)
+ vi.spyOn(reading,'read').mockImplementationOnce(async doc=>{const current=await original(doc);entered.release();await resume.promise;return current})
+ const a=api.open({sessionId:'s',id:paper.id,jobId:aId}).then(value=>({value,error:undefined}),error=>({value:undefined,error}))
+ await entered.promise
+ const b=api.open({sessionId:'s',id:paper.id,jobId:randomUUID()}),bOutcome=b.then(value=>({value,error:undefined}),error=>({value:undefined,error}))
+ const beforeCancel=await Promise.race([b.then(()=> 'returned'),new Promise<string>(resolve=>setTimeout(()=>resolve('waiting'),100))])
+ service.cancel('s',aId);resume.release()
+ const aResult=await a,bResult=await bOutcome
+ expect(aResult.error?.message).toBe('Reading operation cancelled');expect(bResult.error).toBeUndefined()
+ expect(beforeCancel).toBe('waiting');expect(await readFile(bResult.value!.document.path)).toEqual(Buffer.from(bytes));expect(service.busy).toBe(false)
+})
+it('cancels queued opens promptly without consuming work slots and releases their IDs for retry',async()=>{
+ const {api,service,reading,document,bytes}=await setup(),lib=api.editLibrary({sessionId:'s',action:'create',name:'Queued opens'}),paper=await api.add({sessionId:'s',libraryId:lib.id,document,jobId:randomUUID()}),aId=randomUUID(),entered=gate(),resume=gate(),original=reading.read.bind(reading)
+ vi.spyOn(reading,'read').mockImplementation(async doc=>{const current=await original(doc);entered.release();await resume.promise;return current})
+ const a=api.open({sessionId:'s',id:paper.id,jobId:aId}).catch(error=>error)
+ await entered.promise
+ const ids=Array.from({length:4},()=>randomUUID()),waiting=ids.map(jobId=>api.open({sessionId:'s',id:paper.id,jobId}).then(value=>({value,error:undefined}),error=>({value:undefined,error})))
+ // Let each opener register and resolve its workspace before cancelling a queued waiter.
+ await new Promise(resolve=>setTimeout(resolve,30))
+ const collection=await service.collect('s',randomUUID(),document).then(value=>({value,error:undefined}),error=>({value:undefined,error}))
+ service.cancel('s',ids[0]!)
+ const cancelled=await Promise.race([waiting[0]!.then(result=>result.error?.message??'resolved'),new Promise<string>(resolve=>setTimeout(()=>resolve('still waiting'),100))])
+ for(const jobId of ids)service.cancel('s',jobId)
+ service.cancel('s',aId);resume.release();await a;await Promise.all(waiting)
+ expect(cancelled).toBe('Reading operation cancelled');expect(collection.error).toBeUndefined();expect(collection.value?.indexedPages).toBe(1);expect(service.busy).toBe(false)
+ const retried=await api.open({sessionId:'s',id:paper.id,jobId:ids[0]!});expect(await readFile(retried.document.path)).toEqual(Buffer.from(bytes));expect(service.busy).toBe(false)
+})
