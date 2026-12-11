@@ -17,3 +17,5 @@ ResizeObserver 监听实际固定 chrome 与 viewport/preview，MutationObserver
 真实 Electron 先提交测试：初始/翻页/缩窗/暗色 actual basecanvas >=80px，viewport clientHeight >=120px；新增 PDF + 展开传输 + 1280x650dark 组合，检查完整目录行、滚动工具栏可操作、首任务进度完整可达、原树高偏好不改写。保留原全部 tree ratio/image/drag/toolbar 边界断言。
 
 定向 FilesView allocation 组件测试补 raw tree 偏好、image/PDF/加载切换、动态搜索 chrome、gap、宽布局、传输预算。jsdom 只证明预算决策；根任务独占 Electron 实际 red/green。最终 replay 扩至 upload-experience、file-navigation、preview-header-alignment、preview-collapse、script-reading、directory-transfer、single-file-download 全文件。
+
+后续真实组合诊断发现最低区总高 423.148px 大于实际 402.453px，差 20.695px。FilesView 普通 PDF 标题去掉上下 16px padding 和底部 8px margin，保留 32px 操作，节省 24px；expanded、图片和文本不受此规则影响。实际三场景 green 与完整几何见 `docs/reviews/2026-12-12-pdf-compact-head-review.md`。

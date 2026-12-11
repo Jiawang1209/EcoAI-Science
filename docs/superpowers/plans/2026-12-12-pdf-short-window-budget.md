@@ -15,3 +15,9 @@
 - [x] 监听 PDF 加载/搜索栏/chrome 尺寸，保持已有 toolbar 自滚动及 transferTight 机制。
 - [x] 定向 Vitest、typecheck、私有 build；更新 CLAUDE/设计扫描，写 review 说明真实 Electron 待根任务验收及受影响 7 specs。
 - [x] 提交独立 fix commit，报告 HEAD，不运行 Electron/kernel/全 Node、不写 main/final worktree。
+
+根任务后续将 Electron 锁明确授予作者，只授权私有树的 panel+combo 实际 debug：
+
+- [x] 增加 root/grid/direct children/PDF ancestors/chrome/transfer 几何，真实复现组合 red（`pdf-budget-debug-01`）。
+- [x] 根据 423.148px >402.453px 的真实差额，以限定普通文件 PDF 标题的紧凑留白节省 24px，保留 32px 操作，阈值不变。
+- [x] 私有实际 panel+combo 3/3 green、定向 133 tests/typecheck/build，提交候选后复跑同三项 clean gate，把 Electron 锁明确交回根任务。

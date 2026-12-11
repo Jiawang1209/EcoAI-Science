@@ -10292,6 +10292,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .pdf-file-host { display: flex; flex: 1 1 auto; min-height: 0; height: 100%; }
 .pdf-portal-root { display: contents; }
 .pdf-file-host .pdf-file-preview { min-height: 0; height: 100%; }
+/* Keep a usable PDF overview beside the tree and transfers in a short dock. */
+.files-view .file-preview .pdf-file-preview:not(.pdf-reading-expanded) > .preview-head { padding-block: 0; margin-bottom: 0; }
 
 :root.pdf-reading-open .app-shell main.main { max-width: var(--dawn-pdf-chat-width); }
 

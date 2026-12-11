@@ -103,6 +103,8 @@
 viewport >=120px。文件面板按自然 PDF chrome、padding 和 grid gaps 为内容预留高度，
 同一预算必须覆盖 bodyMinimum、树高 clamp 与 SideSash max；临时缩窗不写回树高偏好，
 浮动选段工具不占正常流预算。分配行为由 `tests/ui/files-preview-budget.test.tsx` 覆盖。
+短窗同时展开传输时，普通文件 PDF 标题使用紧凑留白并保留 32px 操作；
+图片/文本和 expanded PDF 沿用原布局。不得降低页面/viewport 高度断言来容纳装饰性留白。
 
 Rho 与 Hermes 各自独立写下过同一条理由：*"Prefer automated enforcement over
 remembered convention."*

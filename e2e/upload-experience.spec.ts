@@ -173,7 +173,14 @@ test('短窗 PDF 与展开传输共存时保留可读页面、完整目录行及
  const geometry=()=>files.evaluate(el=>{
   const preview=el.querySelector('.file-preview')!.getBoundingClientRect(),viewport=el.querySelector<HTMLElement>('.pdf-reader-viewport')!,canvas=el.querySelector('.pdf-page > canvas[role="img"][data-page]')!.getBoundingClientRect()
   const tree=el.querySelector<HTMLElement>('.file-tree')!,css=getComputedStyle(tree),toolbar=el.querySelector<HTMLElement>('.files-where')!
-  return{canvas:canvas.height,viewport:viewport.clientHeight,treeContent:tree.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom),row:tree.querySelector('.tree-row')!.getBoundingClientRect().height,inside:canvas.top>=preview.top&&canvas.bottom<=preview.bottom+1,toolbarHeight:toolbar.clientHeight,toolbarContent:toolbar.scrollHeight,toolbarOverflow:getComputedStyle(toolbar).overflowY}
+  const box=(node:Element)=>{
+   const element=node as HTMLElement,style=getComputedStyle(element)
+   return{tag:element.tagName,class:element.className,rect:element.getBoundingClientRect().toJSON(),clientHeight:element.clientHeight,scrollHeight:element.scrollHeight,style:Object.fromEntries(['display','position','visibility','boxSizing','height','minHeight','maxHeight','marginTop','marginBottom','paddingTop','paddingBottom','borderTopWidth','borderBottomWidth','rowGap','gridTemplateRows','overflowY'].map(key=>[key,style[key as keyof CSSStyleDeclaration]]))}
+  }
+  const ancestors=[]
+  for(let node:HTMLElement|null=viewport;node&&node!==el;node=node.parentElement)ancestors.push(box(node))
+  return{canvas:canvas.height,viewport:viewport.clientHeight,treeContent:tree.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom),row:tree.querySelector('.tree-row')!.getBoundingClientRect().height,inside:canvas.top>=preview.top&&canvas.bottom<=preview.bottom+1,toolbarHeight:toolbar.clientHeight,toolbarContent:toolbar.scrollHeight,toolbarOverflow:getComputedStyle(toolbar).overflowY,
+   allocation:{root:box(el),inline:el.getAttribute('style'),children:[...el.children].map(box),pdfAncestors:ancestors,pdfChrome:[...el.querySelectorAll('.pdf-file-preview > .visual-preview-head, .pdf-reader > .pdf-reader-toolbar, .pdf-reader > .pdf-search, .pdf-reader > .pdf-reading-status')].map(box),transfer:[...el.querySelectorAll('.files-transfers > .xfer, .files-transfers > .xfer > *, .transfer-job > .transfer-progress')].map(box)}}
  })
  try {
   await expect.poll(async()=>{const value=await geometry();return value.canvas>=80&&value.viewport>=120&&value.treeContent>=value.row&&value.inside}).toBe(true)
