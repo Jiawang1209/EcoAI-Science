@@ -752,6 +752,39 @@ describe("思考只出现一处", () => {
       { type: "turn" }
     >[]
 
+  it('retains bounded fragment origins through repeated absorption, output, snapshot restore and truncation',()=>{
+    const h=hub();h.track('a','native');h.userTurn('a','问题')
+    const original=()=>h.peekItems('a').find(x=>x.type==='turn'&&x.who==='agent') as Extract<TranscriptItem,{type:'turn'}>
+    h.ingest('a',{kind:'thinking',sessionId:'a',delta:'第一段'})
+    const first=original().id
+    h.ingest('a',{kind:'turn_end',sessionId:'a'})
+    h.ingest('a',{kind:'thinking',sessionId:'a',delta:'第二段'})
+    const second=original().id
+    h.ingest('a',{kind:'turn_end',sessionId:'a'})
+    h.ingest('a',{kind:'thinking',sessionId:'a',delta:'第三段'})
+    h.ingest('a',{kind:'output',sessionId:'a',data:'回答'})
+    expect(original().thinkingSegments).toMatchObject([{text:'第一段',sourceTurnId:first},{text:'第二段',sourceTurnId:second},{text:'第三段',sourceTurnId:original().id}])
+    const restored=hub();restored.track('a','native');restored.restore('a',structuredClone(h.subscribe('a').items))
+    expect(restored.peekItems('a')).toEqual(h.peekItems('a'))
+    expect(restored.truncateAt('a',h.peekItems('a')[0]!.id)).toBe(true)
+    expect(restored.peekItems('a')).toEqual([])
+  })
+  it('backfills an absorbed legacy thought without dropping its text',()=>{
+    const h=hub();h.track('a','native');h.restore('a',[{type:'turn',id:'legacy',who:'agent',text:'',thinking:'旧原文',thinkingMs:321,final:true}])
+    h.ingest('a',{kind:'thinking',sessionId:'a',delta:'新原文'})
+    const current=h.peekItems('a').find(x=>x.type==='turn') as Extract<TranscriptItem,{type:'turn'}>
+    expect(current.thinkingSegments).toMatchObject([{text:'旧原文',sourceTurnId:'legacy'},{text:'新原文',sourceTurnId:current.id}])
+    expect(current.thinkingMs).toBe(321)
+  })
+  it('never absorbs another user response owner even when its thought text is identical',()=>{
+    const h=hub();h.track('a','native');h.userTurn('a','先前问题')
+    h.ingest('a',{kind:'thinking',sessionId:'a',delta:'相同原文'})
+    h.ingest('a',{kind:'turn_end',sessionId:'a'})
+    const prior=h.peekItems('a').find(x=>x.type==='turn'&&x.who==='agent')!
+    h.userTurn('a','新问题');h.ingest('a',{kind:'thinking',sessionId:'a',delta:'相同原文'})
+    expect(h.peekItems('a').find(x=>x.id===prior.id)).toEqual(prior)
+    expect(h.peekItems('a').filter(x=>x.type==='turn'&&x.who==='agent')).toHaveLength(2)
+  })
   it("**「只想没说」那条被并进后面那条**，不留一个空气泡", () => {
     const h = 定时([1000, 2000, 5000, 6000])
     // 想 → 调工具（第一段思考在此收尾）

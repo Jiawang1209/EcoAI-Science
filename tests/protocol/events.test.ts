@@ -55,6 +55,14 @@ const snapshot = (over: Record<string, unknown> = {}) => ({
 })
 
 describe("transcript 条目", () => {
+  it('bounds optional thinking source identities while accepting old fragments',()=>{
+    const parse=(sourceTurnId?:string)=>TranscriptItemSchema.safeParse(turn({thinking:'原文',thinkingSegments:[{text:'原文',...(sourceTurnId===undefined?{}:{sourceTurnId})}]}))
+    expect(parse().success).toBe(true)
+    expect(parse('a1').success).toBe(true)
+    expect(parse('x'.repeat(256)).success).toBe(true)
+    expect(parse('').success).toBe(false)
+    expect(parse('x'.repeat(257)).success).toBe(false)
+  })
   it("失败 notice 可以带可选的原始错误详情", () => {
     const notice = { type: "notice", id: "n1", text: "模型调用失败", failed: true, rawError: "HTTP 401: invalid key" }
     expect(TranscriptItemSchema.safeParse(notice).success).toBe(true)

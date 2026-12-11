@@ -1,15 +1,53 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { ConversationView, ThinkingBlock, TranscriptRow } from "../../src/ui/views.js"
 import { resetAllState } from "../../src/ui/state/index.js"
 import { $workStepMode } from "../../src/ui/state/work-steps.js"
 import { setLang } from "../../src/ui/i18n/index.js"
+import { $selectionQuotes, requestSelectionQuoteSource } from "../../src/ui/state/selection-quotes.js"
 import { SessionTranscripts } from "../../src/workbench/events.js"
 
-afterEach(cleanup)
+afterEach(() => { cleanup(); vi.restoreAllMocks(); window.getSelection()?.removeAllRanges() })
 beforeEach(() => { resetAllState(); $workStepMode.set("simple"); setLang("zh") })
 
 describe("思考段落摘要组件", () => {
+  it('locates a real selected thought after host absorption without guessing an identical later thought or another session', async()=>{
+    const hub=new SessionTranscripts({terminalMaxChars:1000})
+    hub.track('quoted-absorption','native');hub.userTurn('quoted-absorption','检查项目')
+    hub.ingest('quoted-absorption',{kind:'thinking',sessionId:'quoted-absorption',delta:'相同的检查原文'})
+    const session={sessionId:'quoted-absorption',projectId:'p1',agentId:'agent',kind:'native' as const,pinned:false,sortOrder:0,state:'alive' as const,createdAt:'2026-12-05T00:00:00Z'}
+    const frame=()=> <><ConversationView session={session} items={[...hub.peekItems(session.sessionId)]} onSend={()=>{}} /><ConversationView session={{...session,sessionId:'other'}} items={[{type:'turn',id:'a2',who:'agent',text:'',thinking:'相同的检查原文',final:true}]} onSend={()=>{}} /></>
+    const {container,rerender}=render(frame())
+    const conversation=()=>container.querySelector('.conversation')!
+    fireEvent.click(conversation().querySelector('.response-process-head')!)
+    const original=conversation().querySelector('.response-thought-text')!,range=document.createRange()
+    range.selectNodeContents(original)
+    range.getBoundingClientRect=()=>({left:10,top:100,width:80,height:20,right:90,bottom:120,x:10,y:100,toJSON(){}})
+    window.getSelection()!.addRange(range);fireEvent.mouseUp(original)
+    fireEvent.click(screen.getByRole('button',{name:'添加到对话'}))
+    const quote=$selectionQuotes.get()[session.sessionId]![0]!
+    expect(quote.source.itemId).toBe('a2')
+    window.getSelection()!.removeAllRanges()
+    hub.ingest(session.sessionId,{kind:'tool_start',sessionId:session.sessionId,toolCallId:'check',toolName:'bash',input:{command:'pwd'}})
+    hub.ingest(session.sessionId,{kind:'tool_end',sessionId:session.sessionId,toolCallId:'check',toolName:'bash',isError:false,text:'ok',truncated:false,bytes:2})
+    hub.ingest(session.sessionId,{kind:'turn_end',sessionId:session.sessionId})
+    hub.ingest(session.sessionId,{kind:'thinking',sessionId:session.sessionId,delta:'相同的检查原文'})
+    rerender(frame())
+    const current=hub.peekItems(session.sessionId).find(x=>x.type==='turn'&&x.who==='agent')!
+    expect(current.id).not.toBe(quote.source.itemId)
+    fireEvent.click(conversation().querySelector('.response-process-head')!)
+    const scroll=vi.fn()
+    Object.defineProperty(HTMLElement.prototype,'scrollIntoView',{configurable:true,value:scroll})
+    act(()=>requestSelectionQuoteSource(quote))
+    await waitFor(()=>expect(conversation().querySelector('.response-thought')?.getAttribute('data-search-hit')).toBe('true'))
+    const thoughts=conversation().querySelectorAll<HTMLDetailsElement>('.response-thought')
+    expect(thoughts[0]?.open).toBe(true)
+    expect(thoughts[0]?.dataset.sourceTurnId).toBe(quote.source.itemId)
+    expect(thoughts[1]?.dataset.searchHit).toBeUndefined()
+    expect(scroll.mock.instances).toContain(thoughts[0])
+    expect(container.querySelectorAll('.conversation')[1]?.querySelector('.response-process-head')?.getAttribute('aria-expanded')).toBe('false')
+    expect(container.querySelectorAll('.conversation')[1]?.querySelector('[data-search-hit]')).toBeNull()
+  })
   it('keeps expanded thinking through actual host absorption, without opening the next response or another session',()=>{
     const hub=new SessionTranscripts({terminalMaxChars:1000})
     hub.track('absorption','native');hub.userTurn('absorption','检查项目')
