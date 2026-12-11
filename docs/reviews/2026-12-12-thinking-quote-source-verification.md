@@ -43,3 +43,9 @@ runtime/history.ts 既有设计明确不还原 thinking；本次恢复测试仅�
 新增真实 Electron 回归位于 `e2e/selection-chat-actions.spec.ts`，标题为 `locates the original reply after a real Chromium selection crosses paragraphs, list items and a line break`。该 case 使用模型固定 Markdown 回复、真实 Selection/Range 和来源按钮；先断言选区字符串与 textContent 确实不同，再断言原条目高亮且在视口内。此 agent 未运行 Electron，交主任务构建后执行。
 
 未扩大 runtime/history 或协议范围；本次生产修改仅涉及 views.tsx 的直接来源分支。
+
+## Root integration acceptance
+
+Clean runtime HEAD 498bb8cecc6af2792da2d43cd012593c092a40a4: private complete build and TypeScript passed; protocol/workbench 3 Node files 133 tests passed. The optional fragment source metadata advances the protocol to 8.56.
+
+Real Electron `thinking-source-desktop` passed 15/15 with zero skips, retries, failures or global errors. This includes capturing a quote while the original thought is still running, then locating it after the later tool/model turn absorbs it; the draft remains unchanged and no quote-source action submits a request. It also includes real Chromium selection across paragraphs/list items/br, plus existing conversation/terminal selection, thought expansion and compact process lifecycle/failure/interruption cases. Complete integrated regression is reported separately.
