@@ -73,7 +73,16 @@
 
 **Files:** `src/files/pdf-file-source.ts`, `src/files/advanced-literature.ts`, `tests/files/advanced-literature.test.ts`.
 
-- [ ] Add real service regressions holding reading after copy: replace PDF path with another file, cancel and assert replacement bytes/identity remain; move its parent, replace parent with an external symlink, cancel and assert external target and moved original remain.
-- [ ] Run the new cases against current branch and retain valid red JSON. Commit tests before production changes.
-- [ ] Return actual new file identity from copy FileHandle.stat with canonical parent/dev+ino ownership; introduce a PDF-copy-specific safe cleanup check using realpath/lstat identities. Use it both for copy failures and advanced open failures, skipping changed entities.
-- [ ] Run the original cancellation/queue controls, Node/UI neighbor selection and typecheck; verify diff, update final audit/result and hand off without integration.
+- [x] Add real service regressions holding reading after copy: replace PDF path with another file, cancel and assert replacement bytes/identity remain; move its parent, replace parent with an external symlink, cancel and assert external target and moved original remain.
+- [x] Run the new cases against current branch and retain valid red JSON. Commit tests before production changes.
+- [x] Return actual new file identity from copy FileHandle.stat with canonical parent/dev+ino ownership; introduce a PDF-copy-specific safe cleanup check using realpath/lstat identities. Use it both for copy failures and advanced open failures, skipping changed entities.
+- [x] Run the original cancellation/queue controls, Node/UI neighbor selection and typecheck; verify diff, update final audit/result and hand off without integration.
+
+
+## Identity cleanup review correction verification
+
+- `red-cleanup-identity.json`: 16 tests, 14 passed / 2 failed. Both failures were actual deleted data files (ENOENT after replacement and after parent-symlink substitution), not module-loading failures.
+- `green-cleanup-identity.json`: 20/20 including both service replacement regressions and original file-copy controls.
+- Final after identity correction: `identity-final-node.json` 45/45 in eight Node files; `identity-final-ui.json` 12/12 in three UI files; `identity-typecheck.command.json` exit 0.
+- `copyPdfFile` returns the identity read from its actual output FileHandle plus canonical target parent/dev+ino, rather than inferring ownership from a later path lookup. Advanced open and partial-copy cleanup share the PDF-specific `removePdfCopy` guard. Parent/leaf lstat checks reject substitutions and symlinks; parent realpath must remain canonical. Only an unchanged owned entity is removed. Metadata-only checks and unlink use synchronous fs calls to avoid an asynchronous JavaScript gap; no PDF content is synchronously read.
+- Latest production scope is six files, adding `src/files/pdf-file-source.ts` for this review correction. No translation/readOnly/snapshot semantic expansion, build, Electron, browser, push or main integration occurred.
