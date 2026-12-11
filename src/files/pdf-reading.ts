@@ -17,18 +17,22 @@ export class PdfReadingStore{
   try{if((await stat(file)).size>MAX_RECORD_BYTES)throw Error('PDF reading record exceeds size limit');return PdfReadingRecordSchema.parse(JSON.parse(await readFile(file,'utf8')))}
   catch(error){if((error as NodeJS.ErrnoException).code==='ENOENT')return{revision:0,page:1,zoom:1,annotations:[]};throw error}
  }
- async write(document:PdfDocumentRef,revision:number,value:unknown):Promise<PdfReadingRecord>{
+ async write(document:PdfDocumentRef,revision:number,value:unknown,signal?:AbortSignal):Promise<PdfReadingRecord>{
+  signal?.throwIfAborted()
   const key=this.key(document),content=PdfReadingContentSchema.parse(value)
   if(!Number.isSafeInteger(revision)||revision<0)throw Error('Invalid PDF reading revision')
   const previous=this.pending.get(key)??Promise.resolve()
   const next=previous.catch(()=>{}).then(async()=>{
+   signal?.throwIfAborted()
    const old=await this.read(document)
+   signal?.throwIfAborted()
    if(old.revision!==revision)throw new PdfReadingConflict()
    const record={...content,revision:revision+1},body=JSON.stringify(record)
    if(Buffer.byteLength(body)>MAX_RECORD_BYTES)throw Error('PDF reading record exceeds size limit')
    await mkdir(this.root,{recursive:true,mode:0o700})
+   signal?.throwIfAborted()
    const temporary=join(this.root,`${key}.${randomUUID()}.tmp`)
-   try{await writeFile(temporary,body,{flag:'wx',mode:0o600});await rename(temporary,join(this.root,key+'.json'))}
+   try{await writeFile(temporary,body,{flag:'wx',mode:0o600,...(signal?{signal}:{})});signal?.throwIfAborted();await rename(temporary,join(this.root,key+'.json'))}
    finally{await rm(temporary,{force:true})}
    return record
   })
