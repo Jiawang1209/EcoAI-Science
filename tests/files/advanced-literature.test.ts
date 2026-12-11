@@ -1,4 +1,6 @@
-import {afterEach,expect,it} from 'vitest'
+import {afterEach,expect,it,vi} from 'vitest'
+import * as fs from 'node:fs/promises'
+vi.mock('node:fs/promises',async original=>({...await original<typeof import('node:fs/promises')>()}))
 import {mkdtemp,mkdir,readFile,writeFile,rm,symlink} from 'node:fs/promises'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
@@ -9,7 +11,7 @@ import {PdfReadingStore} from '../../src/files/pdf-reading.js'
 import type {PdfAnnotation} from '../../src/protocol/pdf-reading.js'
 import JSZip from 'jszip'
 const roots:string[]=[],services:PdfResearchService[]=[]
-afterEach(async()=>{await Promise.all(services.splice(0).map(service=>service.close()));await Promise.all(roots.splice(0).map(root=>rm(root,{recursive:true,force:true})))})
+afterEach(async()=>{vi.restoreAllMocks();await Promise.all(services.splice(0).map(service=>service.close()));await Promise.all(roots.splice(0).map(root=>rm(root,{recursive:true,force:true})))})
 async function setup(){const root=await mkdtemp(join(tmpdir(),'dawn-library-'));roots.push(root);const first=join(root,'a'),second=join(root,'b');await mkdir(first);await mkdir(second);const owner={workspace:first},reading=new PdfReadingStore(join(root,'reading')),service=new PdfResearchService(join(root,'private','research.sqlite'),id=>id==='s'?owner:undefined,()=>undefined,async()=>{throw Error('No model')},reading);services.push(service);const pdf=await PDFDocument.create(),page=pdf.addPage([400,600]);page.drawText('Auxin roots',{x:40,y:500,size:16});const bytes=await pdf.save(),path=join(first,'paper.pdf');await writeFile(path,bytes);const document={scope:'local:'+first,path,fingerprint:createHash('sha256').update(bytes).digest('hex')};return{root,first,second,owner,service,api:service.advanced,reading,bytes,document}}
 
 const mark=(id:string):PdfAnnotation=>({id,page:1,kind:'highlight',quote:'Auxin roots',rects:[[.1,.1,.4,.2]],note:id,createdAt:1})
@@ -54,4 +56,52 @@ it('exports a real bilingual Word archive with source text and complete Chinese 
 })
 it('binds saved crops to the collected snapshot without rereading a replaced original PDF for each image',async()=>{
  const {api,document,bytes}=await setup(),lib=api.editLibrary({sessionId:'s',action:'create',name:'Snapshots'});await api.add({sessionId:'s',libraryId:lib.id,document,jobId:randomUUID()});await writeFile(document.path,'replaced original');const request={sessionId:'s',libraryId:lib.id,document,page:1,rect:[.1,.1,.5,.5] as [number,number,number,number],image:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMQPeEAAAITAR7Bhb0bAAAAAElFTkSuQmCC',label:'Figure',caption:'Archived source'};const figure=await api.saveFigure(request),opened=await api.readFigure({sessionId:'s',id:figure.id});if(!('document' in opened))throw Error('Expected a materialized source');expect(await readFile(opened.document.path)).toEqual(Buffer.from(bytes));await expect(api.saveFigure({...request,document:{...document,scope:'local:/other'}})).rejects.toThrow('工作区')
+})
+
+const gate=()=>{let release!:()=>void;const promise=new Promise<void>(resolve=>{release=resolve});return{promise,release}}
+it('cancels the caller-owned open job during a real project-copy write and removes the partial PDF',async()=>{
+ const {api,service,document,first,bytes}=await setup(),lib=api.editLibrary({sessionId:'s',action:'create',name:'Cancel'}),paper=await api.add({sessionId:'s',libraryId:lib.id,document,jobId:randomUUID()}),jobId=randomUUID(),target=join(first,'.dawn','reading-library',paper.id,document.fingerprint+'.pdf'),entered=gate(),resume=gate(),original=fs.open
+ vi.spyOn(fs,'open').mockImplementation(async(...args:Parameters<typeof fs.open>)=>{
+  const handle=await original(...args)
+  if(String(args[0]).endsWith(join('reading-library',paper.id,document.fingerprint+'.pdf'))&&args[1]==='wx'){
+   const write=handle.write.bind(handle)
+   vi.spyOn(handle,'write').mockImplementation((async(...values:unknown[])=>{const result=await Reflect.apply(write,handle,values);entered.release();await resume.promise;return result}) as typeof handle.write)
+  }
+  return handle
+ })
+ const task=api.open({sessionId:'s',id:paper.id,jobId} as Parameters<typeof api.open>[0]),outcome=task.then(value=>({value,error:undefined}),error=>({value:undefined,error}))
+ await entered.promise
+ expect(await readFile(target)).toEqual(Buffer.from(bytes))
+ service.cancel('s',jobId);resume.release()
+ expect((await outcome).error?.message).toBe('Reading operation cancelled')
+ await expect(fs.stat(target)).rejects.toMatchObject({code:'ENOENT'});expect(service.busy).toBe(false)
+ expect(await readFile(document.path)).toEqual(Buffer.from(bytes))
+})
+it('stops after a cancelled reading lookup without writing state or confirming merge cursors',async()=>{
+ const {api,service,reading,document,first}=await setup(),lib=api.editLibrary({sessionId:'s',action:'create',name:'Cancel'}),paper=await api.add({sessionId:'s',libraryId:lib.id,document,jobId:randomUUID()}),jobId=randomUUID(),entered=gate(),resume=gate(),original=reading.read.bind(reading),write=vi.spyOn(reading,'write'),ack=vi.spyOn(service.store.library,'acknowledgeReading')
+ vi.spyOn(reading,'read').mockImplementationOnce(async doc=>{const current=await original(doc);entered.release();await resume.promise;return current})
+ const outcome=api.open({sessionId:'s',id:paper.id,jobId} as Parameters<typeof api.open>[0]).then(value=>({value,error:undefined}),error=>({value:undefined,error}))
+ await entered.promise;service.cancel('s',jobId);resume.release()
+ expect((await outcome).error?.message).toBe('Reading operation cancelled');expect(write).not.toHaveBeenCalled();expect(ack).not.toHaveBeenCalled()
+ await expect(fs.stat(join(first,'.dawn','reading-library',paper.id,document.fingerprint+'.pdf'))).rejects.toMatchObject({code:'ENOENT'})
+})
+it.each([false,true])('retains only preexisting project copies when reading initialization fails (preexisting=%s)',async preexisting=>{
+ const {api,reading,document,first,bytes}=await setup(),lib=api.editLibrary({sessionId:'s',action:'create',name:'Failure'}),paper=await api.add({sessionId:'s',libraryId:lib.id,document,jobId:randomUUID()}),target=join(first,'.dawn','reading-library',paper.id,document.fingerprint+'.pdf')
+ if(preexisting)await api.open({sessionId:'s',id:paper.id})
+ vi.spyOn(reading,'write').mockRejectedValueOnce(Error('reading storage unavailable'))
+ // A preexisting copy already has initialized reading, so use a read failure there.
+ if(preexisting)vi.spyOn(reading,'read').mockRejectedValueOnce(Error('reading storage unavailable'))
+ await expect(api.open({sessionId:'s',id:paper.id})).rejects.toThrow('reading storage unavailable')
+ if(preexisting)expect(await readFile(target)).toEqual(Buffer.from(bytes))
+ else await expect(fs.stat(target)).rejects.toMatchObject({code:'ENOENT'})
+ vi.restoreAllMocks();expect((await api.open({sessionId:'s',id:paper.id})).document.fingerprint).toBe(document.fingerprint)
+})
+it('cancels during a real reading temporary-file write without acknowledging or leaving a new project copy',async()=>{
+ const {api,service,reading,document,first,root}=await setup(),lib=api.editLibrary({sessionId:'s',action:'create',name:'Cancel write'}),paper=await api.add({sessionId:'s',libraryId:lib.id,document,jobId:randomUUID()}),jobId=randomUUID(),entered=gate(),resume=gate(),original=fs.writeFile,ack=vi.spyOn(service.store.library,'acknowledgeReading')
+ vi.spyOn(fs,'writeFile').mockImplementation(async(...args:Parameters<typeof fs.writeFile>)=>{await original(...args);if(String(args[0]).endsWith('.tmp')){entered.release();await resume.promise}})
+ const outcome=api.open({sessionId:'s',id:paper.id,jobId} as Parameters<typeof api.open>[0]).then(value=>({value,error:undefined}),error=>({value:undefined,error}))
+ await entered.promise;service.cancel('s',jobId);resume.release()
+ expect((await outcome).error?.message).toBe('Reading operation cancelled');expect(ack).not.toHaveBeenCalled()
+ const copied={scope:document.scope,path:join(first,'.dawn','reading-library',paper.id,document.fingerprint+'.pdf'),fingerprint:document.fingerprint}
+ expect((await reading.read(copied)).revision).toBe(0);await expect(fs.stat(copied.path)).rejects.toMatchObject({code:'ENOENT'});expect(await fs.readdir(join(root,'reading'))).toEqual([])
 })

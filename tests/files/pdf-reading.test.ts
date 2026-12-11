@@ -1,4 +1,4 @@
-import {afterEach,expect,it} from 'vitest'
+import {afterEach,expect,it,vi} from 'vitest'
 import {mkdtemp,rm,readFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
@@ -31,4 +31,15 @@ it('rejects an oversized but individually valid annotation collection without re
  const annotations=Array.from({length:150},(_,index)=>({id:String(index),page:1,kind:'highlight',quote:'q'.repeat(10_000),note:'n'.repeat(10_000),rects:[[.1,.1,.2,.2]],createdAt:1}))
  await expect(s.write(document,1,{page:3,zoom:1,annotations})).rejects.toThrow('size limit')
  expect(await s.read(document)).toEqual(saved);expect(s.busy).toBe(false)
+})
+
+it('does not commit a cancelled write after waiting for an earlier CAS write',async()=>{
+ const {store:s}=await store(),controller=new AbortController(),original=s.read.bind(s)
+ let entered!:()=>void,resume!:()=>void;const ready=new Promise<void>(resolve=>{entered=resolve}),wait=new Promise<void>(resolve=>{resume=resolve})
+ vi.spyOn(s,'read').mockImplementationOnce(async doc=>{const value=await original(doc);entered();await wait;return value})
+ const first=s.write(document,0,{page:2,zoom:1,annotations:[]});await ready
+ const cancellable=s.write.bind(s) as (doc:typeof document,revision:number,value:unknown,signal?:AbortSignal)=>ReturnType<typeof s.write>
+ const second=cancellable(document,1,{page:3,zoom:1,annotations:[]},controller.signal),outcome=second.then(value=>({value,error:undefined}),error=>({value:undefined,error}))
+ controller.abort(Error('cancelled queued write'));resume();await first
+ expect((await outcome).error?.message).toBe('cancelled queued write');expect((await s.read(document)).page).toBe(2);expect(s.busy).toBe(false)
 })
