@@ -27,3 +27,12 @@
 - [x] Extend e2e/pdf-advanced-literature.spec.ts with real pointer crop, unchanged composer draft, no model requests, pending preview before explicit save, then source crop persistence. Do not launch Electron here.
 - [x] Run targeted UI PDF tests, Node PDF library/read-only tests, i18n/design contracts, and `node_modules/.bin/tsc --noEmit` with isolated HOME/TMPDIR/JUPYTER_CONFIG_DIR.
 - [x] Inspect git diff, record failures and execution limitations in external evidence folder, commit final docs/tests, report branch HEAD to parent. Parent owns build/Electron/full-suite and integration.
+
+
+## Task 4: Close independent review blockers
+
+- [x] Red tests rerender the same PDF/provider with another session/client; cover pending, selected target, active crop and unchanged reading position.
+- [x] Hold each save boundary (create library/add PDF/save figure), switch owner and release; no subsequent old-owner request or new-owner UI overwrite. Hold automatic library creation and late refresh too.
+- [x] Add owner generation and active operation checks to gallery refresh/save/scan/operate. Keep per-run original cancellation ownership and explicitly document submitted-operation boundary.
+- [x] Route gallery menu close, alternate library panels and Escape through cancelCrop, clearing both active crop and pending region.
+- [x] Verify original red suite (9 failed/8 passed) plus isolated old Gallery replay (4 failed/15 passed), then 20 behavior cases and related i18n/design/reading/crop tests; run typecheck and self-review.

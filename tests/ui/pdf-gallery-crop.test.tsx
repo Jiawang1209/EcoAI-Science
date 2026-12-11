@@ -1,5 +1,8 @@
 import {afterEach,beforeEach,expect,it,vi} from 'vitest'
 import {act,cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react'
+import type {PDFDocumentProxy} from 'pdfjs-dist'
+import {PdfGallery} from '../../src/ui/pdf-gallery.js'
+import type {PdfRegion} from '../../src/ui/pdf-region-selector.js'
 import {PdfReader} from '../../src/ui/pdf-reader.js'
 import {PdfReadingProvider} from '../../src/ui/pdf-reading-context.js'
 import type {WorkbenchClient} from '../../src/ui/client.js'
@@ -7,6 +10,7 @@ import type {WorkbenchClient} from '../../src/ui/client.js'
 // Exercise the real reader -> page -> pointer selector and gallery components.
 // jsdom lacks the PDF decoder, canvas rendering and pointer capture primitives.
 vi.mock('../../src/ui/pdf-engine.js',()=>({loadPdf:(bytes:string)=>({task:{promise:Promise.resolve({numPages:2,getPage:async(pageNumber:number)=>({pageNumber,getViewport:({scale}:{scale:number})=>({width:600*scale,height:800*scale}),render:()=>({promise:Promise.resolve(),cancel:()=>{}}),streamTextContent:()=>({}),cleanup:()=>true})})},fingerprint:Promise.resolve((bytes==='other'?'b':'a').repeat(64)),destroy:async()=>{}})}))
+vi.mock('../../src/ui/pdf-layout-worker.ts?worker',()=>({default:class{terminate(){}postMessage(){}}}))
 vi.mock('pdfjs-dist',()=>({TextLayer:class{render(){return Promise.resolve()}cancel(){}}}))
 vi.mock('../../src/ui/pdf-crop.js',async original=>({...await original<typeof import('../../src/ui/pdf-crop.js')>(),cropPdfCanvas:()=> 'data:image/png;base64,Y3JvcA=='}))
 const source={scope:'local:/project',path:'/project/paper.pdf',fingerprint:'a'.repeat(64)}
@@ -178,5 +182,52 @@ it.each(['自动图库','文献库管理','项目阅读资料库'])('cancels gal
  fireEvent.keyDown(screen.getByLabelText('PDF 阅读区域'),{key:'Escape'})
  expect(screen.queryByRole('complementary',{name:'自动文献图库'})).toBeNull()
  await openGallery();expect(screen.queryByAltText('待入库框选区域')).toBeNull()
+ expect(ui.onMainAsk).not.toHaveBeenCalled();expect(writes(ui.get)).toEqual([])
+})
+
+
+it('resets a still-mounted gallery owner and rejects its late refresh',async()=>{
+ let release!:(value:any)=>void
+ const delayed=new Promise<any>(resolve=>{release=resolve}),onMainAsk=vi.fn(async()=>{})
+ const get=vi.fn(async(_operation:string,request:any)=>request.sessionId==='s'?delayed:{libraries:[{id:'new',name:'New owner library'}],papers:[],figures:[]})
+ const client={get} as unknown as WorkbenchClient,doc={numPages:2} as PDFDocumentProxy
+ const region:PdfRegion={page:1,rect:[.1,.1,.5,.5],image:'data:image/png;base64,Y3JvcA=='}
+ const view=(owner:string)=><PdfReadingProvider client={client} scope={source.scope} root="/project" sessionId={owner} onMainAsk={onMainAsk} onSideAsk={async()=>{}} onOpen={()=>{}} onError={()=>{}}><PdfGallery doc={doc} document={source} initialRegion={region} onClose={()=>{}} onCrop={()=>{}} isVisible={()=>true}/></PdfReadingProvider>
+ const ui=render(view('s'));await waitFor(()=>expect(get).toHaveBeenCalled())
+ expect(screen.getByAltText('待入库框选区域')).toBeTruthy()
+ ui.rerender(view('next'))
+ await waitFor(()=>expect(screen.getByRole('combobox',{name:'图库所属文献库'})).toHaveProperty('value','new'))
+ expect(screen.queryByAltText('待入库框选区域')).toBeNull()
+ await act(async()=>{release({libraries:[{id:'old',name:'Old owner library'}],papers:[],figures:[]})})
+ expect(screen.queryByRole('option',{name:'Old owner library'})).toBeNull()
+ expect(screen.getByRole('combobox',{name:'图库所属文献库'})).toHaveProperty('value','new')
+ expect(onMainAsk).not.toHaveBeenCalled()
+})
+it('stops an old automatic scan after its held library creation resolves',async()=>{
+ const ui=mount(),original=ui.get.getMockImplementation()!
+ let release!:(value:any)=>void
+ const delayed=new Promise<any>(resolve=>{release=resolve})
+ ui.get.mockImplementation(async(operation,request)=>{
+  if(operation==='getLiteratureLibrary')return{libraries:[],papers:[],figures:[]}
+  if(operation==='editLiteratureLibrary'&&request.sessionId==='s')return delayed
+  return original(operation,request)
+ })
+ await openGallery('');fireEvent.click(screen.getByRole('button',{name:'从当前 PDF 生成图库'}))
+ await waitFor(()=>expect(ui.get).toHaveBeenCalledWith('editLiteratureLibrary',expect.objectContaining({sessionId:'s'})))
+ ui.rerender(ui.view('pdf',source.scope,'next'))
+ const oldCalls=ui.get.mock.calls.filter(([,request])=>request?.sessionId==='s').length
+ await act(async()=>{release({id:'created-old-library'})})
+ expect(ui.get.mock.calls.filter(([,request])=>request?.sessionId==='s')).toHaveLength(oldCalls)
+ expect(ui.get.mock.calls.filter(([operation])=>operation==='addLiteraturePdf'||operation==='saveLiteratureFigure')).toEqual([])
+})
+
+it('clears pending collection on Escape while retaining the current owner library choice',async()=>{
+ const ui=mount();await openGallery()
+ fireEvent.change(screen.getByRole('combobox',{name:'图库所属文献库'}),{target:{value:'other-library'}})
+ fireEvent.click(screen.getByRole('button',{name:'框选当前 PDF 图表'}));await dragRegion()
+ await screen.findByAltText('待入库框选区域')
+ fireEvent.keyDown(screen.getByLabelText('PDF 阅读区域'),{key:'Escape'})
+ await waitFor(()=>expect(screen.queryByAltText('待入库框选区域')).toBeNull())
+ expect(screen.getByRole('combobox',{name:'图库所属文献库'})).toHaveProperty('value','other-library')
  expect(ui.onMainAsk).not.toHaveBeenCalled();expect(writes(ui.get)).toEqual([])
 })

@@ -20,3 +20,12 @@
 不增加协议、依赖、顶栏按钮或模型操作。React 的 useState 持有明确框选意图，PdfPage/PdfRegionSelector 继续仅接收 boolean crop。
 
 TDD 使用真实 PdfReader/PdfGallery/PdfPage/PdfRegionSelector 接线，替身只覆盖 PDF 解码/绘制与 client IO。测试点击图库入口并发送 pointer 事件，断言无提问、无自动落库，显式保存保留来源；截图提问控制保持自动暂存。验证取消、文档切换、保存失败及只读错误展示。新增真实 Electron pointer 用例由主任务运行。
+
+
+## 独立审查修订：owner 与取消边界
+
+会话、client、PDF proxy 或 source scope/path/fingerprint 任一变化即生成新的 gallery owner。Reader 只取消瞬时框选并关闭图库，不重载 PDF 或重置阅读位置。Gallery 清除 pending、图注、所选库、预览、错误与活动作业；所有 await 之后验证 owner 和活动作业令牌，再允许下一次写库或界面回填。刷新另带递增序号，拒绝倒序结果。关闭时用原 client/session/job 取消已提交的可取消作业。
+
+异步链在创建库、加入 PDF、保存图三个步骤之间都设检查点。owner 变化后，已经发出的单个后端操作可能完成；不尝试回滚该操作，但禁止继续旧链的下一次操作或刷新新界面。
+
+图库框选期间，用菜单关闭自动图库、切换文献库管理/项目阅读资料库或按 Escape，统一取消框选并清除待入库区域；之后不会在不显示图库的情况下继续接受拖框。
