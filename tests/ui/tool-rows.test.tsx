@@ -51,6 +51,8 @@ const tool = (over: Partial<Extract<TranscriptItem, { type: "tool" }>> = {}) =>
  */
 const show = (items: TranscriptItem[]) => {
   const r = render(<ConversationView session={session} items={items} onSend={() => {}} />)
+  // Compact mode closes the outer process too; exercise the same explicit disclosure as a user.
+  for (const head of r.container.querySelectorAll('.response-process-head[aria-expanded="false"]')) fireEvent.click(head)
   // **只展开还没展开的**：报错那些默认就是展开的，再点一下会把它们收起来
   for (const head of r.container.querySelectorAll('.tool-head[aria-expanded="false"]')) {
     fireEvent.click(head)
