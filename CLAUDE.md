@@ -94,6 +94,12 @@
 `tests/ui/design-contract.test.ts` 是它的家。新增一条可判定的规则时，
 **在同一次改动里**加扫描。
 
+普通文件 PDF 容器预览默认整页，展开阅读默认宽度，用户显式 fit/zoom 优先；
+阅读器迁移不能降低 `e2e/panel-preview-layout.spec.ts` 的整页、工具栏边界、
+文件树高度比、图片、拖动、缩窗和暗色合同。当前工具栏是 `.pdf-reader-toolbar`；
+不再使用已移除的 `.pdf-page-controls`。选择器与几何合同由设计扫描保护，
+默认模式及用户选择由 `tests/ui/pdf-reader-fit.test.tsx` 的真实组件交互保护。
+
 Rho 与 Hermes 各自独立写下过同一条理由：*"Prefer automated enforcement over
 remembered convention."*
 

@@ -39,7 +39,8 @@ export function PdfReader({base64,path,range:pdfRange,expanded=false,fitContaine
  useLayoutEffect(()=>{if(reader.current)reader.current.dataset.readerCommits=String(++commitCount.current)})
  const history=useRef(new PdfNavigationHistory()),pageNow=useRef(1),[navigationMode,setNavigationMode]=useState<'chapters'|'pages'|'figures'|'references'>('chapters'),[navigationNumber,setNavigationNumber]=useState<string>()
  const [doc,setDoc]=useState<PDFDocumentProxy>(),[fingerprint,setFingerprint]=useState(''),[error,setError]=useState('')
- const [page,setPage]=useState(1),[pageInput,setPageInput]=useState('1'),[zoom,setZoom]=useState(1),[fit,setFit]=useState<'width'|'page'>('width'),[continuous,setContinuous]=useState(false)
+ const [page,setPage]=useState(1),[pageInput,setPageInput]=useState('1'),[zoom,setZoom]=useState(1),[explicitFit,setFit]=useState<'width'|'page'>(),[continuous,setContinuous]=useState(false)
+ const fit=explicitFit??(fitContainer&&!expanded?'page':'width')
  pageNow.current=page
  const textNavigate=useCallback((text:string,at:number)=>{const target=pdfTextTarget(text,at);if(target){setNavigationMode(target.kind==='figure'?'figures':'references');setNavigationNumber(target.number);setShowOutline(true)}},[])
  const [dimensions,setDimensions]=useState<ReadonlyMap<number,[number,number]>>(new Map()),[box,setBox]=useState({width:400,height:500}),[top,setTop]=useState(0)
@@ -61,7 +62,8 @@ export function PdfReader({base64,path,range:pdfRange,expanded=false,fitContaine
  const reading=usePdfReadingRecord(document)
  const first=dimensions.get(1)??DEFAULT_SIZE
  const sizeFor=useCallback((n:number)=>dimensions.get(n)??first,[dimensions,first])
- const scaleFor=useCallback((n:number)=>{const [w,h]=sizeFor(n),width=Math.max(160,box.width-24);return Math.max(.1,(fit==='width'?width/w:Math.min(width/w,Math.max(180,box.height-24)/h))*zoom)},[sizeFor,box,fit,zoom])
+ // client dimensions exclude scrollbars but include the viewport's 12px padding.
+ const scaleFor=useCallback((n:number)=>{const [w,h]=sizeFor(n);return fit==='width'?Math.max(.1,Math.max(160,box.width-24)/w*zoom):Math.min(Math.max(1,box.width-24)/w,Math.max(1,box.height-24)/h)*zoom},[sizeFor,box,fit,zoom])
  const layout=useMemo(()=>pageLayout(doc?.numPages??0,first[1]!*scaleFor(1),new Map([...dimensions].map(([n,[,h]])=>[n,h*scaleFor(n)])),12),[doc,dimensions,first,scaleFor])
  const range=continuous?visiblePages(layout,top,box.height):{start:page-1,end:page-1}
  const committedRange=useRef(range);committedRange.current=range
@@ -195,8 +197,8 @@ export function PdfReader({base64,path,range:pdfRange,expanded=false,fitContaine
    </div>
   </div>
   {options?<SessionMenu label={t("PDF 阅读选项")} position={options} onClose={()=>setOptions(undefined)} restoreFocus={()=>optionsButton.current?.focus()}><div className="pdf-options-actions" onClick={event=>{if((event.target as Element).closest('[role="menuitem"]')){setOptions(undefined);optionsButton.current?.focus()}}} onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();setOptions(undefined);optionsButton.current?.focus()}}}>
-   <Button role="menuitem" variant="ghost" size="sm" disabled={zoom<=.25} onClick={()=>{requestedPage.current=page;setZoom(value=>Math.max(.25,value/1.2))}}>{t("缩小 PDF")}</Button>
-   <Button role="menuitem" variant="ghost" size="sm" disabled={zoom>=4} onClick={()=>{requestedPage.current=page;setZoom(value=>Math.min(4,value*1.2))}}>{t("放大 PDF")}</Button>
+   <Button role="menuitem" variant="ghost" size="sm" disabled={zoom<=.25} onClick={()=>{requestedPage.current=page;setFit(fit);setZoom(value=>Math.max(.25,value/1.2))}}>{t("缩小 PDF")}</Button>
+   <Button role="menuitem" variant="ghost" size="sm" disabled={zoom>=4} onClick={()=>{requestedPage.current=page;setFit(fit);setZoom(value=>Math.min(4,value*1.2))}}>{t("放大 PDF")}</Button>
    <Button role="menuitem" variant="ghost" size="sm" onClick={()=>{requestedPage.current=page;setFit('width');setZoom(1)}}>{t("适应宽度")}</Button>
    <Button role="menuitem" variant="ghost" size="sm" onClick={()=>{requestedPage.current=page;setFit('page');setZoom(1)}}>{t("适应整页")}</Button>
    <Button role="menuitem" variant="ghost" size="sm" aria-pressed={continuous} onClick={()=>{requestedPage.current=page;setContinuous(value=>!value)}}>{t("连续阅读")}</Button>

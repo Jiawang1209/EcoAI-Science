@@ -35,6 +35,14 @@ it("传输详情在短窗预算不足时提供整体滚动，不把操作裁掉"
   expect(read('styles.css')).toContain('.files-transfers[data-tight="true"] { overflow: auto; }')
   expect(read('styles.css')).toContain('.files-transfers[data-tight="true"] > .xfer { flex-shrink: 0; }')
 })
+it("普通文件 PDF 预览以当前阅读工具栏检查边界，保留文件树比例和图片边界合同", () => {
+  const spec = readFileSync(join(UI_DIR, '../../e2e/panel-preview-layout.spec.ts'), 'utf8')
+  expect(read('pdf-reader.tsx')).toContain('className="pdf-reader-toolbar"')
+  expect(spec).toContain("inside('.pdf-reader-toolbar')")
+  expect(spec).not.toContain('.pdf-page-controls')
+  expect(spec).toContain('toBeGreaterThan(1.8)')
+  expect(spec).toContain("inside('img')")
+})
 
 /**
  * 注释行不算违规。
