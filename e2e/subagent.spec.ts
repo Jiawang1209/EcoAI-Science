@@ -19,7 +19,7 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { test, expect, 在项目里开会话 } from "./fixtures.js"
+import { 展开过程, test, expect, 在项目里开会话 } from "./fixtures.js"
 
 /** 子 agent 的定义。假模型会被要求调用名叫 scout 的这个 */
 const SCOUT = `---
@@ -39,12 +39,14 @@ description: 踏勘员，只读不写
  * 只点还没展开的：报错那些默认就是展开的，再点一下会把它们收起来。
  */
 async function 展开工具(page: import("@playwright/test").Page) {
+  const owner = page.locator("main.main")
+  await 展开过程(owner, 0, 60_000)
   // **先等工具行出现**：子 agent 要跑一会儿，急着去点会点在空处
-  await page.locator(".tool-head").first().waitFor({ timeout: 60_000 })
+  await owner.locator(".tool-head").first().waitFor({ timeout: 60_000 })
   // Error results expand automatically when they settle. Await settlement
   // before inspecting aria-expanded, and keep locators stable across toggles.
-  await expect(page.locator('.tool[data-status="running"]')).toHaveCount(0, {timeout: 60_000})
-  const heads = page.locator('.tool-head')
+  await expect(owner.locator('.tool[data-status="running"]')).toHaveCount(0, {timeout: 60_000})
+  const heads = owner.locator('.tool-head')
   for (let i = 0; i < await heads.count(); i++) {
     if (await heads.nth(i).getAttribute('aria-expanded') === 'false') await heads.nth(i).click()
   }

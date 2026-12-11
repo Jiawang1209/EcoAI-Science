@@ -17,7 +17,7 @@ import { startFakeScienceServer } from "../scripts/fake-science-server.mjs"
  * Hermes 在 `dev-mock.mjs` 的文件头明确写下这条理由：
  * 两套 mock 会各自漂移，那时「本地是好的」就不再意味着什么。
  */
-import { test as base, expect, _electron, type ElectronApplication, type Page } from "@playwright/test"
+import { test as base, expect, _electron, type ElectronApplication, type Locator, type Page } from "@playwright/test"
 import { execFileSync } from "node:child_process"
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
 import { DEFAULT_CONFIG_YAML } from "../src/config/loader.js"
@@ -38,6 +38,19 @@ import { startFakeCrossrefServer } from "../scripts/fake-crossref-server.mjs"
 const ROOT = resolve(import.meta.dirname, "..")
 
 export { CANNED_REPLY }
+
+/**
+ * 展开指定对话 owner 内的过程，再检查其中的工具。
+ * 默认 simple 不挂载工具 DOM；先等指定过程出现，不能把零条工具当成完成。
+ * 多轮用例传新过程的下标（从 0 开始），避免误用上一轮已经展开的过程。
+ * 子 agent 面板直接渲染 ToolRow，不适用此夹具。
+ */
+export async function 展开过程(owner: Locator, processIndex = 0, timeout = 30_000): Promise<void> {
+  const head = owner.locator(".response-process-head").nth(processIndex)
+  await expect(head).toBeVisible({ timeout })
+  if (await head.getAttribute("aria-expanded") === "false") await head.click()
+  await expect(head).toHaveAttribute("aria-expanded", "true")
+}
 
 /**
  * 开一段**没有工作路径的对话**。

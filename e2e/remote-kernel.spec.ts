@@ -12,7 +12,7 @@ import { spawnSync } from "node:child_process"
 import { existsSync, readFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
-import { test, expect, 进坞 } from "./fixtures.js"
+import { 展开过程, test, expect, 进坞 } from "./fixtures.js"
 
 const KERNEL = "dawn-spike"
 const KERNEL_JSON = join(homedir(), "Library", "Jupyter", "kernels", KERNEL, "kernel.json")
@@ -407,7 +407,8 @@ test.describe("远程内核 · 图从服务器回来", () => {
      * **给模型的是文字**（`run-code.ts` 的文件头：多数模型在工具结果里看不到图）。
      * 那句话必须说清生成了什么——不说清的话模型会以为自己没画出来，然后反复重画。
      */
-    const 工具 = page.locator(".tool").first()
+    await 展开过程(page.locator("main.main"))
+    const 工具 = page.locator("main.main .tool").first()
     await 工具.locator(".tool-head").click()
     await expect(工具.locator(".tool-result")).toContainText("image/png")
   })

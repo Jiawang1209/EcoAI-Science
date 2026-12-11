@@ -15,7 +15,7 @@
 import type { Page } from "@playwright/test"
 import { join, resolve } from "node:path"
 import { mkdirSync, writeFileSync } from "node:fs"
-import { test, expect, CANNED_REPLY, 在项目里开会话, 开一段临时会话, 进坞 } from "./fixtures.js"
+import { 展开过程, test, expect, CANNED_REPLY, 在项目里开会话, 开一段临时会话, 进坞 } from "./fixtures.js"
 
 const 主区 = (page: Page) => page.locator("main.main")
 const 主区页签 = (page: Page) => page.locator(".topbar .session-tabs")
@@ -76,6 +76,7 @@ test.describe("侧边对话 · native", () => {
 
     await test.step("坞里问进度：调到 read_main_session，结果里是主对话此刻的", async () => {
       await 说(坞(page), "主对话跑到哪了")
+      await 展开过程(坞(page))
       const 工具 = 坞(page).locator(".tool").filter({ hasText: "read_main_session" })
       await expect(工具).toHaveCount(1, { timeout: 30_000 })
       await expect(工具).toHaveAttribute("data-status", "ok", { timeout: 30_000 })
@@ -85,6 +86,7 @@ test.describe("侧边对话 · native", () => {
       await expect(结果).toContainText("正在跑：bash")
       /** 主区那一轮在这期间一直没停——读到「正在跑」本身就证明两段是同时的 */
       await expect(主区(page).getByRole("button", { name: "停止", exact: true })).toBeVisible()
+      await 展开过程(主区(page))
       await expect(主区(page).locator(".tool")).toHaveCount(1)
       await expect(主区(page).locator(".tool").filter({ hasText: "read_main_session" })).toHaveCount(0)
     })
@@ -372,6 +374,7 @@ test.describe("侧边对话 · 团队 chip", () => {
     await 在项目里开会话(page)
     await 坞里另开一段(page)
     await 说(坞(page), "/team 审一遍这个仓库")
+    await 展开过程(坞(page), 0, 60_000)
     await expect(坞(page).locator(".tool").filter({ hasText: "team_create" }).first()).toHaveAttribute("data-status", "ok", {
       timeout: 60_000,
     })

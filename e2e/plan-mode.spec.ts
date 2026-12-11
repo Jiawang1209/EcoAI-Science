@@ -19,7 +19,7 @@
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import type { Locator, Page } from "@playwright/test"
-import { test, expect, 在项目里开会话, 等进了对话, 用某个agent开一段, 进坞 } from "./fixtures.js"
+import { 展开过程, test, expect, 在项目里开会话, 等进了对话, 用某个agent开一段, 进坞 } from "./fixtures.js"
 
 const 主区 = (page: Page) => page.locator("main.main")
 const 坞 = (page: Page) => page.locator("aside.right-dock")
@@ -165,6 +165,7 @@ test.describe("先出方案 · 假模型", () => {
     await 等进了对话(page)
     await 切换方案(page, 主区(page), true)
     await 说(主区(page), "偷跑一下")
+    await 展开过程(主区(page))
     const 行 = 主区(page).locator(".tool").filter({ hasText: "write" }).first()
     await expect(行).toHaveAttribute("data-status", "error", { timeout: 30_000 })
     // 失败的那条自己会展开（2026-09-15 起）——不再去点，点了反而收起
@@ -270,7 +271,9 @@ test.describe("先出方案 · agent 这一轮改了批准过的方案", () => {
     const 相对 = await 批准并等执行完(page, workspace)
     const 批准时 = readFileSync(join(workspace, 相对), "utf8")
 
+    const processIndex = await 主区(page).locator(".response-process-head").count()
     await 说(主区(page), "顺手整理一下")
+    await 展开过程(主区(page), processIndex)
     const 行 = 主区(page).locator(".tool").filter({ hasText: "bash" }).last()
     /** 这一条门确实放行了——不然证的就是第一道，不是第二道 */
     await expect(行).toHaveAttribute("data-status", "ok", { timeout: 30_000 })

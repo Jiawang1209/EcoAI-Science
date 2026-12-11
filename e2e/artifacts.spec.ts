@@ -108,6 +108,10 @@ test.describe("只读的一轮：不画产物条，也不说「产出未知」",
 
     // 等这一轮真的跑完：先说的那句、工具行、再开口的最终回复（假模型工具轮之后回「假模型已应答…」）
     await expect(page.getByText("我先看一眼。")).toBeVisible({ timeout: 60_000 })
+    const processHead = page.locator(".response-process-head").last()
+    await expect(processHead).toBeVisible()
+    if (await processHead.getAttribute("aria-expanded") === "false") await processHead.click()
+    await expect(processHead).toHaveAttribute("aria-expanded", "true")
     await expect(page.getByRole("main").getByText(/README\.md/).first()).toBeVisible({ timeout: 60_000 })
     await expect(page.getByText(/假模型已应答/).last()).toBeVisible({ timeout: 60_000 })
     // 再等一拍，让 tool_files → 账本 → listArtifacts 这条链走完；断言的是「没有」，等一拍才不是空等

@@ -8,7 +8,7 @@
  * 沙箱是操作系统层的强制隔离，我们这是自己代码里的一道工具门——
  * 叫错名字会让人在「全放行」那一档下做出错误判断。
  */
-import { test, expect, 在项目里开会话 } from "./fixtures.js"
+import { 展开过程, test, expect, 在项目里开会话 } from "./fixtures.js"
 import { existsSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
@@ -115,7 +115,8 @@ test.describe("问一句", () => {
     await expect(卡).toHaveCount(0)
     await expect.poll(() => 侧栏行.getAttribute("data-waiting-approval")).toBeNull()
     await expect.poll(() => existsSync(join(workspace, "old.txt")), { timeout: 30_000 }).toBe(false)
-    const 工具 = page.locator(".tool").filter({ hasText: "bash" }).first()
+    await 展开过程(page.locator("main.main"))
+    const 工具 = page.locator("main.main .tool").filter({ hasText: "bash" }).first()
     await expect(工具).toHaveAttribute("data-status", "ok", { timeout: 30_000 })
 
     // 第二轮：再建一个，这次拒绝
@@ -127,7 +128,8 @@ test.describe("问一句", () => {
     await 卡.locator(".perm-card-title").click()
     await page.keyboard.press("Escape")
     await expect(卡).toHaveCount(0)
-    const 工具2 = page.locator(".tool").filter({ hasText: "bash" }).nth(1)
+    await 展开过程(page.locator("main.main"), 1)
+    const 工具2 = page.locator("main.main .tool").filter({ hasText: "bash" }).nth(1)
     await expect(工具2).toHaveAttribute("data-status", "error", { timeout: 30_000 })
     // 失败的那条**自己会展开**（2026-09-15 修好的；此前从没展开过，这里靠点一下才看得到）——不再去点，点了反而收起
     await expect(工具2.locator(".tool-head")).toHaveAttribute("aria-expanded", "true")
@@ -144,7 +146,8 @@ test.describe("硬拒", () => {
     await 在项目里开会话(page)
     await page.getByPlaceholder(/输入问题/).fill("清日志")
     await page.keyboard.press("Enter")
-    const 工具 = page.locator(".tool").filter({ hasText: "bash" }).first()
+    await 展开过程(page.locator("main.main"))
+    const 工具 = page.locator("main.main .tool").filter({ hasText: "bash" }).first()
     await expect(工具).toHaveAttribute("data-status", "error", { timeout: 30_000 })
     // 失败的那条**自己会展开**（2026-09-15 修好的；此前从没展开过，这里靠点一下才看得到）——不再去点，点了反而收起
     await expect(工具.locator(".tool-head")).toHaveAttribute("aria-expanded", "true")

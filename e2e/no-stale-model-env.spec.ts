@@ -15,7 +15,7 @@
  * 劝它「那份已经过期」试过了，压不住一份长得像证据的输出。
  * **所以让这份证据不存在。** 这条用例盯的就是它不存在。
  */
-import { test, expect, 开一段临时会话 } from "./fixtures.js"
+import { 展开过程, test, expect, 开一段临时会话 } from "./fixtures.js"
 
 test.describe("命令环境", () => {
   test.use({
@@ -29,7 +29,8 @@ test.describe("命令环境", () => {
     await page.getByRole("button", { name: "发送", exact: true }).click()
     await expect(page.getByText(/假模型已应答/).last()).toBeVisible({ timeout: 30_000 })
 
-    const tool = page.locator(".tool").first()
+    await 展开过程(page.locator("main.main"))
+    const tool = page.locator("main.main .tool").first()
     await tool.locator(".tool-head").click()
     /**
      * **必须先展开。**

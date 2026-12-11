@@ -11,7 +11,7 @@
 import { writeFileSync } from "node:fs"
 import { join } from "node:path"
 import type { Locator, Page } from "@playwright/test"
-import { test, expect, CANNED_REPLY, 在项目里开会话, 开一段临时会话, 进坞 } from "./fixtures.js"
+import { 展开过程, test, expect, CANNED_REPLY, 在项目里开会话, 开一段临时会话, 进坞 } from "./fixtures.js"
 
 const 发 = async (page: Page, 话: string) => {
   await page.getByPlaceholder(/输入问题/).fill(话)
@@ -45,6 +45,8 @@ test.describe("子 agent 看得见", () => {
     await expect(格).toContainText("我先读一下 README。")
     await expect(格.locator(".tool-head").filter({ hasText: "README.md" })).toHaveCount(1)
     await expect(格.locator(".subagent-result")).toContainText(CANNED_REPLY)
+    await 展开过程(主区(page))
+    await expect(主区(page).locator('.tool[data-tool-name="subagent"]')).toHaveCount(1)
     // 克制：主转录里只有 chip，没有子 agent 的那条 read（主区那条 subagent 工具行的参数里也有「README.md」——把它排开）
     await expect(主区(page).locator(".turns .tool-head").filter({ hasText: "README.md" }).filter({ hasNotText: "subagent" })).toHaveCount(0)
     await expect(主区(page).locator(".turns")).not.toContainText("我先读一下 README。")

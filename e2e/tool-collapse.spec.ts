@@ -27,6 +27,10 @@ test.describe("成功的工具调用", () => {
     await page.getByRole("button", { name: "发送", exact: true }).click()
     await expect(page.getByText(/假模型已应答/).last()).toBeVisible({ timeout: 30_000 })
 
+    const processHead = page.locator(".response-process-head").last()
+    await expect(processHead).toBeVisible()
+    if (await processHead.getAttribute("aria-expanded") === "false") await processHead.click()
+    await expect(processHead).toHaveAttribute("aria-expanded", "true")
     const tool = page.locator(".tool").first()
     await expect(tool).toBeVisible()
     // 折叠着：正文不在
@@ -46,6 +50,10 @@ test.describe("成功的工具调用", () => {
     await page.getByRole("button", { name: "发送", exact: true }).click()
     await expect(page.getByText(/假模型已应答/).last()).toBeVisible({ timeout: 30_000 })
 
+    const processHead = page.locator(".response-process-head").last()
+    await expect(processHead).toBeVisible()
+    if (await processHead.getAttribute("aria-expanded") === "false") await processHead.click()
+    await expect(processHead).toHaveAttribute("aria-expanded", "true")
     const tool = page.locator(".tool").first()
     const head = tool.locator(".tool-head")
     // 点在整行的右半边——只有小三角可点的话这里点不动
@@ -90,6 +98,10 @@ test.describe("本机命令退出码非零", () => {
     await page.getByPlaceholder(/输入问题/).fill("跑一条会失败的")
     await page.getByRole("button", { name: "发送", exact: true }).click()
 
+    const processHead = page.locator(".response-process-head").last()
+    await expect(processHead).toBeVisible()
+    if (await processHead.getAttribute("aria-expanded") === "false") await processHead.click()
+    await expect(processHead).toHaveAttribute("aria-expanded", "true")
     const tool = page.locator(".tool").first()
     await expect(tool).toHaveAttribute("data-status", "error", { timeout: 60_000 })
     await expect(tool.locator(".tool-status")).toHaveText("失败")

@@ -1,7 +1,7 @@
 /** The model is deterministic; Electron, Pi, child process, transcript and result outbox are real. */
 import {mkdirSync, writeFileSync, readdirSync, readFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {test, expect, 在项目里开会话, CANNED_REPLY} from './fixtures.js'
+import {展开过程,test, expect, 在项目里开会话, CANNED_REPLY} from './fixtures.js'
 
 test.use({dawnOptions: {gitInit: true, toolCall: {when: '后台协作验收', toolName: 'start_subagent', args: {agent: 'scout', task: '请简短说明结果。'}}}})
 
@@ -12,6 +12,7 @@ test('background child returns a stable receipt, appears in the existing dock an
   await 在项目里开会话(page)
   await page.getByPlaceholder(/输入问题/).fill('请执行后台协作验收')
   await page.getByRole('button', {name: '发送', exact: true}).click()
+  await 展开过程(page.locator('main.main'))
   const receipt = page.locator('.tool[data-tool-name="start_subagent"]')
   await expect(receipt).toBeVisible()
   if (await receipt.locator('.tool-head').getAttribute('aria-expanded') !== 'true') await receipt.locator('.tool-head').click()

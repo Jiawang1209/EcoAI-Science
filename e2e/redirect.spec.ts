@@ -20,7 +20,7 @@ import type { Locator, Page } from "@playwright/test"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
-import { test, expect, CANNED_REPLY, 开一段临时会话, 在项目里开会话, 等进了对话, 进坞, 进设置 } from "./fixtures.js"
+import { 展开过程, test, expect, CANNED_REPLY, 开一段临时会话, 在项目里开会话, 等进了对话, 进坞, 进设置 } from "./fixtures.js"
 import { mainConversationOwner } from "./helpers/continued-native-reply.js"
 
 const 主区 = (page: Page) => page.locator("main.main")
@@ -38,6 +38,7 @@ async function 说(区: Locator, 话: string, 键 = "Enter") {
 async function 忙起来(区: Locator) {
   await 说(区, "慢慢跑一下")
   await expect(区.locator(".turns")).toContainText("我先跑一段慢的。", { timeout: 30_000 })
+  await 展开过程(区)
   await expect(区.locator(".tool").first()).toHaveAttribute("data-status", "running", { timeout: 30_000 })
 }
 
@@ -66,6 +67,7 @@ test.describe("调整方向 · 假模型", () => {
     await expect(用户话).toHaveCount(2)
     await expect(用户话.nth(1)).toContainText("改成只打偶数")
     /** 新的一轮开始了：假模型又开口、又跑一段（第二条工具行在跑） */
+    await 展开过程(主区(page), 1, 10_000)
     await expect(主区(page).locator(".tool")).toHaveCount(2, { timeout: 10_000 })
     await expect(主区(page).locator(".tool").nth(1)).toHaveAttribute("data-status", "running")
     /** 其余那条不动：仍排着，没有退回输入框（与「停止」不同） */
@@ -203,6 +205,7 @@ test.describe("停止 · 真内核", () => {
     const 停止耗时 = Date.now() - 停止时刻
     expect(停止耗时).toBeLessThan(10_000)
     await expect(page.locator(".nb-cell").first()).toContainText("（已中断）")
+    await 展开过程(主区(page))
     await expect(主区(page).locator(".tool").first().locator(".tool-status")).toHaveText("已中断")
     await expect(主区(page).getByRole("button", { name: "发送", exact: true })).toBeVisible()
     // 原进程与命名空间继续可用；新建空内核既没有 os，也不应有相同 PID。

@@ -6,7 +6,7 @@
  */
 import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync } from "node:fs"
 import { join } from "node:path"
-import { test, expect, 在项目里开会话, 进坞 } from "./fixtures.js"
+import { 展开过程, test, expect, 在项目里开会话, 进坞 } from "./fixtures.js"
 
 const 人设 = (name: string) => `---
 name: ${name}
@@ -51,7 +51,8 @@ test.describe("组一支团队", () => {
     await page.keyboard.press("Enter")
 
     // 工具行：team_create 成功
-    const 工具 = page.locator(".tool").filter({ hasText: "team_create" }).first()
+    await 展开过程(page.locator("main.main"), 0, 60_000)
+    const 工具 = page.locator("main.main .tool").filter({ hasText: "team_create" }).first()
     await expect(工具).toHaveAttribute("data-status", "ok", { timeout: 60_000 })
 
     // 坞里「团队」那一格
@@ -129,7 +130,8 @@ test.describe("成员指了一个目录里没有的模型", () => {
     await 在项目里开会话(page)
     await page.getByPlaceholder(/输入问题/).fill("/team 随便")
     await page.keyboard.press("Enter")
-    const 工具 = page.locator(".tool").filter({ hasText: "team_create" }).first()
+    await 展开过程(page.locator("main.main"), 0, 60_000)
+    const 工具 = page.locator("main.main .tool").filter({ hasText: "team_create" }).first()
     await expect(工具).toHaveAttribute("data-status", "error", { timeout: 60_000 })
     // 失败的那条**自己会展开**（2026-09-15 修好的；此前从没展开过，这里靠点一下才看得到）——不再去点，点了反而收起
     await expect(工具.locator(".tool-head")).toHaveAttribute("aria-expanded", "true")
