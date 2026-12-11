@@ -53,8 +53,17 @@
 
 **Files:** `src/files/advanced-literature.ts`, `src/files/pdf-research-service.ts`, `tests/files/advanced-literature.test.ts`.
 
-- [ ] Add a real service regression: pause A after materializing the PDF; start B; observe B stays pending; cancel A and resume; assert A rejected, B successful and B.document still exists.
-- [ ] Add a queue cancellation regression: hold reading work, queue four opens, assert an unrelated collection still enters the existing work budget, cancel queued B and observe rejection before A resumes; abort/release the rest, assert idle and same-ID retry works.
-- [ ] Run these tests against current implementation and preserve valid red JSON.
-- [ ] Register cancellable open waiters separately, key turns by realpath(workspace)/paper/fingerprint, race queued waiting against AbortSignal and enter host.job only after acquisition. Release tail/Map on every exit; retain active lock until its predecessor completes. Forward service cancel/close to pending opens and report busy including pending opens.
-- [ ] Run targeted tests, the same neighbor Node/UI selections and typecheck; save evidence and commit. Review cancellation and lock cleanup, update report/result and hand off for independent review.
+- [x] Add a real service regression: pause A after materializing the PDF; start B; observe B stays pending; cancel A and resume; assert A rejected, B successful and B.document still exists.
+- [x] Add a queue cancellation regression: hold reading work, queue four opens, assert an unrelated collection still enters the existing work budget, cancel queued B and observe rejection before A resumes; abort/release the rest, assert idle and same-ID retry works.
+- [x] Run these tests against current implementation and preserve valid red JSON.
+- [x] Register cancellable open waiters separately, key turns by realpath(workspace)/paper/fingerprint, race queued waiting against AbortSignal and enter host.job only after acquisition. Release tail/Map on every exit; retain active lock until its predecessor completes. Forward service cancel/close to pending opens and report busy including pending opens.
+- [x] Run targeted tests, the same neighbor Node/UI selections and typecheck; save evidence and commit. Review cancellation and lock cleanup, update report/result and hand off for independent review.
+
+
+## Review correction verification
+
+- Parent review identified a same-document ownership race in the initial new-copy cleanup. This was a required correction before integration, not accepted as a final limitation.
+- `red-open-queue.json`: 13 tests, 11 passed / 2 failed with B returning before A released and queued cancellation waiting for A. Then `green-open-queue.json`: 13/13.
+- Final production scope includes `pdf-research-service.ts` to forward cancellation/close to separately registered waiting opens and include them in busy status. Same-document locks use canonical workspace, paper and fingerprint; only the lock owner enters the existing four-slot host.job. Waiting opens have a separate 64-entry bound.
+- Additional controls cover cancellation of all queued tails while A remains active, immediate same-ID reentry without losing A's lock, complete Map cleanup, and service shutdown draining active/queued opens before database close.
+- Final after correction: `final-node.json` 43/43 across eight Node files; `final-ui.json` 12/12 across three UI files; `final-typecheck.command.json` exit 0. No source changes after these checks. Build and real UI runtime remain parent-owned.
