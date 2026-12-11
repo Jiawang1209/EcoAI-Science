@@ -602,7 +602,8 @@
 /** 8.54: selected conversation/terminal context and scoped pending terminal quotes. */
 /** 8.55: version-bound PDF reading, OCR, source references and research libraries. */
 /** 8.56: thinking fragments retain bounded source identities across turn absorption. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.56"
+/** 8.57: library open accepts an optional caller-owned cancellable job identity. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.57"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 
