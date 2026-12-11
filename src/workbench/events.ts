@@ -707,7 +707,7 @@ export class SessionTranscripts {
         if (newSegment || !thinkingSegments.length) {
           const sinceUser = e.items.slice(e.items.findLastIndex(x => x.type === "turn" && x.who === "user") + 1)
           const tool = sinceUser.findLast(x => x.type === "tool")
-          thinkingSegments.push({ text: event.delta, ...(tool ? { afterToolCallId: tool.id } : {}) })
+          thinkingSegments.push({ text: event.delta, sourceTurnId: id, ...(tool ? { afterToolCallId: tool.id } : {}) })
         } else thinkingSegments[thinkingSegments.length - 1]!.text += event.delta
         this.putItem(sessionId, e, {
           type: "turn",
@@ -1144,9 +1144,11 @@ export class SessionTranscripts {
    * **只吸收「没有正文」的那种**——已经说过话的那条是真的一轮发言，
    * 吞掉它就是删掉了模型说过的话。
    */
-  private 吸收只想没说的(sessionId: SessionId, e: Entry, 新id: string): { thinking?: string; thinkingMs?: number; thinkingSegments?: { text: string; afterToolCallId?: string | undefined }[] } {
+  private 吸收只想没说的(sessionId: SessionId, e: Entry, 新id: string): { thinking?: string; thinkingMs?: number; thinkingSegments?: Extract<TranscriptItem, { type: "turn" }>["thinkingSegments"] } {
+    // A source belongs to one logical response; never move it past a user or a spoken answer.
+    const boundary = e.items.findLastIndex(x => x.type === "turn" && (x.who === "user" || !没说话(x)))
     const i = e.items.findIndex(
-      (x) => x.type === "turn" && x.who === "agent" && x.id !== 新id && 没说话(x) && x.thinking,
+      (x, index) => index > boundary && x.type === "turn" && x.who === "agent" && x.id !== 新id && 没说话(x) && x.thinking,
     )
     if (i < 0) return {}
     const 旧 = e.items[i] as Extract<TranscriptItem, { type: "turn" }>
@@ -1157,7 +1159,8 @@ export class SessionTranscripts {
     return {
       ...(旧.thinking === undefined ? {} : { thinking: 旧.thinking }),
       ...(旧.thinkingMs === undefined ? {} : { thinkingMs: 旧.thinkingMs }),
-      ...(旧.thinkingSegments ? { thinkingSegments: 旧.thinkingSegments } : {}),
+      ...(旧.thinking ? { thinkingSegments: (旧.thinkingSegments?.length ? 旧.thinkingSegments : [{ text: 旧.thinking }])
+        .map(segment => ({ ...segment, sourceTurnId: segment.sourceTurnId ?? 旧.id })) } : {}),
     }
   }
 

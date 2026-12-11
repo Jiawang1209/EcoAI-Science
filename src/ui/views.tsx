@@ -4742,29 +4742,44 @@ export function ConversationView({
     const quote = quoteSourceJump?.quote
     if (selectionQuoteSourceHandled(quoteSourceJump)) return
     if (!quote || quote.source.kind !== "conversation" || quote.source.sessionId !== session.sessionId || !quote.source.itemId) return
-    const id = quote.source.itemId
-    设搜索命中id(id)
-    行回调最新.current.确保可见(id)
-    const owner = 可收过程.find(group => group.itemIds.includes(id) || group.thinkingTurnIds.includes(id))
-    if (owner) 设轮次过程展开(old => ({...old, [owner.turnId]: true}))
+    const sourceId = quote.source.itemId
+    // Resolve identity only within this conversation. Text is checked after identity resolution,
+    // never used to guess a different holder when a source has been trimmed or is ambiguous.
+    const targets = items.filter(item => item.id === sourceId || item.type === "turn" && item.who === "agent" && item.thinkingSegments?.some(segment => segment.sourceTurnId === sourceId))
+    const id = targets.length === 1 ? targets[0]!.id : undefined
+    if (id) {
+      设搜索命中id(id)
+      行回调最新.current.确保可见(id)
+      const owner = 可收过程.find(group => group.itemIds.includes(id) || group.thinkingTurnIds.includes(id))
+      if (owner) {
+        // The process header may precede the absorbed turn outside the render budget.
+        行回调最新.current.确保可见(items[owner.beforeIndex]?.id ?? id)
+        设轮次过程展开(old => ({...old, [owner.turnId]: true}))
+      }
+    }
     let remaining = 20, frame = 0
     const locate = () => {
       const root = 对话根.current
-      const thought = Array.from(root?.querySelectorAll<HTMLElement>('[data-source-turn-id]') ?? []).find(el => el.dataset.sourceTurnId === id && el.textContent?.includes(quote.text))
+      const thoughts = id ? Array.from(root?.querySelectorAll<HTMLElement>('[data-source-turn-id]') ?? []).filter(el => el.dataset.sourceTurnId === sourceId && el.querySelector('.response-thought-text')?.textContent?.includes(quote.text)) : []
+      const thought = thoughts.length === 1 ? thoughts[0] : undefined
       if (thought) {
         if (thought instanceof HTMLDetailsElement) thought.open = true
         thought.scrollIntoView?.({block:"center"}); thought.dataset.searchHit = "true"
         setTimeout(() => { delete thought.dataset.searchHit }, 2400)
-      } else if (!滚到并高亮(root, id, [quote.text.trim().slice(0, 80).toLowerCase()])) {
-        if (--remaining > 0) { frame = requestAnimationFrame(locate); return }
-        设发送出错(t("无法定位这段引用，原内容可能已不在当前记录中"))
+      } else {
+        const direct = id === sourceId && Array.from(root?.querySelectorAll<HTMLElement>('[data-turn-id],[data-item-id]') ?? []).some(el => (el.dataset.turnId === id || el.dataset.itemId === id) && el.textContent?.includes(quote.text))
+        // An absorbed thought must resolve to its own fragment, not the new turn's answer.
+        if (thoughts.length > 1 || !direct || !滚到并高亮(root, id!, [quote.text.trim().slice(0, 80).toLowerCase()])) {
+          if (thoughts.length < 2 && --remaining > 0) { frame = requestAnimationFrame(locate); return }
+          设发送出错(t("无法定位这段引用，原内容可能已不在当前记录中"))
+        }
       }
       acknowledgeSelectionQuoteSource(quoteSourceJump)
       贴底.current?.stopScroll()
     }
     frame = requestAnimationFrame(locate)
     return () => cancelAnimationFrame(frame)
-  }, [quoteSourceJump, session.sessionId, 可收过程])
+  }, [quoteSourceJump, session.sessionId, 可收过程, items])
   /**
    * 框里有没有东西可发。**只有图也算**（协议 4.12）：
    * 「看看这张图」这种意图人常常懒得打字。

@@ -1,7 +1,7 @@
 import type { TranscriptItem } from '../protocol/events.js'
 type Turn=Extract<TranscriptItem,{type:'turn'}>
 type Tool=Extract<TranscriptItem,{type:'tool'}>
-export type ProcessEntry={kind:'tool';item:Tool}|{kind:'thought';id:string;turnId:string;text:string;active:boolean}
+export type ProcessEntry={kind:'tool';item:Tool}|{kind:'thought';id:string;turnId:string;sourceTurnId?:string|undefined;text:string;active:boolean}
 export interface ResponseProcess {
   turnId:string;beforeIndex:number;itemIds:string[];thinkingTurnIds:string[];agentTurnIds:string[]
   durationMs?:number|undefined;entries:ProcessEntry[];provider?:string|undefined;model?:string|undefined;complete:boolean;steps:number;failed:number
@@ -28,7 +28,7 @@ export function responseProcesses(items:readonly TranscriptItem[]):ResponseProce
         const anchor=fragment.afterToolCallId?tools.find(t=>t.id===fragment.afterToolCallId):undefined
         // A missing anchor in trimmed history stays at its recorded turn; never invent an earlier action.
         const position=anchor?positionOf(anchor)+0.5:turn.thinkingSegments&&!fragment.afterToolCallId?beforeIndex-0.5:positionOf(turn)
-        pending.push({position,order:index+2,entry:{kind:'thought',id:`${turn.id}:${index}`,turnId:turn.id,text:fragment.text,active:!turn.final&&Boolean(turn.thinkingActive??(!turn.text&&turn.thinkingMs===undefined))&&index===fragments.length-1}})
+        pending.push({position,order:index+2,entry:{kind:'thought',id:`${turn.id}:${index}`,turnId:turn.id,sourceTurnId:fragment.sourceTurnId,text:fragment.text,active:!turn.final&&Boolean(turn.thinkingActive??(!turn.text&&turn.thinkingMs===undefined))&&index===fragments.length-1}})
       })
     }
     const durations=[...tools.map(t=>t.startedAt!==undefined&&t.endedAt!==undefined?Math.max(0,t.endedAt-t.startedAt):Number.NaN),...turns.filter(t=>t.thinking).map(t=>t.thinkingMs??Number.NaN)]

@@ -91,8 +91,9 @@ const TurnItem = z
     thinkingMs: z.int().nonnegative().optional(),
     /** Explicit activity: cumulative time may already exist when another thinking segment starts. */
     thinkingActive: z.boolean().optional(),
-    /** Ordered fragments anchored to the last actual tool; absent in older histories. */
-    thinkingSegments: z.array(z.object({ text: z.string().min(1), afterToolCallId: z.string().min(1).optional() }).strict()).optional(),
+    /** Ordered fragments anchored to the last actual tool; absent in older histories.
+     * sourceTurnId retains the original source through absorption: one bounded ID per fragment, no alias chain. */
+    thinkingSegments: z.array(z.object({ text: z.string().min(1), afterToolCallId: z.string().min(1).optional(), sourceTurnId: z.string().min(1).max(256).optional() }).strict()).optional(),
     /** Model snapshot for this reply; never inferred from a later selection. */
     model: z.string().min(1).optional(),
     /**
