@@ -1,7 +1,7 @@
 /** Default shared mock and real UI budget admission; no injected tool or local agent. */
 import {existsSync,mkdirSync,readdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {test,expect,在项目里开会话,进坞} from './fixtures.js'
+import {展开过程,test,expect,在项目里开会话,进坞} from './fixtures.js'
 
 test('default budget demo admits one Pi child, refuses the next and retains accounting after restart',async({dawn},info)=>{
  let page=dawn.page
@@ -14,9 +14,11 @@ test('default budget demo admits one Pi child, refuses the next and retains acco
  await overview.getByRole('button',{name:'委派限额生效',exact:true}).click()
  await expect(overview).toContainText('当前限制：轮次 1')
  const send=async()=>{
-  const calls=page.locator('.tool').filter({hasText:'subagent'}),count=await calls.count()
+  const owner=page.locator('main.main'),processIndex=await owner.locator('.response-process-head').count()
+  const calls=page.locator('main.main .tool').filter({hasText:'subagent'}),count=await calls.count()
   await page.locator('main.main .composer textarea').fill('演示委派预算')
   await page.getByRole('button',{name:'发送',exact:true}).click()
+  await 展开过程(owner,processIndex)
   await expect(calls).toHaveCount(count+1)
   await expect(calls.last()).toHaveAttribute('data-status',/^(ok|error)$/)
   await expect(page.locator('main.main').getByRole('button',{name:'停止',exact:true})).toHaveCount(0)

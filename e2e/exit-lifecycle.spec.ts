@@ -2,7 +2,7 @@
 import {spawnSync} from 'node:child_process'
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {join,resolve} from 'node:path'
-import {test,expect,在项目里开会话} from './fixtures.js'
+import {展开过程,test,expect,在项目里开会话} from './fixtures.js'
 import {collectTree} from '../src/runtime/process-tree.js'
 const readFacts=(file:string)=>existsSync(file)?readFileSync(file,'utf8').trim().split('\n').filter(Boolean).map(line=>JSON.parse(line)):[]
 const diagnosticDir=(fallback:string)=>process.env.DAWN_ELECTRON_EXIT_DIAGNOSTICS_DIR||fallback
@@ -15,6 +15,7 @@ test.describe('root task shutdown',()=>{
   let owned:number[]=[]
   try{
    await 在项目里开会话(page);await page.getByPlaceholder(/输入问题/).fill('主任务退出探针：运行慢工具后回报。');await page.getByRole('button',{name:'发送',exact:true}).click()
+   await 展开过程(page.locator('main.main'))
    await expect(page.locator('.tool[data-tool-name="bash"]')).toHaveAttribute('data-status','running')
    await expect.poll(()=>{
     const candidates=collectTree(pid).pids.filter(id=>!baseline.has(id))

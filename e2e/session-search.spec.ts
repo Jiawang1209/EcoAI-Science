@@ -14,7 +14,7 @@ import type { Page } from "@playwright/test"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { mkdirSync, rmSync } from "node:fs"
-import { test, expect, 开一段临时会话, 等进了对话 } from "./fixtures.js"
+import { 展开过程, test, expect, 开一段临时会话, 等进了对话 } from "./fixtures.js"
 import { 默认转录预算 } from "../src/ui/transcript-budget.js"
 
 const 框 = (page: Page) => page.getByPlaceholder(/输入问题/)
@@ -76,6 +76,7 @@ test("**搜工具参数**：「跑个 Cox」之后搜 coxph → 点「命令里�
   await 开一段临时会话(page)
   await 等进了对话(page)
   await 说(page, "跑个 Cox 看看")
+  await 展开过程(page.locator("main.main"))
   await expect(page.locator(".tool")).toHaveCount(1, { timeout: 30_000 })
 
   // 切去别的地方再点结果：验的是「打开 + 跳」，不是「已经在那儿」
@@ -139,6 +140,7 @@ test("**两个字的中文也搜**：搜「回归」命中 agent 那句「我跑
   await 开一段临时会话(page)
   await 等进了对话(page)
   await 说(page, "跑个 Cox 看看")
+  await 展开过程(page.locator("main.main"))
   await expect(page.locator(".tool")).toHaveCount(1, { timeout: 30_000 })
 
   await 按内容搜(page, "回归")

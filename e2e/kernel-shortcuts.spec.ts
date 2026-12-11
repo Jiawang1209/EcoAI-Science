@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs"
 import { join } from "node:path"
-import { test, expect, 在项目里开会话 } from "./fixtures.js"
+import { 展开过程, test, expect, 在项目里开会话 } from "./fixtures.js"
 
 for (const [token, canonical, languages] of [
   ['R', 'R', 'R'], ['Py', 'Py', 'python'], ['Python', 'Python', 'python'], ['RPython', 'RPython', 'R,python'],
@@ -55,6 +55,7 @@ test.describe("指定语言真正在工具入口检查", () => {
     await page.getByPlaceholder(/输入问题/).fill("@R 算一下")
     await page.getByRole("button", { name: "发送", exact: true }).click()
     await expect(page.getByText("假模型已应答").last()).toBeVisible()
+    await 展开过程(page.locator("main.main"))
     await expect(page.locator(".turns")).toContainText("本次消息指定使用 R")
     expect(JSON.stringify(dawn.requests)).toContain("本次消息指定使用 R")
   })

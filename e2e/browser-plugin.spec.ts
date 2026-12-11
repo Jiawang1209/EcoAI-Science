@@ -3,7 +3,7 @@
  * ① 插件屏第二张卡（四族 15 工具、开关持久）；
  * ② 假模型点名调 browser_status——**不启动浏览器也能证明工具装上了**（status 对没开的浏览器如实说没开）。
  */
-import { test, expect, 在项目里开会话, 进设置 } from "./fixtures.js"
+import { 展开过程, test, expect, 在项目里开会话, 进设置 } from "./fixtures.js"
 
 test("**浏览器卡**：四族 15 工具；关「操作」族要持久", async ({ dawn }) => {
   const { page } = dawn
@@ -33,6 +33,7 @@ test.describe("模型真的拿到了浏览器工具", () => {
     await page.getByPlaceholder(/输入问题/).fill("看下浏览器状态")
     await page.getByRole("button", { name: "发送", exact: true }).click()
     await expect(page.getByText(/假模型已应答/).last()).toBeVisible({ timeout: 30_000 })
+    await 展开过程(page.locator("main.main"))
     // 工具真跑了：对话里有它的工具卡且标着成功（回执正文默认折叠，不去扒）
     await expect(page.locator(".turns")).toContainText("browser_status")
     await expect(page.locator(".turns")).toContainText("成功")

@@ -1,6 +1,6 @@
 import {mkdirSync,writeFileSync,readFileSync,readdirSync} from 'node:fs'
 import {join} from 'node:path'
-import {test,expect,在项目里开会话,进坞} from './fixtures.js'
+import {展开过程,test,expect,在项目里开会话,进坞} from './fixtures.js'
 import {collectTree} from '../src/runtime/process-tree.js'
 
 test.describe('persistent parent budget',()=>{
@@ -29,15 +29,17 @@ test.describe('persistent parent budget',()=>{
   expect(race.after.consumedRuns).toBe(race.before.consumedRuns)
   writeFileSync(info.outputPath('revision-race.json'),JSON.stringify(race,null,2))
   const send=async()=>{
-   const tools=page.locator('.tool').filter({hasText:'subagent'}),before=await tools.count()
+   const owner=page.locator('main.main'),processIndex=await owner.locator('.response-process-head').count()
+   const tools=page.locator('main.main .tool').filter({hasText:'subagent'}),before=await tools.count()
    await page.locator('main.main .composer textarea').fill('演示预算准入：只读确认')
    await page.getByRole('button',{name:'发送',exact:true}).click()
+   await 展开过程(owner,processIndex)
    await expect(tools).toHaveCount(before+1);await expect(tools.last()).toHaveAttribute('data-status',/^(ok|error)$/)
    await expect(page.locator('main.main').getByRole('button',{name:'停止',exact:true})).toHaveCount(0)
   }
   await send();await expect(overview).toContainText('已准入 1 轮')
   await send();await expect(overview).toContainText('已准入 2 轮')
-  await send();await expect(page.locator('.tool').filter({hasText:'subagent'}).last()).toHaveAttribute('data-status','error')
+  await send();await expect(page.locator('main.main .tool').filter({hasText:'subagent'}).last()).toHaveAttribute('data-status','error')
   await expect(overview).toContainText('已准入 2 轮')
   const session=join(workspace,'.dawn/sessions',readdirSync(join(workspace,'.dawn/sessions'))[0]!),file=join(session,'orchestration/state.json')
   const before=JSON.parse(readFileSync(file,'utf8'))
@@ -61,14 +63,16 @@ test.describe('persistent parent budget',()=>{
   await overview.getByText('调整预算限制',{exact:true}).click();await overview.getByLabel('可核验 token 上限',{exact:true}).fill('1000000')
   await overview.getByRole('button',{name:'委派限额生效',exact:true}).click();await expect(overview).toContainText('token 1000000')
   const send=async()=>{
-   const tools=page.locator('.tool').filter({hasText:'subagent'}),count=await tools.count()
+   const owner=page.locator('main.main'),processIndex=await owner.locator('.response-process-head').count()
+   const tools=page.locator('main.main .tool').filter({hasText:'subagent'}),count=await tools.count()
    await page.locator('main.main .composer textarea').fill('演示预算准入：缺失缓存回执')
    await page.getByRole('button',{name:'发送',exact:true}).click()
+   await 展开过程(owner,processIndex)
    await expect(tools).toHaveCount(count+1);await expect(tools.last()).toHaveAttribute('data-status',/^(ok|error)$/)
    await expect(page.locator('main.main').getByRole('button',{name:'停止',exact:true})).toHaveCount(0)
   }
   await send();await expect(overview).toContainText('未知用量 1 轮');await expect(overview).toContainText('无法按 token 限额继续')
-  await send();await expect(page.locator('.tool').filter({hasText:'subagent'}).last()).toHaveAttribute('data-status','error')
+  await send();await expect(page.locator('main.main .tool').filter({hasText:'subagent'}).last()).toHaveAttribute('data-status','error')
   await expect(overview).toContainText('已准入 1 轮')
   await page.screenshot({path:info.outputPath('unknown-usage-blocked.png')})
  })

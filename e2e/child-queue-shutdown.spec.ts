@@ -1,7 +1,7 @@
 import {mkdirSync,writeFileSync,readFileSync,readdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {spawnSync} from 'node:child_process'
-import {test,expect,在项目里开会话,进坞} from './fixtures.js'
+import {展开过程,test,expect,在项目里开会话,进坞} from './fixtures.js'
 import {collectTree} from '../src/runtime/process-tree.js'
 const alive=(pid:number)=>{try{process.kill(pid,0);return true}catch{return false}}
 test.use({dawnOptions:{gitInit:true,toolCall:[{when:'退出子任务排队',toolName:'start_subagent',args:{agent:'scout',task:'子任务慢：运行慢工具。'},once:false},{when:'子任务慢：运行慢工具。',toolName:'bash',args:{command:'sleep 15 & sleep 15 & sleep 15 & wait'},once:false}]}})
@@ -13,8 +13,9 @@ test('quitting with a shell tree, three lock waiters and a queued fifth drains p
   await 在项目里开会话(page)
   for(let index=0;index<5;index++){
    await page.locator('main.main .composer textarea').fill(`退出子任务排队 ${index}`);await page.getByRole('button',{name:'发送',exact:true}).click()
-   await expect(page.locator('.tool[data-tool-name="start_subagent"]')).toHaveCount(index+1)
-   await expect(page.locator('.tool[data-tool-name="start_subagent"]').last()).toHaveAttribute('data-status','ok')
+   await 展开过程(page.locator('main.main'),index)
+   await expect(page.locator('main.main .tool[data-tool-name="start_subagent"]')).toHaveCount(index+1)
+   await expect(page.locator('main.main .tool[data-tool-name="start_subagent"]').last()).toHaveAttribute('data-status','ok')
    await expect(page.locator('main.main').getByRole('button',{name:'停止',exact:true})).toHaveCount(0)
   }
   await 进坞(page,'团队')
@@ -54,8 +55,9 @@ test.describe('four read-only Pi processes',()=>{
    await 在项目里开会话(page)
    for(let index=0;index<5;index++){
     await page.locator('main.main .composer textarea').fill(`退出只读子任务排队 ${index}`);await page.getByRole('button',{name:'发送',exact:true}).click()
-    await expect(page.locator('.tool[data-tool-name="start_subagent"]')).toHaveCount(index+1)
-    await expect(page.locator('.tool[data-tool-name="start_subagent"]').last()).toHaveAttribute('data-status','ok')
+    await 展开过程(page.locator('main.main'),index)
+    await expect(page.locator('main.main .tool[data-tool-name="start_subagent"]')).toHaveCount(index+1)
+    await expect(page.locator('main.main .tool[data-tool-name="start_subagent"]').last()).toHaveAttribute('data-status','ok')
     await expect(page.locator('main.main').getByRole('button',{name:'停止',exact:true})).toHaveCount(0)
    }
    await 进坞(page,'团队');const overview=page.getByRole('region',{name:'运行总览',exact:true})

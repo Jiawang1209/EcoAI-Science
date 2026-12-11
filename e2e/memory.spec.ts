@@ -5,7 +5,7 @@
  * ③ **注入判据**:采纳后开一段新会话,假模型收到的请求里 system 真含那条
  *   (`dawn.requests` 是假服务器收到的原始请求体——观察,不是屏幕看起来对)。
  */
-import { test, expect, 在项目里开会话, 进设置 } from "./fixtures.js"
+import { 展开过程, test, expect, 在项目里开会话, 进设置 } from "./fixtures.js"
 
 test("插件第三张卡三工具;记忆屏空态如实说", async ({ dawn }) => {
   const { page } = dawn
@@ -37,6 +37,7 @@ test.describe("提议 → 角标 → 采纳 → 新会话注入", () => {
     await page.getByRole("button", { name: "发送", exact: true }).click()
     await expect(page.getByText(/假模型已应答/).last()).toBeVisible({ timeout: 30_000 })
 
+    await 展开过程(page.locator("main.main"))
     // 工具真跑了,回执说明「等确认」
     await expect(page.locator(".turns")).toContainText("memory_propose")
 

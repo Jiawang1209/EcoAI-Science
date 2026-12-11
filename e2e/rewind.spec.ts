@@ -16,7 +16,7 @@
 import type { Locator, Page } from "@playwright/test"
 import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs"
 import { join } from "node:path"
-import { test, expect, CANNED_REPLY, 在项目里开会话, 等进了对话, 进坞 } from "./fixtures.js"
+import { 展开过程, test, expect, CANNED_REPLY, 在项目里开会话, 等进了对话, 进坞 } from "./fixtures.js"
 
 const 原样 = "# e2e 工作区\n"
 const 主区 = (page: Page) => page.locator("main.main")
@@ -120,6 +120,7 @@ test.describe("非 git 工作区", () => {
     await 框(主区(page)).fill("慢慢跑")
     await 框(主区(page)).press("Enter")
     await expect(主区(page).locator(".turns")).toContainText("我先跑一段慢的。", { timeout: 30_000 })
+    await 展开过程(主区(page))
     await expect(主区(page).locator(".tool").first()).toHaveAttribute("data-status", "running", { timeout: 30_000 })
     const 钮 = 这句的回退(主区(page), "慢慢跑")
     await expect(钮).toBeDisabled()

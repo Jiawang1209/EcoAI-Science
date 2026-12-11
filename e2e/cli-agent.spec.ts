@@ -11,7 +11,7 @@
  * 与 ①-B″ 的 PTY e2e 选 `bash` 是同一条理由。
  */
 import { resolve } from "node:path"
-import { test, expect, 等进了对话, 用某个agent开一段 } from "./fixtures.js"
+import { 展开过程, test, expect, 等进了对话, 用某个agent开一段 } from "./fixtures.js"
 
 /**
  * **假 CLI 的文件名必须是 `claude`**：`familyOf(command)` 按命令名判
@@ -137,6 +137,7 @@ test.describe("CLI agent 在对话框里", () => {
     await startFakeClaude(page)
     await page.getByPlaceholder(/输入问题/).fill("读个文件")
     await page.getByRole("button", { name: "发送", exact: true }).click()
+    await 展开过程(page.locator("main.main"))
     await expect(page.locator(".tool")).toContainText("Read", { timeout: 30_000 })
   })
 })

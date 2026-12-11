@@ -4,7 +4,7 @@
  * ⑦ 输入卡上的权限档——原生会话的输入卡上有「权限」那颗（2026-08-23 前在「会话设置」菜单里），选「拦下危险操作」之后这段的危险命令真的被拒；
  * ⑧ 推理强度——只在模型支持时才有那一条（假模型不支持，所以这里验的是**不摆一个没用的开关**）。
  */
-import { test, expect, 开一段临时会话, 在项目里开会话 } from "./fixtures.js"
+import { 展开过程, test, expect, 开一段临时会话, 在项目里开会话 } from "./fixtures.js"
 
 test("**⑥「最近」**：只有一个收纳时不出现；两个收纳时出现、默认收起、展开后是按时间的前几条", async ({ dawn }) => {
   const { page } = dawn
@@ -45,6 +45,7 @@ test.describe("⑦ 输入卡上的权限档", () => {
     await page.keyboard.press("Enter")
     await expect(page.getByText("我去拉一下。").last()).toBeVisible({ timeout: 30_000 })
     // 工具行是失败的，理由里说的是「联网」
+    await 展开过程(page.locator("main.main"))
     const 工具 = page.locator(".tool").last()
     await expect(工具).toHaveAttribute("data-status", "error", { timeout: 30_000 })
     await 工具.click()

@@ -1,6 +1,6 @@
 import {mkdirSync,writeFileSync,readdirSync,readFileSync,unlinkSync} from 'node:fs'
 import {join} from 'node:path'
-import {test,expect,在项目里开会话,进坞} from './fixtures.js'
+import {展开过程,test,expect,在项目里开会话,进坞} from './fixtures.js'
 test.describe('observable delegation',()=>{
  test.use({dawnOptions:{gitInit:true,toolCall:{toolName:'subagent',args:{agent:'scout',task:'请确认已收到交接背景，用一句话回答。',handoff:{recentMessages:1}},once:true}}})
  test('shows real orchestration and immutable parent handoff; opens the actual child transcript',async({dawn},info)=>{
@@ -11,6 +11,7 @@ test.describe('observable delegation',()=>{
   await 在项目里开会话(page)
   await page.getByPlaceholder(/输入问题/).fill('请执行只读核查：保留原始样本，单位为 m；仅汇总均值，不修改原文件。')
   await page.getByRole('button',{name:'发送',exact:true}).click()
+  await 展开过程(page.locator('main.main'),0,60_000)
   await expect(page.locator('.tool').filter({hasText:'subagent'}).first()).toHaveAttribute('data-status','ok',{timeout:60000})
   await 进坞(page,'团队')
   const overview=page.getByRole('region',{name:'运行总览',exact:true})
