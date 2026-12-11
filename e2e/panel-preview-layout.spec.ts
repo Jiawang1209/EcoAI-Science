@@ -31,6 +31,12 @@ test('保存过高文件树后，PDF和图片仍优先完整预览，拖动及�
   const tree = page.locator('.file-tree-box')
   const preview = page.locator('.file-preview')
   const canvas = preview.locator('.pdf-page > canvas[role="img"][data-page]')
+  const expectReadablePdf = async () => {
+    // A contained 1px page is still unusable. Reserve a real overview plus
+    // the viewport's two 12px padding edges, including after manual tree drag.
+    await expect.poll(async () => (await canvas.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(80)
+    await expect.poll(() => preview.locator('.pdf-reader-viewport').evaluate(el => el.clientHeight)).toBeGreaterThanOrEqual(120)
+  }
   await expect(canvas).toHaveAttribute('data-rendered', 'true')
   await expect.poll(async () => (await preview.boundingBox())!.height / (await tree.boundingBox())!.height).toBeGreaterThan(1.8)
   const inside = async (selector: string) => preview.evaluate((el, sel) => {
@@ -39,12 +45,14 @@ test('保存过高文件树后，PDF和图片仍优先完整预览，拖动及�
   }, selector)
   expect(await inside('.pdf-page > canvas[role="img"][data-page]')).toBe(true)
   expect(await inside('.pdf-reader-toolbar')).toBe(true)
+  await expectReadablePdf()
   await page.screenshot({ path: 'tmp/ui-refresh-verification/panel-layout-pdf.png', animations: 'disabled' })
   await preview.getByRole('button', { name: '下一页', exact: true }).click()
   await expect(canvas).toHaveAttribute('data-page', '2')
   await expect(canvas).toHaveAttribute('data-rendered', 'true')
   expect(await inside('.pdf-page > canvas[role="img"][data-page]')).toBe(true)
   expect(await inside('.pdf-reader-toolbar')).toBe(true)
+  await expectReadablePdf()
   await page.getByRole('button', { name: /^图\.svg/ }).click()
   const image = preview.locator('img')
   await expect(image).toBeVisible()
@@ -64,6 +72,7 @@ test('保存过高文件树后，PDF和图片仍优先完整预览，拖动及�
   await expect(canvas).toHaveAttribute('data-rendered', 'true')
   expect(await inside('.pdf-page > canvas[role="img"][data-page]')).toBe(true)
   expect(await inside('.pdf-reader-toolbar')).toBe(true)
+  await expectReadablePdf()
   await 进设置(page, '外观')
   await page.getByRole('radio', { name: '暗色', exact: true }).click()
   await page.getByRole('button', { name: '返回', exact: true }).click()
@@ -72,5 +81,6 @@ test('保存过高文件树后，PDF和图片仍优先完整预览，拖动及�
   await expect(canvas).toHaveAttribute('data-rendered', 'true')
   expect(await inside('.pdf-page > canvas[role="img"][data-page]')).toBe(true)
   expect(await inside('.pdf-reader-toolbar')).toBe(true)
+  await expectReadablePdf()
   await page.screenshot({ path: 'tmp/ui-refresh-verification/panel-layout-dark.png', animations: 'disabled' })
 })
