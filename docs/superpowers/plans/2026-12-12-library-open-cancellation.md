@@ -47,3 +47,14 @@
 - Evidence root: `/Users/liuyue/.codex/audit-reports/EcoAI-Science/comprehensive-recheck-20261211/library-open-cancellation/`; every check includes command, isolated environment, stdout, stderr, exit code and JSON where supported.
 - Self-review: production diff limited to open UUID transport, open checkpoints/owned-copy cleanup and optional reading-write signal. Existing job owner/budget protections, readonly classification and snapshot/translation behavior retained; neighboring controls passed. No protocol-version bump; build/Electron/browser checks remain with the parent integration task.
 - Filesystem cancellation checks apply before atomic rename submission. A rename already submitted may commit metadata; the open-level post-write checkpoint still rejects cancellation, suppresses cursor acknowledgement and removes this attempt's new PDF. Retry retains valid reading metadata. No rollback of another writer's committed record is attempted.
+
+
+### Review Task 4: Serialize opens of the same materialized PDF
+
+**Files:** `src/files/advanced-literature.ts`, `src/files/pdf-research-service.ts`, `tests/files/advanced-literature.test.ts`.
+
+- [ ] Add a real service regression: pause A after materializing the PDF; start B; observe B stays pending; cancel A and resume; assert A rejected, B successful and B.document still exists.
+- [ ] Add a queue cancellation regression: hold reading work, queue four opens, assert an unrelated collection still enters the existing work budget, cancel queued B and observe rejection before A resumes; abort/release the rest, assert idle and same-ID retry works.
+- [ ] Run these tests against current implementation and preserve valid red JSON.
+- [ ] Register cancellable open waiters separately, key turns by realpath(workspace)/paper/fingerprint, race queued waiting against AbortSignal and enter host.job only after acquisition. Release tail/Map on every exit; retain active lock until its predecessor completes. Forward service cancel/close to pending opens and report busy including pending opens.
+- [ ] Run targeted tests, the same neighbor Node/UI selections and typecheck; save evidence and commit. Review cancellation and lock cleanup, update report/result and hand off for independent review.

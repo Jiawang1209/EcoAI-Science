@@ -21,3 +21,12 @@ UI `run()` 创建 UUID，卸载时使用该 UUID 取消；`open()` 未发送它�
 ## 验收与限制
 
 真实 PdfResearchService、SQLite、PDF 文件用于复制中取消回归；仅在真实 fs FileHandle.write 后设置可控屏障。覆盖已完成复制后的读/写取消、失败清理、已有副本保留、旧客户端成功和重试。UI 使用 jsdom 组件测试确认卸载 cancel ID 与 open ID 对应及无迟到导航；协议断言可选 UUID 与旧格式。保留原定向用例，执行 Node/UI 定向测试及 typecheck，证据只写指定 audit 目录。真实 Electron 和 build 留主任务验收。
+
+
+## 审查补充：相同文档的并发所有权
+
+主任务已确认并授权处理：A 本次新建副本后等待 reading.read，B 校验并返回该文件，随后 A 取消清理会删除 B 已返回的文档。现有 job Map 只有任务 UUID 与总并发预算，不能保护同文档所有权。
+
+按 canonical workspace + paper ID + fingerprint 对 open 串行。每个 open 先注册可取消的等待任务；只在获得该文档执行权后进入既有 host.job，因此等待者不占四个工作槽。等待者取消必须立即拒绝，并从等待任务 Map 清理；执行权尾链仅在前序释放后清理，避免取消最后一名等待者时提前删除仍执行中的锁。失败、取消、service.close 均释放队列；close 需等待全部 open 清理结束后再关数据库。保持现有 host.job 的四工作槽和重复 ID 校验，等待任务增加独立有界预算。
+
+新增两条真实 service 回归：A 持有副本、B 等待、A 取消、B 成功且文档存在；四名等待者不占工作槽，B 等待中取消迅速拒绝、复用该 jobId 重试正常，最终 service idle。先见有效红，再实现。
