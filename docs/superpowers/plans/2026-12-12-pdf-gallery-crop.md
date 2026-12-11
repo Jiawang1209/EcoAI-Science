@@ -1,0 +1,29 @@
+# PDF Gallery Crop Implementation Plan
+
+> **For agentic workers:** Execute inline using superpowers:executing-plans. The parent task explicitly delegated this independent branch; no further delegation or main integration in this task.
+
+**Goal:** Provide a stable manual PDF crop collection path while preserving automatic screenshot question staging.
+
+**Architecture:** Replace the reader boolean crop state with an explicit ask/gallery intent. The existing gallery requests a crop through an onCrop callback and receives its completed region through initialRegion. Keep the existing explicit save protocol.
+
+**Tech Stack:** React, TypeScript, Vitest/jsdom, Playwright Electron.
+
+## Task 1: Red behavior coverage
+
+- [ ] Add tests/ui/pdf-gallery-crop.test.tsx using real reader/gallery/page/selector, fake PDF engine/render layer and WorkbenchClient.
+- [ ] Click the existing PDF options/gallery entry, assert the new crop action is present; drag via pointer events and assert pending image, no onMainAsk and no library writes.
+- [ ] Verify explicit save uses the source document and chosen region; verify screenshot question still auto stages without writes.
+- [ ] Run `node_modules/.bin/vitest run --project ui tests/ui/pdf-gallery-crop.test.tsx`; record expected missing-entry failures and passing control. Commit tests.
+
+## Task 2: Minimal implementation
+
+- [ ] src/ui/pdf-reader.tsx: useState<'ask'|'gallery'|undefined>(); existing action toggles ask; onCrop sets gallery, clears stale selection, hides gallery; onRegion branches gallery to pending without stageQuote; retain ask route. Reset pending/gallery on document or scope change.
+- [ ] src/ui/pdf-gallery.tsx: accept onCrop:()=>void; render Button outline/sm disabled while busy or no session, with `onClick={onCrop}`.
+- [ ] src/ui/i18n/en.ts: translate the new entry and gallery-specific active crop hint.
+- [ ] Re-run red suite and existing crop/reading tests; commit implementation after green.
+
+## Task 3: Integration evidence and self-review
+
+- [ ] Extend e2e/pdf-advanced-literature.spec.ts with real pointer crop, unchanged composer draft, no model requests, pending preview before explicit save, then source crop persistence. Do not launch Electron here.
+- [ ] Run targeted UI PDF tests, Node PDF library/read-only tests, i18n/design contracts, and `node_modules/.bin/tsc --noEmit` with isolated HOME/TMPDIR/JUPYTER_CONFIG_DIR.
+- [ ] Inspect git diff, record failures and execution limitations in external evidence folder, commit final docs/tests, report branch HEAD to parent. Parent owns build/Electron/full-suite and integration.
