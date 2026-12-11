@@ -18,7 +18,7 @@
 
 生产代码仅修改 `src/ui/files.tsx`。不恢复 PDF page/scale 下限。
 
-- 96px 页面内容加上实际 viewport 到预览容器路径上的 padding/border/margin，以及直接正常流 PDF 标题、阅读工具栏、搜索栏、状态栏，得到 previewMinimumHeight。计量独立于已被压扁的 body/preview 矩形。absolute/fixed/hidden chrome 不参与。
+- 96px 页面内容加上实际 viewport 到预览容器路径上的 padding/border/margin，以及直接正常流 PDF 标题、阅读工具栏、搜索栏、状态栏，得到 previewMinimumHeight。计量独立于已被压扁的 body/preview 矩形。absolute/fixed、HTML hidden/display:none 不参与；visibility:hidden 保留正常流占高，并有单独 red/green 回归。
 - 相同预算用于 bodyMinimum、clampFileTree、短窗显示树高和 SideSash max；窄布局树与预览相加，宽布局取较大者。扣除容器 padding 和显式 grid row gaps。
 - 现有 files-where 的 max-height/overflow:auto 为预览让出空间，至少保留完整树行及可触达拖动条；临时树高不写回 atom/localStorage。图片继续使用原 96px 预算。
 - 保留现有首任务 progress 的 detailMinimum 与 transferTight 外层滚动机制，未隐藏操作或导航。
@@ -31,13 +31,13 @@
 
 | 检查 | 结果 | 证据 |
 |---|---|---|
-| 组件最终基线 red | 9 项中 6 项失败，3 项浮层稳定性原已满足；手调后有效 viewport 模型为 -2px | `red-final-allocation.log` |
-| 分配组件 green | 9 项通过；真实 FilesView/Sash，替代 jsdom 布局和预览绘制 | `green-allocation.log` |
-| 扩展定向 UI green | 13 文件、222 项通过，无跳过 | `green-targeted.log` |
+| 组件最终基线 red | 10 项中 7 项失败，3 项浮层稳定性原已满足；手调后有效 viewport 模型为 -2px | `red-final-allocation.log` |
+| 分配组件 green | 最终 10 项通过；真实 FilesView/Sash，替代 jsdom 布局和预览绘制 | `green-targeted.log` |
+| 扩展定向 UI green | 13 文件、223 项通过，无跳过 | `green-targeted.log` |
 | TypeScript | exit 0 | `typecheck.log` |
 | 私有完整构建 | exit 0；已有 chunk 体积与 PDF.js 混合导入警告保留 | `build.log` |
 
-分配组件覆盖手调树高后缩窗和回大窗、图/PDF/加载切换、新增搜索栏、父宽/chrome 尺寸变化、观察收敛、absolute/fixed/hidden 浮层、宽布局及展开传输。正常组件/阅读器/图库/阅读记录、FilesView 导航/收起、上传/传输及右坞契约也包含在 222 项中。
+分配组件覆盖手调树高后缩窗和回大窗、图/PDF/加载切换、新增搜索栏、父宽/chrome 尺寸变化、观察收敛、absolute/fixed/hidden 浮层、宽布局及展开传输。正常组件/阅读器/图库/阅读记录、FilesView 导航/收起、上传/传输及右坞契约也包含在 223 项中。
 
 所有命令在 `/Users/liuyue/.codex/worktrees/pdf-preview-fit/EcoAI-Science` 执行，HOME 为其父目录：
 

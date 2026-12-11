@@ -93,6 +93,13 @@ it.each(['absolute','fixed','hidden'])('does not budget %s overlay chrome or cha
  await act(async()=>document.querySelector('.pdf-reader')!.append(overlay))
  expect(files().getAttribute('style')).toBe(settled)
 })
+it('still budgets visibility:hidden chrome because it retains normal-flow space',async()=>{
+ render(view());await resize(450)
+ const before=toolbarHeight(),search=document.createElement('form');search.className='pdf-search';search.style.visibility='hidden'
+ await act(async()=>document.querySelector('.pdf-reader')!.prepend(search));await settle()
+ expect(toolbarHeight()).toBe(before-40)
+ expect(viewportHeight()-40).toBeGreaterThanOrEqual(120)
+})
 it('uses one vertical body budget in wide mode instead of adding tree and preview heights',async()=>{
  render(view(pdf,true));await resize(400)
  // PDF needs 266px, tree needs 66px. Side-by-side needs max(266,66).

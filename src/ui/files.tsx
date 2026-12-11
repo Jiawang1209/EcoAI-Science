@@ -1080,7 +1080,7 @@ export function FilesView({
       const insets = (style: CSSStyleDeclaration) => px(style.paddingTop) + px(style.paddingBottom) + px(style.borderTopWidth) + px(style.borderBottomWidth)
       const outerHeight = (child: HTMLElement) => {
         const style = getComputedStyle(child)
-        return child.hidden || style.display === 'none' || style.visibility === 'hidden' || style.position === 'absolute' || style.position === 'fixed'
+        return child.hidden || style.display === 'none' || style.position === 'absolute' || style.position === 'fixed'
           ? 0 : child.getBoundingClientRect().height + px(style.marginTop) + px(style.marginBottom)
       }
       // Explicit empty grid tracks still have gaps. Reserve their space before

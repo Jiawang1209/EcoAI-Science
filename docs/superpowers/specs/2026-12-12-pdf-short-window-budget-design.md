@@ -8,7 +8,7 @@
 
 同一 previewMinimumHeight 用在 bodyMinimum、树高 clamp 和 SideSash max。窄布局树与预览预算相加，宽布局取较大者；扣除实际 grid row-gap 与容器 padding。短窗先限制已有可滚动的 files-where 高度，再临时减小树高，树至少保留完整一行和盒模型；不向 atom/localStorage 写回临时 clamp。显式拖动仍保存用户选择，换图、还原大窗口、展开阅读保持原合同。
 
-ResizeObserver 监听实际固定 chrome 与 viewport/preview，MutationObserver 监听预览加载、搜索栏和状态文字变化；effect 亦随预览开关和 content.kind 更新。地址/动作区沿用 overflow:auto，导航不隐藏。传输保留首任务进度线自然最低需求与 tight 整体滚动机制；空间不足时进度及操作必须能通过真实滚动到达。
+ResizeObserver 监听实际固定 chrome 与 viewport/preview，MutationObserver 监听预览加载、搜索栏和状态文字变化；effect 亦随预览开关和 content.kind 更新。HTML hidden/display:none、absolute/fixed 不计正常流；visibility:hidden 仍保留正常流预算。地址/动作区沿用 overflow:auto，导航不隐藏。传输保留首任务进度线自然最低需求与 tight 整体滚动机制；空间不足时进度及操作必须能通过真实滚动到达。
 
 若恢复页高/scale 下限，仍会裁切页面；若仅提高固定 outer height，又会随搜索栏/主题/字号变化失效，因此均不采用。
 
