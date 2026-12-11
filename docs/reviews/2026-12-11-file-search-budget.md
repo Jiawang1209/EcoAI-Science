@@ -1,0 +1,9 @@
+# fix: enforce file-search deadlines inside directory traversal
+
+独立分支 `codex/file-search-budget`，参考 `e199a75b`。有效失败回归、最终通过结果和独立审查分别留存；测试只使用临时目录和数据库。
+
+实际最终验证：
+
+- `search-green`: {"files": 2, "passed": 17, "skipped": 0}
+
+证据根：`/Users/liuyue/.codex/audit-reports/EcoAI-Science/dawn-catchup-20261211`。原始失败与设置错误不计为通过。先通过相应验证再本地main快进；不推送、不发布、不操作正式App数据。
