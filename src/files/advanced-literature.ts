@@ -1,6 +1,6 @@
-import {inspectPdfFile,copyPdfFile,type PdfFileSource} from './pdf-file-source.js'
+import {inspectPdfFile,copyPdfFile,removePdfCopy,type PdfFileSource,type PdfFileCopy} from './pdf-file-source.js'
 import {createHash,randomUUID} from 'node:crypto'
-import {readFile,writeFile,lstat,mkdir,readdir,realpath,open,unlink} from 'node:fs/promises'
+import {readFile,writeFile,lstat,mkdir,readdir,realpath,open} from 'node:fs/promises'
 import {createReadStream} from 'node:fs'
 import {dirname,join,basename,isAbsolute,relative} from 'node:path'
 import {LiteratureLibraryStore,mergeReadingContent} from './literature-library-store.js'
@@ -97,13 +97,13 @@ export class AdvancedLiteratureService{
   if(!source)throw Error('这条题录还没有可用的 PDF 附件')
   const file=await inspectPdfFile(join(await this.vault(),source.fingerprint+'.pdf'),source.fingerprint,signal)
   const root=await directory(workspace,'.dawn','reading-library',paper.id),path=join(root,source.fingerprint+'.pdf')
-  let created=false
+  let created:PdfFileCopy|undefined
   try{
    signal.throwIfAborted()
    try{await inspectPdfFile(path,source.fingerprint,signal)}catch(error){
     signal.throwIfAborted()
     if((error as NodeJS.ErrnoException).code!=='ENOENT')throw Error('项目馆藏副本被修改，请先移走冲突副本')
-    await copyPdfFile(file,path,signal);created=true
+    created=await copyPdfFile(file,path,signal)
    }
    signal.throwIfAborted()
    const document={scope:'local:'+workspace,path,fingerprint:source.fingerprint},current=await this.host.reading.read(document)
@@ -120,7 +120,7 @@ export class AdvancedLiteratureService{
    return{document,label:this.store.library(paper.libraryId).name+' · '+paper.title}
   }catch(error){
    // Existing project copies and the immutable vault are never owned by this attempt.
-   if(created)await unlink(path).catch(()=>{})
+   if(created)removePdfCopy(created)
    throw error
   }
  }
