@@ -37,6 +37,8 @@ export const EN: Readonly<Record<string, string>> = {
   "载入上一组馆藏图": "Load earlier figure group",
   "题录或笔记命中，非 PDF 原文": "Metadata or note match; this is not a PDF passage",
   "载入下一组题录": "Load another bibliography group",
+  "框选当前 PDF 图表": "Select a figure from this PDF",
+  "框选图表后，返回图库确认保存": "Select a figure region, then confirm collection in the gallery",
   "待入库框选区域": "Region awaiting collection",
   "框选区域图注": "Selected region caption",
   "框选区域": "Selected region",

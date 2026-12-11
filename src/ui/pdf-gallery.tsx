@@ -24,7 +24,7 @@ function FigureCard({figure,onUpdate,onOpen,onAsk}:{figure:LibraryFigure;onUpdat
   </details>{error?<p role="alert">{error}</p>:null}
  </article>
 }
-export function PdfGallery({doc,document,onClose,isVisible,initialRegion}:{doc:PDFDocumentProxy;document:PdfDocumentRef;onClose:()=>void;isVisible:(page:number)=>boolean;initialRegion?:PdfRegion|undefined}){
+export function PdfGallery({doc,document,onClose,onCrop,isVisible,initialRegion}:{doc:PDFDocumentProxy;document:PdfDocumentRef;onClose:()=>void;onCrop:()=>void;isVisible:(page:number)=>boolean;initialRegion?:PdfRegion|undefined}){
  const context=usePdfReadingContext(),[libraries,setLibraries]=useState<LiteratureLibrary[]>([]),[libraryId,setLibraryId]=useState(''),[figures,setFigures]=useState<LibraryFigure[]>([]),[busy,setBusy]=useState(false),[progress,setProgress]=useState(''),[error,setError]=useState(''),[filter,setFilter]=useState(''),[count,setCount]=useState(30)
  const currentOwner=useRef(context?.sessionId);currentOwner.current=context?.sessionId
  const active=useRef<{controller:AbortController;layout:PdfLayoutClient;job?:string|undefined}|undefined>(undefined),alive=useRef(true),visible=useRef(isVisible);visible.current=isVisible
@@ -48,6 +48,7 @@ export function PdfGallery({doc,document,onClose,isVisible,initialRegion}:{doc:P
  return <aside className="pdf-library-panel pdf-gallery" aria-label={t("自动文献图库")}><div className="pdf-panel-actions"><strong>{t("自动文献图库")}</strong><Button variant="ghost" size="icon" aria-label={t("收起文献图库")} onClick={onClose}>×</Button></div>
   <p className="hint">{t("识别 PDF 位图与图注附近的矢量绘图，保存截图、图注和原页坐标；候选结果需要核对")}</p>
 
+   <div className="pdf-panel-actions"><Button variant="outline" size="sm" disabled={busy||!context?.sessionId} onClick={onCrop}>{t("框选当前 PDF 图表")}</Button></div>
    <select className="control" aria-label={t("图库所属文献库")} value={libraryId} disabled={busy} onChange={event=>setLibraryId(event.currentTarget.value)}><option value="">{t("使用新阅读馆藏")}</option>{libraries.map(lib=><option key={lib.id} value={lib.id}>{lib.name}</option>)}</select>
   {pending?<section><img className="pdf-gallery-pending" src={pending.image} alt={t("待入库框选区域")}/>
    <textarea className="control" aria-label={t("框选区域图注")} maxLength={6000} value={caption} onChange={event=>setCaption(event.currentTarget.value)}/>
