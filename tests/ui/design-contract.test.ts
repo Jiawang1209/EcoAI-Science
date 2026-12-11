@@ -42,6 +42,9 @@ it("普通文件 PDF 预览以当前阅读工具栏检查边界，保留文件�
   expect(spec).not.toContain('.pdf-page-controls')
   expect(spec).toContain('toBeGreaterThan(1.8)')
   expect(spec).toContain("inside('img')")
+  expect(spec).toContain('toBeGreaterThanOrEqual(80)')
+  expect(spec).toContain('toBeGreaterThanOrEqual(120)')
+  expect(spec.match(/await expectReadablePdf\(\)/g)).toHaveLength(4)
 })
 
 /**

@@ -99,6 +99,10 @@
 文件树高度比、图片、拖动、缩窗和暗色合同。当前工具栏是 `.pdf-reader-toolbar`；
 不再使用已移除的 `.pdf-page-controls`。选择器与几何合同由设计扫描保护，
 默认模式及用户选择由 `tests/ui/pdf-reader-fit.test.tsx` 的真实组件交互保护。
+整页“未越界”不能用 1px 页面通过验收：普通/翻页/缩窗/暗色均检查实际页面 >=80px、
+viewport >=120px。文件面板按自然 PDF chrome、padding 和 grid gaps 为内容预留高度，
+同一预算必须覆盖 bodyMinimum、树高 clamp 与 SideSash max；临时缩窗不写回树高偏好，
+浮动选段工具不占正常流预算。分配行为由 `tests/ui/files-preview-budget.test.tsx` 覆盖。
 
 Rho 与 Hermes 各自独立写下过同一条理由：*"Prefer automated enforcement over
 remembered convention."*

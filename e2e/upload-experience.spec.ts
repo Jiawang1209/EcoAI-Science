@@ -175,7 +175,11 @@ test('短窗 PDF 与展开传输共存时保留可读页面、完整目录行及
   const tree=el.querySelector<HTMLElement>('.file-tree')!,css=getComputedStyle(tree),toolbar=el.querySelector<HTMLElement>('.files-where')!
   return{canvas:canvas.height,viewport:viewport.clientHeight,treeContent:tree.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom),row:tree.querySelector('.tree-row')!.getBoundingClientRect().height,inside:canvas.top>=preview.top&&canvas.bottom<=preview.bottom+1,toolbarHeight:toolbar.clientHeight,toolbarContent:toolbar.scrollHeight,toolbarOverflow:getComputedStyle(toolbar).overflowY}
  })
- await expect.poll(async()=>{const value=await geometry();return value.canvas>=80&&value.viewport>=120&&value.treeContent>=value.row&&value.inside}).toBe(true)
+ try {
+  await expect.poll(async()=>{const value=await geometry();return value.canvas>=80&&value.viewport>=120&&value.treeContent>=value.row&&value.inside}).toBe(true)
+ } finally {
+  writeFileSync(info.outputPath('pdf-transfer-short-geometry.json'),JSON.stringify(await geometry(),null,2))
+ }
  const measured=await geometry();expect(measured.toolbarOverflow).toBe('auto')
  expect(measured.toolbarHeight).toBeGreaterThan(0)
  const refresh=files.getByRole('button',{name:'刷新当前文件夹',exact:true});await refresh.scrollIntoViewIfNeeded();await refresh.click({trial:true})

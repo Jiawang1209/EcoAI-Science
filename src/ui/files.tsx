@@ -1065,7 +1065,7 @@ export function FilesView({
   const 树宽 = useStore($fileTreeWidth)
   const 树高 = useStore($fileTreeHeight)
   const 容器 = useRef<HTMLDivElement>(null)
-  const [可用, 设可用] = useState({ width: 0, height: 0, transferMaxHeight: 0, transferTight: false, toolbarMaxHeight: Infinity, treeMinimumHeight: 0 })
+  const [可用, 设可用] = useState({ width: 0, height: 0, transferMaxHeight: 0, transferTight: false, toolbarMaxHeight: Infinity, treeMinimumHeight: 0, previewMinimumHeight: 96 })
   // 文件读取期间仍按后缀识别，切换两张图时不闪回旧树高。
   const 文件类 = selected ? 文件类按名字(selected, "file") : undefined
   const 视觉文件 = content ? content.kind === "pdf" || content.kind === "image" : 文件类 === "pdf" || 文件类 === "image"
@@ -1076,10 +1076,21 @@ export function FilesView({
     if (!el) return
     const fixedSelector = ":scope > .files-where, :scope > .files-transfers, :scope > .files-row-note"
     const measure = () => {
+      const px = (value: string) => parseFloat(value) || 0
+      const insets = (style: CSSStyleDeclaration) => px(style.paddingTop) + px(style.paddingBottom) + px(style.borderTopWidth) + px(style.borderBottomWidth)
+      const outerHeight = (child: HTMLElement) => {
+        const style = getComputedStyle(child)
+        return child.hidden || style.display === 'none' || style.visibility === 'hidden' || style.position === 'absolute' || style.position === 'fixed'
+          ? 0 : child.getBoundingClientRect().height + px(style.marginTop) + px(style.marginBottom)
+      }
+      // Explicit empty grid tracks still have gaps. Reserve their space before
+      // allocating toolbar, tree, preview and transfer heights.
+      const containerStyle = getComputedStyle(el), rows = !previewOpen ? 4 : readingExpanded ? 3 : 铺开 ? 4 : 5
+      const height = Math.max(0, el.clientHeight - px(containerStyle.paddingTop) - px(containerStyle.paddingBottom) - (rows - 1) * px(containerStyle.rowGap))
       const fixed = [...el.querySelectorAll<HTMLElement>(fixedSelector)]
-        .reduce((sum, child) => sum + child.getBoundingClientRect().height, 0)
+        .reduce((sum, child) => sum + outerHeight(child), 0)
       const footer = el.querySelector<HTMLElement>(":scope > .files-transfers")
-      const footerHeight = footer?.getBoundingClientRect().height ?? 0
+      const footerHeight = footer ? outerHeight(footer) : 0
       const details = footer?.querySelector<HTMLElement>(".transfer-scroll")
       // 展开后至少留到首条任务进度线底部，避免5px的线只露出一部分。
       // 通常占三分之一，必要时增长到一半；保留完整目录行和带内边距的预览。
@@ -1089,7 +1100,6 @@ export function FilesView({
         : 32
       const card = footer?.querySelector<HTMLElement>(":scope > .xfer")
       const cardStyle = card ? getComputedStyle(card) : undefined
-      const px = (value: string) => parseFloat(value) || 0
       // 摘要本身也可能被压缩。按其子项自然高度、间距和边框求和，收起时同样可降级，
       // 不能等用户先点到一个已经被裁掉的展开按钮，也不依赖被裁剪的 footer/card 高度。
       const chromeHeight = card && cardStyle ? [...card.children].filter(child => child !== details).reduce((height, child) => {
@@ -1098,7 +1108,7 @@ export function FilesView({
       }, 0) + px(cardStyle.paddingTop) + px(cardStyle.paddingBottom) + px(cardStyle.borderTopWidth) + px(cardStyle.borderBottomWidth)
         + px(cardStyle.marginTop) + px(cardStyle.marginBottom) + Math.max(0, card.children.length - 1) * px(cardStyle.rowGap) : 0
       const toolbar = el.querySelector<HTMLElement>(':scope > .files-where')
-      const toolbarHeight = toolbar?.getBoundingClientRect().height ?? 0
+      const toolbarHeight = toolbar ? outerHeight(toolbar) : 0
       const toolbarStyle = toolbar ? getComputedStyle(toolbar) : undefined
       const toolbarMinimum = !toolbar || toolbar.hidden ? 0 : Math.ceil((toolbar.querySelector('.files-navigation-controls, .btn')?.getBoundingClientRect().height || 32)
         + px(toolbarStyle?.paddingTop ?? '') + px(toolbarStyle?.paddingBottom ?? '')
@@ -1110,23 +1120,42 @@ export function FilesView({
       const treeMinimumHeight = Math.ceil((tree?.querySelector('.tree-row')?.getBoundingClientRect().height || 24)
         + treePx('marginTop') + treePx('marginBottom') + treePx('paddingTop') + treePx('paddingBottom')
         + treePx('borderTopWidth') + treePx('borderBottomWidth') + scrollbar)
-      const bodyMinimum = (el.querySelector<HTMLElement>('.file-tree-box')?.hidden ? 0 : treeMinimumHeight)
-        + (el.querySelector('.file-preview') ? 96 : 0)
+      const preview = el.querySelector<HTMLElement>(':scope > .file-preview')
+      const viewport = preview?.querySelector<HTMLElement>('.pdf-reader:not(.is-expanded) .pdf-reader-viewport')
+      let previewMinimumHeight = preview ? 96 : 0
+      if (viewport && preview) {
+        // Measure fixed chrome itself, never infer it from an already squeezed
+        // body rectangle. The page gets 96px of content plus viewport padding.
+        previewMinimumHeight = 96
+        for (let node: HTMLElement | null = viewport; node; node = node.parentElement) {
+          const style = getComputedStyle(node)
+          previewMinimumHeight += insets(style) + px(style.marginTop) + px(style.marginBottom)
+          if (node === preview) break
+        }
+        for (const chrome of preview.querySelectorAll<HTMLElement>('.pdf-file-preview > .visual-preview-head, .pdf-reader > .pdf-reader-toolbar, .pdf-reader > .pdf-search, .pdf-reader > .pdf-reading-status')) {
+          previewMinimumHeight += outerHeight(chrome)
+          observer?.observe(chrome)
+        }
+        previewMinimumHeight = Math.ceil(previewMinimumHeight)
+        observer?.observe(viewport)
+      }
+      const treeMinimum = el.querySelector<HTMLElement>('.file-tree-box')?.hidden ? 0 : treeMinimumHeight
+      const bodyMinimum = 铺开 ? Math.max(treeMinimum, previewMinimumHeight) : treeMinimum + previewMinimumHeight
       // Scroll the address/actions instead of sacrificing the directory viewport or preview.
       // Keep the existing natural footer measurement and transferTight fallback.
-      const footerBudget = Math.min(el.clientHeight / 2, Math.max(0, el.clientHeight - (fixed - toolbarHeight - footerHeight) - bodyMinimum - toolbarMinimum))
-      const toolbarMaxHeight = Math.max(toolbarMinimum, el.clientHeight - (fixed - toolbarHeight - footerHeight) - bodyMinimum
+      const footerBudget = Math.min(height / 2, Math.max(0, height - (fixed - toolbarHeight - footerHeight) - bodyMinimum - toolbarMinimum))
+      const toolbarMaxHeight = Math.max(toolbarMinimum, height - (fixed - toolbarHeight - footerHeight) - bodyMinimum
         - Math.min(footerBudget, chromeHeight + (details ? detailMinimum : 0)))
-      const availableHeight = Math.max(0, el.clientHeight - fixed + footerHeight)
-      const transferMaxHeight = Math.min(el.clientHeight / 2, Math.max(Math.min(32, el.clientHeight / 2), Math.min(
+      const availableHeight = Math.max(0, height - fixed + footerHeight)
+      const transferMaxHeight = Math.min(height / 2, Math.max(Math.min(32, height / 2), Math.min(
         Math.max(0, availableHeight - bodyMinimum),
         Math.max(chromeHeight + detailMinimum, availableHeight / 3),
       )))
       // 极窄短窗里元数据可能占掉大半高度。详情连按钮都放不下时，让整个传输区滚动，
       // 不把内层压成 0 再由 overflow:hidden 永久挡住。按子卡自身内容算，避免随裁剪高度来回切换。
       const transferTight = transferMaxHeight < chromeHeight + (details ? Math.max(64, detailMinimum) : 0)
-      const next = { width: el.clientWidth, height: Math.max(0, el.clientHeight - fixed), transferMaxHeight, transferTight, toolbarMaxHeight, treeMinimumHeight }
-      设可用(prev => prev.width === next.width && prev.height === next.height && prev.transferMaxHeight === next.transferMaxHeight && prev.transferTight === next.transferTight && prev.toolbarMaxHeight === next.toolbarMaxHeight && prev.treeMinimumHeight === next.treeMinimumHeight ? prev : next)
+      const next = { width: el.clientWidth, height: Math.max(0, height - fixed), transferMaxHeight, transferTight, toolbarMaxHeight, treeMinimumHeight, previewMinimumHeight }
+      设可用(prev => prev.width === next.width && prev.height === next.height && prev.transferMaxHeight === next.transferMaxHeight && prev.transferTight === next.transferTight && prev.toolbarMaxHeight === next.toolbarMaxHeight && prev.treeMinimumHeight === next.treeMinimumHeight && prev.previewMinimumHeight === next.previewMinimumHeight ? prev : next)
     }
     const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure)
     observer?.observe(el)
@@ -1137,16 +1166,22 @@ export function FilesView({
     // This wrapper survives the empty/loading/result search transition.
     const treeContent = el.querySelector('.file-tree-box')
     if (treeContent) contentObserver?.observe(treeContent, { childList: true, subtree: true, characterData: true })
+    const previewContent = el.querySelector('.file-preview')
+    if (previewContent) {
+      observer?.observe(previewContent)
+      contentObserver?.observe(previewContent, { childList: true, subtree: true, characterData: true })
+    }
     window.addEventListener("resize", measure)
     measure()
     return () => { observer?.disconnect(); contentObserver?.disconnect(); window.removeEventListener("resize", measure) }
-  }, [铺开, directoryTransfers !== undefined, 行注 !== undefined, 搜着])
+  }, [铺开, directoryTransfers !== undefined, 行注 !== undefined, 搜着, previewOpen, readingExpanded, content?.kind])
+  const 预览保留高 = Math.max(160, 可用.previewMinimumHeight)
   const 期望树高 = 可用.height > 0
-    ? clampFileTree(视觉文件 && !手调视觉树 ? Math.min(树高, 可用.height * .3) : 树高, 可用.height)
+    ? clampFileTree(视觉文件 && !手调视觉树 ? Math.min(树高, 可用.height * .3) : 树高, 可用.height, 预览保留高)
     : 树高
   // 矮窗临时缩小目录，避免最小树高把预览挤出网格；不改写用户拖动偏好。
-  const 显示树高 = 可用.height > 0 && 可用.height < FILE_TREE_MIN + 160
-    ? Math.min(期望树高, Math.max(可用.treeMinimumHeight, Math.min(可用.height * .4, 可用.height - 96)))
+  const 显示树高 = 可用.height > 0 && 可用.height < FILE_TREE_MIN + 预览保留高
+    ? Math.min(期望树高, Math.max(可用.treeMinimumHeight, Math.min(可用.height * .4, 可用.height - 可用.previewMinimumHeight)))
     : 期望树高
   const 显示树宽 = 可用.width > 0 ? clampFileTree(树宽, 可用.width) : 树宽
   return (
@@ -1381,8 +1416,8 @@ export function FilesView({
           attach="edge"
           orientation={铺开 ? "vertical" : "horizontal"}
           width={铺开 ? 显示树宽 : 显示树高}
-          min={FILE_TREE_MIN}
-          max={Math.max(FILE_TREE_MIN, (铺开 ? 可用.width : 可用.height) - 160)}
+          min={铺开 ? FILE_TREE_MIN : Math.min(FILE_TREE_MIN, 显示树高)}
+          max={铺开 ? Math.max(FILE_TREE_MIN, 可用.width - 160) : Math.max(Math.min(FILE_TREE_MIN, 显示树高), 可用.height - 预览保留高)}
           onResize={(px, phase) => {
             if (铺开) setFileTreeWidth(px, 可用.width, phase === "commit")
             else {
