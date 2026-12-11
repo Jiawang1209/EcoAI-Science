@@ -1,0 +1,9 @@
+# PDF gallery manual-crop follow-up
+
+Reference DAWN 0154a712; EcoAI baseline c9280d6d. Independent branch codex/pdf-gallery-crop. Previously the successful screenshot-question path cleared the only region needed by the gallery entry. The gallery now provides an explicit crop action, keeps the selected library mounted while uncovering the PDF, previews the region on completion, and writes only after the user confirms collection. The existing screenshot-question path still stages into the main draft.
+
+Independent review found and resolved two additional boundaries before integration: transient crop/pending state and asynchronous work are tied to session/client/document generation, and every menu/close/Escape path cancels active cropping. Same-PDF session changes preserve reading position. Once a backend operation is submitted it may complete; owner changes prevent subsequent operations and stale UI writes rather than rolling back committed work.
+
+Evidence under comprehensive-recheck-20261211/pdf-gallery-crop includes effective red tests (owner/pending/switch/held async) and final 7 UI files / 147 passing assertions. Root built the private complete runtime and reran the previously missing worker-backed Node case: related Node 4 files / 24 passed. Real Electron gallery-crop-desktop passed 10/10 with zero failures, skips or retries, including actual mouse cropping with unchanged draft until explicit collection, ordinary screenshot-question behavior, advanced literature, source navigation, lifecycle and keyboard behavior.
+
+This branch adds no operation or product-version change. Integration also carries protocol 8.56 from the separately accepted thinking-source branch. TypeScript and complete integrated gates are recorded in the overall recheck report. No installed App, formal user data or main/dist was changed.
