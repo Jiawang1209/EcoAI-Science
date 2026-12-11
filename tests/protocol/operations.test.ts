@@ -34,6 +34,10 @@ describe("操作注册表", () => {
         "browseDirectory", "readBrowserFile", "searchBrowserFiles", "openBrowserFile",
         "readCodeDocument", "saveCodeDocument", "getLocalTools", "probeLocalTools", "setLocalTool",
         "createProject", "updateProject",
+        "getPdfReading", "putPdfReading", "recognisePdfPage", "cancelPdfOcr",
+        "getLiteratureLibrary", "editLiteratureLibrary", "addLiteraturePdf", "previewLiteratureImport", "commitLiteratureImport", "editLiteraturePaper", "transferLiteraturePapers", "openLiteraturePaper", "searchLiteratureLibraries", "saveLiteratureFigure", "editLiteratureFigure", "readLiteratureFigure",
+        "readPdfRange", "closePdfRange", "getPdfTranslations", "translatePdfPassage", "cancelPdfResearch", "collectPdfLibrary", "listPdfLibrary", "updatePdfLibrary", "removePdfLibrary", "searchPdfLibrary", "exportPdfReading", "exportPdfTranslation",
+
         "listInstalledSkillFiles", "readInstalledSkillFile", "refreshSessionSkills", "setSkillTags", "setSkillsInvocation",
         "searchSkillCatalog", "inspectGithubSkills", "previewGithubSkill", "readSkillPreviewFile", "discardSkillPreview", "installGithubSkill", "getSkillOrigin",
         "getArtifactHistory", "getArtifactSource", "checkArtifactCurrent", "retainArtifactResults", "captureAndRetainCurrent", "listRetainedResults", "readRetainedArtifact", "deleteRetainedResult", "cancelArtifactRetention",

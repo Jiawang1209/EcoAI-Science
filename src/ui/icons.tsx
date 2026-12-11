@@ -152,6 +152,14 @@ export function 复制图标({ className }: 图标属性 = {}) {
   )
 }
 
+export function 下划线图标({ className }: 图标属性 = {}) {
+  return (
+    <描边壳 {...(className ? { className } : {})}>
+      <path d="M4 2.5v5a4 4 0 0 0 8 0v-5M3 14h10" />
+    </描边壳>
+  )
+}
+
 /** 铅笔。**「改这句话」的意思**，不是「写一句新的」 */
 export function 铅笔图标({ className }: 图标属性 = {}) {
   return (

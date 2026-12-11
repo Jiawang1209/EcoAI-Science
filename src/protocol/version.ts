@@ -600,7 +600,8 @@
 /** 8.52: explicit thinking activity and shared conversation/terminal process presentation. */
 /** 8.53: per-reply model identity and ordered thinking fragments. */
 /** 8.54: selected conversation/terminal context and scoped pending terminal quotes. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.54"
+/** 8.55: version-bound PDF reading, OCR, source references and research libraries. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.55"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 

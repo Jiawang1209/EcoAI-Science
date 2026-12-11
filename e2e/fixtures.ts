@@ -1,3 +1,5 @@
+// @ts-expect-error shared isolated PDF source fixture
+import {pdfReadingScenario} from '../scripts/mock-pdf-reading.mjs'
 // @ts-expect-error shared isolated JavaScript workflow fixture
 import {sciencePipelineScenario} from '../scripts/mock-science-pipeline.mjs'
 // @ts-expect-error shared isolated JavaScript workflow fixture
@@ -354,6 +356,7 @@ export interface MockToolCallSpec {
 }
 
 export interface DawnOptions {
+  pdfReadingSources?:boolean
   scienceBatch?:boolean|'numeric-error'|'basic-error'|'incremental'|'parallel'
   /** Resolve three explicitly named scientific roles through the real Bot registry. */
   scienceBatchBotExecutors?:boolean
@@ -639,6 +642,7 @@ export const test = base.extend<{ dawnOptions: DawnOptions; dawn: DawnFixture }>
       toolCall: explicitToolCall,
       ...(dawnOptions.scienceBatch?{scenario:scienceBatchScenario(typeof dawnOptions.scienceBatch==='string'?dawnOptions.scienceBatch:'pass',{botExecutors:dawnOptions.scienceBatchBotExecutors})}:{}),
       ...(composedPipeline?{scenario:composedPipeline}:{}),
+      ...(dawnOptions.pdfReadingSources ? {scenario:pdfReadingScenario()} : {}),
       ...(dawnOptions.reply !== undefined ? { reply: dawnOptions.reply } : {}),
       ...(dawnOptions.thinking ? { thinking: dawnOptions.thinking } : {}),
       ...(dawnOptions.thinkingBeforeTools ? { thinkingBeforeTools: true } : {}),
