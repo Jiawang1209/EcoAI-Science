@@ -55,9 +55,9 @@ test("**多行草稿里按 ↑ 是上移一行，不是换掉整段**", async ({
   await expect(输入).toHaveValue("第一行\n第二行")
 })
 
-test("**一键复制**：复制的是原文，且看得见它复制成功了", async ({ dawn, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"])
+test("**一键复制**：复制的是原文，且看得见它复制成功了", async ({ dawn }) => {
   const { page } = dawn
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
   await 开一段临时会话(page)
   await page.getByPlaceholder(/输入问题/).fill("要被复制走的这句")
   await page.getByRole("button", { name: "发送", exact: true }).click()
