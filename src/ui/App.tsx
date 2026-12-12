@@ -4546,6 +4546,8 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   useEffect(() => {
     const source = selectionQuoteJump?.quote.source
     if (!source) return
+    // A new source navigation supersedes earlier same-page session creation.
+    invalidateAppNavigation()
     const navigation = quoteNavigation()
     const route = 回段依赖()
     const guardedRoute: 回到那段依赖 = {...route,

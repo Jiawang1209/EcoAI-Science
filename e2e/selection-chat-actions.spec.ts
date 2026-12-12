@@ -94,6 +94,7 @@ for(const home of [false,true])test(`${home?'homepage':'dock'} terminal selectio
     await page.getByRole('button',{name:'在这里再开一段',exact:true}).click();await expect(page.locator('main.main textarea.composer-field')).toBeVisible()
     await expect(side.getByLabel('待发引用')).toBeVisible()
     await side.getByRole('button',{name:'查看引用来源 1',exact:true}).click()
+    await expect(page.locator('main.main .dock')).toHaveAttribute('data-terminal-id',target.terminalId)
     await expect(page.locator('main.main .dock .xterm-screen')).toContainText('TERMINAL_SELECTION_SOURCE_OK')
     await expect(page.getByText('原终端已经关闭，引用原文仍保留',{exact:true})).toHaveCount(0)
   }

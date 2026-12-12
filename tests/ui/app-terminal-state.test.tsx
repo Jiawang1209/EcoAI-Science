@@ -482,3 +482,17 @@ it('a source jump cancels a pending auto-created terminal before awaiting contro
   await waitFor(()=>expect($dockSessionId.get()).toBe('quote-target'))
   expect(h.calls.filter(x=>x.op==='selectTerminal').at(-1)?.req.terminalId).toBe('quote-target')
 })
+
+it('a source jump supersedes an earlier main conversation creation on the same page',async()=>{
+  const h=harness();h.projectQuoteSources();await mount(h,'s1')
+  await waitFor(()=>expect($dockSessionId.get()).toBeDefined())
+  fireEvent.click(screen.getByRole('button',{name:'在这里再开一段'}))
+  await waitFor(()=>expect(h.sideCreations).toHaveLength(1))
+  await act(async()=>{requestSelectionQuoteSource({id:'00000000-0000-4000-8000-000000000004',text:'SOURCE_OUTPUT',source:{kind:'terminal',terminalId:'quote-target',label:'终端输出片段'}})})
+  await waitFor(()=>expect($dockSessionId.get()).toBe('quote-target'))
+  await act(async()=>{h.sideCreations[0]!()})
+  await waitFor(()=>expect(h.calls.some(x=>x.op==='acquireLease'&&x.req.sessionId==='side-created')).toBe(true))
+  expect($activeProjectId.get()).toBe('p2')
+  expect($activeSessionId.get()).toBeUndefined()
+  expect($dockSessionId.get()).toBe('quote-target')
+})

@@ -69,7 +69,7 @@ export function TerminalDock({
   const location = remote ? `${remote.label}:${remote.cwd}` : workspace
 
   return (
-    <section className={`dock${fullPage ? " terminal-workspace" : ""}`} aria-label={t("终端")}>
+    <section data-terminal-id={currentId} className={`dock${fullPage ? " terminal-workspace" : ""}`} aria-label={t("终端")}>
       <div className="dock-tabs">
         <span className="dock-title"><终端图标 />{t("终端")}</span>
         <div className="dock-terminal-tabs">
