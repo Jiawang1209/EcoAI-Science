@@ -126,3 +126,41 @@ for (const screen of ['welcome', 'conversation']) {
     })
   })
 }
+
+test('attachment IPC rollback preserves a replacement batch and restores the draft for retry',async({dawn})=>{
+ const {page,app}=dawn;await 在项目里开会话(page)
+ await app.evaluate(({ipcMain})=>{
+  const fs=process.getBuiltinModule('fs')!,path=process.getBuiltinModule('path')!,{syncBuiltinESMExports}=process.getBuiltinModule('module')!
+  const original=fs.writeFileSync
+  fs.writeFileSync=((...args:Parameters<typeof fs.writeFileSync>)=>{
+   const target=String(args[0])
+   if(path.basename(target)!=='rollback-proof.txt')return Reflect.apply(original,fs,args)
+   const batch=path.dirname(target),protectedFile=path.join(batch,'replacement-owned.txt')
+   fs.renameSync(batch,batch+'-original');fs.mkdirSync(batch)
+   original(protectedFile,'preserve this replacement')
+   ;(globalThis as unknown as {attachmentRollbackPath:string}).attachmentRollbackPath=protectedFile
+   throw new Error('audit attachment rollback failure')
+  }) as typeof fs.writeFileSync
+  syncBuiltinESMExports()
+  ipcMain.once('dawn:audit:restore-attachment-write',()=>{fs.writeFileSync=original;syncBuiltinESMExports()})
+ })
+ try{
+  await page.evaluate(()=>{
+   const data=new DataTransfer();data.items.add(new File(['retry bytes'],'rollback-proof.txt',{type:'text/plain'}))
+   document.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}))
+  })
+  const input=page.locator('main.main .composer textarea')
+  await expect(input).toHaveValue('@rollback-proof.txt ')
+  await input.fill('@rollback-proof.txt retry attachment')
+  await page.getByRole('button',{name:'发送',exact:true}).click()
+  await expect(page.getByText(/audit attachment rollback failure/).last()).toBeVisible()
+  await expect(input).toHaveValue('@rollback-proof.txt retry attachment')
+  const protectedFile=await app.evaluate(()=>(globalThis as unknown as {attachmentRollbackPath:string}).attachmentRollbackPath)
+  expect(readFileSync(protectedFile,'utf8')).toBe('preserve this replacement')
+  await app.evaluate(({ipcMain})=>{ipcMain.emit('dawn:audit:restore-attachment-write')})
+  await page.getByRole('button',{name:'发送',exact:true}).click()
+  await expect(page.getByText(/假模型已应答/).last()).toBeVisible()
+  expect(readFileSync(protectedFile,'utf8')).toBe('preserve this replacement')
+  expect(JSON.stringify(dawn.requests)).toContain('rollback-proof.txt')
+ }finally{await app.evaluate(({ipcMain})=>{ipcMain.emit('dawn:audit:restore-attachment-write')})}
+})

@@ -15,7 +15,7 @@
  * （批次目录名含 UUID 不会撞车，写完才返回，途中抛错就整目录删掉——同样到不了「半截可见」）。
  */
 import { createHash, randomUUID } from "node:crypto"
-import { constants, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { constants, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, lstatSync, realpathSync, type Stats, writeFileSync } from "node:fs"
 import { copyFileSync } from "node:fs"
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path"
 
@@ -72,6 +72,19 @@ function 必须在里面(根: string, 目标: string): void {
   }
 }
 
+type 批次归属 = { 父目录: string; 父身份: Stats; 批次身份: Stats }
+const 同一目录 = (now: Stats, original: Stats) => now.isDirectory() && !now.isSymbolicLink() && now.dev === original.dev && now.ino === original.ino
+/** A replaced batch or parent is no longer ours to remove. Keep the original write error. */
+function 撤回未完成批次(目录: string, 归属: 批次归属): void {
+  try {
+    const 父 = dirname(目录)
+    if (realpathSync(父) !== 归属.父目录 || !同一目录(lstatSync(父), 归属.父身份)) return
+    if (同一目录(lstatSync(目录), 归属.批次身份)) rmSync(目录, { recursive: true, force: true })
+  } catch {
+    // Missing, inaccessible or replaced entities are not safe rollback targets.
+  }
+}
+
 /**
  * 发送那一刻把排队的文件写进工作区。**写一半抛错就整个批次目录删掉**——
  * 正式目录里永远不出现半截批次（与它 staging→rename 达成同一件事的更短路径）。
@@ -91,7 +104,12 @@ export function 存附件(工作区: string, sessionId: string, 文件们: reado
   const 批次名 = `${new Date().toISOString().replace(/[:.]/g, "-")}-${randomUUID().slice(0, 8)}`
   const 批次目录 = join(根, 会话目录名(sessionId), 批次名)
   必须在里面(根, 批次目录)
-  mkdirSync(批次目录, { recursive: true })
+  const 父 = dirname(批次目录)
+  mkdirSync(父, { recursive: true })
+  const 父目录 = realpathSync(父), 父身份 = lstatSync(父)
+  // Exclusive creation: a colliding pre-existing batch must never be adopted or rolled back.
+  mkdirSync(批次目录)
+  const 归属: 批次归属 = { 父目录, 父身份, 批次身份: lstatSync(批次目录) }
   const 占了 = new Set<string>([MARKER])
   const 相对路径们: string[] = []
   const 清单文件: { 名: string; 原名: string; 字节: number }[] = []
@@ -115,7 +133,7 @@ export function 存附件(工作区: string, sessionId: string, 文件们: reado
       { flag: "wx" },
     )
   } catch (e) {
-    rmSync(批次目录, { recursive: true, force: true })
+    撤回未完成批次(批次目录, 归属)
     throw e
   }
   return { 批次目录, 相对路径们 }
