@@ -4556,6 +4556,8 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     if (source.kind === "pdf" && source.pdf) {
       requestPdfJump(source.pdf)
     } else if (source.kind === "terminal" && source.terminalId) {
+      // The source jump owns terminal selection before its first asynchronous read.
+      terminalIntent.current++
       void (async () => {
         const id = source.terminalId!
         const state = await client.get<import('../protocol/terminal.js').TerminalControlState>('getTerminalControl', {terminalId:id})

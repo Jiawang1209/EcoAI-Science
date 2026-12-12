@@ -20,6 +20,8 @@ function harness() {
   const pending: { id: string; req: any; finish: () => void; fail: () => void }[] = []
   const modes = new Map<string, any>()
   const snapshots: ((text: string) => void)[] = []
+  const controlReplies: ((value: unknown) => void)[] = []
+  let holdControl = false
   const modeReplies: ((value: unknown) => void)[] = []
   const modeChangeReplies: (() => void)[] = []
   const selectionReplies: (() => void)[] = []
@@ -65,7 +67,7 @@ function harness() {
       case 'getTerminalAgentMode': value = holdMode
         ? await new Promise(resolve => { holdMode = false; modeReplies.push(resolve) })
         : modes.get(req.terminalId) ?? { mode: 'normal' }; break
-      case 'getTerminalControl': value={id:req.terminalId,instanceId:'i-'+req.terminalId,pid:42,cwd:'/work/p2',command:'/bin/bash',alive:true,controlled:true,ownerSessionId:'project:p2',mode:'shell',cols:80,rows:24,revision:0};break
+      case 'getTerminalControl': value=holdControl ? await new Promise(resolve => { holdControl=false;controlReplies.push(resolve) }) : {id:req.terminalId,instanceId:'i-'+req.terminalId,pid:42,cwd:'/work/p2',command:'/bin/bash',alive:true,controlled:true,ownerSessionId:'project:p2',mode:'shell',cols:80,rows:24,revision:0};break
       case 'getTerminalAgentAttachments': value = { revision: 0, pending: [] }; break
       case 'setTerminalAgentMode':
         if (rejectModeChange) throw Error('remote detach rejected')
@@ -81,7 +83,7 @@ function harness() {
     ;(OPERATIONS as any)[op]?.response.parse(value)
     return { ok: true, workbenchProtocolVersion: WORKBENCH_PROTOCOL_VERSION, data: value, warnings: [] }
   }
-  return { client: createClient(invoke, () => () => {}, async () => null), calls, pending, modes, snapshots, modeReplies, modeChangeReplies, selectionReplies,sideCreations,
+  return { client: createClient(invoke, () => () => {}, async () => null), calls, pending, modes, snapshots, controlReplies, holdNextControl() { holdControl=true }, modeReplies, modeChangeReplies, selectionReplies,sideCreations,
     projectQuoteSources() { entries.push(session('quote-first','pty','p2'),session('quote-target','pty','p2'),session('p2-side','native','p2'));$终端归属.set(new Map([['quote-first','project:p2'],['quote-target','project:p2']]));localStorage.setItem(SIDE_SESSION_KEY,JSON.stringify({'p:p2':'p2-side'})) },
     holdNextModeChange() { holdModeChange = true },
     rejectModeChange() { rejectModeChange = true },
@@ -466,4 +468,17 @@ it('an older return completion cannot clear the busy state of a newer return to 
   expect((screen.getByRole('button', { name: '返回会话' }) as HTMLButtonElement).disabled).toBe(true)
   await act(async () => { h.modeReplies[1]!({ mode: 'normal' }) })
   await waitFor(() => expect($dockOpen.get()).toBe(false))
+})
+
+it('a source jump cancels a pending auto-created terminal before awaiting control',async()=>{
+  const h=harness();h.projectQuoteSources();h.defer();await mount(h,'s1')
+  await waitFor(()=>expect(h.pending).toHaveLength(1))
+  h.holdNextControl()
+  await act(async()=>{requestSelectionQuoteSource({id:'00000000-0000-4000-8000-000000000003',text:'SOURCE_OUTPUT',source:{kind:'terminal',terminalId:'quote-target',label:'终端输出片段'}})})
+  await waitFor(()=>expect(h.controlReplies).toHaveLength(1))
+  await h.finish(0)
+  await act(async()=>{h.controlReplies[0]!({id:'quote-target',instanceId:'i-quote-target',pid:42,cwd:'/work/p2',command:'/bin/bash',alive:true,controlled:true,ownerSessionId:'project:p2',mode:'shell',cols:80,rows:24,revision:0})})
+  await waitFor(()=>expect($activeProjectId.get()).toBe('p2'))
+  await waitFor(()=>expect($dockSessionId.get()).toBe('quote-target'))
+  expect(h.calls.filter(x=>x.op==='selectTerminal').at(-1)?.req.terminalId).toBe('quote-target')
 })
