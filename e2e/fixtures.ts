@@ -46,10 +46,15 @@ export { CANNED_REPLY }
  * 子 agent 面板直接渲染 ToolRow，不适用此夹具。
  */
 export async function 展开过程(owner: Locator, processIndex = 0, timeout = 30_000): Promise<void> {
-  const head = owner.locator(".response-process-head").nth(processIndex)
-  await expect(head).toBeVisible({ timeout })
-  if (await head.getAttribute("aria-expanded") === "false") await head.click()
-  await expect(head).toHaveAttribute("aria-expanded", "true")
+  const process = owner.locator('.response-process').nth(processIndex)
+  await expect(process).toBeVisible({timeout})
+  const whole = process.locator('.response-process-head')
+  if (await whole.count() && await whole.getAttribute('aria-expanded') === 'false') await whole.click()
+  await expect(process.locator('.response-phase-head').first()).toBeVisible({timeout})
+  for (const phase of await process.locator('.response-phase-head').all()) {
+    if (await phase.getAttribute('aria-expanded') === 'false') await phase.click()
+    await expect(phase).toHaveAttribute('aria-expanded','true')
+  }
 }
 
 /**
@@ -342,6 +347,8 @@ export interface MockToolCallSpec {
    * 而那正是 `Agent is already processing` 发生的地方。
    */
   say?: string
+  /** Reasoning streamed before this tool call. */
+  thinking?: string
   /**
    * 只在第一次请求时触发。**默认 true，而且几乎总该是 true**——
    * 否则模型拿到工具结果后会再调一次，一路循环到撞上限，用例表现为超时。
@@ -578,21 +585,27 @@ function 一条的状态机(spec: MockToolCallSpec) {
     // **先判 `when`、再动状态机**：没对上的请求不许吃掉 `once` 那一次
     if (spec.when !== undefined && !(最后一句用户话(body) ?? "").includes(spec.when)) return undefined
     if(spec.duringTask!==undefined){const user=body.messages?.findLast(message=>message.role==='user');if(!(最后一句用户话({messages:user?[user]:[]})??'').includes(spec.duringTask))return undefined}
+    const call = () => ({
+      toolName: spec.toolName,
+      args: spec.args,
+      ...(spec.say ? { say: spec.say } : {}),
+      ...(spec.thinking ? { thinking: spec.thinking } : {}),
+    })
     if (spec.perTurn) {
       const 最后 = body.messages?.at(-1)
       return 最后?.role === "user"
-        ? { toolName: spec.toolName, args: spec.args, ...(spec.say ? { say: spec.say } : {}) }
+        ? call()
         : undefined
     }
     if (spec.repeat !== undefined) {
       if (次数 >= spec.repeat) return undefined
       次数++
-      return { toolName: spec.toolName, args: spec.args }
+      return call()
     }
     if (fired && (spec.once ?? true)) return undefined
     fired = true
     // ** 不给就不带**：旧用例一个字节不变
-    return { toolName: spec.toolName, args: spec.args, ...(spec.say ? { say: spec.say } : {}) }
+    return call()
   }
 }
 

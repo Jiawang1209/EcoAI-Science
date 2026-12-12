@@ -5,7 +5,7 @@ test.describe('Skill 检索与读取证据', () => {
     const { page } = dawn
     await 开一段临时会话(page)
     const owner = page.locator('main.main')
-    const processIndex = await owner.locator('.response-process-head').count()
+    const processIndex = await owner.locator('.response-process').count()
     const process = owner.locator('.response-process').nth(processIndex)
     const readTool = process.locator('.tool[data-tool-name="use_skill"]')
     await page.getByPlaceholder(/输入问题/).fill('技能检索验收：先检索 EDA 工作流，再读取说明')
@@ -38,7 +38,7 @@ test('实际手动展开写入读取记录并恢复', async ({ dawn }) => {
   const { page } = dawn
   await 开一段临时会话(page)
   const owner = page.locator('main.main')
-  const processIndex = await owner.locator('.response-process-head').count()
+  const processIndex = await owner.locator('.response-process').count()
   const readTool = owner.locator('.response-process').nth(processIndex).locator('.tool[data-tool-name="skill_read"]')
   await page.getByPlaceholder(/输入问题/).fill('/skill:scientific-review 只审不运行')
   await page.getByRole('button', { name: '发送', exact: true }).click()

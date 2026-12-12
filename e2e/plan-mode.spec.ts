@@ -165,10 +165,14 @@ test.describe("先出方案 · 假模型", () => {
     await 等进了对话(page)
     await 切换方案(page, 主区(page), true)
     await 说(主区(page), "偷跑一下")
+    await expect(主区(page).locator('.response-process').first()).toHaveAttribute('data-complete','true')
     await 展开过程(主区(page))
-    const 行 = 主区(page).locator(".tool").filter({ hasText: "write" }).first()
+    const 行 = 主区(page).locator('.tool[data-tool-name="write"]').first()
     await expect(行).toHaveAttribute("data-status", "error", { timeout: 30_000 })
-    // 失败的那条自己会展开（2026-09-15 起）——不再去点，点了反而收起
+    // Grouped errors announce their failure on the phase, and retain explicit detail controls.
+    await expect(主区(page).locator(".response-phase-head")).toContainText("1 条失败")
+    await expect(行.locator(".tool-head")).toHaveAttribute("aria-expanded", "false")
+    await 行.locator(".tool-head").click()
     await expect(行.locator(".tool-head")).toHaveAttribute("aria-expanded", "true")
     await expect(行.locator(".tool-result")).toContainText("先出方案")
     expect(existsSync(join(workspace, "results", "tables", "偷跑.csv"))).toBe(false)
@@ -271,10 +275,11 @@ test.describe("先出方案 · agent 这一轮改了批准过的方案", () => {
     const 相对 = await 批准并等执行完(page, workspace)
     const 批准时 = readFileSync(join(workspace, 相对), "utf8")
 
-    const processIndex = await 主区(page).locator(".response-process-head").count()
+    const processIndex = await 主区(page).locator(".response-process").count()
     await 说(主区(page), "顺手整理一下")
+    await expect(主区(page).locator('.response-process').nth(processIndex)).toHaveAttribute('data-complete','true')
     await 展开过程(主区(page), processIndex)
-    const 行 = 主区(page).locator(".tool").filter({ hasText: "bash" }).last()
+    const 行 = 主区(page).locator('.tool[data-tool-name="bash"]').last()
     /** 这一条门确实放行了——不然证的就是第一道，不是第二道 */
     await expect(行).toHaveAttribute("data-status", "ok", { timeout: 30_000 })
     await expect(主区(page).locator(".turns")).toContainText("批准过的方案被改动过，已从存档恢复", { timeout: 30_000 })

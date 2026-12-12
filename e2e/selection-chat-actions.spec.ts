@@ -1,7 +1,7 @@
 import {mkdirSync,existsSync} from 'node:fs'
 import {join} from 'node:path'
 import {stripVTControlCharacters} from 'node:util'
-import {test,expect,开一段临时会话,在项目里开会话,等进了对话,进坞} from './fixtures.js'
+import {test,expect,开一段临时会话,在项目里开会话,等进了对话,进坞,展开过程} from './fixtures.js'
 import type {Page,Locator} from '@playwright/test'
 test.afterEach(async({dawn},info)=>{
   if(info.status!==info.expectedStatus)await info.attach('selection-request-evidence',{body:JSON.stringify({requests:dawn.requests,terminalOwner:await dawn.page.evaluate(()=>sessionStorage.getItem('dawn.window.terminal-owner'))},null,2),contentType:'application/json'})
@@ -110,7 +110,8 @@ test.describe('thought and actual tool result selection',()=>{
     const {page}=dawn;await 开一段临时会话(page,'检查思考和执行结果')
     const main=page.locator('main.main'),process=main.locator('.response-process').last(),head=process.locator('.response-process-head')
     await expect(main.locator('.turn.agent').last()).toContainText('假模型已应答')
-    if(await head.getAttribute('aria-expanded')==='false')await head.click()
+    await expect(process).toHaveAttribute('data-complete','true')
+    await 展开过程(main,await main.locator('.response-process').count()-1)
     const thought=process.locator('.response-thought').first()
     if(!await thought.evaluate((element:HTMLDetailsElement)=>element.open))await thought.locator('summary').click()
     const input=main.locator('textarea.composer-field');await input.fill('保留引用期间的草稿')
@@ -182,7 +183,7 @@ test.describe('running thinking quotation survives turn absorption',()=>{
     const {page}=dawn;await 开一段临时会话(page)
     const main=page.locator('main.main'),input=main.locator('textarea.composer-field')
     await input.fill('核查运行中的思考引用');await input.press('Enter')
-    const process=main.locator('.response-process').last(),head=process.locator('.response-process-head')
+    const process=main.locator('.response-process').last(),head=process.locator('.response-phase-head')
     await expect(head).toBeVisible();await head.click()
     const thought=process.locator('.response-thought').first()
     await expect(thought.locator('.response-thought-text')).toContainText('RUNNING_THOUGHT_SOURCE')
@@ -194,7 +195,8 @@ test.describe('running thinking quotation survives turn absorption',()=>{
     await page.getByRole('button',{name:'添加到对话',exact:true}).click()
     await expect(main.getByLabel('待发引用')).toContainText('RUNNING_THOUGHT_SOURCE')
     await expect(main.locator('.turn.agent').last()).toContainText('假模型已应答',{timeout:30000})
-    if(await head.getAttribute('aria-expanded')==='true')await head.click()
+    const whole=process.locator('.response-process-head')
+    if(await whole.getAttribute('aria-expanded')==='true')await whole.click()
     await expect(process.locator('.response-thought')).toHaveCount(0)
     const before=dawn.requests.length
     await main.getByRole('button',{name:'查看引用来源 1',exact:true}).click()

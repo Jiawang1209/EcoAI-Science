@@ -51,6 +51,7 @@ const tool = (over: Partial<Extract<TranscriptItem, { type: "tool" }>> = {}) =>
  */
 const openProcess = (container: HTMLElement) => {
   for (const head of container.querySelectorAll('.response-process-head[aria-expanded="false"]')) fireEvent.click(head)
+  for (const head of container.querySelectorAll('.response-phase-head[aria-expanded="false"]')) fireEvent.click(head)
 }
 const show = (items: TranscriptItem[]) => {
   const r = render(<ConversationView session={session} items={items} onSend={() => {}} />)
@@ -121,13 +122,18 @@ describe("工具调用行 · 名称与状态", () => {
     expect(screen.queryByText("这次调用失败了，但没有给出原因")).toBeNull()
   })
 
-  it("真失败的照旧：挂 error 类、自己弹开、没有结果就说失败了", () => {
+  it("阶段内的真失败保留错误标记，手动展开后说明缺失的原因", () => {
     const { container } = render(
       <ConversationView session={session} items={[tool({ status: "error" })]} onSend={() => {}} />,
     )
     openProcess(container)
     expect(container.querySelector(".tool.error")).not.toBeNull()
-    expect(container.querySelector(".tool-head")?.getAttribute("aria-expanded")).toBe("true")
+    expect(container.querySelector(".response-phase-head")?.textContent).toContain("1 条失败")
+    const head=container.querySelector(".tool-head")!
+    expect(head.getAttribute("aria-expanded")).toBe("false")
+    expect(screen.queryByText("这次调用失败了，但没有给出原因")).toBeNull()
+    fireEvent.click(head)
+    expect(head.getAttribute("aria-expanded")).toBe("true")
     expect(screen.getByText("这次调用失败了，但没有给出原因")).toBeTruthy()
   })
 })

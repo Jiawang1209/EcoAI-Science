@@ -14,10 +14,11 @@ test('default budget demo admits one Pi child, refuses the next and retains acco
  await overview.getByRole('button',{name:'委派限额生效',exact:true}).click()
  await expect(overview).toContainText('当前限制：轮次 1')
  const send=async()=>{
-  const owner=page.locator('main.main'),processIndex=await owner.locator('.response-process-head').count()
+  const owner=page.locator('main.main'),processIndex=await owner.locator('.response-process').count()
   const calls=page.locator('main.main .tool').filter({hasText:'subagent'}),count=await calls.count()
   await page.locator('main.main .composer textarea').fill('演示委派预算')
   await page.getByRole('button',{name:'发送',exact:true}).click()
+  await expect(owner.locator('.response-process').nth(processIndex)).toHaveAttribute('data-complete','true')
   await 展开过程(owner,processIndex)
   await expect(calls).toHaveCount(count+1)
   await expect(calls.last()).toHaveAttribute('data-status',/^(ok|error)$/)

@@ -1421,6 +1421,15 @@ export class NativeRuntime implements AgentRuntime {
     const bashDefinition = createBashToolDefinition(cwd, { exposeSessionEnvironment: false })
     const observedBash = {
       ...bashDefinition,
+      parameters: {
+        ...bashDefinition.parameters,
+        properties: {
+          ...bashDefinition.parameters.properties,
+          description: Type.Optional(Type.String({
+            description: "Briefly state what the command is for, in the user's language. This is shown in the conversation.",
+          })),
+        },
+      },
       execute: async (toolCallId: string, ...args: unknown[]) => {
         const [params,signal]=args as [Record<string,unknown>,AbortSignal|undefined]
         const frozen=taskScope()

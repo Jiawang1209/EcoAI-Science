@@ -30,7 +30,7 @@ test.describe("工具调用的秒表", () => {
     await page.getByPlaceholder(/输入问题/).fill("跑一条慢命令")
     await page.getByRole("button", { name: "发送", exact: true }).click()
 
-    const processHead = page.locator(".response-process-head").last()
+    const processHead = page.locator(".response-phase-head").last()
     await expect(processHead).toBeVisible()
     if (await processHead.getAttribute("aria-expanded") === "false") await processHead.click()
     await expect(processHead).toHaveAttribute("aria-expanded", "true")
@@ -50,6 +50,7 @@ test.describe("工具调用的秒表", () => {
 
     // 跑完之后停表：不再是「已跑」，而是一个定住的耗时
     await expect(page.getByText(/假模型已应答/).last()).toBeVisible({ timeout: 30_000 })
+    await page.locator(".response-process-head").click()
     await expect(秒表).not.toContainText("已跑")
     await expect(秒表).toContainText("秒")
 
@@ -81,7 +82,7 @@ test.describe("执行中的记号", () => {
   await page.getByPlaceholder(/输入问题/).fill("跑一条慢命令")
   await page.getByRole("button", { name: "发送", exact: true }).click()
 
-  const processHead = page.locator(".response-process-head").last()
+  const processHead = page.locator(".response-phase-head").last()
   await expect(processHead).toBeVisible()
   if (await processHead.getAttribute("aria-expanded") === "false") await processHead.click()
   await expect(processHead).toHaveAttribute("aria-expanded", "true")

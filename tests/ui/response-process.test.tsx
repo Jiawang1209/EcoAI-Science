@@ -27,7 +27,8 @@ it('puts one branded model header above a unified process and keeps the answer o
   expect(container.querySelectorAll('.response-process')).toHaveLength(1)
   expect(container.querySelector('.completed-process-head')).toBeNull()
   expect(screen.getByText('最终回答').closest('.response-process')).toBeNull()
-  fireEvent.click(process.querySelector('button')!)
+  fireEvent.click(process.querySelector('.response-process-head')!)
+  fireEvent.click(process.querySelector('.response-phase-head')!)
   expect(process.querySelectorAll('.tool')).toHaveLength(2)
   const thoughts=process.querySelectorAll('.response-thought'),toolRows=process.querySelectorAll('.tool')
   expect(thoughts[0]!.compareDocumentPosition(toolRows[0]!)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -38,23 +39,25 @@ it('preserves manual expansion through thinking/tool/output updates and animates
   const request={...user,responseTiming:{startedAt:Date.now()-1000}}
   const active={...answer,text:'',final:false,thinkingActive:true}
   const {container,rerender}=render(view([request,active]))
-  const head=container.querySelector('.response-process-head')!
+  const head=container.querySelector('.response-phase-head')!
   fireEvent.click(head)
   expect(head.getAttribute('aria-expanded')).toBe('true')
   const activeThought=Array.from(container.querySelectorAll<HTMLDetailsElement>('.response-thought')).at(-1)!
   fireEvent.click(activeThought.querySelector('summary')!)
   expect(activeThought.open).toBe(true)
   rerender(view([request,{...tools[0]!,status:'running'} as TranscriptItem,{...active,thinkingActive:false}]))
-  expect(container.querySelector('.response-process-head')?.getAttribute('aria-expanded')).toBe('true')
+  expect(container.querySelector('.response-phase-head')?.getAttribute('aria-expanded')).toBe('true')
   expect(Array.from(container.querySelectorAll<HTMLDetailsElement>('.response-thought')).at(-1)?.open,'the displayed thought stays readable after thinking stops').toBe(true)
   expect(container.querySelector('.response-process .brain-circuit-icon')?.getAttribute('data-active')).toBe('true')
   rerender(view([{...request,responseTiming:{...request.responseTiming,endedAt:Date.now()}},...tools,answer]))
-  expect(container.querySelector('.response-process-head')?.getAttribute('aria-expanded')).toBe('true')
+  expect(container.querySelector('.response-process-head')?.getAttribute('aria-expanded')).toBe('false')
+  fireEvent.click(container.querySelector('.response-process-head')!)
+  expect(container.querySelector('.response-phase-head')?.getAttribute('aria-expanded')).toBe('true')
 })
 it('keeps the tool step inside the fold and the brain clock on its own row',()=>{
   const request={...user,responseTiming:{startedAt:Date.now()-5000}} as TranscriptItem
   const {container}=render(view([request,{...tools[0]!,status:'running'} as TranscriptItem]))
-  const head=container.querySelector('.response-process-head')!
+  const head=container.querySelector('.response-phase-head')!
   expect(head.getAttribute('aria-expanded')).toBe('false')
   expect(head.textContent).toContain('正在运行命令')
   expect(head.querySelector('.brain-circuit-icon')).toBeNull()
@@ -96,11 +99,12 @@ it('shows pending approval and failures on the closed header for the relevant re
   const prior={...user,id:'earlier'} as TranscriptItem
   const past={...answer,id:'past'} as TranscriptItem
   const failed={...tools[0]!,status:'error',result:'FAILED'} as TranscriptItem
-  const {container}=render(<ConversationView session={session} items={[prior,past,request,failed]} onSend={()=>{}} 待答权限={{requestId:'pending',title:'运行脚本',options:[]}} />)
-  const heads=container.querySelectorAll('.response-process-head')
+  const {container}=render(<ConversationView session={session} items={[prior,past,request,failed,{...tools[1]!,status:"running"} as TranscriptItem]} onSend={()=>{}} 待答权限={{requestId:'pending',title:'运行脚本',options:[]}} />)
+  const heads=container.querySelectorAll('.response-process-head, .response-phase-head')
   expect(heads[0]?.textContent).not.toContain('等待确认')
   expect(heads[1]?.getAttribute('aria-expanded')).toBe('false')
   expect(heads[1]?.textContent).toContain('等待确认')
+  expect(heads[1]?.textContent).not.toContain('正在运行命令')
   expect(heads[1]?.textContent).toContain('1 条失败')
 })
 it('opens workspace inputs and tool-associated artifacts from the event that used them',()=>{
@@ -110,6 +114,7 @@ it('opens workspace inputs and tool-associated artifacts from the event that use
   const run:TranscriptItem={type:'tool',id:'run',name:'bash',input:{command:'Rscript "scripts/plot.R"'},status:'ok',result:'PLOT_READY'}
   const {container}=render(<ConversationView session={session} items={[user,input,run,answer]} onSend={()=>{}} onOpenReference={onOpenReference} onOpenArtifact={onOpenArtifact} artifacts={{artifacts:[{path:'out/分布图.pdf',kind:'pdf',bornRunId:'run-1',bornToolCallId:'run',bornAt:session.createdAt}],unknown:[]}} />)
   fireEvent.click(container.querySelector('.response-process-head')!)
+  fireEvent.click(container.querySelector('.response-phase-head')!)
   fireEvent.click(screen.getByRole('button',{name:'data/样点.csv'}))
   fireEvent.click(screen.getByRole('button',{name:'scripts/plot.R'}))
   expect(onOpenReference.mock.calls).toEqual([['data/样点.csv'],['scripts/plot.R']])
@@ -137,27 +142,80 @@ it('searches the answer itself when its thinking fragments are already expanded'
 it('respects an explicitly closed active fragment across streaming and outer fold remounts',()=>{
   const active={...answer,text:'',final:false,thinkingActive:true}
   const {container,rerender}=render(view([user,active]))
-  fireEvent.click(container.querySelector('.response-process-head')!)
+  fireEvent.click(container.querySelector('.response-phase-head')!)
   const detail=Array.from(container.querySelectorAll<HTMLDetailsElement>('.response-thought')).at(-1)!
   detail.open=false;fireEvent(detail,new Event('toggle'))
   rerender(view([user,{...active,thinking:'extended',thinkingActive:false}]))
   expect(Array.from(container.querySelectorAll<HTMLDetailsElement>('.response-thought')).at(-1)?.open).toBe(false)
-  fireEvent.click(container.querySelector('.response-process-head')!)
-  fireEvent.click(container.querySelector('.response-process-head')!)
+  fireEvent.click(container.querySelector('.response-phase-head')!)
+  fireEvent.click(container.querySelector('.response-phase-head')!)
   expect(Array.from(container.querySelectorAll<HTMLDetailsElement>('.response-thought')).at(-1)?.open).toBe(false)
 })
 
-it('keeps the currently running script visible and folds the model’s declared next step',()=>{
-  const request={...user,responseTiming:{startedAt:Date.now()-5000}} as TranscriptItem
-  const next={type:'turn',id:'next',who:'agent',text:'接下来核对图件和源数据是否一致。',thinking:'先核对分组口径。',final:true,progress:true} as TranscriptItem
-  const run:TranscriptItem={type:'tool',id:'run',name:'bash',input:{command:'Rscript plot.R'},status:'running'}
-  const {container}=render(<ConversationView session={session} items={[request,next,run]} onSend={()=>{}} onOpenReference={()=>{}} />)
-  const head=container.querySelector('.response-process-head')!
-  expect(head.textContent).toContain('正在运行 R 脚本 · plot.R')
-  expect(screen.queryByText(/核对图件和源数据/)).toBeNull()
-  fireEvent.click(head)
-  expect(screen.getByText(/接下来核对图件和源数据/).closest('.response-process-body')).toBeTruthy()
-  const thought=container.querySelector('.response-thought')!
-  const progress=container.querySelector('.response-progress')!
-  expect(thought.compareDocumentPosition(progress)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+it('keeps the next step between independently folded phases and prioritizes command purpose',()=>{
+  const request:TranscriptItem={...user,responseTiming:{startedAt:1000}}
+  const read:TranscriptItem={type:'tool',id:'read',name:'read',input:{path:'samples.csv'},status:'ok',result:'csv rows'}
+  const next:TranscriptItem={type:'turn',id:'next',who:'agent',text:'接下来核对图件和源数据是否一致。',thinking:'先核对分组口径。',final:true,progress:true}
+  const command = `Rscript plot.R
+# ${'long shell input '.repeat(15)}`
+  const run:TranscriptItem={type:'tool',id:'run',name:'bash',input:{command,description:'生成样点分布图'},status:'running',result:'PLOT_READY'}
+  const {container,rerender}=render(view([request,read,next,run]))
+  const process=container.querySelector('.response-process')!
+  const [prior,current]=process.querySelectorAll<HTMLButtonElement>('.response-phase-head')
+  expect(process.querySelector('.response-process-head')).toBeNull()
+  expect(prior?.textContent).toContain('读取了文件')
+  expect(current?.textContent).toContain('正在运行命令 · 生成样点分布图')
+  expect(current?.textContent).not.toContain('Rscript')
+  const progress=screen.getByText('接下来核对图件和源数据是否一致。')
+  expect(prior!.compareDocumentPosition(progress)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(progress.compareDocumentPosition(current!)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+  fireEvent.click(prior!)
+  expect(process.querySelector('.response-thought-preview')?.textContent).toBe('先核对分组口径。')
+  expect(current!.getAttribute('aria-expanded')).toBe('false')
+  fireEvent.click(current!)
+  fireEvent.click(prior!)
+  expect(process.querySelector('.response-thought')).toBeNull()
+  const bash=process.querySelector('[data-tool-name="bash"] .tool-head')!
+  expect(bash.textContent).toContain('生成样点分布图')
+  expect(bash.textContent).not.toContain('Rscript')
+  fireEvent.click(bash)
+  expect(process.querySelector('.tool-input')?.textContent).toBe(command)
+  expect(process.querySelector('.tool-result')?.textContent).toBe('PLOT_READY')
+  expect(screen.getByText('接下来核对图件和源数据是否一致。')).toBeTruthy()
+
+  rerender(view([{...request,responseTiming:{startedAt:1000,endedAt:4500}},read,next,{...run,status:'ok'},answer]))
+  const whole=process.querySelector('.response-process-head')!
+  expect(whole.getAttribute('aria-expanded')).toBe('false')
+  expect(screen.queryByText('接下来核对图件和源数据是否一致。')).toBeNull()
+  expect(screen.getByText('最终回答')).toBeTruthy()
+  expect(process.querySelectorAll('.response-process-clock')).toHaveLength(1)
+  expect(process.querySelector('.response-process-clock')?.textContent).toBe('总用时 3.5 秒')
+  fireEvent.click(whole)
+  const [settledPrior,settledCurrent]=process.querySelectorAll('.response-phase-head')
+  expect(settledPrior?.getAttribute('aria-expanded')).toBe('false')
+  expect(settledCurrent?.getAttribute('aria-expanded')).toBe('true')
+  expect(settledCurrent?.textContent).toContain('运行了命令 · 生成样点分布图')
+  expect(screen.getByText('接下来核对图件和源数据是否一致。')).toBeTruthy()
+})
+
+it('remembers each phase thought separately across both folds and retains original source ids',()=>{
+  const request:TranscriptItem={...user,responseTiming:{startedAt:1000,endedAt:5000}}
+  const progress:TranscriptItem={type:'turn',id:'progress',who:'agent',text:'NEXT_PHASE',final:true,progress:true,thinking:'FIRST_THOUGHT',thinkingSegments:[{text:'FIRST_THOUGHT',sourceTurnId:'original-first'}]}
+  const final:TranscriptItem={...answer,thinking:'SECOND_THOUGHT',thinkingSegments:[{text:'SECOND_THOUGHT',afterToolCallId:'t1',sourceTurnId:'original-second'}]}
+  const {container}=render(view([request,progress,tools[0]!,final]))
+  const whole=()=>container.querySelector('.response-process-head')!
+  fireEvent.click(whole())
+  for(const phase of container.querySelectorAll('.response-phase-head'))fireEvent.click(phase)
+  const first=()=>container.querySelector<HTMLDetailsElement>('[data-source-turn-id="original-first"]')!
+  const second=()=>container.querySelector<HTMLDetailsElement>('[data-source-turn-id="original-second"]')!
+  fireEvent.click(first().querySelector('summary')!)
+  expect(first().open).toBe(true);expect(second().open).toBe(false)
+  fireEvent.click(whole());fireEvent.click(whole())
+  expect(first().open).toBe(true);expect(second().open).toBe(false)
+  fireEvent.click(first().querySelector('summary')!)
+  const phase=container.querySelector('.response-phase-head')!
+  fireEvent.click(phase);fireEvent.click(phase)
+  expect(first().open).toBe(false);expect(second().open).toBe(false)
 })

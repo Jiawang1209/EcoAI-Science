@@ -26,7 +26,7 @@ describe("思考段落摘要组件", () => {
     const frame=()=> <><ConversationView session={session} items={[...hub.peekItems(session.sessionId)]} onSend={()=>{}} /><ConversationView session={{...session,sessionId:'other'}} items={[{type:'turn',id:'a2',who:'agent',text:'',thinking:'相同的检查原文',final:true}]} onSend={()=>{}} /></>
     const {container,rerender}=render(frame())
     const conversation=()=>container.querySelector('.conversation')!
-    fireEvent.click(conversation().querySelector('.response-process-head')!)
+    fireEvent.click(conversation().querySelector('.response-phase-head')!)
     fireEvent.click(conversation().querySelector('.response-thought summary')!)
     const original=conversation().querySelector('.response-thought-text')!,range=document.createRange()
     range.selectNodeContents(original)
@@ -43,7 +43,7 @@ describe("思考段落摘要组件", () => {
     rerender(frame())
     const current=hub.peekItems(session.sessionId).find(x=>x.type==='turn'&&x.who==='agent')!
     expect(current.id).not.toBe(quote.source.itemId)
-    fireEvent.click(conversation().querySelector('.response-process-head')!)
+    fireEvent.click(conversation().querySelector('.response-phase-head')!)
     const scroll=vi.fn()
     Object.defineProperty(HTMLElement.prototype,'scrollIntoView',{configurable:true,value:scroll})
     act(()=>requestSelectionQuoteSource(quote))
@@ -89,7 +89,7 @@ describe("思考段落摘要组件", () => {
     act(()=>requestSelectionQuoteSource({id:'00000000-0000-4000-8000-000000000001',text:'重复原文',source:{kind:'conversation',sessionId:session.sessionId,itemId:old,label:'思考片段'}}))
     await waitFor(()=>expect(screen.getByText(/无法定位这段引用，原内容可能已不在当前记录中/)).toBeTruthy())
     expect(container.querySelector('[data-search-hit="true"]')).toBeNull()
-    expect(container.querySelector('.response-process-head')?.getAttribute('aria-expanded')).toBe('false')
+    expect(container.querySelector('.response-phase-head')?.getAttribute('aria-expanded')).toBe('false')
   })
   it.each(['fragments','holders'] as const)('does not guess between ambiguous identical %s carrying one source identity',async(ambiguity)=>{
     const session={sessionId:'ambiguous-source',projectId:'p1',agentId:'agent',kind:'native' as const,pinned:false,sortOrder:0,state:'alive' as const,createdAt:'2026-12-05T00:00:00Z'}
@@ -107,7 +107,7 @@ describe("思考段落摘要组件", () => {
     const session={sessionId:'absorption',projectId:'p1',agentId:'agent',kind:'native' as const,pinned:false,sortOrder:0,state:'alive' as const,createdAt:'2026-12-05T00:00:00Z'}
     const frame=()=> <ConversationView session={session} items={[...hub.peekItems('absorption')]} onSend={()=>{}} />
     const {container,rerender}=render(frame())
-    fireEvent.click(container.querySelector('.response-process-head')!)
+    fireEvent.click(container.querySelector('.response-phase-head')!)
     fireEvent.click(container.querySelector('.response-thought summary')!)
     const original=hub.peekItems('absorption').find(x=>x.type==='turn'&&x.who==='agent')?.id
     hub.ingest('absorption',{kind:'tool_start',sessionId:'absorption',toolCallId:'check',toolName:'bash',input:{command:'pwd'}})
@@ -118,7 +118,7 @@ describe("思考段落摘要组件", () => {
     hub.ingest('absorption',{kind:'thinking',sessionId:'absorption',delta:'核查结果'})
     rerender(frame())
     expect(hub.peekItems('absorption').find(x=>x.type==='turn'&&x.who==='agent')?.id).not.toBe(original)
-    expect(container.querySelector('.response-process-head')?.getAttribute('aria-expanded')).toBe('true')
+    expect(container.querySelector('.response-phase-head')?.getAttribute('aria-expanded')).toBe('true')
     expect(Array.from(container.querySelectorAll('.response-thought-text')).map(x=>x.textContent).join('')).toBe('检查目录核查结果')
     expect(container.querySelector<HTMLDetailsElement>('.response-thought')?.open,'absorbed original fragment stays open under the new turn id').toBe(true)
     hub.ingest('absorption',{kind:'output',sessionId:'absorption',data:'完成'})
@@ -126,9 +126,9 @@ describe("思考段落摘要组件", () => {
     hub.userTurn('absorption','下一轮问题')
     hub.ingest('absorption',{kind:'thinking',sessionId:'absorption',delta:'另一段答复'})
     rerender(frame())
-    expect(container.querySelectorAll('.response-process-head')[1]?.getAttribute('aria-expanded')).toBe('false')
+    expect(container.querySelectorAll('.response-process')[1]?.querySelector('.response-phase-head')?.getAttribute('aria-expanded')).toBe('false')
     rerender(<ConversationView session={{...session,sessionId:'other'}} items={[{type:'turn',id:'other',who:'agent',text:'',thinking:'独立会话',final:false}]} onSend={()=>{}} />)
-    expect(container.querySelector('.response-process-head')?.getAttribute('aria-expanded')).toBe('false')
+    expect(container.querySelector('.response-phase-head')?.getAttribute('aria-expanded')).toBe('false')
   })
   it('从发出请求起就有独立计时，思考开始后仍只有同一个计时器',()=>{
     const session={sessionId:'single-thought',projectId:'p1',agentId:'agent',kind:'native' as const,pinned:false,sortOrder:0,state:'alive' as const,createdAt:'2026-12-05T00:00:00Z'}
