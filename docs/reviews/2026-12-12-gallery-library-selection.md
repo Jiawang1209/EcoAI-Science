@@ -1,6 +1,6 @@
 # Gallery library selection ownership
 
-Both project/reference galleries protect session/transport/PDF owner changes, but not a later library selection in the same gallery. Deferred figure edits can repopulate the new library view with old figures; deferred source/discussion reads can navigate or stage a quote after the user leaves that library. Returning to the original library must not revive the old request.
+Both project/reference galleries lack library-selection ownership. EcoAI already protects session/transport/PDF owner changes, but not a later library selection in the same gallery. Deferred figure edits can repopulate the new library view with old figures; deferred source/discussion reads can navigate or stage a quote after the user leaves that library. Returning to the original library must not revive the old request.
 
 Plan: give each library selection generation an identity in addition to the existing owner. Check it before/after refresh, edit continuations and figure read/navigation/quote actions. Keep already-issued database edits, scans, cancellation and current-selection behavior intact.
 
