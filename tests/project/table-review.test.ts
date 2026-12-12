@@ -7,7 +7,7 @@
  */
 import { describe, expect, it, beforeEach, afterEach, vi } from "vitest"
 import { execFileSync } from "node:child_process"
-import { mkdtempSync, writeFileSync, rmSync, mkdirSync, readFileSync, readSync, realpathSync } from "node:fs"
+import { mkdtempSync, writeFileSync, rmSync, mkdirSync, readFileSync, readSync, realpathSync, fstatSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { 表格摘要, 表格比较行上限 } from "../../src/project/table-review.js"
@@ -137,6 +137,19 @@ describe("表格摘要", () => {
     const lengths = calls.map(call => Number(call[3]))
     expect(lengths.length).toBeGreaterThan(0)
     expect(Math.max(...lengths)).toBeLessThanOrEqual(8 * 1024 * 1024)
+  })
+
+  it('propagates a failed table sniff and closes the descriptor instead of treating it as prose', async () => {
+    提交('failed.txt', 'a,b\n1,2\n')
+    改('failed.txt', 'a,b\n1,3\n')
+    let descriptor = -1
+    vi.mocked(readSync).mockImplementationOnce(fd => {
+      descriptor = fd
+      throw Object.assign(new Error('disk read failed'), { code: 'EIO' })
+    })
+    await expect(表格摘要(repo, 'failed.txt')).rejects.toMatchObject({ code: 'EIO' })
+    expect(descriptor).toBeGreaterThanOrEqual(0)
+    expect(() => fstatSync(descriptor)).toThrow()
   })
 
   it("复用有界读取仍比较预览前 200 行之后的变化", async () => {

@@ -222,9 +222,6 @@ function 部分读(file: string, 最多: number): Buffer {
     const buf = Buffer.alloc(n)
     const 读到 = readSync(fd, buf, 0, n, 0)
     return buf.subarray(0, 读到)
-  } catch {
-    // 读不了就当空的：**后面那些分支会照常处理并如实报错**
-    return Buffer.alloc(0)
   } finally {
     closeSync(fd)
   }
