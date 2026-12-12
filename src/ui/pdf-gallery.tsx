@@ -34,6 +34,9 @@ export function PdfGallery({doc,document,onClose,onCrop,isVisible,initialRegion}
  type Run={controller:AbortController;client:WorkbenchClient;sessionId:string;layout?:PdfLayoutClient|undefined;job?:string|undefined}
  const active=useRef<Run|undefined>(undefined),refreshEpoch=useRef(0),libraryOwner=useRef(owner)
  const selectedLibrary=libraryOwner.current===owner?libraryId:''
+ // Returning to the same library starts a new selection generation as well.
+ const selection=useMemo(()=>({}),[owner,selectedLibrary]),selectionNow=useRef(selection);selectionNow.current=selection
+ const selectionCurrent=()=>current()&&selectionNow.current===selection
  const [pending,setPending]=useState(initialRegion),[caption,setCaption]=useState('')
  const incoming=useRef({owner,region:initialRegion})
  useEffect(()=>{if(incoming.current.owner===owner&&incoming.current.region!==initialRegion)setPending(initialRegion);incoming.current={owner,region:initialRegion}},[initialRegion,owner])
@@ -43,8 +46,8 @@ export function PdfGallery({doc,document,onClose,onCrop,isVisible,initialRegion}
   if(libraryOwner.current!==owner){libraryOwner.current=owner;setLibraryId('');setLibraries([]);setFigures([]);setPending(undefined);setCaption('');setBusy(false);setProgress('');setError('');setFilter('');setCount(30)}
   return()=>{alive.current=false;stop()}
  },[owner])
- const refresh=async(id=selectedLibrary)=>{if(!context?.sessionId||!current())return;const epoch=++refreshEpoch.current,result=await researchRequest(context.client,'getLiteratureLibrary',{sessionId:context.sessionId,summary:true,...(id?{libraryId:id}:{})});if(!current()||refreshEpoch.current!==epoch)return;setLibraries(result.libraries);const chosen=id||result.libraries.find(lib=>result.papers.some(paper=>paper.libraryId===lib.id&&paper.sources.some(source=>source.fingerprint===document.fingerprint)))?.id||result.libraries[0]?.id;if(chosen!==selectedLibrary)setLibraryId(chosen??'');setFigures(chosen?result.figures.filter(figure=>result.papers.some(paper=>paper.id===figure.paperId&&paper.libraryId===chosen)):[])}
- useEffect(()=>{setFigures([]);setCount(30);void refresh().catch(reason=>{if(current())setError(String(reason instanceof Error?reason.message:reason))});return stop},[selectedLibrary,owner])
+ const refresh=async(id=selectedLibrary)=>{if(!context?.sessionId||!selectionCurrent())return;const epoch=++refreshEpoch.current,result=await researchRequest(context.client,'getLiteratureLibrary',{sessionId:context.sessionId,summary:true,...(id?{libraryId:id}:{})});if(!selectionCurrent()||refreshEpoch.current!==epoch)return;setLibraries(result.libraries);const chosen=id||result.libraries.find(lib=>result.papers.some(paper=>paper.libraryId===lib.id&&paper.sources.some(source=>source.fingerprint===document.fingerprint)))?.id||result.libraries[0]?.id;if(chosen!==selectedLibrary)setLibraryId(chosen??'');setFigures(chosen?result.figures.filter(figure=>result.papers.some(paper=>paper.id===figure.paperId&&paper.libraryId===chosen)):[])}
+ useEffect(()=>{setFigures([]);setCount(30);void refresh().catch(reason=>{if(selectionCurrent())setError(String(reason instanceof Error?reason.message:reason))});return stop},[selectedLibrary,owner])
  const begin=(layout?:PdfLayoutClient)=>{if(!context?.sessionId||!current()||active.current)return;const run:Run={controller:new AbortController(),client:context.client,sessionId:context.sessionId,layout};active.current=run;setError('');setBusy(true);return run}
  const check=(run:Run)=>{if(!current()||active.current!==run)run.controller.abort();run.controller.signal.throwIfAborted()}
  const finish=(run:Run)=>{run.layout?.close();if(active.current===run){active.current=undefined;if(current())setBusy(false)}}
@@ -71,7 +74,7 @@ export function PdfGallery({doc,document,onClose,onCrop,isVisible,initialRegion}
    }setProgress(tf("图库提取完成，共 {0} 张候选图，请核对图注和范围",found));await refresh(target)
   }catch(reason){if(!run.controller.signal.aborted&&current())setError(String(reason instanceof Error?reason.message:reason))}finally{finish(run)}
  }
- const operate=async(figure:LibraryFigure,discuss:boolean)=>{if(!context?.sessionId||!current())return;const result=await researchRequest(context.client,'readLiteratureFigure',{sessionId:context.sessionId,id:figure.id});if(!current())return;if(!result.document)throw Error(t("馆藏来源无法打开"));const location={...result.document,page:figure.page,region:figure.rect};if(discuss)await quotePdf(context,location,figure.caption||figure.label,false,t("解释这张图表及其局限"),{data:result.figure.image!,mimeType:'image/png'},current,result.label);else requestPdfJump(location)}
+ const operate=async(figure:LibraryFigure,discuss:boolean)=>{if(!context?.sessionId||!selectionCurrent())return;const result=await researchRequest(context.client,'readLiteratureFigure',{sessionId:context.sessionId,id:figure.id});if(!selectionCurrent())return;if(!result.document)throw Error(t("馆藏来源无法打开"));const location={...result.document,page:figure.page,region:figure.rect};if(discuss)await quotePdf(context,location,figure.caption||figure.label,false,t("解释这张图表及其局限"),{data:result.figure.image!,mimeType:'image/png'},selectionCurrent,result.label);else requestPdfJump(location)}
  const matches=figures.filter(figure=>[figure.label,figure.caption,figure.note,...figure.tags].join(' ').toLowerCase().includes(filter.toLowerCase()))
  useEffect(()=>setCount(old=>Math.min(old,Math.max(30,Math.ceil(matches.length/30)*30))),[matches.length])
  return <aside className="pdf-library-panel pdf-gallery" aria-label={t("自动文献图库")}><div className="pdf-panel-actions"><strong>{t("自动文献图库")}</strong><Button variant="ghost" size="icon" aria-label={t("收起文献图库")} onClick={onClose}>×</Button></div>
@@ -87,7 +90,7 @@ export function PdfGallery({doc,document,onClose,onCrop,isVisible,initialRegion}
 
    <input className="control" aria-label={t("筛选图注标签或笔记")} value={filter} onChange={event=>{setFilter(event.currentTarget.value);setCount(30)}}/>
   <p className="hint" role="status">{progress||tf("图库共 {0} 张",matches.length)}</p>{error?<p className="caveat" role="alert">{error}</p>:null}
-  {matches.slice(Math.max(0,count-30),count).map(figure=><FigureCard key={figure.id+JSON.stringify([figure.label,figure.caption,figure.tags,figure.note])} figure={figure} onOpen={()=>operate(figure,false)} onAsk={()=>operate(figure,true)} onUpdate={async(value,remove)=>{if(!context?.sessionId||!current())return;await researchRequest(context.client,'editLiteratureFigure',{sessionId:context.sessionId,id:value.id,action:remove?'remove':'update',label:value.label,caption:value.caption,tags:value.tags.filter(Boolean),note:value.note});if(current())await refresh()}}/>)}
+  {matches.slice(Math.max(0,count-30),count).map(figure=><FigureCard key={figure.id+JSON.stringify([figure.label,figure.caption,figure.tags,figure.note])} figure={figure} onOpen={()=>operate(figure,false)} onAsk={()=>operate(figure,true)} onUpdate={async(value,remove)=>{if(!context?.sessionId||!selectionCurrent())return;await researchRequest(context.client,'editLiteratureFigure',{sessionId:context.sessionId,id:value.id,action:remove?'remove':'update',label:value.label,caption:value.caption,tags:value.tags.filter(Boolean),note:value.note});if(selectionCurrent())await refresh()}}/>)}
   {count>30?<Button variant="ghost" size="sm" onClick={()=>setCount(n=>Math.max(30,n-30))}>{t("载入上一组馆藏图")}</Button>:null}
   {matches.length>count?<Button variant="ghost" size="sm" onClick={()=>setCount(n=>n+30)}>{t("载入下一组馆藏图")}</Button>:null}
  </aside>

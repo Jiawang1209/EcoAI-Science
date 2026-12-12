@@ -78,3 +78,51 @@ test('manual gallery crop leaves the chat draft untouched until explicitly colle
  await expect(page.locator('.pdf-gallery-card img')).toBeVisible()
  await page.screenshot({path:info.outputPath('manual-gallery-saved.png'),animations:'disabled'})
 })
+
+test('a held figure edit cannot switch the gallery back after choosing another library',async({dawn},info)=>{
+ const {page,app,workspace}=dawn;await seed(workspace);await open(page);await pdfOption(page,'自动图库')
+ const gallery=page.getByRole('complementary',{name:'自动文献图库',exact:true})
+ await gallery.getByRole('button',{name:'从当前 PDF 生成图库',exact:true}).click()
+ await expect(gallery.getByRole('status')).toContainText('图库提取完成')
+ await expect(gallery.locator('.pdf-gallery-card')).toHaveCount(2)
+ const other=await page.evaluate(async()=>{
+  const tasks=await window.dawn!.invoke('listTasks',{})
+  if(!tasks.ok)throw Error(JSON.stringify(tasks.error))
+  const sessionId=(tasks.data as {sessionId:string}[])[0]!.sessionId
+  const result=await window.dawn!.invoke('editLiteratureLibrary',{sessionId,action:'create',name:'Other selection'})
+  if(!result.ok)throw Error(JSON.stringify(result.error))
+  return(result.data as {id:string}).id
+ })
+ await gallery.getByRole('button',{name:'收起文献图库',exact:true}).click();await pdfOption(page,'自动图库')
+ const select=gallery.getByRole('combobox',{name:'图库所属文献库',exact:true})
+ await expect(select.locator('option')).toHaveCount(3)
+ await app.evaluate(({ipcMain})=>{
+  const channel='dawn:workbench:invoke',handlers=(ipcMain as unknown as {_invokeHandlers:Map<string,(...args:any[])=>Promise<unknown>>})._invokeHandlers,original=handlers.get(channel)
+  if(!original)throw Error('Missing actual gallery IPC handler')
+  let first=true
+  ipcMain.removeHandler(channel)
+  ipcMain.handle(channel,async(...args:any[])=>{
+   const result=await original(...args)
+   if(args[1]!=='editLiteratureFigure'||!first)return result
+   first=false
+   return new Promise(resolve=>ipcMain.once('dawn:audit:release-gallery-edit',()=>{
+    ipcMain.removeHandler(channel);ipcMain.handle(channel,original);resolve(result)
+   }))
+  })
+ })
+ try{
+  const card=gallery.locator('.pdf-gallery-card').first();await card.locator('summary').click()
+  await card.getByRole('textbox',{name:'图片图注',exact:true}).fill('Persisted edit before library switch')
+  await card.getByRole('button',{name:'更新图片资料',exact:true}).click()
+  await expect.poll(()=>app.evaluate(({ipcMain})=>ipcMain.listenerCount('dawn:audit:release-gallery-edit'))).toBe(1)
+  await select.selectOption(other);await expect(gallery.locator('.pdf-gallery-card')).toHaveCount(0)
+  await app.evaluate(({ipcMain})=>{ipcMain.emit('dawn:audit:release-gallery-edit')})
+  // Let the real delayed IPC response and its renderer continuations settle.
+  await page.waitForTimeout(300)
+  await expect(select).toHaveValue(other)
+  await expect(gallery.locator('.pdf-gallery-card')).toHaveCount(0)
+  await page.screenshot({path:info.outputPath('gallery-kept-new-library.png')})
+ }finally{await app.evaluate(({ipcMain})=>{ipcMain.emit('dawn:audit:release-gallery-edit')})}
+ const db=new Database(join(dawn.dir,'pdf-research.sqlite'),{readonly:true})
+ try{expect(db.prepare('SELECT data FROM literature_figures').all().some((row:any)=>JSON.parse(row.data).caption==='Persisted edit before library switch')).toBe(true)}finally{db.close()}
+})

@@ -4,7 +4,7 @@ import type {PDFDocumentProxy} from 'pdfjs-dist'
 import {PdfGallery} from '../../src/ui/pdf-gallery.js'
 import type {PdfRegion} from '../../src/ui/pdf-region-selector.js'
 import {PdfReader} from '../../src/ui/pdf-reader.js'
-import {PdfReadingProvider} from '../../src/ui/pdf-reading-context.js'
+import {$pdfJump,PdfReadingProvider} from '../../src/ui/pdf-reading-context.js'
 import type {WorkbenchClient} from '../../src/ui/client.js'
 
 // Exercise the real reader -> page -> pointer selector and gallery components.
@@ -230,4 +230,41 @@ it('clears pending collection on Escape while retaining the current owner librar
  await waitFor(()=>expect(screen.queryByAltText('待入库框选区域')).toBeNull())
  expect(screen.getByRole('combobox',{name:'图库所属文献库'})).toHaveProperty('value','other-library')
  expect(ui.onMainAsk).not.toHaveBeenCalled();expect(writes(ui.get)).toEqual([])
+})
+
+it.each(['update','remove','ask','open'].flatMap(action=>['other-library','return-to-chosen','unchanged'].map(destination=>({action,destination}))))('gallery $action continuation respects library selection ($destination)',async({action,destination})=>{
+ vi.stubGlobal('IntersectionObserver',class{observe(){}disconnect(){}})
+ let release!:(value:any)=>void
+ const pending=new Promise<any>(resolve=>{release=resolve}),onMainAsk=vi.fn(async()=>{}),jumpBefore=$pdfJump.get()
+ const libraries=[{id:'chosen',name:'Chosen library'},{id:'other-library',name:'Other library'}]
+ const papers=libraries.map(lib=>({id:'paper-'+lib.id,libraryId:lib.id,sources:[source]}))
+ const figures=libraries.map(lib=>({id:'figure-'+lib.id,paperId:'paper-'+lib.id,page:1,rect:[.1,.1,.5,.5],fingerprint:source.fingerprint,label:lib.name+' figure',caption:lib.name+' caption',tags:[],note:''}))
+ const get=vi.fn(async(operation:string,request:any)=>{
+  if(operation==='getLiteratureLibrary')return{libraries,papers,figures}
+  if(operation==='editLiteratureFigure'||operation==='readLiteratureFigure'&&!request.previewOnly)return pending
+  return{figure:figures[0]}
+ })
+ const client={get} as unknown as WorkbenchClient,doc={numPages:2} as PDFDocumentProxy
+ render(<PdfReadingProvider client={client} scope={source.scope} root="/project" sessionId="s" onMainAsk={onMainAsk} onSideAsk={async()=>{}} onOpen={()=>{}} onError={()=>{}}><PdfGallery doc={doc} document={source} onClose={()=>{}} onCrop={()=>{}} isVisible={()=>true}/></PdfReadingProvider>)
+ await waitFor(()=>expect(screen.getByRole('combobox',{name:'图库所属文献库'})).toHaveProperty('value','chosen'))
+ const card=document.querySelector('.pdf-gallery-card')!
+ if(action==='update'||action==='remove')fireEvent.click(card.querySelector('summary')!)
+ fireEvent.click(screen.getByRole('button',{name:action==='open'?'定位图片来源页':action==='ask'?'图片送入中间讨论':action==='remove'?'移出这张馆藏图':'更新图片资料'}))
+ const held=action==='ask'||action==='open'?'readLiteratureFigure':'editLiteratureFigure'
+ await waitFor(()=>expect(get).toHaveBeenCalledWith(held,expect.objectContaining({id:'figure-chosen'})))
+ if(destination!=='unchanged'){
+  fireEvent.change(screen.getByRole('combobox',{name:'图库所属文献库'}),{target:{value:'other-library'}})
+  await waitFor(()=>expect(document.querySelector('.pdf-gallery-card')?.textContent).toContain('Other library caption'))
+ }
+ if(destination==='return-to-chosen'){
+  fireEvent.change(screen.getByRole('combobox',{name:'图库所属文献库'}),{target:{value:'chosen'}})
+  await waitFor(()=>expect(document.querySelector('.pdf-gallery-card')?.textContent).toContain('Chosen library caption'))
+ }
+ const before=get.mock.calls.filter(([operation])=>operation==='getLiteratureLibrary').length
+ await act(async()=>{release({figure:{...figures[0],image:'Y3JvcA=='},document:source,label:'Chosen library'})})
+ expect(get.mock.calls.filter(([operation])=>operation==='getLiteratureLibrary')).toHaveLength(before+(destination==='unchanged'&&(action==='update'||action==='remove')?1:0))
+ expect(screen.getByRole('combobox',{name:'图库所属文献库'})).toHaveProperty('value',destination==='other-library'?'other-library':'chosen')
+ expect(onMainAsk).toHaveBeenCalledTimes(destination==='unchanged'&&action==='ask'?1:0)
+ if(destination==='unchanged'&&action==='open')expect($pdfJump.get()).not.toBe(jumpBefore)
+ else expect($pdfJump.get()).toBe(jumpBefore)
 })
