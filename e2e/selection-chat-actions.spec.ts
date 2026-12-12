@@ -3,6 +3,9 @@ import {join} from 'node:path'
 import {stripVTControlCharacters} from 'node:util'
 import {test,expect,开一段临时会话,在项目里开会话,等进了对话,进坞} from './fixtures.js'
 import type {Page,Locator} from '@playwright/test'
+test.afterEach(async({dawn},info)=>{
+  if(info.status!==info.expectedStatus)await info.attach('selection-request-evidence',{body:JSON.stringify({requests:dawn.requests,terminalOwner:await dawn.page.evaluate(()=>sessionStorage.getItem('dawn.window.terminal-owner'))},null,2),contentType:'application/json'})
+})
 async function shot(page:Page,name:string){const shots=process.env['ECOAI_SELECTION_EVIDENCE']||test.info().outputPath('selection-evidence');mkdirSync(shots,{recursive:true});await page.screenshot({path:`${shots}/${name}.png`})}
 async function selectText(page:Page,element:Locator){await element.selectText();await element.dispatchEvent('mouseup');await expect(page.getByRole('toolbar',{name:'选中文字操作'})).toBeVisible()}
 async function selectTerminalRow(page:Page,pane:Locator,text:string,exact=false){
@@ -144,6 +147,9 @@ test.describe('multi-block reply quotation source',()=>{
     await expect(markdown).toContainText('QUOTE_SECOND_LINE')
     await expect(markdown.locator('li')).toHaveCount(2)
     await expect(markdown.locator('br')).toHaveCount(1)
+    const input=main.locator('textarea.composer-field')
+    // A real draft also prevents the unrelated idle next-prompt suggestion request.
+    await input.fill('KEEP_MULTIBLOCK_QUOTE_DRAFT')
     const before=dawn.requests.length
     const selected=await markdown.evaluate(element=>{
       const paragraphs=element.querySelectorAll('p'),first=paragraphs[0]!,last=paragraphs[paragraphs.length-1]!
@@ -164,6 +170,7 @@ test.describe('multi-block reply quotation source',()=>{
     await expect(reply).toBeInViewport()
     await expect(main.getByText(/无法定位这段引用/)).toHaveCount(0)
     expect(dawn.requests.length).toBe(before)
+    await expect(input).toHaveValue('KEEP_MULTIBLOCK_QUOTE_DRAFT')
     await shot(page,'09-multiblock-quote-source')
   })
 })
@@ -179,6 +186,7 @@ test.describe('running thinking quotation survives turn absorption',()=>{
     await expect(head).toBeVisible();await head.click()
     const thought=process.locator('.response-thought').first()
     await expect(thought.locator('.response-thought-text')).toContainText('RUNNING_THOUGHT_SOURCE')
+    if(!await thought.evaluate((element:HTMLDetailsElement)=>element.open))await thought.locator('summary').click()
     const originalSource=await thought.getAttribute('data-source-turn-id')
     await expect(process.locator('.brain-circuit-icon')).toHaveAttribute('data-active','true')
     await input.fill('DRAFT_WITH_RUNNING_QUOTE')

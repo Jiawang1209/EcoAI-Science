@@ -23,6 +23,7 @@ import { App } from "../../src/ui/App.js"
 import { createClient, type RawResponse } from "../../src/ui/client.js"
 import { OPERATIONS, WORKBENCH_PROTOCOL_VERSION } from "../../src/protocol/index.js"
 import type { SessionUpdate } from "../../src/protocol/index.js"
+import { $跑着的会话 } from "../../src/ui/state/catalog.js"
 import { setRightDockOpen } from "../../src/ui/state/right-dock.js"
 
 const RUN = {
@@ -771,4 +772,35 @@ describe("cli 会话也能换模型（①-C 后续）", () => {
       h.calls.filter((c) => c.op === "createTask"),
     ).toHaveLength(1)
   })
+})
+
+it('settles sidebar activity when the same user item receives its completed host timing', async () => {
+  const h = harness()
+  await openAndStart(h)
+  const request = { type: 'turn' as const, id: 'u1', who: 'user' as const, text: '开始', final: true, responseTiming: { startedAt: 1000 } }
+  const push = (item: unknown, revision: number) => h.push({ workbenchProtocolVersion: WORKBENCH_PROTOCOL_VERSION, sessionId: 's1', revision, type: 'item', item })
+  push(request, 1)
+  expect($跑着的会话.get().has('s1')).toBe(true)
+  push({ type: 'turn', id: 'a2', who: 'agent', text: 'ANSWER_DONE', final: true }, 2)
+  expect($跑着的会话.get().has('s1')).toBe(true)
+  push({ ...request, responseTiming: { startedAt: 1000, endedAt: 2000 } }, 3)
+  await screen.findByText('总用时 1 秒')
+  expect($跑着的会话.get().has('s1')).toBe(false)
+})
+
+it('keeps background progress subscribed and running until the actual answer', async () => {
+  const h = harness()
+  await openAndStart(h)
+  const push = (item: unknown, revision: number) => h.push({ workbenchProtocolVersion: WORKBENCH_PROTOCOL_VERSION, sessionId: 'background-progress', revision, type: 'item', item })
+  push({ type: 'turn', id: 'u1', who: 'user', text: '开始', final: true, responseTiming: { startedAt: 1000 } }, 1)
+  push({ type: 'turn', id: 'p1', who: 'agent', text: '检查数据中', final: true }, 2)
+  expect($跑着的会话.get().has('background-progress')).toBe(true)
+  push({ type: 'turn', id: 'p1', who: 'agent', text: '检查数据中', final: true, progress: true }, 3)
+  expect($跑着的会话.get().has('background-progress')).toBe(true)
+  expect(h.calls.filter(c => c.op === 'unsubscribeSession' && (c.req as any)?.sessionId === 'background-progress')).toHaveLength(0)
+  push({ type: 'turn', id: 'a1', who: 'agent', text: '处理完成', final: true }, 4)
+  expect($跑着的会话.get().has('background-progress')).toBe(true)
+  push({ type: 'turn', id: 'u1', who: 'user', text: '开始', final: true, responseTiming: { startedAt: 1000, endedAt: 2000 } }, 5)
+  expect($跑着的会话.get().has('background-progress')).toBe(false)
+  expect(h.calls.filter(c => c.op === 'unsubscribeSession' && (c.req as any)?.sessionId === 'background-progress')).toHaveLength(1)
 })

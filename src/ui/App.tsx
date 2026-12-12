@@ -663,6 +663,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     void 头一批.current.then(() => {
       if (!撤了) void 回段门.开门()
     })
+    const responseRequests = new Map<string, string>()
     const 退订 = client.subscribeUpdates({
       onUpdate: (u: SessionUpdate) => {
         // **直读 atom，不用闭包捕获的值。** 这个订阅只建立一次，
@@ -715,39 +716,60 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
          * 在那几秒里切走，上面那个 effect 的清理看到「没在跑」就把这一段退订了：
          * 侧栏的跑着标记、答完之后的未读点，**全都收不到**。
          */
-        if (u.type === "item" && u.item.type === "turn" && u.item.who === "user") 标记在跑(u.sessionId, true)
-        if (u.type === "item" && u.item.type === "turn" && u.item.who === "agent") {
-          标记在跑(u.sessionId, !u.item.final)
-          /**
-           * **答完了就重取一次列表**：那一行的「多久之前」要立刻变成「刚刚」。
-           * 不取的话它会停在上一次的数上，而一个不动的相对时间**比没有更骗人**。
-           */
-          if (u.item.final) {
-            // 不是正看着的那段说完了 → 未读点（codex-polish ⑤）。坞里那段不标：它就摆在眼前（侧边对话，2026-09-24）
-            if (u.sessionId !== $activeSessionId.get() && u.sessionId !== $侧边会话id.get()) 标未读(u.sessionId, true)
-            void loadTempSessions(client)
-            const pid = $activeProjectId.get()
-            if (pid) void loadSessions(client, pid)
-            /**
-             * **跑完了、而且人已经不在这一段上，就把它退订掉。**
-             *
-             * 上面那个 effect 的清理在「它还在跑」时**故意没有退订**
-             * （否则这一格会永远挂着「跑着」）。那份欠账在这里还：
-             * 不还的话，每切走一段跑着的对话就永久多留一份订阅，
-             * **而那种泄漏不出声**。
-             */
-            // **坞里那段答完了不退订**：它一直挂在人眼前，退订了它的下一句就再也到不了侧槽
-            if (u.sessionId !== $activeSessionId.get() && u.sessionId !== $侧边会话id.get() && !(u.sessionId === $botSession.get()?.sessionId && $rightDockOpen.get() && $rightDockTenant.get() === "bot")) {
-              client.forgetRevision(u.sessionId)
-              client.get("unsubscribeSession", { sessionId: u.sessionId }).catch(fail)
-            }
+        let responseFinished = false
+        if (u.type === "snapshot") {
+          const request = u.snapshot.items.findLast(item => item.type === "turn" && item.who === "user")
+          if (request?.type === "turn" && request.responseTiming) {
+            if (request.responseTiming.endedAt === undefined) responseRequests.set(u.sessionId, request.id)
+            else responseRequests.delete(u.sessionId)
+            标记在跑(u.sessionId, request.responseTiming.endedAt === undefined)
           }
-          // **不 return**：下面还要把这一条 upsert 进当前会话的 transcript
         }
+        if (u.type === "item" && u.item.type === "turn" && u.item.who === "user") {
+          const timing = u.item.responseTiming
+          if (timing && timing.endedAt === undefined) responseRequests.set(u.sessionId, u.item.id)
+          const completed = timing?.endedAt !== undefined
+          if (!completed || !responseRequests.has(u.sessionId) || responseRequests.get(u.sessionId) === u.item.id) {
+            if (completed) responseRequests.delete(u.sessionId)
+            标记在跑(u.sessionId, !completed)
+            responseFinished = completed
+          }
+        }
+        if (u.type === "item" && u.item.type === "turn" && u.item.who === "agent") {
+          // A provider message can end before its tool/progress classification arrives.
+          const measured = responseRequests.has(u.sessionId)
+          标记在跑(u.sessionId, measured || Boolean(u.item.progress) || !u.item.final)
+          responseFinished = !measured && u.item.final && !u.item.progress
+        }
+        /**
+         * **答完了就重取一次列表**：那一行的「多久之前」要立刻变成「刚刚」。
+         * 不取的话它会停在上一次的数上，而一个不动的相对时间**比没有更骗人**。
+         */
+        if (responseFinished) {
+          // 不是正看着的那段说完了 → 未读点（codex-polish ⑤）。坞里那段不标：它就摆在眼前（侧边对话，2026-09-24）
+          if (u.sessionId !== $activeSessionId.get() && u.sessionId !== $侧边会话id.get()) 标未读(u.sessionId, true)
+          void loadTempSessions(client)
+          const pid = $activeProjectId.get()
+          if (pid) void loadSessions(client, pid)
+          /**
+           * **跑完了、而且人已经不在这一段上，就把它退订掉。**
+           *
+           * 上面那个 effect 的清理在「它还在跑」时**故意没有退订**
+           * （否则这一格会永远挂着「跑着」）。那份欠账在这里还：
+           * 不还的话，每切走一段跑着的对话就永久多留一份订阅，
+           * **而那种泄漏不出声**。
+           */
+          // **坞里那段答完了不退订**：它一直挂在人眼前，退订了它的下一句就再也到不了侧槽
+          if (u.sessionId !== $activeSessionId.get() && u.sessionId !== $侧边会话id.get() && !(u.sessionId === $botSession.get()?.sessionId && $rightDockOpen.get() && $rightDockTenant.get() === "bot")) {
+            client.forgetRevision(u.sessionId)
+            client.get("unsubscribeSession", { sessionId: u.sessionId }).catch(fail)
+          }
+        }
+        // Continue to upsert the timing receipt or answer into the visible transcript.
         // 会话没了就不可能还在跑。**重启之后什么都没在跑，那是实话**
         if (u.type === "state") {
           setSessionState(u.sessionId, u.state)
-          if (u.state === "exited") 标记在跑(u.sessionId, false)
+          if (u.state === "exited") { responseRequests.delete(u.sessionId); 标记在跑(u.sessionId, false) }
         }
         if (u.sessionId === $dockSessionId.get()) {
           if (u.type === "bytes") appendDockBytes(u.data)
@@ -4595,6 +4617,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     const currentServiceLabel = currentServiceLabelOf(s)
     const switchProblem = 换模型问题[s.sessionId]
     return {
+      processWorkspace: 这段任务?.workspace ?? 这段任务?.scratchWorkspace,
       allowBotDispatch: 槽 === 主槽 && s.kind === "native",
       // 主区那段用主区的根；坞里那段用它自己的（见 `坞引用文件`）
       护粘贴: 艾特设置.ignorePasted,

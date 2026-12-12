@@ -114,8 +114,8 @@ import type { ArtifactList } from "./state/catalog.js"
 import { ComposerInputSurface } from "./composer-input-surface.js"
 import { useLatestCallback } from "./latest-callback.js"
 import { $workStepMode } from "./state/work-steps.js"
-import { responseProcesses } from "./response-process.js"
-import { ResponseIdentity, ResponseProcessView } from "./response-process-view.js"
+import { responseProcesses, processToolFile } from "./response-process.js"
+import { ResponseIdentity, ResponseProcessView, ResponseToolFiles, responseToolIcon, responseToolLabel } from "./response-process-view.js"
 import { 思考段落摘要 } from "./thinking-summary.js"
 import { BrainCircuitIcon } from "./brain-circuit.js"
 /**
@@ -3778,6 +3778,7 @@ export function ConversationView({
   引用文件,
   护粘贴,
   onOpenReference,
+  processWorkspace,
   session,
   stoppedInputId,
   externalInputRunning,
@@ -4062,6 +4063,7 @@ export function ConversationView({
   引用文件?: 引用文件源 | undefined
   护粘贴?: boolean | undefined
   onOpenReference?: ((path: string) => void) | undefined
+  processWorkspace?: string | undefined
   disabled?: boolean | undefined
   readOnlyReason?: string | undefined
   /** 终端 scrollback 被裁过。**如实标注，但不是故障**——终端本就有限回滚 */
@@ -4386,8 +4388,18 @@ export function ConversationView({
   useEffect(() => {
     // **新东西冒出来了就收**：`发出去时的条数 + 我自己那一条` 之后再多，就是对面动了
     const 最后 = items[items.length - 1]
-    if (externalInputRunning === false && 最后?.type === 'turn' && 最后.who === 'user' && 最后.text.startsWith(autoArrangementRequestPrefix)) {设等回话(undefined);return}
-    if (stoppedInputId && items.findLast(i => i.type === 'turn' && i.who === 'user')?.id === stoppedInputId) {设等回话(undefined);return}
+    if (最后?.type === "turn" && 最后.who === "user" && 最后.responseTiming?.endedAt !== undefined) {
+      设等回话(undefined)
+      return
+    }
+    if (externalInputRunning === false && 最后?.type === 'turn' && 最后.who === 'user' && 最后.text.startsWith(autoArrangementRequestPrefix)) {
+      设等回话(undefined)
+      return
+    }
+    if (stoppedInputId && items.findLast(i => i.type === 'turn' && i.who === 'user')?.id === stoppedInputId) {
+      设等回话(undefined)
+      return
+    }
     /**
      * **从转录推导「在不在等」**（2026-08-14 作者报的）。
      *
@@ -4467,7 +4479,10 @@ export function ConversationView({
       // **思考不是独立条目，它挂在 turn 上**（协议 `thinking` / `thinkingMs`）
       .some((i) => i.type === "turn" && i.who === "agent" && (i.thinking ?? "").length > 0)
 
-  const busy = 说着 || 等回话 !== undefined
+  const 本轮提问 = items.findLast(item => item.type === "turn" && item.who === "user")
+  const 后端计时中 = 本轮提问?.type === "turn" && 本轮提问.responseTiming !== undefined
+    && 本轮提问.responseTiming.endedAt === undefined && stoppedInputId !== 本轮提问.id && !喊停过 && !disabled
+  const busy = 说着 || 等回话 !== undefined || 后端计时中
   /**
    * 上下文仪表（2026-09-27，spec §2.1）。`压缩记号` 是字符串——`items` 每个字都换一次，而它只在压缩开始 / 收尾时变。
    */
@@ -4592,6 +4607,17 @@ export function ConversationView({
   const 起点 = Math.max(0, 块们.length - 预算)
   const 可见块 = 起点 > 0 ? 块们.slice(起点) : 块们
   const 可收过程 = useMemo(() => responseProcesses(items), [items])
+  const 当前过程计时 = 可收过程.at(-1)?.timing
+  const 过程产物 = useMemo(() => {
+    const output = new Map<string, NonNullable<ArtifactList["artifacts"]>[number][]>()
+    for (const artifact of artifacts?.artifacts ?? []) {
+      if (!artifact.bornToolCallId) continue
+      const group = output.get(artifact.bornToolCallId) ?? []
+      group.push(artifact)
+      output.set(artifact.bornToolCallId, group)
+    }
+    return output
+  }, [artifacts])
   const 块下标 = useMemo(() => {
     const out = new Map<string, number>()
     块们.forEach((block, index) => {
@@ -5019,8 +5045,20 @@ export function ConversationView({
               const open = process ? 过程开着吗(process.turnId) : false
               const header = process ? <>
                 <ResponseIdentity provider={process.provider} label={process.provider ? (行回调.nameOf?.(process.provider) ?? process.provider) : agentLabel ? agentLabel(session.agentId) : session.agentId} model={process.model}/>
-                <ResponseProcessView process={process} open={open} onToggle={() => 设轮次过程展开(old => ({ ...old, [process.turnId]: !open }))}
-                  renderTool={tool => <ToolRow item={tool} 在组里={process.steps > 1} 展开={搜索命中id === tool.id}/>}/>
+                <ResponseProcessView process={process} open={open}
+                  workspace={session.remote?.cwd ?? processWorkspace ?? workspace}
+                  waitingForPermission={process.latest && Boolean(待答权限)}
+                  stopped={process.latest && (喊停过 || stoppedInputId === process.turnId)}
+                  onToggle={() => 设轮次过程展开(old => ({ ...old, [process.turnId]: !open }))}
+                  renderTool={tool => {
+                    const file = onOpenReference ? processToolFile(tool, session.remote?.cwd ?? processWorkspace ?? workspace) : undefined
+                    const outputs = 过程产物.get(tool.id)
+                    return <ToolRow item={tool} 在组里 展开={搜索命中id === tool.id}
+                      summary={{label: tool.name === "skill_read" && tool.skillRead ? t("技能说明") : responseToolLabel(tool.name), detail: file ? "" : summarize(tool.input).text}}
+                      headingIcon={responseToolIcon(tool.name)}
+                      headingLinks={file || outputs?.length ? <ResponseToolFiles file={file} artifacts={outputs}
+                        onOpenFile={onOpenReference} onOpenArtifact={onOpenArtifact}/> : undefined}/>
+                  }}/>
               </> : null
               const body = 块.kind === "group" ? (
                 <ToolGroupRow
@@ -5096,7 +5134,7 @@ export function ConversationView({
               } else {
                 owner = 过程归属.get(块.item.id)
               }
-              return <Fragment key={块.key}>{header}{owner ? null : body}</Fragment>
+              return <Fragment key={块.key}>{process?.afterRequest ? null : header}{owner ? null : body}{process?.afterRequest ? header : null}</Fragment>
             })
           )}
           {/**
@@ -5112,7 +5150,7 @@ export function ConversationView({
             * `Loader` 的 label 是必填的（primitives 那条纪律：
             * **说不出在等什么的加载指示等于没说**）。
             */}
-          {等回话 !== undefined && !正在想 ? <等着 从={等回话时刻} 在想={false} /> : null}
+          {等回话 !== undefined && !正在想 && !(当前过程计时 && 当前过程计时.endedAt === undefined) ? <等着 从={等回话时刻} 在想={false} /> : null}
         </StickToBottom.Content>
         </ThinkingExpansionScope>
         {/**
@@ -6890,10 +6928,14 @@ export function ToolRow({
   在组里 = false,
   展开 = false,
   summary,
+  headingLinks,
+  headingIcon,
 }: {
   item: Extract<TranscriptItem, { type: "tool" }>
   /** 窄子面板的可读摘要。真实名称、入参和结果在展开区保留；主区默认不变。 */
   summary?: {label: string; detail: string} | undefined
+  headingLinks?: React.ReactNode
+  headingIcon?: React.ReactNode
   /** 全文搜索跳到这一行（2026-09-27）：参数与输出都要看得见，输出也不折 */
   展开?: boolean
   /**
@@ -6945,9 +6987,53 @@ export function ToolRow({
    */
   const 复制文字 = useMemo(() => (item.result === undefined ? "" : stripAnsi(item.result)), [item.result])
 
+  const head = (
+    <Button
+      variant="ghost"
+      size="inline"
+      className="tool-head"
+      aria-expanded={open}
+      onClick={() => setOpen((v) => !v)}
+    >
+      {headingIcon ?? <三角图标 className={`caret${open ? " open" : ""}`} />}
+      <span className="tool-name">
+        {headingIcon ? null : mark} {summary?.label ?? (item.name === "skill_read" && skillRead ? t("技能说明") : item.name)}
+      </span>
+      {/* **折叠时也要看得见做了什么**：命令本身就是最有信息量的那一行。
+          展开之后它在下面完整出现，这里就不重复了 */}
+      {!open && (summary ? summary.detail : input.text) ? <>
+        {headingIcon ? <span className="response-row-separator" aria-hidden="true">·</span> : null}
+        <span className="tool-peek">{summary ? summary.detail : input.text}</span>
+      </> : null}
+      {用时 ? (
+        /**
+         * **「已经跑了多久」**（②-B · R2）。
+         *
+         * 作者：*「可以，不设默认超时，但把『已经跑了多久』显示出来，
+         * 中止交给你按。」* 这一句是**成对的**——没有这个数，
+         * 「还在跑」与「卡死了」在界面上长得一模一样，
+         * 而人要按的那个「停止」就成了一次没有依据的赌。
+         */
+        <span className="tool-elapsed" title={item.status === "running" ? t("已经跑了") : t("耗时")}>
+          {item.status === "running" ? tf("已跑 {0}", 用时) : 用时}
+        </span>
+      ) : null}
+      <span className="tool-status">{label}</span>
+      {/**
+       * **还在跑的时候要有东西在动**（2026-08-12，作者提）。
+       *
+       * 作者：*「有些会话会思考以及执行很多时间……否则我以为会话可能死掉了。」*
+       *
+       * 旁边那个秒表已经在走，但**数字变化太安静**——人扫一眼看不出它在动。
+       * 一个会动的记号才是「它还活着」这句话的形状。
+       * 复用发言那三个点：同一件事在界面上只有一种长相。
+       */}
+      {item.status === "running" ? <Thinking /> : null}
+    </Button>
+  )
   return (
     <div
-      className={`tool ${item.interrupted ? "interrupted" : item.status}${open ? " open" : ""}`}
+      className={`tool ${item.interrupted ? "interrupted" : item.status}${open ? " open" : ""}${headingIcon ? " response-tool" : ""}`}
       data-item-id={item.id}
       data-tool-name={item.name}
       data-status={item.status}
@@ -6957,45 +7043,7 @@ export function ToolRow({
        * 折叠开关就是这一行本身。**整行可点**——只让那个小三角可点，
        * 等于给了一个 8×8 的靶子。
        */}
-      <Button
-        variant="ghost"
-        size="inline"
-        className="tool-head"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <三角图标 className={`caret${open ? " open" : ""}`} />
-        <span className="tool-name">
-          {mark} {summary?.label ?? (item.name === "skill_read" && skillRead ? t("技能说明") : item.name)}
-        </span>
-        {/* **折叠时也要看得见做了什么**：命令本身就是最有信息量的那一行。
-            展开之后它在下面完整出现，这里就不重复了 */}
-        {!open && (summary ? summary.detail : input.text) ? <span className="tool-peek">{summary ? summary.detail : input.text}</span> : null}
-        {用时 ? (
-          /**
-           * **「已经跑了多久」**（②-B · R2）。
-           *
-           * 作者：*「可以，不设默认超时，但把『已经跑了多久』显示出来，
-           * 中止交给你按。」* 这一句是**成对的**——没有这个数，
-           * 「还在跑」与「卡死了」在界面上长得一模一样，
-           * 而人要按的那个「停止」就成了一次没有依据的赌。
-           */
-          <span className="tool-elapsed" title={item.status === "running" ? t("已经跑了") : t("耗时")}>
-            {item.status === "running" ? tf("已跑 {0}", 用时) : 用时}
-          </span>
-        ) : null}
-        <span className="tool-status">{label}</span>
-        {/**
-         * **还在跑的时候要有东西在动**（2026-08-12，作者提）。
-         *
-         * 作者：*「有些会话会思考以及执行很多时间……否则我以为会话可能死掉了。」*
-         *
-         * 旁边那个秒表已经在走，但**数字变化太安静**——人扫一眼看不出它在动。
-         * 一个会动的记号才是「它还活着」这句话的形状。
-         * 复用发言那三个点：同一件事在界面上只有一种长相。
-         */}
-        {item.status === "running" ? <Thinking /> : null}
-      </Button>
+      {headingLinks ? <div className="response-tool-heading">{head}{headingLinks}</div> : head}
 
       {skillRead ? <SkillReadSummary receipt={skillRead} /> : null}
       {open ? (
@@ -7009,7 +7057,7 @@ export function ToolRow({
             <p className="hint tool-spill">
               {/* **这一行是修复的证据。** 修复前 runtime 层砍掉 2000 字符之后的内容且
                   不留痕迹，界面却在说「还有 N 行」——那个数是对残缺品数出来的 */}
-              输出共 {formatBytes(item.resultBytes ?? 0)}，已截断
+              {item.resultBytes === undefined ? t("输出已截断") : tf("输出共 {0}，已截断", formatBytes(item.resultBytes))}
               {item.fullOutputPath ? tf("；完整内容：{0}", item.fullOutputPath) : t("，且未能保存全文")}
             </p>
           ) : null}

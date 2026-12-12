@@ -27,6 +27,7 @@ describe("思考段落摘要组件", () => {
     const {container,rerender}=render(frame())
     const conversation=()=>container.querySelector('.conversation')!
     fireEvent.click(conversation().querySelector('.response-process-head')!)
+    fireEvent.click(conversation().querySelector('.response-thought summary')!)
     const original=conversation().querySelector('.response-thought-text')!,range=document.createRange()
     range.selectNodeContents(original)
     range.getBoundingClientRect=()=>({left:10,top:100,width:80,height:20,right:90,bottom:120,x:10,y:100,toJSON(){}})
@@ -107,6 +108,7 @@ describe("思考段落摘要组件", () => {
     const frame=()=> <ConversationView session={session} items={[...hub.peekItems('absorption')]} onSend={()=>{}} />
     const {container,rerender}=render(frame())
     fireEvent.click(container.querySelector('.response-process-head')!)
+    fireEvent.click(container.querySelector('.response-thought summary')!)
     const original=hub.peekItems('absorption').find(x=>x.type==='turn'&&x.who==='agent')?.id
     hub.ingest('absorption',{kind:'tool_start',sessionId:'absorption',toolCallId:'check',toolName:'bash',input:{command:'pwd'}})
     hub.ingest('absorption',{kind:'tool_end',sessionId:'absorption',toolCallId:'check',toolName:'bash',isError:false,text:'ok',truncated:false,bytes:2})
@@ -128,11 +130,12 @@ describe("思考段落摘要组件", () => {
     rerender(<ConversationView session={{...session,sessionId:'other'}} items={[{type:'turn',id:'other',who:'agent',text:'',thinking:'独立会话',final:false}]} onSend={()=>{}} />)
     expect(container.querySelector('.response-process-head')?.getAttribute('aria-expanded')).toBe('false')
   })
-  it('收到思考内容后用脑形电路替代等待提示，不同时显示两个思考状态',()=>{
+  it('从发出请求起就有独立计时，思考开始后仍只有同一个计时器',()=>{
     const session={sessionId:'single-thought',projectId:'p1',agentId:'agent',kind:'native' as const,pinned:false,sortOrder:0,state:'alive' as const,createdAt:'2026-12-05T00:00:00Z'}
-    const user={type:'turn' as const,id:'user',who:'user' as const,text:'检查项目',final:true}
+    const user={type:'turn' as const,id:'user',who:'user' as const,text:'检查项目',final:true,responseTiming:{startedAt:Date.now()-1000}}
     const {container,rerender}=render(<ConversationView session={session} items={[user]} onSend={()=>{}} />)
-    expect(container.querySelector('.waiting')).toBeTruthy()
+    expect(container.querySelector('.waiting')).toBeNull()
+    expect(container.querySelector('.response-process-clock')?.textContent).toContain('本轮用时')
     const thought={type:'turn' as const,id:'thought',who:'agent' as const,text:'',thinking:'核查中',thinkingActive:true,final:false}
     rerender(<ConversationView session={session} items={[user,thought]} onSend={()=>{}} />)
     expect(container.querySelector('.waiting')).toBeNull()
