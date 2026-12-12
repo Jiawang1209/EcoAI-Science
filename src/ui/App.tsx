@@ -1,3 +1,4 @@
+import { 待存附件, 换写附件引用 } from '../files/attachment-names.js'
 import {focusQuotedComposer} from './focus-quoted-composer.js'
 import {PdfReadingProvider,requestPdfJump} from './pdf-reading-context.js'
 import { useDirectoryNavigation, type BrowserDirectory } from "./state/file-navigation.js"
@@ -1710,7 +1711,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
          */
         let 首句 = firstMessage
         // 令牌还在首句里的才落盘（引用栏 ×掉的当没发生过），令牌换写成落盘后的真实路径
-        const 活的 = (files ?? []).filter((f) => 首句?.includes(`@${f.令牌}`))
+        const 活的 = 待存附件(首句 ?? "", files ?? [])
         if (活的.length > 0) {
           const save = window.dawn?.attachSave
           if (!save) throw new Error("这个环境里没有落盘通道，外部文件发不出去")
@@ -1726,9 +1727,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
               })),
             ),
           )
-          活的.forEach((f, i) => {
-            首句 = 首句!.replace(`@${f.令牌}`, () => `@${存.相对路径们[i]!}`)
-          })
+          首句 = 换写附件引用(首句!, 活的, 存.相对路径们)
         }
         /**
          * **建完立刻把第一句发出去**（2026-08-12）。

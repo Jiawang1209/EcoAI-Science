@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { test, expect, 在项目里开会话 } from './fixtures.js'
 
 for (const screen of ['welcome', 'conversation']) {
@@ -46,3 +46,83 @@ test('特殊标点与大小写碰撞的外部附件均能发送，内容各自�
   expect(marker.files.map(file => file.原名)).toEqual(inputs.map(input => input.name))
   expect(JSON.stringify(dawn.requests)).toContain('数据_复核__v2.csv')
 })
+
+for (const screen of ['welcome', 'conversation']) {
+  for (const mode of ['reordered', 'removed-prefix', 'repeated']) {
+    test(`attachment reference boundaries: ${mode} · ${screen}`, async ({ dawn }) => {
+      const { page } = dawn
+      if (screen === 'conversation') await 在项目里开会话(page)
+      await page.evaluate(() => {
+        const data = new DataTransfer()
+        data.items.add(new File(['short-file'], 'a.txt', { type: 'text/plain' }))
+        data.items.add(new File(['long-file'], 'a.txt.bak', { type: 'text/plain' }))
+        document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
+      })
+      const input = page.locator('.composer-box textarea').first()
+      await expect(page.locator('.at-rail-row')).toHaveCount(2)
+      const draft = mode === 'removed-prefix' ? '@a.txt.bak compare files' : mode === 'repeated' ? '@a.txt @a.txt.bak @a.txt compare files' : '@a.txt.bak @a.txt compare files'
+      await input.fill(draft)
+      await page.getByRole('button', { name: '发送', exact: true }).click()
+      await expect(page.getByText(/假模型已应答/).last()).toBeVisible()
+      const actualWorkspace = await page.evaluate(async () => {
+        const result = await window.dawn!.invoke('listTasks', {})
+        if (!result.ok) throw new Error(JSON.stringify(result.error))
+        const task = (result.data as { workspace?: string; scratchWorkspace?: string }[])[0]!
+        return task.workspace ?? task.scratchWorkspace
+      })
+      expect(actualWorkspace).toBeTruthy()
+      const root = join(actualWorkspace!, '.dawn', 'attachments')
+      const owner = join(root, readdirSync(root)[0]!)
+      const batch = join(owner, readdirSync(owner)[0]!)
+      const marker = JSON.parse(readFileSync(join(batch, '.dawn-attachments.json'), 'utf8')) as { files: { 名: string; 原名: string }[] }
+      expect(marker.files.map(file => file.原名)).toEqual(mode === 'removed-prefix' ? ['a.txt.bak'] : ['a.txt', 'a.txt.bak'])
+      const strings = (value: unknown): string[] => typeof value === 'string' ? [value] : Array.isArray(value) ? value.flatMap(strings) : value && typeof value === 'object' ? Object.values(value).flatMap(strings) : []
+      const prompts = strings(dawn.requests).join('\n')
+      const sentPrompts = strings(dawn.requests).filter(value => value.includes('compare files'))
+      expect(sentPrompts.length).toBeGreaterThan(0)
+      for (const sent of sentPrompts) expect(sent).not.toMatch(/(^|\s)@a\.txt(?=\s|$)/)
+      for (const file of marker.files) {
+        const path = relative(actualWorkspace!, join(batch, file.名)).split('\\').join('/')
+        expect(prompts).toContain(`workspace-reference path="${path}"`)
+        expect(readFileSync(join(batch, file.名), 'utf8')).toBe(file.原名 === 'a.txt' ? 'short-file' : 'long-file')
+      }
+      // All remaining draft occurrences must become paths, including repeats.
+      const userText = await page.locator('.turn').first().innerText()
+      expect(userText).not.toMatch(/(^|\s)@a\.txt(?=\s|$)/)
+    })
+  }
+}
+
+for (const screen of ['welcome', 'conversation']) {
+  test(`reserved attachment names and same-name FIFO · ${screen}`, async ({ dawn }) => {
+    const { page } = dawn
+    if (screen === 'conversation') await 在项目里开会话(page)
+    const names = ['R', 'Py', 'Python', 'RPython', 'same.txt', 'same.txt']
+    await page.evaluate(names => {
+      const data = new DataTransfer()
+      names.forEach((name, i) => data.items.add(new File(['file-' + i], name, { type: 'text/plain' })))
+      document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
+    }, names)
+    const input = page.locator('.composer-box textarea').first()
+    await expect(input).toHaveValue(names.map(name => '@' + name).join(' ') + ' ')
+    await input.fill((await input.inputValue()) + 'inspect reserved attachments')
+    await page.getByRole('button', { name: '发送', exact: true }).click()
+    await expect(page.getByText(/假模型已应答/).last()).toBeVisible()
+    const workspace = await page.evaluate(async () => {
+      const result = await window.dawn!.invoke('listTasks', {})
+      if (!result.ok) throw new Error(JSON.stringify(result.error))
+      const task = (result.data as { workspace?: string; scratchWorkspace?: string }[])[0]!
+      return task.workspace ?? task.scratchWorkspace
+    })
+    const root = join(workspace!, '.dawn', 'attachments'), owner = join(root, readdirSync(root)[0]!)
+    const batch = join(owner, readdirSync(owner)[0]!)
+    const marker = JSON.parse(readFileSync(join(batch, '.dawn-attachments.json'), 'utf8')) as { files: { 名: string; 原名: string }[] }
+    expect(marker.files.map(file => file.原名)).toEqual(names)
+    const prompts = JSON.stringify(dawn.requests)
+    expect(prompts).not.toContain('<run-code-request')
+    marker.files.forEach((file, i) => {
+      expect(readFileSync(join(batch, file.名), 'utf8')).toBe('file-' + i)
+      expect(prompts).toContain(relative(workspace!, join(batch, file.名)).split('\\').join('/'))
+    })
+  })
+}

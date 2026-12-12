@@ -1,4 +1,4 @@
-import { 安全文件名 as 可令牌名 } from '../files/attachment-names.js'
+import { 安全文件名 as 可令牌名, 待存附件, 换写附件引用 } from '../files/attachment-names.js'
 import {autoArrangementRequestPrefix} from '../protocol/task-arrangement.js'
 import { ThinkingExpansionScope, useThinkingExpansion } from './thinking-expansion.js'
 import { KernelPlotImage } from './kernel-plot-image.js'
@@ -5305,7 +5305,7 @@ export function ConversationView({
             if (先开方案) await onSetPlan!(true)
             let 终文 = preparedScript?.instruction ?? text
             // **令牌还在草稿里的才落盘**：引用栏 ×掉的（令牌被抠掉）就当没发生过——磁盘无痕
-            const 活的 = 这次的文件.filter((f) => 终文.includes(`@${f.令牌}`))
+            const 活的 = 待存附件(终文, 这次的文件)
             if (活的.length > 0) {
               const save = window.dawn?.attachSave
               if (!save) throw new Error("这个环境里没有落盘通道，外部文件发不出去")
@@ -5320,13 +5320,7 @@ export function ConversationView({
                   })),
                 ),
               )
-              // 逐个把 `@令牌` 换写成落盘后的 `@相对路径`（同名多份时按插入顺序对上第一个未换的）
-              // **替换值走函数**（审查 debug J16）：`.replace(串, 串)` 里第二个参数是**替换模式**——
-              // 路径含 `$`（`report$1.csv` → `@uploads/report$1.csv`）会被当成 `$1` 捕获组引用而被吃掉/变形。
-              // 函数返回值不做任何 `$` 解释，原样写入。
-              活的.forEach((f, i) => {
-                终文 = 终文.replace(`@${f.令牌}`, () => `@${存.相对路径们[i]!}`)
-              })
+              终文 = 换写附件引用(终文, 活的, 存.相对路径们)
             }
             /**
              * **不忙时一个多余的参数都不传。**「空数组」「不给」在协议上同义，
@@ -5760,7 +5754,7 @@ export function ConversationView({
                 void onSetPlan(on).catch((e: unknown) => 设发送出错(e instanceof Error ? e.message : String(e)))
               } : undefined } } : {})}
               {...(workspace ? { workspace } : {})}
-              ready={待发图.length > 0 || 附过文件 || 待发文件.some((f) => draft.includes(`@${f.令牌}`))}
+              ready={待发图.length > 0 || 附过文件 || 待存附件(draft, 待发文件).length > 0}
               /* 草稿住在 `$drafts` 里、按会话分家——不是组件里的一个 useState */
               onInsert={(文本) => {
                 setDraft(session.sessionId, draft ? `${draft} ${文本}` : 文本)
@@ -7771,7 +7765,7 @@ export function EmptyConversation({
 
                   {...(先出方案 ? { plan: { on: 先出方案.on, reason: 先出方案.不能的原因, onToggle: 先出方案.onToggle } } : {})}
                   {...(工作目录 ? { workspace: 工作目录 } : {})}
-                  ready={空态图.length > 0 || 空态附过 || 空态文件.some((f) => 草稿.includes(`@${f.令牌}`))}
+                  ready={空态图.length > 0 || 空态附过 || 待存附件(草稿, 空态文件).length > 0}
                   onInsert={(文本) => {
                     设草稿((前) => (前 ? `${前} ${文本}` : 文本))
                     设空态附过(true)

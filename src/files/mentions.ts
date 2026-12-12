@@ -34,10 +34,11 @@ export interface 引用 {
 export const 尾随标点 = /[.,;:!?。，；：！？)）\]】」』>]+$/
 
 /**
- * 扫一段文字里的 `@路径`，按首次出现去重。
+ * 扫一段文字里的 `@路径`，默认按首次出现去重、排除内核快捷。
+ * 附件换写可保留重复位置及与快捷同名的文件；普通引用扫描维持默认语义。
  * 只认形状，不验存在——存在与否在发送那一刻问文件系统。
  */
-export function 扫引用(text: string): 引用[] {
+export function 扫引用(text: string, options: { 重复?: boolean; 包含内核快捷?: boolean } = {}): 引用[] {
   text = splitLinkedScriptPrompt(text)?.instruction ?? text
   const 见过 = new Set<string>()
   const 出: 引用[] = []
@@ -48,7 +49,7 @@ export function 扫引用(text: string): 引用[] {
     // 先剥尾随标点，再剥目录形式的尾 `/`
     const 去标点 = 原.replace(尾随标点, "")
     const path = 去标点.replace(/\/+$/, "")
-    if (!path || 认内核快捷(去标点) || 见过.has(path)) continue
+    if (!path || (!options.包含内核快捷 && 认内核快捷(去标点)) || (!options.重复 && 见过.has(path))) continue
     见过.add(path)
     出.push({ path, start: m.index, end: m.index + 1 + 去标点.length })
   }
