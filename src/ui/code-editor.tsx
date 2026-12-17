@@ -21,6 +21,7 @@ import type { ScriptCommand } from './editor-script-commands.js'
 import { EditorProjectScripts, EditorScriptOutline, type FindProjectScripts } from './editor-script-navigation.js'
 import { findEditorScriptContent, scriptHitStillMatches, type FindProjectScriptContent } from './editor-script-search.js'
 import { scriptOutline } from './script-outline.js'
+import { scriptExecutionRange, type ScriptRunMode } from './script-execution-range.js'
 import { isKernelPlotOutput } from './kernel-plot-model.js'
 import { normalizeFilePath } from './file-navigation.js'
 import { CodeEditorDiff, DraftChangeReview } from "./code-editor-diff.js"
@@ -54,7 +55,7 @@ const draftHistories = new WeakMap<CodeEditorStore, Map<string, {
 const storageExhausted = msgid("磁盘空间或配额不足，未保存。请释放空间后重试，当前草稿仍在编辑器中。")
 
 function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCommands, onSearchProject, editor, inline, autoInline, reportInline, label }: {
-  document: CodeDocument; store: CodeEditorStore; wordWrap: boolean; editorZoom: number; onSave: () => void; onRun: () => void; onCommands: () => void; onSearchProject?: (() => void) | undefined; editor: RefObject<EditorView | null>
+  document: CodeDocument; store: CodeEditorStore; wordWrap: boolean; editorZoom: number; onSave: () => void; onRun: (mode?: ScriptRunMode) => void; onCommands: () => void; onSearchProject?: (() => void) | undefined; editor: RefObject<EditorView | null>
   label?: string | undefined
   inline?: InlineCompletionPort | undefined
   autoInline: boolean
@@ -79,6 +80,8 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
   useLayoutEffect(() => {
     if (!host.current) return
     const language = codeLanguage(document.language)
+    const canRun = document.scope.kind === 'native' && !!document.scope.sessionId &&
+      (document.language === 'python' || document.language === 'R')
     const retained = draftHistories.get(store)?.get(document.id)
     const restore = retained && retained.reloadRevision === document.reloadRevision ? retained : undefined
     const savedSelection = document.selection
@@ -109,6 +112,16 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
         keymap.of([
           { key: 'Mod-s', run: () => { if (!view.composing) callbacks.current.onSave(); return true } },
           { key: 'Mod-Enter', run: () => { if (!view.composing) callbacks.current.onRun(); return true } },
+          { key: 'Shift-Enter', run: () => {
+            if (!canRun) return false
+            if (!view.composing) callbacks.current.onRun('statement')
+            return true
+          } },
+          { key: 'Mod-Shift-Enter', run: () => {
+            if (!canRun) return false
+            if (!view.composing) callbacks.current.onRun('all')
+            return true
+          } },
           { key: 'Mod-Shift-p', run: () => { if (!view.composing) callbacks.current.onCommands(); return true } },
           { key: 'Mod-p', stopPropagation: true, run: () => {
             if (!callbacks.current.onSearchProject || view.composing) return false
@@ -361,11 +374,29 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
       },
     } })
   }
-  const run = async (id = doc.id) => {
+  const run = async (id = doc.id, mode?: ScriptRunMode) => {
     const draft = store.current(scopeKey)
-    if (draft?.id !== id) return
+    if (draft?.id !== id || draft.running) return
     setLocalError(undefined); setNotice(undefined)
-    try { await store.run(id, draft.selection) } catch (error) {
+    try {
+      const view = views.current.get(id)?.current
+      const state = view?.state
+      let selection = draft.selection
+      let next: number | undefined
+      if (mode === 'all') selection = undefined
+      else if (mode) {
+        if (!state || view?.composing || state.sliceDoc() !== draft.text) throw new Error(t('编辑器内容已变化，请重新选择运行范围'))
+        if (draft.language !== 'python' && draft.language !== 'R') return
+        const execution = scriptExecutionRange(state, draft.language, mode)
+        selection = execution.range
+        next = execution.next
+      }
+      await store.run(id, selection)
+      if (next !== undefined && view && state && currentScope.current === scopeKey && store.current(scopeKey)?.id === id &&
+          views.current.get(id)?.current === view && view.state.doc === state.doc && view.state.selection.eq(state.selection)) {
+        view.dispatch({ selection: EditorSelection.cursor(next), scrollIntoView: true })
+      }
+    } catch (error) {
       if (currentScope.current === scopeKey && currentId.current === id) setLocalError(error instanceof Error ? error.message : String(error))
     }
   }
@@ -414,6 +445,13 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     { id: 'last-edit', label: t('上次编辑行'), run: () => jumpLine(doc.lastEditLine ?? 1) },
     { id: 'output', label: t('运行结果'), run: () => store.toggleOutput(doc.id) },
   ]
+  if (!runReason && !doc.running) commands.push(
+    { id: 'execute-statement', label: t('执行当前表达式'), run: () => void run(doc.id, 'statement') },
+    { id: 'execute-line', label: t('执行当前行'), run: () => void run(doc.id, 'line') },
+    { id: 'execute-definition', label: t('执行函数定义'), run: () => void run(doc.id, 'function') },
+    { id: 'execute-section', label: t('执行当前段'), run: () => void run(doc.id, 'section') },
+    { id: 'execute-script', label: t('执行整个脚本'), run: () => void run(doc.id, 'all') },
+  )
   if (language) commands.unshift({ id: 'outline', label: t('代码大纲'), run: () => openTool('outline') })
   if (language && !doc.running && !doc.saving) commands.push({ id: 'imports', label: t('导入建议'), run: () => {
     const view = editor.current
@@ -599,7 +637,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
             }}
             onCommands={() => { activate(); openTool('commands', id) }}
             onSearchProject={() => { activate(); openTool('project', id) }}
-            onSave={() => { activate(); void save(id) }} onRun={() => { activate(); void run(id) }} />
+            onSave={() => { activate(); void save(id) }} onRun={mode => { activate(); void run(id, mode) }} />
         </div>
       })}
     </div>

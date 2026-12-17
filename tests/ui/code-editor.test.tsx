@@ -69,6 +69,24 @@ describe('chat-first editor', () => {
     expect(pane('右栏 · statistics.py').state.sliceDoc()).toBe('value = 2')
   })
 
+  it('does not advance a smart-run cursor that moved while the kernel accepted the expression', async () => {
+    const { store, run } = setup()
+    let finish!: (result: { cellId: string }) => void
+    run.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    render(<CodeEditorPanel store={store} scopeKey="s" cells={[]} onClose={() => {}} />)
+    const field = screen.getByRole('textbox', { name: '脚本代码编辑器' })
+    const view = EditorView.findFromDOM(field)!
+    act(() => {
+      view.focus()
+      view.dispatch({ selection: { anchor: 1 } })
+    })
+    fireEvent.keyDown(field, { key: 'Enter', shiftKey: true })
+    await waitFor(() => expect(run).toHaveBeenCalledWith(scope, 'python', 'x = 1'))
+    act(() => view.dispatch({ selection: { anchor: 3 } }))
+    await act(async () => finish({ cellId: 'delayed' }))
+    expect(view.state.selection.main.head).toBe(3)
+  })
+
   it('retains undo and selection after closing and reopening the same draft', () => {
     const {store}=setup()
     const first=render(<CodeEditorPanel store={store} scopeKey="s" cells={[]} onClose={()=>{}} />)
