@@ -26,6 +26,8 @@
  * base64 的 repr 只有外层引号、没有转义——**用一层编码换掉一整类解析 bug**。
  */
 
+import type { KernelObjectCandidates } from '../protocol/kernel-variable-context.js'
+
 /** 一个变量的摘要。字段照 Rho 的 `ObjectSummary` */
 export interface VariableSummary {
   name: string
@@ -37,6 +39,7 @@ export interface VariableSummary {
   preview: string
   /** **预览被砍过**。看起来和完整的一模一样，所以必须显式标注 */
   previewTruncated: boolean
+  members?: string[]
 }
 
 /** 预览的字符上界。**够看出是什么，不够刷屏** */
@@ -133,7 +136,7 @@ export function parseRVariables(raw: string | undefined): VariableSummary[] | un
   if (text === "") return []
   const out: VariableSummary[] = []
   for (const rec of text.split("\u001e")) {
-    const [name, type, dims, preview, truncated] = rec.split("\u001f")
+    const [name, type, dims, preview, truncated, members] = rec.split("\u001f")
     if (!name) continue
     out.push({
       name,
@@ -141,6 +144,7 @@ export function parseRVariables(raw: string | undefined): VariableSummary[] | un
       ...(dims ? { dimensions: dims } : {}),
       preview: (preview ?? "").trim(),
       previewTruncated: truncated === "TRUE",
+      ...(members ? { members: members.split("\u001d").slice(0, 500) } : {}),
     })
   }
   return out.sort((a, b) => a.name.localeCompare(b.name))
@@ -153,11 +157,13 @@ export function parseRVariables(raw: string | undefined): VariableSummary[] | un
  * **别的语言如实回 `undefined`**，界面据此说「这个内核暂不支持」——
  * **不返回空列表**：那会被读成「没有变量」。
  */
-export function probeExpressionFor(language: string | undefined, symbol?: string): string | undefined {
+export function probeExpressionFor(language: string | undefined, symbol?: string, candidates?: KernelObjectCandidates): string | undefined {
+  if (candidates === 'names') return language === 'python' ? PYTHON_OBJECT_NAMES : language === 'R' ? R_OBJECT_NAMES : undefined
   if (symbol !== undefined) {
     const hex = Buffer.from(symbol, 'utf8').toString('hex')
-    if (language === 'python') return pythonObjectProbe(hex)
-    if (language === 'R') return rObjectProbe(hex)
+    if (candidates === 'exports') return language === 'R' ? rPackageProbe(hex) : undefined
+    if (language === 'python') return pythonObjectProbe(hex, candidates === 'members')
+    if (language === 'R') return rObjectProbe(hex, candidates === 'members')
     return undefined
   }
   if (language === "python") return PYTHON_PROBE
@@ -167,9 +173,9 @@ export function probeExpressionFor(language: string | undefined, symbol?: string
 
 // Hover looks up an exact key in the shared namespace. It never evaluates draft text
 // or uses a custom object's repr, __dir__, or property getters to build a preview.
-const pythonObjectProbe = (hex: string) => `__import__('base64').b64encode(__import__('json').dumps([
+const pythonObjectProbe = (hex: string, includeMembers: boolean) => `__import__('base64').b64encode(__import__('json').dumps([
   b.dict(name=key, type=label, dimensions=dimensions, preview=preview[:${PREVIEW_MAX}],
-       previewTruncated=b.len(preview)>${PREVIEW_MAX})
+       previewTruncated=b.len(preview)>${PREVIEW_MAX}${includeMembers ? ', members=members' : ''})
   for b in [__import__('builtins')]
   for key in [b.bytes.fromhex('${hex}').decode('utf-8')]
   if key in globals() and not key.startswith('_') and key not in ('In','Out','exit','quit','get_ipython')
@@ -194,11 +200,32 @@ const pythonObjectProbe = (hex: string) => `__import__('base64').b64encode(__imp
     '('+', '.join(value.__code__.co_varnames[:value.__code__.co_argcount])+')'
       if typ is __import__('types').FunctionType else label
   ]
+  ${includeMembers ? `for candidates in [
+    value.columns if frame and b.hasattr(value,'columns') else
+    value if typ is b.dict else b.vars(value) if typ is __import__('types').ModuleType else ()
+  ]
+  for members in [[n for n in __import__('itertools').islice(candidates,500)
+    if b.type(n) is b.str and 0 < b.len(n) <= 128 and b.all(b.ord(c)>=32 and b.ord(c)!=127 for c in n)]]` : ''}
 ]).encode('utf-8')).decode('ascii')`.replace(/\n\s*/g, ' ')
 
-const rObjectProbe = (hex: string) => `base::local({
+const PYTHON_OBJECT_NAMES = `__import__('base64').b64encode(__import__('json').dumps([
+  b.dict(name=key,type=b.type.__getattribute__(b.type(b.globals()[key]),'__name__'),preview='',previewTruncated=False)
+  for b in [__import__('builtins')]
+  for keys in [(k for k in b.globals() if not k.startswith('_') and k not in ('In','Out','exit','quit','get_ipython'))]
+  for key in __import__('itertools').islice(keys,400)
+]).encode('utf-8')).decode('ascii')`.replace(/\n\s*/g, ' ')
+
+const rObjectName = (hex: string) => `
   key <- rawToChar(as.raw(c(${hex.match(/../g)?.map(byte => '0x' + byte).join(',') ?? ''})))
-  Encoding(key) <- "UTF-8"
+  Encoding(key) <- "UTF-8"`
+
+const encodeRObjectRecord = `paste(sprintf("%02x", as.integer(charToRaw(enc2utf8(record)))), collapse = "")`
+const rMemberRecord = `
+  names <- names[!is.na(names) & nzchar(names) & nchar(names) <= 128L & !grepl("[[:cntrl:]]", names)]
+  record <- paste(record, paste(utils::head(names, 500L), collapse = "\\035"), sep = "\\037")`
+
+const rObjectProbe = (hex: string, includeMembers: boolean) => `base::local({
+  ${rObjectName(hex)}
   target <- globalenv()
   if (!nzchar(key) || !exists(key, target, inherits = FALSE) || bindingIsActive(key, target)) "" else {
     value <- get(key, target, inherits = FALSE)
@@ -215,8 +242,26 @@ const rObjectProbe = (hex: string) => `base::local({
     preview <- gsub("[[:cntrl:]]", " ", preview)
     record <- paste(key, class(value)[1L], paste(dimensions, collapse = "x"),
                     substr(preview, 1L, ${PREVIEW_MAX}L), nchar(preview) > ${PREVIEW_MAX}L, sep = "\\037")
-    paste(sprintf("%02x", as.integer(charToRaw(enc2utf8(record)))), collapse = "")
+    ${includeMembers ? 'names <- as.character(fields)\n' + rMemberRecord : ''}
+    ${encodeRObjectRecord}
   }
+}, envir = base::new.env(parent = base::baseenv()))`
+
+const rPackageProbe = (hex: string) => `base::local({
+  ${rObjectName(hex)}
+  if (!(key %in% loadedNamespaces())) "" else {
+    names <- getNamespaceExports(key)
+    record <- paste(key, "package", "", "", FALSE, sep = "\\037")
+    ${rMemberRecord}
+    ${encodeRObjectRecord}
+  }
+}, envir = base::new.env(parent = base::baseenv()))`
+
+const R_OBJECT_NAMES = `base::local({
+  keys <- utils::head(ls(globalenv()), 400L)
+  keys <- keys[nchar(keys) <= 128L & !grepl("[[:cntrl:]]", keys)]
+  record <- if (length(keys)) paste(paste(keys, "variable", "", "", FALSE, sep = "\\037"), collapse = "\\036") else ""
+  ${encodeRObjectRecord}
 }, envir = base::new.env(parent = base::baseenv()))`
 
 /** 按语言挑解析器。**两种编码，两个解析器**——各自都简单，合成一个反而绕 */
@@ -267,6 +312,8 @@ export function parseVariables(raw: string | undefined): VariableSummary[] | und
       ...(typeof r.dimensions === "string" ? { dimensions: r.dimensions } : {}),
       preview: typeof r.preview === "string" ? r.preview : "",
       previewTruncated: r.previewTruncated === true,
+      ...(Array.isArray(r.members) ? { members: r.members.filter((name): name is string =>
+        typeof name === 'string' && name.length > 0 && name.length <= 256).slice(0, 500) } : {}),
     })
   }
   // **按名字排**：面板里的顺序不该随内核内部的字典序抖动

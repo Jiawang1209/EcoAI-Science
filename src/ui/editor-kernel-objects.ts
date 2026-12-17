@@ -2,18 +2,20 @@ import { ensureSyntaxTree } from '@codemirror/language'
 import type { EditorState } from '@codemirror/state'
 import { hoverTooltip } from '@codemirror/view'
 import type { ResponseOf } from '../protocol/operations.js'
+import type { KernelObjectCandidates } from '../protocol/kernel-variable-context.js'
 import { t, tf } from './i18n/index.js'
 
 type Variables = Extract<ResponseOf<'listVariables'>, { supported: true }>
 export type EditorKernelObject = Variables['variables'][number]
 export type EditorKernelLanguage = 'python' | 'R'
+export type EditorKernelLookup = { symbol?: string; candidates?: KernelObjectCandidates }
 export interface EditorKernelObjectPort {
   revisions: Partial<Record<EditorKernelLanguage, string>>
-  load: (language: EditorKernelLanguage, name: string) => Promise<EditorKernelObject | undefined>
+  load: (language: EditorKernelLanguage, lookup: EditorKernelLookup) => Promise<readonly EditorKernelObject[]>
 }
-interface HoverQuery {
+export interface EditorKernelQuery {
   revision: string | undefined
-  load?: ((name: string) => Promise<EditorKernelObject | undefined>) | undefined
+  load?: ((lookup: EditorKernelLookup) => Promise<readonly EditorKernelObject[]>) | undefined
 }
 
 export function editorObjectAt(state: EditorState, pos: number, side: -1 | 1, language: EditorKernelLanguage) {
@@ -42,7 +44,7 @@ export function editorObjectAt(state: EditorState, pos: number, side: -1 | 1, la
   return { from, to, name }
 }
 
-export function editorKernelObjectHover(language: string, query: () => HoverQuery) {
+export function editorKernelObjectHover(language: string, query: () => EditorKernelQuery) {
   if (language !== 'python' && language !== 'R') return []
   const kernelLanguage = language
   return hoverTooltip(async (view, pos, side) => {
@@ -51,8 +53,9 @@ export function editorKernelObjectHover(language: string, query: () => HoverQuer
     const { state } = view
     const symbol = editorObjectAt(state, pos, side, kernelLanguage)
     if (!symbol) return null
-    const object = await load(symbol.name).catch(() => undefined)
-    if (!object || object.name !== symbol.name || query().revision !== revision ||
+    const result = await load({ symbol: symbol.name }).catch(() => [])
+    const object = result.find(row => row.name === symbol.name)
+    if (!object || query().revision !== revision ||
         view.state.doc !== state.doc || !view.dom.isConnected) return null
     return {
       pos: symbol.from,

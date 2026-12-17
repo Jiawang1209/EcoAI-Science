@@ -7,7 +7,7 @@ import { projectRewriteOperations } from './project-rewrite.js'
 import { codeRenameOperations } from './code-rename.js'
 import { codeDebugOperations } from './code-debug.js'
 import { ProjectResearchRulesSchema } from './project-research-context.js'
-import { KernelVariableContextSchema } from "./kernel-variable-context.js"
+import { KernelObjectCandidatesSchema, KernelVariableContextSchema } from "./kernel-variable-context.js"
 import { VariableSampleRequestSchema, VariableSampleSchema } from './variable-sample.js'
 import {pdfRangeOperations} from './pdf-range.js'
 import {advancedLibraryOperations} from './literature-library.js'
@@ -2297,6 +2297,7 @@ export const OPERATIONS = {
         includeVariableContext: z.literal(true).optional(),
         /** Exact object key from a script in the shared kernel. */
         symbol: z.string().min(1).max(256).refine(name => !/[\x00-\x1f\x7f]/.test(name)).optional(),
+        candidates: KernelObjectCandidatesSchema.optional(),
       })
       .strict(),
     response: z.discriminatedUnion("supported", [
@@ -2316,6 +2317,7 @@ export const OPERATIONS = {
                 preview: z.string(),
                 /** **预览被砍过。** 砍过的和完整的看起来一模一样，所以必须显式标注 */
                 previewTruncated: z.boolean(),
+                members: z.array(z.string().min(1).max(256)).max(500).optional(),
               })
               .strict(),
           ),

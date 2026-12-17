@@ -622,7 +622,8 @@
 /** 8.74: stream a native model rewrite of the active script selection. */
 /** 8.75: review and apply one model proposal across selected script drafts. */
 /** 8.76: look up one named object in an idle shared kernel for script previews. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.76"
+/** 8.77: request shared-kernel names, object members or loaded R namespace exports for script completion. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.77"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 

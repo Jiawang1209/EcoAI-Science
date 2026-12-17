@@ -35,13 +35,14 @@ import { Compartment, EditorSelection, EditorState, type StateEffect } from '@co
 import { EditorView, closeHoverTooltips, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
 import { defaultKeymap, history, historyField, historyKeymap, indentWithTab, isolateHistory } from '@codemirror/commands'
 import { bracketMatching, foldAll, foldGutter, foldKeymap, unfoldAll, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language'
-import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
+import { closeBrackets, closeBracketsKeymap, closeCompletion } from '@codemirror/autocomplete'
 import { gotoLine, highlightSelectionMatches, openSearchPanel, searchKeymap, selectNextOccurrence } from '@codemirror/search'
 import { codeHighlighting, codeLanguage, tidyCodeIndentation, exactWholeDocumentInput } from './code-editor-extensions.js'
 import { codeCompletion } from './code-editor-completion.js'
 import { editorScriptDiagnostics } from './editor-script-diagnostics.js'
 import { editorScriptSignature } from './editor-script-signature.js'
-import { editorKernelObjectHover, type EditorKernelObject, type EditorKernelObjectPort } from './editor-kernel-objects.js'
+import { editorKernelObjectHover, type EditorKernelObjectPort, type EditorKernelQuery } from './editor-kernel-objects.js'
+import { editorKernelCompletion } from './editor-kernel-completion.js'
 import { Button, EmptyState } from './primitives.js'
 import { 关闭图标 } from './icons.js'
 import { KernelOutputRow } from './views.js'
@@ -64,7 +65,7 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
   autoInline: boolean
   reportInline: (status?: InlineCompletionStatus) => void
   kernelRevision?: string | undefined
-  loadObject?: ((name: string) => Promise<EditorKernelObject | undefined>) | undefined
+  loadObject?: EditorKernelQuery['load']
 }) {
   const locale = useStore($lang)
   const accessibility = useRef(new Compartment())
@@ -82,7 +83,7 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
   const callbacks = useRef({ onSave, onRun, onCommands, onSearchProject }); callbacks.current = { onSave, onRun, onCommands, onSearchProject }
   const inlineConfig = useRef({ inline, autoInline, reportInline })
   inlineConfig.current = { inline, autoInline, reportInline }
-  const objectQuery = useRef({ revision: kernelRevision, load: loadObject })
+  const objectQuery = useRef<EditorKernelQuery>({ revision: kernelRevision, load: loadObject })
   objectQuery.current = { revision: kernelRevision, load: loadObject }
   useLayoutEffect(() => {
     if (!host.current) return
@@ -118,7 +119,8 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
         }),
         lineNumbers(), history(), drawSelection(), highlightActiveLine(), highlightActiveLineGutter(),
         bracketMatching(), closeBrackets(), foldGutter(), indentOnInput(), highlightSelectionMatches(),
-        syntaxHighlighting(codeHighlighting), language, codeCompletion(document.language),
+        syntaxHighlighting(codeHighlighting), language,
+        codeCompletion(document.language, editorKernelCompletion(document.language, () => objectQuery.current)),
         editorScriptDiagnostics(document.language), editorScriptSignature(document.language),
         editorKernelObjectHover(document.language, () => objectQuery.current),
         accessibility.current.of(editorLabels()),
@@ -204,7 +206,11 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
     editor.current?.dispatch({ effects: wrapping.current.reconfigure(wordWrap ? EditorView.lineWrapping : []) })
   }, [wordWrap, editor])
   useLayoutEffect(() => {
-    editor.current?.dispatch({ effects: closeHoverTooltips })
+    const view = editor.current
+    if (view) {
+      view.dispatch({ effects: closeHoverTooltips })
+      closeCompletion(view)
+    }
   }, [editor, kernelRevision])
   useEffect(() => {
     editor.current?.dispatch({effects: accessibility.current.reconfigure(editorLabels())})
@@ -663,7 +669,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
             label={split ? (index ? t('右栏') : t('左栏')) + ' · ' +
               scriptTabName(draft, scopeDocuments.indexOf(draft)) : undefined}
             kernelRevision={kernelLanguage && kernelPort?.revisions[kernelLanguage]}
-            loadObject={kernelPort && kernelLanguage ? name => kernelPort.load(kernelLanguage, name) : undefined}
+            loadObject={kernelPort && kernelLanguage ? lookup => kernelPort.load(kernelLanguage, lookup) : undefined}
             inline={inlineCompletion} autoInline={automaticInlineFor === id}
             reportInline={status => {
               if (store.current(scopeKey)?.id !== id || currentScope.current !== scopeKey) return

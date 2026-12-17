@@ -794,6 +794,11 @@ describe("真实后端 · 经服务端端到端", () => {
     ctx.fakeKernels.变量答复 = { supported: true, variables: [object, { ...object, name: "other" }] }
     expect(await ctx.backend.listVariables(request)).toEqual({ supported: true, variables: [object] })
     expect(variables).toHaveBeenLastCalledWith(sid, "R", "样点")
+    const withMembers = { ...object, members: ["season", "soil moisture"] }
+    ctx.fakeKernels.变量答复 = { supported: true, variables: [withMembers] }
+    expect(await ctx.backend.listVariables({ ...request, candidates: "members" })).toEqual({ supported: true, variables: [withMembers] })
+    expect(variables).toHaveBeenLastCalledWith(sid, "R", "样点", "members")
+    expect(await ctx.backend.listVariables({ ...request, candidates: "names" })).toMatchObject({ supported: false })
     variables.mockImplementationOnce(async () => {
       ctx.fakeKernels.变量修订++
       return { supported: true, variables: [object] }

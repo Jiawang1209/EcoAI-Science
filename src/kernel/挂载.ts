@@ -1,4 +1,4 @@
-import type { KernelVariableContext } from "../protocol/kernel-variable-context.js"
+import type { KernelObjectCandidates, KernelVariableContext } from "../protocol/kernel-variable-context.js"
 import type { VariableSample, VariableSampleRequest } from "../protocol/variable-sample.js"
 /**
  * 给一段对话挂内核（②「内核接进普通对话」，2026-08-14）。
@@ -266,13 +266,14 @@ export class 对话内核 {
     return 当前?.instance === 之前.instance && 当前.revision === 之前.revision
   }
 
-  async 变量(对话: SessionId, 语言: 内核语言, symbol?: string): Promise<unknown> {
+  async 变量(对话: SessionId, 语言: 内核语言, symbol?: string, candidates?: KernelObjectCandidates): Promise<unknown> {
     const 一 = this.表.get(对话内核.键(对话, 语言))
     if (!一) return undefined
     // `variables` 不在 `AgentRuntime` 契约里（只有 KernelRuntime 有），所以按能力探测而不是硬转
     const rt: unknown = this.opts.runtime
     if (typeof rt === "object" && rt !== null && "variables" in rt && typeof rt.variables === "function") {
-      return await (rt.variables as (id: SessionId, name?: string) => Promise<unknown>)(一.内核会话, symbol)
+      return await (rt.variables as (id: SessionId, name?: string, candidates?: KernelObjectCandidates) => Promise<unknown>)(
+        一.内核会话, symbol, candidates)
     }
     return undefined
   }

@@ -6562,9 +6562,9 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 loadExecutionEnvironment={session?.kind === "native" ? loadExecutionEnvironment : undefined}
                 kernelObjects={sessionId && session?.kind === "native" && !session.remote ? {
                   revisions: editorKernelRevisions,
-                  load: async (language, symbol) => {
-                    const response = await client.get<ResponseOf<"listVariables">>("listVariables", { sessionId, language, symbol })
-                    return response.supported ? response.variables[0] : undefined
+                  load: async (language, lookup) => {
+                    const response = await client.get<ResponseOf<"listVariables">>("listVariables", { sessionId, language, ...lookup })
+                    return response.supported ? response.variables : []
                   },
                 } : undefined}
                 findScriptContent={editorScope && !editorScope.owner.connectionId ? (query, excludePaths) => {

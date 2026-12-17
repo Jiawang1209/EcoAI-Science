@@ -39,6 +39,7 @@ import { 五条隧道 } from "../remote/tunnel.js"
 import { 起心跳, 开心跳口, type 心跳 } from "../kernel/heartbeat.js"
 import type { KernelConnectionInfo } from "../kernel/types.js"
 import { parseVariablesFor, probeExpressionFor, type VariableSummary } from "../kernel/variables.js"
+import type { KernelObjectCandidates } from "../protocol/kernel-variable-context.js"
 import { parseTableSample, tableExpression } from "../kernel/variable-sample.js"
 import type { VariableSampleRequest } from "../protocol/variable-sample.js"
 import {
@@ -850,7 +851,7 @@ export class KernelRuntime implements AgentRuntime {
     return this.sessions.get(sessionId)===live?live?.environment:undefined
   }
 
-  async variables(sessionId: SessionId, symbol?: string): Promise<
+  async variables(sessionId: SessionId, symbol?: string, candidates?: KernelObjectCandidates): Promise<
     { supported: false; reason: string } | { supported: true; variables: VariableSummary[] } | undefined
   > {
     // 分离期间**不画空列表**（空会被读成「变量没了」，规格 §3）：说清是等接回
@@ -859,7 +860,7 @@ export class KernelRuntime implements AgentRuntime {
     }
     const live = this.sessions.get(sessionId)
     if (!live) return undefined
-    const expr = probeExpressionFor(live.language, symbol)
+    const expr = probeExpressionFor(live.language, symbol, candidates)
     if (!expr) {
       return {
         supported: false,
@@ -868,7 +869,7 @@ export class KernelRuntime implements AgentRuntime {
     }
     // **按语言挑解析器**：Python 走 base64+JSON，R 走十六进制+分隔符
     const parsed = parseVariablesFor(live.language, await live.channel.probe(expr))
-    if (symbol !== undefined && (this.sessions.get(sessionId) !== live || this.分离的.has(sessionId))) return undefined
+    if ((symbol !== undefined || candidates) && (this.sessions.get(sessionId) !== live || this.分离的.has(sessionId))) return undefined
     if (!parsed) {
       // **问了但没问出来**，与「不支持」和「真没有」都不同
       return { supported: false, reason: "问了内核，但没拿到能解析的回答" }

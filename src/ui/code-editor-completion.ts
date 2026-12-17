@@ -1,8 +1,8 @@
-import { Prec } from '@codemirror/state'
+import { EditorState, Prec } from '@codemirror/state'
 import { keymap, type EditorView } from '@codemirror/view'
 import { ensureSyntaxTree } from '@codemirror/language'
 import { r } from '@codemirror/legacy-modes/mode/r'
-import { acceptCompletion, autocompletion, completionStatus, type Completion, type CompletionContext } from '@codemirror/autocomplete'
+import { acceptCompletion, autocompletion, type Completion, type CompletionContext, type CompletionSource } from '@codemirror/autocomplete'
 
 const rFunctions = 'c seq rep length names head tail str summary print paste paste0 mean median sum min max sd var quantile is.na na.omit data.frame read.csv write.csv read.table write.table as.numeric as.character factor table plot hist boxplot lm cor set.seed rnorm runif lapply sapply apply library require'.split(' ')
 const rGlobals: readonly Completion[] = [...new Set([
@@ -38,15 +38,15 @@ export function rCompletions(context: CompletionContext) {
 /** A visible candidate owns Tab; otherwise the existing indent/snippet maps run. */
 function acceptCodeCompletion(view: EditorView): boolean {
   if (view.composing) return false
-  if (completionStatus(view.state) !== 'active') return false
-  acceptCompletion(view)
-  return true
+  return acceptCompletion(view) || !!view.dom.querySelector('.cm-tooltip-autocomplete-disabled')
 }
 
-export function codeCompletion(language: string) {
+export function codeCompletion(language: string, runtime?: CompletionSource) {
   if (language !== 'python' && language !== 'R') return []
   return [
-    autocompletion({ ...(language === 'R' ? { override: [rCompletions] } : {}), activateOnTypingDelay: 150, interactionDelay: 0, maxRenderedOptions: 12 }),
+    ...(language === 'python' && runtime ? [EditorState.languageData.of(() => [{ autocomplete: runtime }])] : []),
+    autocompletion({ ...(language === 'R' ? { override: runtime ? [rCompletions, runtime] : [rCompletions] } : {}),
+      activateOnTypingDelay: 150, interactionDelay: 0, maxRenderedOptions: 12 }),
     // Precede snippet navigation while a suggestion is visible, preserving the
     // snippet field keymap and ordinary Tab indentation when it is dismissed.
     Prec.highest(keymap.of([{ key: 'Tab', run: acceptCodeCompletion }])),
