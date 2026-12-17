@@ -1,0 +1,72 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { test, expect, 在项目里开会话 } from './fixtures.js'
+import { replaceEditorSource } from './code-editor-helpers.js'
+
+const fence = String.fromCharCode(96).repeat(3)
+test.use({ dawnOptions: { reply: fence + 'csv\nsite,value\nA,3\n' + fence } })
+
+test('requires explicit approval for an existing data file and provides a create-only copy draft', async ({ dawn }, info) => {
+  const { page, workspace } = dawn
+  const file = join(workspace, 'observations.csv')
+  const other = join(workspace, 'copy-observations.csv')
+  const alternate = join(workspace, 'observations-review.csv')
+  await 在项目里开会话(page)
+  await page.getByPlaceholder(/输入问题/).fill('打开样点数据草稿')
+  await page.getByRole('button', { name: '发送', exact: true }).click()
+  const openOriginal = page.getByRole('button', { name: '在旁边编辑', exact: true })
+  await openOriginal.click()
+  const pane = page.getByRole('region', { name: '代码编辑区', exact: true })
+  const editor = pane.getByRole('textbox', { name: '脚本代码编辑器', exact: true })
+  const path = pane.getByRole('textbox', { name: '脚本保存路径', exact: true })
+  const save = pane.getByRole('button', { name: '保存脚本', exact: true })
+  await path.fill('observations.csv')
+  const original = 'site,value\nA,3\n'
+  const revised = 'site,value\nA,4\n'
+  await replaceEditorSource(editor, original)
+  await save.click()
+  await expect.poll(() => existsSync(file) && readFileSync(file, 'utf8')).toBe(original)
+  await expect(path).toHaveCount(0)
+  await replaceEditorSource(editor, revised)
+  await editor.press((process.platform === 'darwin' ? 'Meta' : 'Control') + '+s')
+
+  const approval = page.getByRole('dialog', { name: '覆盖原始数据文件？', exact: true })
+  await expect(approval).toBeVisible({ timeout: 6000 })
+  await expect(approval).toContainText('observations.csv')
+  await expect(approval.getByRole('button', { name: '取消', exact: true })).toBeFocused()
+  expect(readFileSync(file, 'utf8')).toBe(original)
+  await approval.screenshot({ path: info.outputPath('data-overwrite.png') })
+  await page.keyboard.press('Escape')
+  await expect(approval).toHaveCount(0)
+  expect(readFileSync(file, 'utf8')).toBe(original)
+  await expect(editor).toContainText('A,4')
+
+  await save.click()
+  await approval.getByRole('button', { name: '转为副本草稿', exact: true }).click()
+  await expect(path).toHaveValue('copy-observations.csv')
+  await expect(editor).toContainText('A,4')
+  expect(existsSync(other)).toBe(false)
+  writeFileSync(other, 'existing independent file\n')
+  await save.click()
+  await expect(pane.getByRole('alert')).toContainText('保存冲突')
+  expect(readFileSync(other, 'utf8')).toBe('existing independent file\n')
+  await path.fill('observations-review.csv')
+  await save.click()
+  await expect.poll(() => existsSync(alternate) && readFileSync(alternate, 'utf8')).toBe(revised)
+  expect(readFileSync(file, 'utf8')).toBe(original)
+
+  await openOriginal.click()
+  await expect(path).toHaveCount(0)
+  await expect(editor).toContainText('A,4')
+  await save.click()
+  writeFileSync(file, 'site,value\nA,8\n')
+  await approval.getByRole('button', { name: '写回原数据文件', exact: true }).click()
+  await expect(pane.getByRole('alert')).toContainText('保存冲突')
+  expect(readFileSync(file, 'utf8')).toBe('site,value\nA,8\n')
+  await pane.getByRole('button', { name: '放弃草稿并重读', exact: true }).click()
+  await expect(editor).toContainText('A,8')
+  await replaceEditorSource(editor, 'site,value\nA,9\n')
+  await save.click()
+  await approval.getByRole('button', { name: '写回原数据文件', exact: true }).click()
+  await expect.poll(() => readFileSync(file, 'utf8')).toBe('site,value\nA,9\n')
+})

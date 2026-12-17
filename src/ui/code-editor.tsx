@@ -1,8 +1,11 @@
+import { createPortal } from 'react-dom'
+import { ConfirmDialog, type ConfirmRequest } from './confirm.js'
 import { KernelPlotGallery } from './kernel-plot-gallery.js'
 import { ScriptResearchArchiveActions } from './script-research-archive-actions.js'
 import type { LoadExecutionEnvironment } from './execution-reproduction-pack.js'
 import { ScriptExecutionHistory } from './code-run-comparison.js'
 import { isKernelPlotOutput } from './kernel-plot-model.js'
+import { normalizeFilePath } from './file-navigation.js'
 import { CodeEditorDiff } from "./code-editor-diff.js"
 import { CodeDraftRecoveryPanel, recoveredDraftName, scriptDraftName } from './code-draft-recovery-panel.js'
 import { supportsDraftRecovery } from './code-draft-recovery.js'
@@ -120,6 +123,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   const currentId = useRef(doc?.id); currentId.current = doc?.id
   const editor = useRef<EditorView | null>(null)
   const [openRecoveryFor, setOpenRecoveryFor] = useState<string>()
+  const [dataWriteback, setDataWriteback] = useState<{ id: string; request: ConfirmRequest }>()
   const [notice, setNotice] = useState<string>()
   const [localError, setLocalError] = useState<string>()
   const [editApplyError, setEditApplyError] = useState<string>()
@@ -128,7 +132,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     if (editPreview && (editPreview.request.scopeKey !== scopeKey || editPreview.request.documentId !== doc?.id)) store.closeEditReview()
   }, [scopeKey, doc?.id, editPreview?.request.id, store])
   useEffect(() => {
-    setNotice(undefined); setLocalError(undefined)
+    setNotice(undefined); setLocalError(undefined); setDataWriteback(undefined)
   }, [doc?.id])
   if (!doc) return <div className="code-editor-panel"><header className="code-editor-header"><span>{t("代码编辑")}</span><Button variant="ghost" size="icon" aria-label={t("收起代码编辑区")} onClick={onClose}><关闭图标 /></Button></header><EmptyState title={t("从当前对话或脚本预览打开代码")} /></div>
   const path = doc.draftPath ?? scriptDraftName('', doc.language)
@@ -138,9 +142,38 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   const language = doc.language === 'python' || doc.language === 'R' ? doc.language : undefined
   const runReason = doc.scope.kind !== 'native' || !doc.scope.sessionId ? t("当前会话不支持共享内核运行，可编辑和保存脚本") : !language ? t("选区运行支持 Python 和 R，其他脚本可编辑保存") : undefined
   const cell = doc.lastRun?.cellId ? cells.find(c => c.id === doc.lastRun!.cellId) : undefined
-  const save = async () => {
+  const write = async () => {
     setLocalError(undefined); setNotice(undefined)
     try { await store.save(doc.id, path); if (currentId.current === doc.id) setNotice(t("已保存脚本")) } catch (error) { if (currentId.current === doc.id) setLocalError(error instanceof Error ? error.message : String(error)) }
+  }
+  const save = async () => {
+    if (doc.saving || dataWriteback?.id === doc.id) return
+    const target = doc.path
+    if (!target || doc.savedText === doc.text ||
+        !/\.(?:csv|tsv|xlsx?|ods|parquet|feather|rds|rdata|dta|sav|gpkg|shp|tiff?|nc|h5|hdf5|sqlite3?)(?:\.gz)?$/i.test(target)) {
+      await write()
+      return
+    }
+    const stillCurrent = () => {
+      const active = store.current(scopeKey)
+      if (currentId.current === doc.id && active?.id === doc.id && active.path === target &&
+          active.version === doc.version && active.text === doc.text && !active.saving) return true
+      setLocalError(t("数据草稿已变化，请重新确认保存"))
+      return false
+    }
+    setDataWriteback({ id: doc.id, request: {
+      title: t("覆盖原始数据文件？"),
+      detail: target,
+      safety: t("请选择写回原文件，或将当前内容存为独立副本。"),
+      confirmLabel: t("写回原数据文件"),
+      onConfirm: () => { if (stillCurrent()) void write() },
+      altLabel: t("转为副本草稿"),
+      onAlt: () => {
+        if (!stillCurrent()) return
+        const copy = store.openSource(doc.scope, crypto.randomUUID(), doc.text, doc.language)
+        store.setDraftPath(copy, 'copy-' + normalizeFilePath(target).split('/').at(-1))
+      },
+    } })
   }
   const run = async () => {
     setLocalError(undefined); setNotice(undefined)
@@ -217,6 +250,9 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     }} /> : null}
     {notice ? <p className="code-editor-note" role="status">{notice}</p> : null}
     {editPreview && editPreview.request.scopeKey === scopeKey && editPreview.request.documentId === doc.id ? <CodeEditorDiff key={editPreview.request.id} request={editPreview.request} code={editPreview.code} targetLabel={doc.path ?? editPreview.request.label} onApply={applyAI} onClose={() => store.closeEditReview()} problem={store.editProblem(editPreview.request.id, scopeKey) ?? editApplyError} /> : null}
+    {dataWriteback?.id === doc.id ? createPortal(
+      <ConfirmDialog request={dataWriteback.request} onCancel={() => setDataWriteback(undefined)} />, document.body,
+    ) : null}
     {doc.lastRun && doc.lastRun.snapshot !== doc.text ? <p className="code-editor-note code-editor-stale" role="status">{t("代码已修改，结果待更新")}</p> : null}
     {doc.outputOpen ? <section className="code-editor-output" aria-label={t("运行结果")}>
       <header>{doc.running && doc.lastRun && onInterrupt ? <Button size="sm" onClick={() => void onInterrupt(doc.lastRun!.language).catch(error => { if (currentId.current === doc.id) setLocalError(String(error)) })}>{t("中断")}</Button> : null}</header>
