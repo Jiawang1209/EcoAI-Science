@@ -1,3 +1,4 @@
+import type { CodeRenameChange } from '../../protocol/code-rename.js'
 import { atom, computed } from 'nanostores'
 import { t } from '../i18n/index.js'
 import { isAbsoluteFilePath } from '../file-navigation.js'
@@ -180,6 +181,38 @@ export function createCodeEditorStore(services: EditorServices) {
       $appliedEdits.set([...$appliedEdits.get().slice(-31), request])
       $editRequests.set($editRequests.get().filter(r => r.id !== requestId))
       $editPreview.set(undefined)
+    },
+    async applyWorkspaceRename(source: CodeDocument, changes: readonly CodeRenameChange[], commitActive: (change?: CodeRenameChange) => void) {
+      const scope = source.scope
+      const readFiles = await Promise.all(changes.map(change => services.read(scope, change.path)))
+      const docs = $documents.get()
+      const current = docs[source.id]
+      const stale = () => new Error(t("相关脚本或草稿已变化，请重新预览改名"))
+      if (!current || $active.get()[scope.key] !== source.id || current.path !== source.path ||
+        current.text !== source.text || current.version !== source.version || current.running || current.saving) throw stale()
+      const open = new Map(Object.values(docs).filter(doc => doc.scope.key === scope.key).map(doc => [doc.path, doc]))
+      const drafts: CodeDocument[] = []
+      const paths = new Set<string>()
+      let activeChange: CodeRenameChange | undefined
+      for (const [index, change] of changes.entries()) {
+        const disk = readFiles[index]!
+        const existing = open.get(change.path)
+        if (paths.has(change.path) || disk.path !== change.path || disk.version !== change.version ||
+          (existing ? existing.text !== change.before || existing.version !== change.version || existing.running || existing.saving
+            : disk.text !== change.before)) throw stale()
+        paths.add(change.path)
+        if (existing?.id === source.id) {
+          activeChange = change
+        } else {
+          drafts.push(existing ? { ...existing, text: change.after, selection: undefined } : {
+            id: JSON.stringify([scope.key, 'file', change.path]),
+            scope, path: change.path, text: change.after, savedText: disk.text, version: disk.version,
+            language: pathLanguage(change.path), saving: false, running: false, outputOpen: false,
+          })
+        }
+      }
+      commitActive(activeChange)
+      if (drafts.length) $documents.set({ ...$documents.get(), ...Object.fromEntries(drafts.map(doc => [doc.id, doc])) })
     },
     current(scope: string) { const id = $active.get()[scope]; return id ? $documents.get()[id] : undefined },
     openSource(scope: EditorScope, source: string, text: string, language: string) {

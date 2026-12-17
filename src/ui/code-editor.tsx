@@ -1,3 +1,4 @@
+import { EditorCodeRename, type PreviewEditorRename } from './editor-code-rename.js'
 import { EditorCodeDebug, type DebugEditorScript } from './editor-code-debug.js'
 import { EditorCodeAnalysis, type AnalyzeEditorDraft } from './editor-code-analysis.js'
 import type { CodeAnalysisPoint } from '../protocol/code-analysis.js'
@@ -108,7 +109,7 @@ function CodeInput({ document, store, wordWrap, onSave, onRun, editor }: {
   return <div className="code-editor-code" ref={host} />
 }
 
-export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode }: {
+export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename }: {
   store: CodeEditorStore
   scopeKey: string
   cells: readonly Cell[]
@@ -116,6 +117,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   scriptContext?: ReactNode
   analyzeCode?: AnalyzeEditorDraft | undefined
   debugCode?: DebugEditorScript | undefined
+  previewRename?: PreviewEditorRename | undefined
   loadExecutionEnvironment?: LoadExecutionEnvironment | undefined
   onAsk?: ((text: string) => void) | undefined
   onInterrupt?: ((language: 'python' | 'R') => Promise<unknown>) | undefined
@@ -299,6 +301,19 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     </footer>
     {analyzeCode && !runReason && analysisFor === doc.id && !doc.scope.owner.connectionId ?
       <EditorCodeAnalysis key={'analysis:' + doc.id} doc={doc} analyze={analyzeCode} cursor={editorCursor} jump={jumpToAnalysis} complete={completeAnalysis} /> : null}
+    {previewRename && language === 'python' && !runReason && analysisFor === doc.id && !doc.scope.owner.connectionId ?
+      <EditorCodeRename key={'rename:' + doc.id} doc={doc} cursor={editorCursor} preview={previewRename} open={path => store.openFile(doc.scope, path)}
+        apply={(source, changes) => store.applyWorkspaceRename(source, changes, change => {
+          const view = editor.current
+          if (currentId.current !== source.id || currentScope.current !== scopeKey ||
+            !view || view.composing || view.state.sliceDoc() !== source.text) {
+            throw new Error(t("相关脚本或草稿已变化，请重新预览改名"))
+          }
+          if (change) view.dispatch({
+            changes: { from: 0, to: view.state.doc.length, insert: change.after },
+            annotations: isolateHistory.of('full'), userEvent: 'input.rename',
+          })
+        })} /> : null}
     {debugCode && debugAvailable && debugFor === doc.id ?
       <EditorCodeDebug key={'debugger:' + doc.id} doc={doc} debug={debugCode} cursor={editorCursor} showLine={line => {
         const view = editor.current

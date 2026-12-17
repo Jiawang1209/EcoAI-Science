@@ -615,7 +615,8 @@
 /** 8.67: control a separate local Python debug session for a saved workspace script. */
 /** 8.68: allow explicit language server analysis of editor drafts. */
 /** 8.69: distinguish reported diagnostics from unavailable language server diagnostics. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.69"
+/** 8.70: preview symbol renames across Python workspace drafts. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.70"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 

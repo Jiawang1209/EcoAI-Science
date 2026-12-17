@@ -1,4 +1,5 @@
 import { codeAnalysisOperations } from './code-analysis.js'
+import { codeRenameOperations } from './code-rename.js'
 import { codeDebugOperations } from './code-debug.js'
 import { ProjectResearchRulesSchema } from './project-research-context.js'
 import { KernelVariableContextSchema } from "./kernel-variable-context.js"
@@ -289,6 +290,7 @@ export type InterpreterCandidate = z.infer<typeof InterpreterCandidateSchema>
 export const OPERATIONS = {
   ...codeDocumentOperations,
   ...codeAnalysisOperations,
+  ...codeRenameOperations,
   ...codeDebugOperations,
   ...fileBrowserOperations,
   ...localToolOperations,

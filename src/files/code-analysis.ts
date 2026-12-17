@@ -112,9 +112,9 @@ const inside = (workspace: string, path: string) => {
   return child && child !== '..' && !child.startsWith('..' + sep) && !isAbsolute(child)
 }
 
-async function documentPath(workspace: string, request: CodeAnalysisInput): Promise<string> {
-  if (!request.path) return join(workspace, request.language === 'R' ? '__ecoai_draft__.R' : '__ecoai_draft__.py')
-  const requested = resolve(workspace, request.path)
+export async function resolveEditorAnalysisPath(workspace: string, path: string | undefined, language: 'python' | 'R'): Promise<string> {
+  if (!path) return join(workspace, language === 'R' ? '__ecoai_draft__.R' : '__ecoai_draft__.py')
+  const requested = resolve(workspace, path)
   if (!inside(workspace, requested)) throw new UserFacingError('解释器分析仅支持当前工作区内的脚本')
   const parent = await realpath(dirname(requested))
   const target = join(parent, basename(requested))
@@ -180,17 +180,21 @@ function analyzeR(output: string, request: CodeAnalysisInput): CodeAnalysisResul
 
 export async function analyzeEditorCode(root: string, request: CodeAnalysisInput, executable: string): Promise<CodeAnalysisResult> {
   const workspace = await realpath(root)
-  const file = await documentPath(workspace, request)
+  const file = await resolveEditorAnalysisPath(workspace, request.path, request.language)
   if (request.languageServer) return CodeAnalysisResult.parse(await analyzeWithLanguageServer(workspace, file, request, executable))
   const isR = request.language === 'R'
   const input = isR ? request.text : JSON.stringify({ ...request, root: workspace, file })
-  const output = await new Promise<string>((resolve, reject) => {
+  const output = await runEditorInterpreter(executable, isR ? ['--vanilla', '--slave', '-e', r] : ['-I', '-B', '-c', python], input)
+  return CodeAnalysisResult.parse(isR ? analyzeR(output, request) : JSON.parse(output))
+}
+
+export function runEditorInterpreter(executable: string, args: string[], input: string) {
+  return new Promise<string>((resolve, reject) => {
     const child = execFile(
-      executable, isR ? ['--vanilla', '--slave', '-e', r] : ['-I', '-B', '-c', python],
+      executable, args,
       { timeout: 12_000, killSignal: 'SIGKILL', maxBuffer: 2 * 1024 * 1024, cwd: tmpdir(), windowsHide: true },
       (error, stdout) => error ? reject(new UserFacingError(error.killed ? '解释器分析超时' : '解释器分析失败，请检查已配置的解释器')) : resolve(stdout),
     )
     child.stdin?.on('error', () => {}).end(input, 'utf8')
   })
-  return CodeAnalysisResult.parse(isR ? analyzeR(output, request) : JSON.parse(output))
 }

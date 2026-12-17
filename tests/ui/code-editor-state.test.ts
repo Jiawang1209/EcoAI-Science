@@ -135,3 +135,34 @@ describe('conversation code document lifecycle', () => {
     expect(store.current(scope.key)).toMatchObject({ text: 'x = 2\n', savedText: 'x = 2\n', version: 'v2' })
   })
 })
+
+it('rechecks related drafts after disk reads and applies a workspace rename without saving', async () => {
+  const api = services()
+  const main = { path: '/work/a.py', version: 'va', text: 'from b import original\n' }
+  const helper = { path: '/work/b.py', version: 'vb', text: 'def original(): return 1\n' }
+  api.read = vi.fn(async (_scope, path) => path === main.path ? main : helper)
+  const store = createCodeEditorStore(api)
+  const helperId = await store.openFile(scope, helper.path)
+  const mainId = await store.openFile(scope, main.path)
+  const source = store.current(scope.key)!
+  const changes = [
+    { path: main.path, version: main.version, before: main.text, after: 'from b import renamed\n' },
+    { path: helper.path, version: helper.version, before: helper.text, after: 'def renamed(): return 1\n' },
+  ]
+
+  const pending = deferred<typeof helper>()
+  api.read = vi.fn(async (_scope, path) => path === main.path ? main : pending.promise)
+  const commit = vi.fn((change: typeof changes[number] | undefined) => store.edit(mainId, change!.after))
+  const applying = store.applyWorkspaceRename(source, changes, commit)
+  store.edit(helperId, '# more recent draft')
+  pending.resolve(helper)
+  await expect(applying).rejects.toThrow('草稿已变化')
+  expect(commit).not.toHaveBeenCalled()
+  expect(store.$documents.get()[helperId]?.text).toBe('# more recent draft')
+
+  store.edit(helperId, helper.text)
+  await store.applyWorkspaceRename(source, changes, commit)
+  expect(store.current(scope.key)?.text).toBe(changes[0]!.after)
+  expect(store.$documents.get()[helperId]).toMatchObject({ text: changes[1]!.after, savedText: helper.text, version: helper.version })
+  expect(api.save).not.toHaveBeenCalled()
+})

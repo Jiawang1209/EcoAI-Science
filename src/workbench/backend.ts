@@ -15,6 +15,7 @@ import {taskInputReceipt,acceptTaskResult} from '../orchestration/task-contract.
 import {versionInputReceipt,finalizeTaskVersions} from '../artifacts/task-versions.js'
 import {childDiagnostics} from '../subagent/diagnostics.js'
 import {reportExecutionStage} from "../orchestration/execution-context.js"
+import { CodeRenameError, previewPythonRename } from '../files/code-rename.js'
 import { CodeLanguageServerError } from '../files/code-language-server.js'
 import { CodeDebugError, createCodeDebugSessions } from '../files/code-debug.js'
 import { CodeDocumentConflict, readLocalCodeDocument, saveLocalCodeDocument } from '../files/code-document.js'
@@ -5518,6 +5519,26 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
           }
         }
         throw error
+      }
+    },
+
+    previewCodeRename: async request => {
+      const workspace = browserWorkspace({ sessionId: request.sessionId })
+      try {
+        return await previewPythonRename(workspace, request, settings?.interpreters().python || "python3")
+      } catch (error) {
+        if (error instanceof CodeRenameError) {
+          switch (error.reason) {
+            case "jedi": throw fault("invalid_request", "跨文件改名需要在所选 Python 环境中安装 Jedi")
+            case "name": throw fault("invalid_request", "请输入有效的 Python 标识符")
+            case "symbol": throw fault("invalid_request", "无法改名，请把光标放在 Python 变量或函数名上")
+            case "size": throw fault("invalid_request", "改名涉及的文件过多或内容过大")
+            case "outside": throw fault("invalid_request", "跨文件改名仅支持工作区内的 Python 脚本")
+            case "changed": throw fault("conflict", "有相关脚本在磁盘上已更改，请重新打开后再预览")
+          }
+        }
+        if (error instanceof UserFacingError) throw error
+        throw fault("invalid_request", "无法生成改名预览")
       }
     },
 
