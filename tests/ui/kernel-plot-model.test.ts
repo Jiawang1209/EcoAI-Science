@@ -61,6 +61,18 @@ describe('plot history derived from transcript cells', () => {
     expect(vector.text).toContain('plot(2)')
   })
 
+  it('attaches wrapped kernel rasters without changing the recorded output', () => {
+    const raw = 'YWJj\r\nZGVm\n'
+    const [plot] = collectKernelPlots([cell('r', 1, [output('png', 'image/png', raw)])])
+    const quote = createKernelPlotQuote('session', plot!)
+    expect(quote.image).toEqual({ mimeType: 'image/png', data: 'YWJjZGVm' })
+    expect(quote.text).not.toContain('YWJj')
+    expect(plot!.data).toBe(raw)
+    for (const data of ['\n', 'YWJj\n!', 'YWJj' + '\n'.repeat(4 * 1024 * 1024)]) {
+      expect(createKernelPlotQuote('session', { ...plot!, data }).image).toBeUndefined()
+    }
+  })
+
   it('uses unmodified raster base64 and UTF-8 SVG text with safe generated filenames', () => {
     expect(kernelPlotSource('image/png', 'YWJj\n')).toBe('data:image/png;base64,YWJj\n')
     const svg = '<svg><text>中文 Δ &amp;</text></svg>'

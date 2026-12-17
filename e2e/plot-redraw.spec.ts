@@ -95,8 +95,9 @@ for (const language of languages) {
         expect(JSON.stringify(lastUser(dawn))).toContain(question)
         if (language.name === 'R') {
           expect(JSON.stringify(lastUser(dawn))).toContain('执行 2 · 图形 1')
-        } else expect(lastUser(dawn)).toEqual(expect.arrayContaining([
-          expect.objectContaining({ type: 'image_url', image_url: expect.objectContaining({ url: src }) }),
+        }
+        expect(lastUser(dawn)).toEqual(expect.arrayContaining([
+          expect.objectContaining({ type: 'image_url', image_url: expect.objectContaining({ url: src.replace(/[\r\n]/g, '') }) }),
         ]))
         expect(JSON.stringify(lastUser(dawn))).not.toContain('dawn-script-edit')
         await expect(send).toBeVisible()
