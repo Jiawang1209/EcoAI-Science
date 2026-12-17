@@ -10,7 +10,7 @@ import type { LoadExecutionEnvironment } from './execution-reproduction-pack.js'
 import { ScriptExecutionHistory } from './code-run-comparison.js'
 import { EditorExperimentRecords } from './editor-experiment-records.js'
 import { EditorDiskVersion } from './editor-disk-version.js'
-import { EditorScriptTabs } from './editor-script-tabs.js'
+import { EditorScriptTabs, scriptTabName } from './editor-script-tabs.js'
 import { EditorFormatPreview, type PreviewEditorFormat } from './editor-format-preview.js'
 import { EditorSelectionRewrite, type SelectionRewritePort } from './editor-selection-rewrite.js'
 import { rewriteSourceCurrent, selectionRewriteSource, type SelectionRewriteSource } from './editor-selection-rewrite-model.js'
@@ -25,9 +25,9 @@ import { normalizeFilePath } from './file-navigation.js'
 import { CodeEditorDiff } from "./code-editor-diff.js"
 import { CodeDraftRecoveryPanel, recoveredDraftName, scriptDraftName } from './code-draft-recovery-panel.js'
 import { supportsDraftRecovery } from './code-draft-recovery.js'
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { useStore } from '@nanostores/react'
-import { Compartment, EditorSelection, EditorState } from '@codemirror/state'
+import { Compartment, EditorSelection, EditorState, type StateEffect } from '@codemirror/state'
 import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
 import { defaultKeymap, history, historyField, historyKeymap, indentWithTab, isolateHistory } from '@codemirror/commands'
 import { bracketMatching, foldAll, foldGutter, foldKeymap, unfoldAll, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language'
@@ -44,12 +44,15 @@ import type { CodeDocument, CodeEditorStore } from './state/code-editor.js'
 
 // Keep only history data while this window owns the store, never old views or
 // keymap callbacks. Explicit reloads and changed text invalidate the snapshot.
-const draftHistories = new WeakMap<CodeEditorStore, Map<string, {text:string; reloadRevision:number | undefined; history:unknown}>>()
+const draftHistories = new WeakMap<CodeEditorStore, Map<string, {
+  text: string; reloadRevision: number | undefined; history: unknown; scroll: StateEffect<unknown>
+}>>()
 
 const storageExhausted = msgid("磁盘空间或配额不足，未保存。请释放空间后重试，当前草稿仍在编辑器中。")
 
-function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCommands, onSearchProject, editor, inline, autoInline, reportInline }: {
+function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCommands, onSearchProject, editor, inline, autoInline, reportInline, label }: {
   document: CodeDocument; store: CodeEditorStore; wordWrap: boolean; editorZoom: number; onSave: () => void; onRun: () => void; onCommands: () => void; onSearchProject?: (() => void) | undefined; editor: RefObject<EditorView | null>
+  label?: string | undefined
   inline?: InlineCompletionPort | undefined
   autoInline: boolean
   reportInline: (status?: InlineCompletionStatus) => void
@@ -57,7 +60,7 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
   const locale = useStore($lang)
   const accessibility = useRef(new Compartment())
   const editorLabels = () => [
-    EditorView.contentAttributes.of({role: "textbox", "aria-label": t("脚本代码编辑器"), "aria-multiline": "true", spellcheck: "false"}),
+    EditorView.contentAttributes.of({role: "textbox", "aria-label": label ?? t("脚本代码编辑器"), "aria-multiline": "true", spellcheck: "false"}),
     EditorState.phrases.of($lang.get() === 'zh' ? {
       Find: '查找', Replace: '替换为', next: '下一个', previous: '上一个', all: '全选',
       'match case': '区分大小写', regexp: '正则', 'by word': '全词',
@@ -70,7 +73,7 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
   const callbacks = useRef({ onSave, onRun, onCommands, onSearchProject }); callbacks.current = { onSave, onRun, onCommands, onSearchProject }
   const inlineConfig = useRef({ inline, autoInline, reportInline })
   inlineConfig.current = { inline, autoInline, reportInline }
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!host.current) return
     const language = codeLanguage(document.language)
     const selection = document.selection
@@ -87,7 +90,8 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
         editorInlineCompletion(() => {
           const { inline, autoInline, reportInline } = inlineConfig.current
           const { language, scope } = document
-          if (!inline || !scope.sessionId || (language !== 'python' && language !== 'R')) return undefined
+          if (!inline || scope.kind !== 'native' || !scope.sessionId ||
+            (language !== 'python' && language !== 'R') || store.current(scope.key)?.id !== document.id) return undefined
           return { port: inline, automatic: autoInline, report: reportInline, language, sessionId: scope.sessionId }
         }),
         lineNumbers(), history(), drawSelection(), highlightActiveLine(), highlightActiveLineGutter(),
@@ -110,7 +114,8 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
           if (update.docChanged) {
             let lastEditLine = 1
             update.changes.iterChangedRanges((_from, _to, from) => { lastEditLine = update.state.doc.lineAt(from).number })
-            store.edit(document.id, update.state.sliceDoc(), lastEditLine)
+            const text = update.state.sliceDoc()
+            if (store.$documents.get()[document.id]?.text !== text) store.edit(document.id, text, lastEditLine)
           }
           if (update.docChanged || update.selectionSet) {
             const { from, to } = update.state.selection.main
@@ -121,26 +126,46 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
     }
     const initial = EditorState.create(configuration)
     const retained = draftHistories.get(store)?.get(document.id)
-    const state = retained?.text === document.text && retained.reloadRevision === document.reloadRevision
-      ? EditorState.fromJSON({...initial.toJSON(), history:retained.history}, configuration, {history:historyField})
+    const restore = retained?.text === document.text && retained.reloadRevision === document.reloadRevision ? retained : undefined
+    const state = restore
+      ? EditorState.fromJSON({ ...initial.toJSON(), history: restore.history }, configuration, { history: historyField })
       : initial
-    const view = new EditorView({parent:host.current,state})
+    const view = new EditorView({ parent: host.current, state, ...(restore ? { scrollTo: restore.scroll } : {}) })
     editor.current = view
     return () => {
       const histories = draftHistories.get(store) ?? new Map()
       draftHistories.set(store,histories)
-      histories.set(document.id,{text:view.state.sliceDoc(),reloadRevision:document.reloadRevision,history:view.state.toJSON({history:historyField}).history})
+      histories.set(document.id, {
+        text: view.state.sliceDoc(), reloadRevision: document.reloadRevision,
+        history: view.state.toJSON({ history: historyField }).history, scroll: view.scrollSnapshot(),
+      })
       editor.current = null; view.destroy()
     }
     // The view owns its draft while mounted. Wrapping is reconfigured separately below;
     // changing a display preference must not reset undo or selection.
   }, [document.id, document.language, document.reloadRevision, store, editor])
+  useLayoutEffect(() => {
+    const view = editor.current
+    if (!view || store.$documents.get()[document.id]?.text !== document.text) return
+    // Keep a cross-file change in this pane's undo history and preserve the unchanged ends.
+    if (view.state.sliceDoc() === document.text) return
+    const replacement = view.state.toText(document.text)
+    const previous = view.state.doc.toString()
+    const next = replacement.toString()
+    let from = 0, to = previous.length, end = next.length
+    while (from < to && from < end && previous[from] === next[from]) from++
+    while (to > from && end > from && previous[to - 1] === next[end - 1]) { to--; end-- }
+    view.dispatch({
+      changes: { from, to, insert: replacement.slice(from, end) },
+      annotations: isolateHistory.of('full'),
+    })
+  }, [document.id, document.text, store, editor])
   useEffect(() => {
     editor.current?.dispatch({ effects: wrapping.current.reconfigure(wordWrap ? EditorView.lineWrapping : []) })
   }, [wordWrap, editor])
   useEffect(() => {
     editor.current?.dispatch({effects: accessibility.current.reconfigure(editorLabels())})
-  }, [locale, editor])
+  }, [locale, editor, label])
   useEffect(() => {
     const language = document.language
     editor.current?.dispatch({ effects: guides.current.reconfigure(
@@ -176,13 +201,24 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
 }) {
   useStore($lang)
   const docs = useStore(store.$documents), active = useStore(store.$active)
+  const layouts = useStore(store.$tabLayouts)
   const wordWrap = useStore(store.$wordWrap)
   const editorZoom = useStore(store.$editorZoom)
   const editPreview = useStore(store.$editPreview)
   const doc = docs[active[scopeKey] ?? '']
   const currentId = useRef(doc?.id); currentId.current = doc?.id
   const currentScope = useRef(scopeKey); currentScope.current = scopeKey
-  const editor = useRef<EditorView | null>(null)
+  const views = useRef(new Map<string, RefObject<EditorView | null>>())
+  const viewFor = (id: string) => {
+    let ref = views.current.get(id)
+    if (!ref) { ref = { current: null }; views.current.set(id, ref) }
+    return ref
+  }
+  const editor = viewFor(doc?.id ?? '')
+  const layout = layouts[scopeKey]
+  const pair = layout?.split
+  const split = doc && pair?.includes(doc.id) && pair[0] !== pair[1] &&
+    pair.every(id => docs[id]?.scope.key === scopeKey && !layout?.hidden.includes(id)) ? pair : undefined
   const compareDisk = useRef<() => void>(null)
   const [tool, setTool] = useState<ScriptTool>()
   const [openRecoveryFor, setOpenRecoveryFor] = useState<string>()
@@ -200,7 +236,10 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     if (editPreview && (editPreview.request.scopeKey !== scopeKey || editPreview.request.documentId !== doc?.id)) store.closeEditReview()
   }, [scopeKey, doc?.id, editPreview?.request.id, store])
   useEffect(() => {
-    setNotice(undefined); setLocalError(undefined); setDataWriteback(undefined); setTool(undefined); setInlineResult(undefined)
+    setNotice(undefined); setLocalError(undefined)
+    setDataWriteback(current => current?.id === doc?.id ? current : undefined)
+    setTool(current => current?.id === doc?.id ? current : undefined)
+    setInlineResult(current => current?.id === doc?.id ? current : undefined)
   }, [doc?.id])
   useEffect(() => {
     if (!analysisJump || analysisJump.documentId !== doc?.id || analysisJump.scope !== scopeKey) return
@@ -210,16 +249,16 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     const line = view.state.doc.line(Math.min(analysisJump.point.line, view.state.doc.lines))
     view.dispatch({ selection: EditorSelection.cursor(Math.min(line.to, line.from + analysisJump.point.column)), scrollIntoView: true })
     view.focus()
-  }, [analysisJump, doc?.id, scopeKey])
+  }, [analysisJump, doc?.id, scopeKey, editor])
   const symbols = useMemo(() => {
     if (!doc || tool?.kind !== 'outline' || tool.id !== doc.id || !editor.current ||
       (doc.language !== 'python' && doc.language !== 'R')) return undefined
     return scriptOutline(editor.current.state, doc.language)
-  }, [tool, doc?.id, doc?.text, doc?.language])
+  }, [tool, doc?.id, doc?.text, doc?.language, editor])
   if (!doc) return <div className="code-editor-panel"><header className="code-editor-header"><span>{t("代码编辑")}</span><Button variant="ghost" size="icon" aria-label={t("收起代码编辑区")} onClick={onClose}><关闭图标 /></Button></header><EmptyState title={t("从当前对话或脚本预览打开代码")} /></div>
   const focusEditor = () => { if (currentId.current === doc.id) editor.current?.focus() }
   const closeTool = () => { setTool(undefined); focusEditor() }
-  const openTool = (kind: Exclude<ScriptTool['kind'], 'format' | 'selection-rewrite'>) => setTool({ id: doc.id, kind })
+  const openTool = (kind: Exclude<ScriptTool['kind'], 'format' | 'selection-rewrite'>, id = doc.id) => setTool({ id, kind })
   const currentTool = tool?.id === doc.id ? tool.kind : undefined
   const path = doc.draftPath ?? scriptDraftName('', doc.language)
   const canRecover = supportsDraftRecovery(doc.scope)
@@ -273,16 +312,22 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     return true
   }
   const cell = doc.lastRun?.cellId ? cells.find(c => c.id === doc.lastRun!.cellId) : undefined
-  const write = async () => {
+  const write = async (draft: CodeDocument) => {
     setLocalError(undefined); setNotice(undefined)
-    try { await store.save(doc.id, path); if (currentId.current === doc.id) setNotice(t("已保存脚本")) } catch (error) { if (currentId.current === doc.id) setLocalError(error instanceof Error ? error.message : String(error)) }
+    try {
+      await store.save(draft.id, draft.draftPath ?? scriptDraftName('', draft.language))
+      if (currentScope.current === scopeKey && currentId.current === draft.id) setNotice(t("已保存脚本"))
+    } catch (error) {
+      if (currentScope.current === scopeKey && currentId.current === draft.id) setLocalError(error instanceof Error ? error.message : String(error))
+    }
   }
-  const save = async () => {
-    if (doc.saving || dataWriteback?.id === doc.id) return
+  const save = async (id = doc.id) => {
+    const doc = store.current(scopeKey)
+    if (doc?.id !== id || doc.saving || dataWriteback?.id === doc.id) return
     const target = doc.path
     if (!target || doc.savedText === doc.text ||
         !/\.(?:csv|tsv|xlsx?|ods|parquet|feather|rds|rdata|dta|sav|gpkg|shp|tiff?|nc|h5|hdf5|sqlite3?)(?:\.gz)?$/i.test(target)) {
-      await write()
+      await write(doc)
       return
     }
     const stillCurrent = () => {
@@ -297,7 +342,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
       detail: target,
       safety: t("请选择写回原文件，或将当前内容存为独立副本。"),
       confirmLabel: t("写回原数据文件"),
-      onConfirm: () => { if (stillCurrent()) void write() },
+      onConfirm: () => { if (stillCurrent()) void write(doc) },
       altLabel: t("转为副本草稿"),
       onAlt: () => {
         if (!stillCurrent()) return
@@ -306,9 +351,13 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
       },
     } })
   }
-  const run = async () => {
+  const run = async (id = doc.id) => {
+    const draft = store.current(scopeKey)
+    if (draft?.id !== id) return
     setLocalError(undefined); setNotice(undefined)
-    try { await store.run(doc.id, doc.selection) } catch (error) { if (currentId.current === doc.id) setLocalError(error instanceof Error ? error.message : String(error)) }
+    try { await store.run(id, draft.selection) } catch (error) {
+      if (currentScope.current === scopeKey && currentId.current === id) setLocalError(error instanceof Error ? error.message : String(error))
+    }
   }
   const ask = () => {
     if (!doc.selection || !onAsk) return
@@ -366,6 +415,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   if (doc.path && !doc.saving && !doc.running) commands.push({ id: 'disk', label: t('对比磁盘版本'), run: () => compareDisk.current?.() })
   const problem = localError ?? doc.error
   const visibleProblem = problem === storageExhausted ? t(storageExhausted) : problem
+  const scopeDocuments = split ? Object.values(docs).filter(item => item.scope.key === scopeKey) : []
   return <section className="code-editor-panel" aria-label={t("代码编辑区")}>
     <header className="code-editor-header">
       <span className="code-editor-name">{doc.path?.split('/').pop() ?? t("未保存脚本")}{doc.text !== doc.savedText ? <span className="code-editor-dirty" aria-label={t("未保存修改")}> •</span> : null}</span>
@@ -377,7 +427,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
         <Button size="icon" variant="ghost" aria-label={t("收起代码编辑区")} onClick={onClose}><关闭图标 /></Button>
       </div>
     </header>
-    <EditorScriptTabs key={scopeKey} doc={doc} store={store} commands={commands} commandsOpen={currentTool === 'commands'}
+    <EditorScriptTabs key={scopeKey} doc={doc} store={store} split={split} commands={commands} commandsOpen={currentTool === 'commands'}
       openCommands={() => openTool('commands')} closeCommands={closeTool} />
     {currentTool === 'outline' ? symbols ? <EditorScriptOutline symbols={symbols} close={closeTool} jump={jumpLine} /> :
       <div className="code-editor-note">
@@ -485,13 +535,25 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
         })
         setLocalError(undefined)
       })} /> : null}
-    <CodeInput document={doc} store={store} wordWrap={wordWrap} editorZoom={editorZoom} editor={editor}
-      inline={inline} autoInline={automaticInlineFor === doc.id}
-      reportInline={status => {
-        if (currentId.current !== doc.id || currentScope.current !== scopeKey) return
-        setInlineResult(status ? { id: doc.id, status } : undefined)
-      }}
-      onCommands={() => openTool('commands')} onSearchProject={() => openTool('project')} onSave={() => void save()} onRun={() => void run()} />
+    <div className="code-editor-panes" data-split={split ? true : undefined}>
+      {(split ?? [doc.id]).map((id, index) => {
+        const draft = docs[id]!
+        const activate = () => { if (store.current(scopeKey)?.id !== id) store.activateDocument(scopeKey, id) }
+        return <div className="code-editor-pane" key={id} data-active={id === doc.id} onFocusCapture={activate}>
+          <CodeInput document={draft} store={store} wordWrap={wordWrap} editorZoom={editorZoom} editor={viewFor(id)}
+            label={split ? (index ? t('右栏') : t('左栏')) + ' · ' +
+              scriptTabName(draft, scopeDocuments.indexOf(draft)) : undefined}
+            inline={inlineCompletion} autoInline={automaticInlineFor === id}
+            reportInline={status => {
+              if (store.current(scopeKey)?.id !== id || currentScope.current !== scopeKey) return
+              setInlineResult(status ? { id, status } : undefined)
+            }}
+            onCommands={() => { activate(); openTool('commands', id) }}
+            onSearchProject={() => { activate(); openTool('project', id) }}
+            onSave={() => { activate(); void save(id) }} onRun={() => { activate(); void run(id) }} />
+        </div>
+      })}
+    </div>
     {selected && (onAsk || rewrite) ? <div className="code-editor-selection">
       <span>{tf("已选 {0} 个字符", doc.selection!.text.length)}</span>
       {onAsk ? <Button variant="ghost" size="sm" onClick={ask}>{t("带入对话")}</Button> : null}

@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '@nanostores/react'
-import { EMPTY_EDITOR_TAB_LAYOUT, type CodeDocument, type CodeEditorStore } from './state/code-editor.js'
+import { EMPTY_EDITOR_TAB_LAYOUT, type CodeDocument, type CodeEditorStore, type EditorSplit } from './state/code-editor.js'
 import { EditorScriptCommands, type ScriptCommand } from './editor-script-commands.js'
 import { Button } from './primitives.js'
 import { t, tf } from './i18n/index.js'
 
-const tabName = (doc: CodeDocument, index: number) =>
+export const scriptTabName = (doc: CodeDocument, index: number) =>
   (doc.path ?? doc.draftPath)?.split(/[\\/]/).at(-1) || tf('未命名脚本 {0}', index + 1)
 
-export function EditorScriptTabs({ doc, store, commands, commandsOpen, openCommands, closeCommands }: {
+export function EditorScriptTabs({ doc, store, split, commands, commandsOpen, openCommands, closeCommands }: {
   doc: CodeDocument; store: CodeEditorStore
+  split?: EditorSplit | undefined
   commands: readonly ScriptCommand[]; commandsOpen: boolean
   openCommands: () => void; closeCommands: () => void
 }) {
@@ -27,7 +28,7 @@ export function EditorScriptTabs({ doc, store, commands, commandsOpen, openComma
   }, [doc.id, scope, store])
 
   const local = Object.values(docs).filter(candidate => candidate.scope.key === scope)
-  const names = new Map(local.map((candidate, index) => [candidate.id, tabName(candidate, index)]))
+  const names = new Map(local.map((candidate, index) => [candidate.id, scriptTabName(candidate, index)]))
   const rank = new Map(order.map((id, index) => [id, index]))
   const tabs = local.filter(candidate => candidate.id === doc.id || !hidden.includes(candidate.id))
     .sort((a, b) => Number(pinned.includes(b.id)) - Number(pinned.includes(a.id)) ||
@@ -50,7 +51,10 @@ export function EditorScriptTabs({ doc, store, commands, commandsOpen, openComma
     const other = tabs[current + 1] ?? tabs[current - 1]
     if (!other || doc.saving || doc.running || isPinned) return
     activate(other.id)
-    store.updateTabLayout(scope, layout => ({ ...layout, hidden: [...layout.hidden, doc.id] }))
+    store.updateTabLayout(scope, layout => ({
+      ...layout, hidden: [...layout.hidden, doc.id],
+      split: layout.split?.includes(doc.id) ? undefined : layout.split,
+    }))
   }
 
   const create = () => {
@@ -60,6 +64,14 @@ export function EditorScriptTabs({ doc, store, commands, commandsOpen, openComma
   const pin = () => store.updateTabLayout(scope, layout => ({
     ...layout, pinned: isPinned ? layout.pinned.filter(id => id !== doc.id) : [...layout.pinned, doc.id],
   }))
+  const setSplit = (next?: EditorSplit) => store.updateTabLayout(scope, layout => ({ ...layout, split: next }))
+  const setSide = (index: number, next: string) => {
+    if (!split) return
+    setSplit(next ? (index === 0 ? [next, split[1]] : [split[0], next]) : undefined)
+    activate(next || split[index]!)
+  }
+  const tabOptions = (except: string) => tabs.filter(candidate => candidate.id !== except).map(candidate =>
+    <option key={candidate.id} value={candidate.id}>{names.get(candidate.id)}{candidate.text !== candidate.savedText ? ' •' : ''}</option>)
   const canHide = tabs.length > 1 && !isPinned && !doc.running && !doc.saving
   const pinLabel = isPinned ? t('解除标签固定') : t('固定当前标签')
   const layoutCommands: ScriptCommand[] = [
@@ -100,6 +112,23 @@ export function EditorScriptTabs({ doc, store, commands, commandsOpen, openComma
     <Button size="sm" variant="ghost" aria-expanded={commandsOpen} aria-keyshortcuts="Meta+Shift+P Control+Shift+P"
       onClick={commandsOpen ? closeCommands : openCommands}>{t('脚本命令')}</Button>
     <Button size="sm" variant="ghost" aria-expanded={manage} onClick={() => setManage(value => !value)}>{t('管理脚本标签')}</Button>
+    {split ? <div className="code-script-split-picker">
+      {split.map((id, index) => <label key={index} data-active={doc.id === id}>
+        <span>{index ? t('右栏') : t('左栏')}</span>
+        <select className="control" value={id} onChange={event => setSide(index, event.target.value)}>
+          <option value="">{t('单栏编辑')}</option>
+          {tabOptions(split[index === 0 ? 1 : 0])}
+        </select>
+      </label>)}
+    </div> : tabs.length > 1 ? <label className="code-script-split-control">
+      <span>{t('并排编辑')}</span>
+      <select className="control" value="" onChange={event => {
+        if (event.target.value) setSplit([doc.id, event.target.value])
+      }}>
+        <option value="">{t('单栏编辑')}</option>
+        {tabOptions(doc.id)}
+      </select>
+    </label> : null}
     {manage ? <div className="code-script-tab-actions">
       <Button size="sm" variant="ghost" onClick={create}>{t('另建脚本草稿')}</Button>
       <Button size="sm" variant="ghost" onClick={pin}>{pinLabel}</Button>

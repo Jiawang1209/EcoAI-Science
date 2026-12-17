@@ -24,10 +24,12 @@ export interface EditorExecution {
   code: string
   selection?: { from: number; line: number }
 }
+export type EditorSplit = readonly [string, string]
 export type EditorTabLayout = {
   pinned: readonly string[]
   hidden: readonly string[]
   order: readonly string[]
+  split?: EditorSplit | undefined
 }
 export const EMPTY_EDITOR_TAB_LAYOUT: EditorTabLayout = { pinned: [], hidden: [], order: [] }
 export interface CodeDocument {

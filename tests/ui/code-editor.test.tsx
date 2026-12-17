@@ -40,6 +40,35 @@ describe('chat-first editor', () => {
     expect(screen.getByRole('button',{name:EN['编辑脚本']!})).toBeTruthy()
   })
 
+  it('keeps split editors mounted during focus changes and records a store edit in only the affected undo history', () => {
+    const { store, id } = setup()
+    store.setDraftPath(id, 'survey.py')
+    const other = store.openSource(scope, 'second', 'value = 2', 'python')
+    store.setDraftPath(other, 'statistics.py')
+    const foreignScope = { ...scope, key: 'other-session', sessionId: 'other-session' }
+    store.openSource(foreignScope, 'foreign', 'foreign = 0', 'python')
+    store.activateDocument(scope.key, id)
+    const renderScope = (scopeKey: string) => <CodeEditorPanel store={store} scopeKey={scopeKey} cells={[]} onClose={() => {}} />
+    const screenState = render(renderScope(scope.key))
+    fireEvent.change(screen.getByRole('combobox', { name: '并排编辑' }), { target: { value: other } })
+    const pane = (name: string) => EditorView.findFromDOM(screen.getByRole('textbox', { name }))!
+    const left = pane('左栏 · survey.py'), right = pane('右栏 · statistics.py')
+    act(() => right.focus())
+    expect(store.current(scope.key)?.id).toBe(other)
+    expect(pane('左栏 · survey.py')).toBe(left)
+    expect(pane('右栏 · statistics.py')).toBe(right)
+    act(() => store.edit(id, 'renamed = 1\nprint(renamed)'))
+    expect(left.state.sliceDoc()).toBe('renamed = 1\nprint(renamed)')
+    expect(right.state.sliceDoc()).toBe('value = 2')
+    act(() => undo(left))
+    expect(store.$documents.get()[id]?.text).toBe('x = 1\nprint(x)')
+    expect(store.current(scope.key)?.id).toBe(other)
+    screenState.rerender(renderScope(foreignScope.key))
+    expect(pane('脚本代码编辑器').state.sliceDoc()).toBe('foreign = 0')
+    screenState.rerender(renderScope(scope.key))
+    expect(pane('右栏 · statistics.py').state.sliceDoc()).toBe('value = 2')
+  })
+
   it('retains undo and selection after closing and reopening the same draft', () => {
     const {store}=setup()
     const first=render(<CodeEditorPanel store={store} scopeKey="s" cells={[]} onClose={()=>{}} />)

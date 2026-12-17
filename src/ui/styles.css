@@ -10015,7 +10015,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .code-editor-location > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .code-editor-save-path { display: flex; flex-wrap: wrap; align-items: center; gap: var(--dawn-space-2); padding: var(--dawn-space-2) var(--dawn-space-3); font-size: var(--dawn-fs-meta); }
 .code-editor-save-path .control { flex: 1; min-width: 8rem; }
-.code-editor-code { flex: 1; min-height: 8rem; min-width: 0; overflow: hidden; }
+.code-editor-panes { flex: 1; min-height: 8rem; min-width: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden; }
+.code-editor-panes[data-split] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.code-editor-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.code-editor-panes[data-split] .code-editor-pane + .code-editor-pane { border-inline-start: var(--dawn-hairline) solid var(--dawn-stroke-3); }
+.code-editor-code { flex: 1; min-height: 0; min-width: 0; overflow: hidden; }
 .code-editor-code .cm-editor { height: 100%; background: var(--dawn-surface-panel); color: var(--dawn-text-1); }
 .code-editor-code .cm-scroller { overflow: auto; font: calc(var(--dawn-fs-sub) + var(--editor-font-offset))/1.8 var(--dawn-font-mono); }
 .code-editor-code .cm-content { padding-block: var(--dawn-space-3); caret-color: var(--dawn-text-1); }
@@ -10716,6 +10720,17 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .code-script-tab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .code-script-tab-mark { color: var(--dawn-text-2); }
 .code-script-tab-actions { display: flex; flex-basis: 100%; flex-wrap: wrap; gap: var(--dawn-space-1); }
+.code-script-split-picker { flex: 1 0 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.code-script-split-control, .code-script-split-picker label {
+  display: flex; align-items: center; gap: var(--dawn-space-1); min-width: 0;
+  color: var(--dawn-text-2); font-size: var(--dawn-fs-meta); white-space: nowrap;
+}
+.code-script-split-picker label { padding-inline: var(--dawn-space-2); }
+.code-script-split-picker label[data-active="true"] { color: var(--dawn-accent); background: var(--dawn-accent-soft); }
+.code-script-split-control .control, .code-script-split-picker .control {
+  min-width: 0; width: 100%; font: inherit; color: inherit; text-overflow: ellipsis;
+}
+.code-script-split-control .control { max-width: 12rem; }
 
 .code-script-commands {
   display: grid; gap: var(--dawn-space-2); padding: var(--dawn-space-2) var(--dawn-space-3);
