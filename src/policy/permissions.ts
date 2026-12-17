@@ -205,7 +205,7 @@ export function 看风险(
     const cmd = typeof 参数.command === "string" ? 参数.command : ""
     if (!cmd) return undefined
     // ── 硬拒：任何档都拒，谁也盖不过（学自 dsh-auto-mode 的 hardDenyShellReason）──
-    const 硬 = 硬拒理由(cmd)
+    const 硬 = 硬拒理由(cmd, 语境.remote ? undefined : 语境.workspace)
     if (硬) return { 类别: "硬拒", 说明: 远端补一句(硬) }
     // 写入 / 删除目标的路径风险（审查 debug A1/A2/A3/A5）：受保护 → 硬拒，工作区外 → 可问。
     // 带语境(相对按 workspace 解析、认 cd、远端语义),补上 bash 这条最常用工具此前完全不看「写到哪」的洞。
@@ -340,12 +340,12 @@ export function 造门(取档: (sessionId?: string) => 权限档) {
 // ── 硬拒清单与删除目标（2026-08-23，照 dsh-auto-mode 的 shell.ts / paths.ts 重写成我们的规则）──
 
 const HOME = homedir()
+// 本地写入目标会解析符号链接，主目录的两种路径都要保护。
+const 本地主目录 = [...new Set([HOME, realpath存在前缀(HOME)])]
 /** 受保护的根：删到、写到这些地方任何档都拒 */
 const 受保护前缀 = [
   "/", "/etc", "/usr", "/bin", "/sbin", "/var", "/System", "/Library", "/private/etc", "/Applications",
-  HOME,
-  join(HOME, ".ssh"), join(HOME, ".aws"), join(HOME, ".gnupg"), join(HOME, ".kube"), join(HOME, ".config"),
-  join(HOME, "Library"), join(HOME, "Desktop"), join(HOME, "Documents"),
+  ...本地主目录.flatMap(home => [home, ...[".ssh", ".aws", ".gnupg", ".kube", ".config", "Library", "Desktop", "Documents"].map(d => join(home,d))]),
 ]
 
 /**
@@ -392,10 +392,12 @@ export function 受保护路径理由(绝对: string, remote?: boolean): string 
   // 系统目录**连里面的一起**（2026-08-23 审查抓的：此前只比根本身，`rm -rf /usr/lib`、`write ~/.zshrc` 只算「工作区外」）；主目录只拦顶层文件，子目录让给工作区判
   // `/var` 不整棵算（macOS 的临时目录在 /var/folders），只拦 /var 的顶层；`/Users` `/home` 拦到别人的主目录
   const 系统根 = ["/etc", "/usr", "/bin", "/sbin", "/System", "/Library", "/private/etc", "/Applications", "/Users", "/home"]
-  if (系统根.some((r) => p === r || p.startsWith(`${r}/`)) && !p.startsWith(`${HOME}/`)) return `${p} 在系统目录里，不碰。`
-  if (p.startsWith(`${HOME}/`) && !p.slice(HOME.length + 1).includes("/") && /^\./.test(p.slice(HOME.length + 1))) return `${p} 是主目录顶层的点文件（shell / 工具的配置），不碰。`
-  const 凭据 = [".ssh", ".aws", ".gnupg", ".kube"].map((d) => join(HOME, d))
-  if (凭据.some((d) => p === d || p.startsWith(`${d}/`))) return `${p} 在凭据目录里，不碰。`
+  if (系统根.some((r) => p === r || p.startsWith(`${r}/`)) && !本地主目录.some(home => p.startsWith(home + sep))) return `${p} 在系统目录里，不碰。`
+  for (const home of 本地主目录) {
+    if (dirname(p) === home && basename(p).startsWith(".")) return `${p} 是主目录顶层的点文件（shell / 工具的配置），不碰。`
+    const 凭据 = [".ssh", ".aws", ".gnupg", ".kube"].map((d) => join(home, d))
+    if (凭据.some((d) => p === d || p.startsWith(d + sep))) return `${p} 在凭据目录里，不碰。`
+  }
   return undefined
 }
 
@@ -485,7 +487,7 @@ function bash路径风险(cmd: string, 语境: 语境): 风险 | undefined {
 
 const 凭据形状 = /(BEGIN (RSA |OPENSSH )?PRIVATE KEY|\b(sk|ghp|github_pat|xox[baprs])[-_][A-Za-z0-9_-]{8,}\b|Bearer\s+[A-Za-z0-9._~+/-]{8,}|\.ssh\/(id_|config)|\.aws\/credentials|\$\{?[A-Z_]*(TOKEN|SECRET|API_KEY|PASSWORD)[A-Z_]*\}?)/i
 
-export function 硬拒理由(原cmd: string): string | undefined {
+export function 硬拒理由(原cmd: string, workspace?: string): string | undefined {
   // 行续接先接回一行（2026-08-23 审查抓的）：`rm -rf \` + 换行 + `/` 被按行切开后目标成了 `\`，而 shell 执行的是 `rm -rf /`
   const cmd = 原cmd.replace(/\\\r?\n/g, " ")
   if (/(^|[\s;&|(])(sudo|doas|su)(\s|$)/.test(cmd)) return `拒绝执行 \`${cmd}\`：提权（sudo / su）任何档都不放。`
@@ -498,7 +500,10 @@ export function 硬拒理由(原cmd: string): string | undefined {
     const 目标 = 删除目标(cmd)
     if (目标 !== "看不清") {
       for (const t of 目标) {
-        const 理由 = 受保护路径理由(t.startsWith("~") ? join(HOME, t.slice(1)) : t)
+        // 本地相对目标属于会话目录，不能误用 Electron 的启动目录。
+        const 目标路径 = t.startsWith("~") ? join(HOME, t.slice(1)) : isAbsolute(t) ? t : workspace && resolve(workspace, t)
+        if (!目标路径) continue
+        const 理由 = 受保护路径理由(目标路径)
         if (理由) return `拒绝执行 \`${cmd}\`：${理由}`
       }
     } else if (/\b(rm|rmdir|shred)\b.*(\$\{?HOME\}?|~(\/|\s|$)|\s\/(\s|$|\*)|\s\/(Users|home|etc|usr|var|bin|System|Library)(\/|\s|$)|\$\([^)]*\/[^)]*\))/.test(cmd)) {
