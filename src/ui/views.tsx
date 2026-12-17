@@ -5058,11 +5058,11 @@ export function ConversationView({
                   waitingForPermission={process.latest && Boolean(待答权限)}
                   stopped={process.latest && (喊停过 || stoppedInputId === process.turnId)}
                   onToggle={() => 设轮次过程展开(old => ({ ...old, [process.turnId]: !open }))}
-                  renderTool={tool => {
+                  renderTool={(tool, grouped) => {
                     const file = onOpenReference ? processToolFile(tool, session.remote?.cwd ?? processWorkspace ?? workspace) : undefined
                     const outputs = 过程产物.get(tool.id)
                     const purpose = processToolPurpose(tool)
-                    return <ToolRow item={tool} 在组里 展开={搜索命中id === tool.id}
+                    return <ToolRow item={tool} 在组里={grouped} 展开={搜索命中id === tool.id}
                       summary={{
                         label: tool.name === "skill_read" && tool.skillRead ? t("技能说明") : responseToolLabel(tool.name),
                         detail: purpose ?? (file ? "" : summarize(tool.input).text),

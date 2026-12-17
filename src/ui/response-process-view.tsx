@@ -132,7 +132,7 @@ function ResponseClock({timing, active, animated}: {
   </div>
 }
 
-type ToolRenderer = (item: Extract<TranscriptItem, {type: 'tool'}>) => ReactNode
+type ToolRenderer = (item: Extract<TranscriptItem, {type: 'tool'}>, grouped: boolean) => ReactNode
 
 function ProcessStatus({waiting = false, stopped = false, failed = 0, failedRun = false}: {
   waiting?: boolean; stopped?: boolean; failed?: number; failedRun?: boolean
@@ -179,6 +179,7 @@ function ResponsePhase({entries, open, onToggle, renderTool, renderThought, ongo
   const title = current && !stopped
     ? current.kind === 'tool' ? toolActivity(current.item, workspace, waiting) : t("正在思考")
     : phaseSummary(entries, workspace)
+  const grouped = entries.filter(entry => entry.kind === 'tool').length > 1
   const failed = entries.filter(entry => entry.kind === 'tool' && entry.item.status === 'error' && !entry.item.interrupted).length
 
   useLayoutEffect(() => {
@@ -216,7 +217,7 @@ function ResponsePhase({entries, open, onToggle, renderTool, renderThought, ongo
             className="response-process-entry" aria-current={current === entry ? 'step' : undefined}
             key={entry.kind === 'tool' ? entry.item.id : `thought:${entry.id}`}
             ref={current === entry ? currentNode : undefined}>
-            {entry.kind === 'tool' ? renderTool(entry.item)
+            {entry.kind === 'tool' ? renderTool(entry.item, grouped)
               : renderThought(entry)}
           </div>)}
         </div>

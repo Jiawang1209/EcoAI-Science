@@ -122,9 +122,21 @@ describe("工具调用行 · 名称与状态", () => {
     expect(screen.queryByText("这次调用失败了，但没有给出原因")).toBeNull()
   })
 
+  it("阶段内唯一一个工具失败时，展开阶段即可看到错误原因", () => {
+    const { container } = render(
+      <ConversationView session={session} items={[tool({ status: "error", result: "模型不存在" })]} onSend={() => {}} />,
+    )
+    openProcess(container)
+    const head = container.querySelector(".tool-head")!
+    expect(head.getAttribute("aria-expanded")).toBe("true")
+    expect(screen.getByText("模型不存在")).toBeTruthy()
+    fireEvent.click(head)
+    expect(screen.queryByText("模型不存在")).toBeNull()
+  })
+
   it("阶段内的真失败保留错误标记，手动展开后说明缺失的原因", () => {
     const { container } = render(
-      <ConversationView session={session} items={[tool({ status: "error" })]} onSend={() => {}} />,
+      <ConversationView session={session} items={[tool({ status: "error" }), tool({ id: "t2", status: "ok" })]} onSend={() => {}} />,
     )
     openProcess(container)
     expect(container.querySelector(".tool.error")).not.toBeNull()
