@@ -8379,7 +8379,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .plan-toggle-wrap:hover .plan-toggle-why,
 .plan-toggle-wrap:focus-within .plan-toggle-why { display: block; }
 
-.plan-band {
+.plan-band, .discussion-band {
   margin: 0;
   padding: var(--dawn-space-1) var(--dawn-space-3);
   border-radius: var(--dawn-radius-composer) var(--dawn-radius-composer) 0 0;
@@ -8387,7 +8387,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
   color: var(--dawn-accent);
   font-size: var(--dawn-fs-meta);
 }
-.plan-band + .composer-box { border-top-left-radius: 0; border-top-right-radius: 0; }
+.discussion-band {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dawn-space-1) var(--dawn-space-2);
+}
+:is(.plan-band, .discussion-band) + .composer-box { border-top-left-radius: 0; border-top-right-radius: 0; }
 
 /* 图标跟随按钮的主题色前景，浅色主题色时自动使用深色。 */
 .update-download-icon svg { color: inherit; }

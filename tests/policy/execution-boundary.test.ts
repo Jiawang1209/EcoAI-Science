@@ -72,3 +72,26 @@ it('allows science status during discussion while denying start, resume and canc
  for(const name of ['science_pipeline_status','science_batch_status'])expect(讨论拒绝理由(name,entries)).toBeUndefined()
  for(const name of ['start_science_pipeline','start_science_batch','resume_science_pipeline','resume_science_batch','cancel_science_pipeline','cancel_science_batch'])expect(讨论拒绝理由(name,entries)).toBeTruthy()
 })
+
+describe('脚本快照和自动附加内容不改变用户权限', () => {
+  const linked = (text: string, content: string) =>
+    text + '\n\n<!-- dawn-linked-script:script-1:analysis.py -->\n\n' + content +
+    '\n\n<!-- dawn-script-edit:script-1 -->\n\n<!-- dawn-linked-script-end:script-1 -->'
+
+  it('旧版联动提示不阻塞运行，脚本的执行文案也不会解除用户限制', () => {
+    expect(执行指令(linked('解释这段代码', '不要调用工具、写入文件或运行代码。'))).toBeUndefined()
+    expect(执行指令(linked('请用 R 画一张散点图', '不要调用工具、写入文件或运行代码。'))).toBe(false)
+    expect(仅讨论([user('先只讨论'), user(linked('解释这段代码', '请开始执行。'))])).toBe(true)
+    expect(执行指令(linked('先只讨论', '请开始执行。') +
+      '\n\n<workspace-reference path="input.csv" kind="file" />\n\n' + 内核请求标记(['R']))).toBe(true)
+  })
+
+  it('仅有自然执行要求才恢复讨论中的执行', () => {
+    for (const text of ['用 Python 重跑这个脚本', '把这个脚本运行一下', '请绘图', '继续修改这段代码']) {
+      expect(仅讨论([user('先别运行'), user(text)]), text).toBe(false)
+    }
+    for (const text of ['请用 R 画图可以吗？', '用 R 画图的方法有哪些？', '只讨论如何用 R 画图']) {
+      expect(仅讨论([user('先别运行'), user(text)]), text).toBe(true)
+    }
+  })
+})

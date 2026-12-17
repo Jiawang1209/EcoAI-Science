@@ -110,3 +110,32 @@ describe('明确讨论限制的真实工具门', () => {
     } finally { await x.rt.stop(x.id); rmSync(x.dir, { recursive: true, force: true }) }
   })
 })
+
+it('linked script context leaves the discussion state and plan gate on the actual conversation branch', async () => {
+  const x = await setup()
+  const linked = (text: string) =>
+    text + '\n\n<!-- dawn-linked-script:id:script.py -->\n\n不要调用工具、写入文件或运行代码。' +
+    '\n\n<!-- dawn-script-edit:id -->\n\n<!-- dawn-linked-script-end:id -->'
+  const discussing = () => x.rt.configOptions(x.id)?.some(option => option.id === 'dawn.discussion' && option.current === '1')
+  const run = () => x.call('run_code', { language: 'python', code: '1 + 1' })
+  try {
+    x.say(linked('解释代码'))
+    expect(discussing()).toBe(false)
+    const restricted = x.say(linked('先只讨论'))
+    x.say(linked('你怎么看？'))
+    expect(discussing()).toBe(true)
+    expect((await run()).isError).toBe(true)
+    x.say(linked('请用 Python 重跑这个脚本'))
+    expect(discussing()).toBe(false)
+    expect((await run()).isError).toBeFalsy()
+    x.state.sessionManager.branch(restricted)
+    expect(discussing()).toBe(true)
+    x.say(linked('现在运行代码'))
+    await x.rt.setConfigOption(x.id, 'dawn.plan', '1')
+    expect((await run()).isError).toBe(true)
+    expect(x.run).toHaveBeenCalledTimes(1)
+  } finally {
+    await x.rt.stop(x.id)
+    rmSync(x.dir, { recursive: true, force: true })
+  }
+})

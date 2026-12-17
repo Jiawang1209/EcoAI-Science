@@ -173,3 +173,53 @@ test.describe('linked instruction recovery', () => {
     await expect(page.locator('.composer-problem')).toHaveCount(0)
   })
 })
+
+test.describe('linked script discussion and execution', () => {
+  const plotRequest = '请用 R 画一张散点图'
+  test.use({ dawnOptions: {
+    realKernels: true,
+    reply: '```python\n' + revised + '\n```',
+    toolCall: {
+      when: plotRequest,
+      toolName: 'run_code',
+      args: { language: 'R', code: 'plot(iris$Sepal.Width, iris$Sepal.Length)\nprint(nrow(iris))' },
+    },
+  } })
+
+  test('shows discussion only after a user restriction and resumes real R execution with the unsaved draft intact', async ({ dawn }) => {
+    const interpreter = process.env.DAWN_TEST_R ?? '/usr/local/bin/R'
+    test.skip(!existsSync(interpreter), 'requires R for the live kernel')
+    const { page } = dawn
+    await 在项目里开会话(page)
+    expect((await page.evaluate(path => window.dawn!.invoke('setInterpreter', { language: 'R', path }), interpreter)).ok).toBe(true)
+    const main = page.locator('main.main')
+    const chat = main.locator('.composer textarea')
+    const discussion = main.locator('.composer .discussion-band')
+    const send = async (text: string) => {
+      await expect(main.getByRole('button', { name: '发送', exact: true })).toBeEnabled()
+      await chat.fill(text)
+      await chat.press('Enter')
+    }
+    await send('准备一个联动脚本')
+    await main.getByRole('button', { name: '在旁边编辑', exact: true }).click()
+    const editor = page.getByRole('textbox', { name: '脚本代码编辑器', exact: true })
+    await replaceEditorSource(editor, original)
+
+    await send('解释这段代码')
+    await expect(main.locator('.linked-script-snapshot')).toHaveCount(1)
+    await expect(discussion).toHaveCount(0)
+    await send('先只讨论，不要运行')
+    await expect(discussion).toContainText('仅讨论')
+    await send('你怎么看？')
+    await expect(main.locator('.linked-script-snapshot')).toHaveCount(3)
+    await expect(discussion).toBeVisible()
+
+    await send(plotRequest)
+    await expect(discussion).toHaveCount(0)
+    await expect(main.locator('.kout-img').last()).toBeVisible({ timeout: 25000 })
+    await expect(main.locator('.kout-text').last()).toContainText('150')
+    await expect(main.locator('.linked-script-snapshot pre').last()).toContainText(original)
+    await expect(page.getByLabel('会话关联脚本', { exact: true })).toBeVisible()
+    expect(await source(editor)).toBe(original)
+  })
+})

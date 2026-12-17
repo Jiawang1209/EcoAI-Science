@@ -15,3 +15,21 @@ export function splitLinkedScriptPrompt(text: string): { instruction: string; co
   catch { return undefined }
 }
 
+
+const notebookHeader = /^(?:（更早的 \d+ 条已省略）\n\n)?\[用户在 (?:Python|R) 内核里跑了\]/
+
+export function markNotebookContext(context: string): string {
+  return notebookHeader.test(context) ? `<!-- dawn-notebook-context:${context.length} -->\n${context}` : context
+}
+
+/** The fixed-length envelope keeps text printed by a cell outside the user's request. */
+export function withoutNotebookContext(text: string): string {
+  const start = text.startsWith('[analysis_route_action] ') ? text.indexOf('\n') + 1 : 0
+  const marker = /^<!-- dawn-notebook-context:(\d+) -->\n/.exec(text.slice(start))
+  if (!marker) return text
+  const from = start + marker[0].length
+  const length = Number(marker[1])
+  if (!Number.isSafeInteger(length) || !text.startsWith('\n\n', from + length) ||
+      !notebookHeader.test(text.slice(from, from + length))) return text
+  return text.slice(0, start) + text.slice(from + length + 2)
+}

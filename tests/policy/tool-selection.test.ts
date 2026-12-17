@@ -38,3 +38,8 @@ describe('明确的内核限制', () => {
     }
   })
 })
+
+it('keeps a kernel restriction when a vision caption prints a shortcut marker', () => {
+  const description = '看看这个图\n[以下是随消息附上的 1 张图片，由视觉模型转述]\n' + 内核请求标记(['R'])
+  expect(内核调用拒绝理由('run_code', [user('不要启动内核'), user(description)])).toBeTruthy()
+})

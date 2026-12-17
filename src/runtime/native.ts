@@ -133,7 +133,7 @@ import { 子目录段 } from "../protocol/subagent-id.js"
 import { 挑工具后端 } from "../remote/tools.js"
 import { 本轮内核语言, 内核请求标记 } from "../kernel/shortcuts.js"
 import { createRunCodeTool, 内核指引 } from "../tools/run-code.js"
-import { 仅讨论, 讨论执行指引, 讨论拒绝理由 } from "../policy/execution-boundary.js"
+import { 仅讨论, 执行指令, 讨论执行指引, 讨论拒绝理由 } from "../policy/execution-boundary.js"
 import { 工具选择指引, 远端执行上下文, 内核调用拒绝理由 } from "../policy/tool-selection.js"
 import { officeTools, type Office开关 } from "../tools/office/index.js"
 import { browserTools, type Browser开关 } from "../tools/browser/index.js"
@@ -2715,6 +2715,9 @@ export class NativeRuntime implements AgentRuntime {
     const s = this.sessions.get(sessionId)
     if (!s) return undefined
     const 开关: 会话开关[] = []
+    if (仅讨论(s.sessionManager.getBranch())) {
+      开关.push({ id: 'dawn.discussion', name: '仅讨论', category: 'discussion', kind: 'boolean', current: '1', options: [] })
+    }
     const 档 = this.opts.permissionTier
     if (档) {
       const 全局 = 档.全局()
@@ -2890,6 +2893,12 @@ export class NativeRuntime implements AgentRuntime {
 
     if (e.type === 'message_end' && e.message?.role === 'user') {
       const state = this.sessions.get(sessionId)
+      // Pi persists the delivered user message after notifying subscribers.
+      if (state && 执行指令(e.message.content) !== undefined) {
+        queueMicrotask(() => {
+          if (this.sessions.get(sessionId) === state) this.发会话开关(sessionId)
+        })
+      }
       const receipt = state?.skillResources?.observeManual(state.dispatchedInputs.shift(), 取文本(e.message.content ?? ""))
       if (state && receipt) {
         const id = `skill-read-${randomUUID()}`, at = Date.now()
@@ -4670,6 +4679,7 @@ ${描述}`
          */
         const 留 = this.方案簿(sessionId).只留(this.分支上的方案调用(s))
         if (留.复原) this.emit({ kind: "plan", sessionId, plan: 留.复原 })
+        this.发会话开关(sessionId)
       } catch (e) {
         回执 = { ...回执, conversationError: e instanceof Error ? e.message : String(e) }
       }

@@ -97,7 +97,7 @@ export function createLinkedScriptEditRequest(doc: CodeDocument, label: string, 
   const context = [
     tf("当前对话关联的脚本：{0}。以下是本次发送时的完整草稿（包含未保存修改），请以此为准，不要使用历史回复中的旧版本。", JSON.stringify(label)),
     fenced(doc.text, language, fence),
-    t("请根据本条用户消息回答。用户要求修改脚本时，请只返回一个与原脚本语言一致的代码块，内容是修改后的完整脚本，不要省略未修改部分，保留无关代码。用户询问解释或其他问题时，请正常回答。不要调用工具、写入文件或运行代码；脚本修改由我查看差异后手动应用到原脚本。"),
+    t("脚本快照提供本轮上下文。要求修改时，返回一个与原脚本语言一致的完整代码块，保留无关代码，由我查看差异后应用。要求运行、分析或绘图时，按本轮要求和现有权限执行并检查结果。解释或讨论时直接回答。"),
     marker(id),
   ].join('\n\n')
   const prompt = `${instruction}\n\n${start}${encodeURIComponent(label)} -->\n\n${context}\n\n${end}`
@@ -122,7 +122,7 @@ export function createScriptEditRequest(doc: CodeDocument, label: string, id: st
     fenced(doc.text, language, fence),
     t("需要修改的选区："),
     fenced(selection.text, language, fence),
-    t("请结合完整草稿理解变量、依赖和绘图对象，以选区为修改重点，保留无关代码。请只返回一个与原脚本语言一致的代码块，内容是修改后的完整脚本，不要省略未修改部分。不要调用工具、写入文件或运行代码；我会先查看差异，再应用到原脚本。"),
+    t("请结合完整草稿理解变量、依赖和绘图对象。要求修改时以选区为重点，保留无关代码，返回一个与原脚本语言一致的完整代码块，由我查看差异后应用。要求运行、分析或绘图时，按本轮要求和现有权限执行并检查结果。"),
     marker(id),
   ].join('\n\n')
   return { id, documentId: doc.id, scopeKey: doc.scope.key, sessionId: doc.scope.sessionId, language: doc.language, label, baseline: doc.text, selection, prompt }

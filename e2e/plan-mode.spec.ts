@@ -169,11 +169,14 @@ test.describe("先出方案 · 假模型", () => {
     await 展开过程(主区(page))
     const 行 = 主区(page).locator('.tool[data-tool-name="write"]').first()
     await expect(行).toHaveAttribute("data-status", "error", { timeout: 30_000 })
-    // Grouped errors announce their failure on the phase, and retain explicit detail controls.
+    // A phase with one failing tool shows its reason immediately and can still be collapsed.
     await expect(主区(page).locator(".response-phase-head")).toContainText("1 条失败")
-    await expect(行.locator(".tool-head")).toHaveAttribute("aria-expanded", "false")
-    await 行.locator(".tool-head").click()
-    await expect(行.locator(".tool-head")).toHaveAttribute("aria-expanded", "true")
+    const details = 行.locator(".tool-head")
+    await expect(details).toHaveAttribute("aria-expanded", "true")
+    await expect(行.locator(".tool-result")).toContainText("先出方案")
+    await details.click()
+    await expect(details).toHaveAttribute("aria-expanded", "false")
+    await details.click()
     await expect(行.locator(".tool-result")).toContainText("先出方案")
     expect(existsSync(join(workspace, "results", "tables", "偷跑.csv"))).toBe(false)
     /** 拦下之后仍在方案期——开关不因为一次拒绝而掉 */
