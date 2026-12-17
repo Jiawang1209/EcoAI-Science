@@ -147,6 +147,12 @@ export function referencedSelection(doc: CodeDocument, from: number, to: number,
   return {from, to, text}
 }
 
+/** Questions and restrictions take priority over edit verbs in the same message. */
+export function isEditDiscussion(text: string): boolean {
+  return /[?？]|如何|怎么|怎样|什么|有何|吗|能否|可否|是否|能不能|解释|示例|建议|只看|不要|不用|无需|别改|先不|暂不|不修改|不运行|不执行|不重绘|不改|禁止/.test(text)
+    || /\b(?:why|how|what|should|can|could|would|explain|example|avoid|without|don['’]t|not|never)\b/i.test(text)
+}
+
 /** Only explicit edits acquire a writable script snapshot. */
 export function requestsScriptChange(text: string): boolean {
   const instruction = text.trim().replace(/^(?:(?:请|麻烦|帮我|帮忙|我希望你?|我想(?:请你)?|现在|直接|继续|先|只|仅)\s*)+/, '')

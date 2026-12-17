@@ -83,18 +83,28 @@ for (const language of languages) {
       await expect(chat).toHaveValue('')
 
       const review = page.getByRole('button', { name: '查看差异', exact: true })
-      if (language.name === 'python') {
-        await chat.fill('解释刚才那张图')
+      const questions = language.name === 'python'
+        ? ['解释刚才那张图', '把刚才那张图改成蓝色可以吗']
+        : ['把刚才那张图改成蓝色，先不重绘']
+      for (const question of questions) {
+        if (language.name === 'R') await gallery.getByRole('button', { name: '添加到对话', exact: true }).click()
+        await chat.fill(question)
         const before = dawn.chatRequests.length
         await send.click()
         await expect.poll(() => dawn.chatRequests.length).toBe(before + 1)
-        expect(lastUser(dawn)).toEqual(expect.arrayContaining([
+        expect(JSON.stringify(lastUser(dawn))).toContain(question)
+        if (language.name === 'R') {
+          expect(JSON.stringify(lastUser(dawn))).toContain('执行 2 · 图形 1')
+        } else expect(lastUser(dawn)).toEqual(expect.arrayContaining([
           expect.objectContaining({ type: 'image_url', image_url: expect.objectContaining({ url: src }) }),
         ]))
         expect(JSON.stringify(lastUser(dawn))).not.toContain('dawn-script-edit')
         await expect(send).toBeVisible()
         await expect(review).toHaveCount(0)
-      } else {
+        await expect(gallery).toContainText('2 / 2')
+        await expect(gallery.locator('img.kout-img')).toHaveAttribute('src', src)
+      }
+      if (language.name === 'R') {
         await gallery.getByRole('button', { name: '添加到对话', exact: true }).click()
         await pane.getByRole('button', { name: '收起代码编辑区', exact: true }).click()
         await 进坞(page, '文件')
