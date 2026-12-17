@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { Cell } from '../../src/protocol/notebook-cells.js'
 import { createCodeEditorStore, editorDocumentPath, type EditorScope, type EditorServices } from '../../src/ui/state/code-editor.js'
 
 const scope: EditorScope = { key: 'session-a', sessionId: 'session-a', kind: 'native', owner: { sessionId: 'session-a' }, label: '本机' }
@@ -64,6 +65,36 @@ describe('conversation code document lifecycle', () => {
     expect(store.current(scope.key)?.lastRun).toMatchObject({ cellId: 'cell-a', code: 'print(x)', snapshot: 'x = 1\nprint(x)', selection: true })
     store.edit(id, 'x = 2\nprint(x)')
     expect(store.current(scope.key)?.lastRun?.snapshot).toBe('x = 1\nprint(x)')
+  })
+
+  it('reveals the exact script run without overwriting a changed draft or exposing it in another scope', async () => {
+    const api = services(), store = createCodeEditorStore(api)
+    const source = '# header\r\nx = 1\r\nmissing()'
+    const code = 'x = 1\r\nmissing()'
+    const id = store.openSource(scope, 'source', source, 'python')
+    const cell: Cell & { language: 'python' } = {
+      id: 'cell-a', n: 1, who: 'you', language: 'python', languageKnown: true, status: 'error', code,
+      outputs: [{ type: 'kernelOutput', id: 'err', kernelInstanceId: 'kernel', kernelRevision: 1,
+        output: { kind: 'error', ename: 'NameError', evalue: "name 'missing' is not defined", traceback: ['Cell In[1], line 2'] } }],
+    }
+    await store.run(id, { from: 9, to: 24, fromLine: 2, text: code })
+    expect(store.openExecutionSource(scope, cell)).toBe(id)
+    expect(store.$location.get()).toEqual({ documentId: id, line: 3, column: 0 })
+    store.edit(id, 'new draft')
+    const snapshot = store.openExecutionSource(scope, cell)
+    expect(snapshot).not.toBe(id)
+    expect(store.current(scope.key)).toMatchObject({ text: source, executionSnapshot: cell.id })
+    expect(store.openExecutionSource(scope, cell)).toBe(snapshot)
+    expect(store.$documents.get()[id]?.text).toBe('new draft')
+    store.edit(snapshot, 'modified snapshot')
+    expect(store.openExecutionSource(scope, cell)).not.toBe(snapshot)
+    expect(store.$documents.get()[snapshot]?.text).toBe('modified snapshot')
+    const other = { ...scope, key: 'session-b', sessionId: 'session-b' }
+    store.openExecutionSource(other, cell)
+    expect(store.current(other.key)?.text).toBe(code)
+    expect(store.$location.get()?.line).toBe(2)
+    expect(api.run).toHaveBeenCalledTimes(1)
+    expect(api.save).not.toHaveBeenCalled()
   })
 
   it('does not reduce several selections to the main range for running or sending to chat', async () => {

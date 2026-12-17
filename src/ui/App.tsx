@@ -6288,6 +6288,11 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 {...(session.kind === "native" ? {
                   executionCells: 笔记本cells,
                   loadExecutionEnvironment,
+                  onOpenExecutionSource: editorScope ? cell => {
+                    if (editorScopeRef.current?.key !== editorScope.key || $activeSessionId.get() !== session.sessionId) return
+                    codeEditor.openExecutionSource(editorScope, cell)
+                    showCodeEditor()
+                  } : undefined,
                 } : {})}
                 key={session.sessionId}
                 session={session}

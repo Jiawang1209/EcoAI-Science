@@ -6072,7 +6072,7 @@ textarea[data-moving-text] { cursor: move; }
 :is(.project-research-dialog, .execution-reproduction-dialog) footer { justify-content: flex-end; }
 :is(.project-research-dialog, .execution-reproduction-dialog) h2, :is(.project-research-dialog, .execution-reproduction-dialog) p { margin: 0; }
 :is(.project-research-dialog, .execution-reproduction-dialog) textarea { width: 100%; resize: vertical; }
-.execution-reproduction-entry { align-self: stretch; text-align: end; }
+.execution-reproduction-entry { align-self: stretch; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--dawn-space-1); }
 .execution-reproduction-dialog label { display: grid; gap: var(--dawn-space-2); }
 .script-archive-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--dawn-space-2); padding-inline: var(--dawn-space-3); }
 .script-archive-inputs { display: grid; gap: var(--dawn-space-2); list-style: none; padding: 0; margin: 0; }

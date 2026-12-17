@@ -6,7 +6,8 @@ import { Button } from './primitives.js'
 import { t, tf } from './i18n/index.js'
 
 export const scriptTabName = (doc: CodeDocument, index: number) =>
-  (doc.path ?? doc.draftPath)?.split(/[\\/]/).at(-1) || tf('未命名脚本 {0}', index + 1)
+  (doc.path ?? doc.draftPath)?.split(/[\\/]/).at(-1) ||
+  tf(doc.executionSnapshot ? '执行快照 {0}' : '未命名脚本 {0}', index + 1)
 
 export function EditorScriptTabs({ doc, store, split, commands, commandsOpen, openCommands, closeCommands }: {
   doc: CodeDocument; store: CodeEditorStore

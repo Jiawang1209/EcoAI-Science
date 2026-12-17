@@ -1,7 +1,9 @@
 import type { CodeRenameChange } from '../../protocol/code-rename.js'
+import type { Cell } from '../../protocol/notebook-cells.js'
 import { atom, computed } from 'nanostores'
 import { t } from '../i18n/index.js'
 import { isAbsoluteFilePath } from '../file-navigation.js'
+import { scriptRuntimeIssue } from '../editor-runtime-diagnostic.js'
 import { createLinkedScriptEditRequest, createScriptEditRequest, createScriptInsertRequest, protectScriptEditPrompt, scriptEditResult, splitLinkedScriptPrompt, type ScriptEditRequest } from '../code-editor-ai.js'
 
 export type CodeOwner = { projectId?: string; sessionId?: string; connectionId?: string }
@@ -23,6 +25,7 @@ export interface CodeSelection {
 }
 export interface EditorExecution {
   documentId: string
+  scopeKey?: string
   cellId: string
   language: 'python' | 'R'
   at: number
@@ -48,6 +51,7 @@ export interface CodeDocument {
   savedText?: string | undefined
   version: string | null
   language: string
+  executionSnapshot?: string
   saving: boolean
   running: boolean
   selection?: CodeSelection | undefined
@@ -66,6 +70,7 @@ export interface CodeDocument {
   } | undefined
 }
 export interface ProjectDraftChange { id: string; before: string; after: string }
+interface EditorLocation { documentId: string; line: number; column: number }
 
 export interface EditorServices {
   read: (scope: EditorScope, path: string) => Promise<{ path: string; text: string; version: string }>
@@ -100,6 +105,7 @@ export function createCodeEditorStore(services: EditorServices) {
   const $editRequests = atom<readonly ScriptEditRequest[]>([])
   const $appliedEdits = atom<readonly ScriptEditRequest[]>([])
   const $editPreview = atom<{ request: ScriptEditRequest; code: string } | undefined>()
+  const $location = atom<EditorLocation | undefined>()
   // Retain bounded editor snapshots and match their outputs through the transcript cells.
   const $executions = atom<readonly EditorExecution[]>([])
   const $editStatus = computed([$editRequests, $appliedEdits], (pending, applied) => ({ pending, applied }))
@@ -136,7 +142,13 @@ export function createCodeEditorStore(services: EditorServices) {
     return { document, label: document.path ?? binding.label }
   }
   return {
-    $documents, $active, $tabLayouts, $wordWrap, $editorZoom, $executions, $linkedScripts, $editRequests, $appliedEdits, $editPreview, $editStatus,
+    $documents, $active, $tabLayouts, $wordWrap, $editorZoom, $executions, $linkedScripts, $editRequests, $appliedEdits, $editPreview, $editStatus, $location,
+    requestLocation(documentId: string, line: number, column = 0) {
+      $location.set({ documentId, line, column })
+    },
+    consumeLocation(location: EditorLocation) {
+      if ($location.get() === location) $location.set(undefined)
+    },
     linkScript(id: string, label: string) {
       const doc = get(id)
       if (doc.scope.kind !== 'native' || !doc.scope.sessionId) throw new Error(t("当前会话不支持关联脚本"))
@@ -289,6 +301,34 @@ export function createCodeEditorStore(services: EditorServices) {
       select(scope.key, id)
       return id
     },
+    openExecutionSource(scope: EditorScope, cell: Cell & { language: 'python' | 'R' }) {
+      const docs = $documents.get()
+      const execution = $executions.get().find(run => run.scopeKey === scope.key && run.cellId === cell.id &&
+        run.code === cell.code && run.language === cell.language)
+      const original = execution && docs[execution.documentId]
+      const snapshot = execution?.snapshot ?? cell.code
+      let target = original?.scope.key === scope.key && original.language === cell.language &&
+        original.text === snapshot ? original : undefined
+      if (!target) {
+        const previous = Object.values(docs).find(doc => doc.scope.key === scope.key &&
+          doc.executionSnapshot === cell.id && doc.text === snapshot)
+        target = previous ?? {
+          id: JSON.stringify([scope.key, 'execution', cell.id, crypto.randomUUID()]),
+          scope, text: snapshot, version: null, language: cell.language, executionSnapshot: cell.id,
+          saving: false, running: false, outputOpen: false,
+        }
+        if (!previous) put(target)
+      }
+      const lastRun = {
+        snapshot, code: cell.code, cellId: cell.id, language: cell.language, selection: Boolean(execution?.selection),
+        ...(execution?.selection ? { selectionFrom: execution.selection.from } : {}),
+      }
+      const diagnostic = scriptRuntimeIssue({ ...target, running: false, lastRun }, cell)
+      ticket(scope.key)
+      select(scope.key, target.id)
+      $location.set({ documentId: target.id, line: diagnostic?.line ?? execution?.selection?.line ?? 1, column: 0 })
+      return target.id
+    },
     async openFile(scope: EditorScope, path: string, verify?: (text: string) => void) {
       const request = ticket(scope.key)
       const initial = new Map(Object.values($documents.get()).filter(d => d.scope.key === scope.key).map(d => [d.id, d]))
@@ -373,7 +413,7 @@ export function createCodeEditorStore(services: EditorServices) {
         const result = await services.run(before.scope, before.language, code)
         patch(id, { running: false, lastRun: { ...lastRun, cellId: result.cellId } })
         const execution: EditorExecution = {
-          documentId: id, cellId: result.cellId, language: before.language, at,
+          documentId: id, scopeKey: before.scope.key, cellId: result.cellId, language: before.language, at,
           elapsedMs: Math.round(performance.now() - start), snapshot: before.text, code,
           ...(selected ? { selection: { from: selection!.from, line: selection!.fromLine ?? 1 } } : {}),
         }

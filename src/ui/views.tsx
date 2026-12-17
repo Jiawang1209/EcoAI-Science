@@ -3882,6 +3882,7 @@ export function ConversationView({
   projectRulesFor,
   executionCells,
   loadExecutionEnvironment,
+  onOpenExecutionSource,
   scriptContext,
   allowBotDispatch = false,
   onEcho,
@@ -4069,6 +4070,7 @@ export function ConversationView({
   prepareMessage?: ((text: string) => string) | undefined
   executionCells?: readonly Cell[] | undefined
   loadExecutionEnvironment?: LoadExecutionEnvironment | undefined
+  onOpenExecutionSource?: ((cell: ExecutionCell) => void) | undefined
   projectRulesFor?: ((text: string) => ProjectResearchRule[] | undefined) | undefined
   onSelectionSideAsk?: ((quote: SelectionQuote) => void | Promise<void>) | undefined
   scriptContext?: React.ReactNode
@@ -5236,11 +5238,13 @@ export function ConversationView({
               } else {
                 owner = 过程归属.get(块.item.id)
               }
-              const packButton = loadExecutionEnvironment && 块.kind === "item" && executionPacks.has(块.item.id)
+              const execution = 块.kind === "item" ? executionPacks.get(块.item.id) : undefined
+              const executionActions = execution && (loadExecutionEnvironment || onOpenExecutionSource)
                 ? <div className="execution-reproduction-entry">
-                  <Button size="sm" variant="ghost" onClick={() => setPackOutput(块.item.id)}>{t('打包本次执行')}</Button>
+                  {onOpenExecutionSource ? <Button size="sm" variant="ghost" onClick={() => onOpenExecutionSource(execution)}>{t('查看本次运行的代码')}</Button> : null}
+                  {loadExecutionEnvironment ? <Button size="sm" variant="ghost" onClick={() => setPackOutput(execution.outputs.at(-1)!.id)}>{t('打包本次执行')}</Button> : null}
                 </div> : null
-              return <Fragment key={块.key}>{process?.afterRequest ? null : header}{owner ? null : body}{packButton}{process?.afterRequest ? header : null}</Fragment>
+              return <Fragment key={块.key}>{process?.afterRequest ? null : header}{owner ? null : body}{executionActions}{process?.afterRequest ? header : null}</Fragment>
             })
           )}
           {/**

@@ -334,7 +334,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
   const [openRecoveryFor, setOpenRecoveryFor] = useState<string>()
   const [debugFor, setDebugFor] = useState<string>()
   const [analysisFor, setAnalysisFor] = useState<string>()
-  const [analysisJump, setAnalysisJump] = useState<{ documentId: string; scope: string; point: CodeAnalysisPoint }>()
+  const location = useStore(store.$location)
   const [dataWriteback, setDataWriteback] = useState<{ id: string; request: ConfirmRequest }>()
   const [notice, setNotice] = useState<string>()
   const [localError, setLocalError] = useState<string>()
@@ -352,14 +352,14 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
     setInlineResult(current => current?.id === doc?.id ? current : undefined)
   }, [doc?.id])
   useEffect(() => {
-    if (!analysisJump || analysisJump.documentId !== doc?.id || analysisJump.scope !== scopeKey) return
+    if (!location || location.documentId !== doc?.id) return
     const view = editor.current
-    setAnalysisJump(undefined)
     if (!view) return
-    const line = view.state.doc.line(Math.min(analysisJump.point.line, view.state.doc.lines))
-    view.dispatch({ selection: EditorSelection.cursor(Math.min(line.to, line.from + analysisJump.point.column)), scrollIntoView: true })
+    store.consumeLocation(location)
+    const line = view.state.doc.line(Math.min(location.line, view.state.doc.lines))
+    view.dispatch({ selection: EditorSelection.cursor(Math.min(line.to, line.from + location.column)), scrollIntoView: true })
     view.focus()
-  }, [analysisJump, doc?.id, scopeKey, editor])
+  }, [location, doc?.id, editor, store])
   const symbols = useMemo(() => {
     if (!doc || tool?.kind !== 'outline' || tool.id !== doc.id || !editor.current ||
       (doc.language !== 'python' && doc.language !== 'R')) return undefined
@@ -398,7 +398,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
   const jumpToAnalysis = async (point: CodeAnalysisPoint) => {
     const id = point.path ? await store.openFile(doc.scope, point.path) : doc.id
     if (currentScope.current === scopeKey && store.current(scopeKey)?.id === id) {
-      setAnalysisJump({ documentId: id, scope: scopeKey, point })
+      store.requestLocation(id, point.line, point.column)
     }
   }
   const editorCursor = () => {
@@ -577,7 +577,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
   }
   const jumpLine = (line: number) => {
     setTool(undefined)
-    setAnalysisJump({ documentId: doc.id, scope: scopeKey, point: { line, column: 0, label: '' } })
+    store.requestLocation(doc.id, line)
   }
   const jumpToRuntimeError = () => {
     const draft = store.current(scopeKey)
@@ -640,7 +640,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
   const scopeDocuments = split ? Object.values(docs).filter(item => item.scope.key === scopeKey) : []
   return <section className="code-editor-panel" aria-label={t("代码编辑区")}>
     <header className="code-editor-header">
-      <span className="code-editor-name">{doc.path?.split('/').pop() ?? t("未保存脚本")}{doc.text !== doc.savedText ? <span className="code-editor-dirty" aria-label={t("未保存修改")}> •</span> : null}</span>
+      <span className="code-editor-name">{doc.path?.split('/').pop() ?? t(doc.executionSnapshot ? "执行快照" : "未保存脚本")}{doc.text !== doc.savedText ? <span className="code-editor-dirty" aria-label={t("未保存修改")}> •</span> : null}</span>
       <div className="code-editor-actions">
         <Button size="sm" variant="ghost" className="code-editor-wrap" aria-pressed={wordWrap} onClick={() => store.$wordWrap.set(!wordWrap)}>{t("自动换行")}</Button>
         <Button size="sm" variant="ghost" disabled={!language} aria-description={t("按语法整理选中行或整个脚本的缩进（Mod+Shift+F）")} onClick={() => { if (editor.current) tidyCodeIndentation(editor.current) }}>{t("整理缩进")}</Button>
@@ -673,7 +673,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
         } else id = await store.openFile(doc.scope, hit.path, verify)
         if (currentScope.current === scopeKey && store.current(scopeKey)?.id === id) {
           setTool(undefined)
-          setAnalysisJump({ documentId: id, scope: scopeKey, point: { line: hit.line, column: hit.column, label: '' } })
+          store.requestLocation(id, hit.line, hit.column)
         }
       }} /> : null}
     {inline && currentTool === 'inline' ? <section className="code-editor-note" aria-label={t('AI 行内补全')}>
