@@ -47,7 +47,7 @@ import { PaneBoundary } from "./pane-boundary.js"
 import { 在组词 } from "./ime.js"
 import { useNextPrompt } from "./next-prompt.js"
 import { 草稿输入框 } from "./composer-field.js"
-import { useFilenamePaste } from "./composer-paste.js"
+import { useComposerPaste } from "./composer-paste.js"
 import { useStore } from "@nanostores/react"
 import { $主区附栏行数, use报主区附栏行数 } from "./footer-rows.js"
 import { useComposerUsageSpace } from "./composer-usage-space.js"
@@ -112,7 +112,7 @@ import { 分组转录, 汇总工具组, 工具组人话 } from "./tool-group.js"
 import { 会话提到的案例, type 本轮案例 } from "./case-cards.js"
 import { 案例卡片们 } from "./case-cards-view.js"
 import type { ArtifactList } from "./state/catalog.js"
-import { ComposerInputSurface } from "./composer-input-surface.js"
+import { ComposerInputSurface, useComposerCallback } from "./composer-input-surface.js"
 import { useLatestCallback } from "./latest-callback.js"
 import { $workStepMode } from "./state/work-steps.js"
 import { responseProcesses, processToolCommand, processToolFile, processToolPurpose } from "./response-process.js"
@@ -973,7 +973,6 @@ function 补预览(批: readonly 待发的图[], 设: (f: (前: 待发的图[]) 
   }
 }
 
-/** 这一次粘贴里有没有图片。**两处 composer 共用同一个判据** */
 /** 排队中的外部文件（2026-08-25，学自 dsh-paste-input）：源路径与字节二选一，发送才落盘 */
 export type 排队的外部文件 = ComposerFileAttachment
 
@@ -1013,22 +1012,79 @@ export function 大图来源(图: 待发的图): string | undefined {
   return 图.预览
 }
 
-function 粘的是图(e: React.ClipboardEvent): boolean {
-  return 捡出图片文件(e.clipboardData).length > 0
+/** 粘贴和拖放按到达顺序入队。等最后一批图片提交到 React 后，才让表单重新读取附件。 */
+function useComposerImages(
+  scope: string,
+  input: React.RefObject<HTMLTextAreaElement | null>,
+  setImages: React.Dispatch<React.SetStateAction<待发的图[]>>,
+  report: (message: string) => void,
+) {
+  type Queue = { tail: Promise<void>; last: symbol; resume?: () => void }
+  const pending = useRef<Queue | null>(null)
+  const [committed, setCommitted] = useState<symbol>()
+  useLayoutEffect(() => () => { pending.current = null }, [scope])
+
+  const receive = useCallback((files: readonly File[]) => {
+    if (!files.length) return
+    const id = Symbol()
+    const queue: Queue = pending.current ??= { tail: Promise.resolve(), last: id }
+    queue.last = id
+    delete queue.resume
+    queue.tail = queue.tail.then(async () => {
+      if (pending.current !== queue) return
+      try {
+        const batch = await 文件们成图(files)
+        if (pending.current !== queue) return
+        setImages(current => [...current, ...batch])
+        补预览(batch, setImages)
+      } catch (error) {
+        if (pending.current !== queue) return
+        delete queue.resume
+        report(error instanceof Error ? error.message : String(error))
+      }
+      setCommitted(id)
+    })
+  }, [setImages, report])
+
+  useEffect(() => {
+    const queue = pending.current
+    if (!queue || queue.last !== committed) return
+    pending.current = null
+    queue.resume?.()
+  }, [committed])
+
+  // 合并重复提交。等待期间改稿、切会话或再次粘图时，不自动发送新的内容。
+  function deferSend(send: () => void) {
+    const queue = pending.current
+    if (!queue) return false
+    const field = input.current
+    const draft = field?.value
+    queue.resume = () => {
+      if (field?.isConnected && field === input.current && !field.disabled &&
+          !field.dataset.composing && field.value === draft) send()
+    }
+    return true
+  }
+  return { receive, deferSend }
 }
 
-/**
- * 从一次粘贴里捡出图片（2026-08-13，作者提）。
- *
- * **渲染进程这一侧不需要 fs**：剪贴板给的就是 `File`，
- * 而拖进来的那些能问出磁盘路径（`webUtils`）。
- * 两条来路在 `文件们成图` 里合并，**所以粘贴与拖拽的结果完全一样**——
- * 两份实现迟早有一份忘了处理其中一种。
- *
- * 非图片的粘贴一律不碰：**粘一段文字仍然是粘一段文字**。
- */
-async function 从粘贴里捡图(e: React.ClipboardEvent): Promise<待发的图[]> {
-  return 文件们成图(捡出图片文件(e.clipboardData))
+/** 同一次 Office 复制可同时提供图片和文本。文字在事件内读取，图片继续异步生成附件。 */
+function 接收粘贴附件(
+  e: React.ClipboardEvent<HTMLTextAreaElement>,
+  pasteImageText: ReturnType<typeof useComposerPaste>["pasteImageText"],
+  receive: (files: readonly File[]) => void,
+  收文件: (files: readonly File[]) => void,
+): boolean {
+  const images = 捡出图片文件(e.clipboardData)
+  const files = Array.from(e.clipboardData.files).filter(f => !f.type.startsWith("image/"))
+  if (!images.length && !files.length) return false
+  e.preventDefault()
+  if (images.length) {
+    receive(images)
+    if (!files.length) pasteImageText(e.currentTarget, e.clipboardData)
+  }
+  if (files.length) 收文件(files)
+  return true
 }
 
 /**
@@ -4198,6 +4254,16 @@ export function ConversationView({
       if (路径们 && 路径们.length > 0) 收源路径们(路径们)
     }).catch(() => {})
   }, [收源路径们])
+  const 输入框 = useRef<HTMLTextAreaElement>(null)
+  const [光标, 设光标] = useState(0)
+  const { pasteFilename, pasteImageText } = useComposerPaste(session.sessionId, (value, caret) => {
+    草稿ref.current = value
+    setDraft(session.sessionId, value)
+    设光标(caret)
+  }, 收源路径们, 护粘贴 ?? 引用文件?.护粘贴 ?? true)
+  /** 上一次发送为什么没成。**摆在输入卡旁边**，不是丢进某个角落的提示 */
+  const [发送出错, 设发送出错] = useState<string | undefined>(undefined)
+  const { receive, deferSend } = useComposerImages(session.sessionId, 输入框, 设待发图, 设发送出错)
   /** 整页拖拽（学它的 page-level drop）：图走「随轮送字节」的老路，其余进外部文件队列 */
   useEffect(() => {
     const onDragover = (e: DragEvent) => {
@@ -4218,10 +4284,7 @@ export function ConversationView({
       const 图 = files.filter((f) => f.type.startsWith("image/"))
       const 其余 = files.filter((f) => !f.type.startsWith("image/"))
       if (图.length > 0 && session.kind === "native") {
-        void 文件们成图(图).then((批) => {
-          设待发图((前) => [...前, ...批])
-          补预览(批, 设待发图)
-        }).catch((err: unknown) => 设发送出错(err instanceof Error ? err.message : String(err)))
+        receive(图)
         收外部文件(其余)
       } else {
         // 非 native 会话收不下图片字节——图也按外部文件落盘走 @ 引用
@@ -4237,7 +4300,7 @@ export function ConversationView({
       // 输入卡里的粘贴归输入框自己的 onPaste 管（按**目标**分家，不按 defaultPrevented——
       // 测试造的事件常忘了 cancelable，preventDefault 会静默失效）
       if (e.defaultPrevented) return
-      if (e.target instanceof Element && e.target.closest(".composer-box")) return
+      if (e.target instanceof Element && e.target.closest(".composer-box, input, textarea, [contenteditable=true]")) return
       if (!归我(e)) return
       const files = [...(e.clipboardData?.files ?? [])]
       if (files.length === 0) {
@@ -4251,12 +4314,10 @@ export function ConversationView({
       }
       e.preventDefault()
       const 图 = files.filter((f) => f.type.startsWith("image/"))
+      if (图.length && 图.length === files.length) pasteImageText(输入框.current, e.clipboardData)
       const 其余 = files.filter((f) => !f.type.startsWith("image/"))
       if (图.length > 0 && session.kind === "native") {
-        void 文件们成图(图).then((批) => {
-          设待发图((前) => [...前, ...批])
-          补预览(批, 设待发图)
-        }).catch((err: unknown) => 设发送出错(err instanceof Error ? err.message : String(err)))
+        receive(图)
         收外部文件(其余)
       } else {
         收外部文件(files)
@@ -4270,11 +4331,9 @@ export function ConversationView({
       document.removeEventListener("drop", onDrop)
       document.removeEventListener("paste", onPaste)
     }
-  }, [收外部文件, session.kind, 紧凑])
+  }, [收外部文件, session.kind, 紧凑, pasteImageText, receive])
   /** 有东西正拖在这张卡上。**看得见才知道松手会发生什么** */
   const [拖着, 设拖着] = useState(false)
-  /** 上一次发送为什么没成。**摆在输入卡旁边**，不是丢进某个角落的提示 */
-  const [发送出错, 设发送出错] = useState<string | undefined>(undefined)
   /** 增强带了什么 / 为什么没带（不是错误，灰字） */
   const [增强说明, 设增强说明] = useState<string | undefined>(undefined)
   /**
@@ -4321,7 +4380,6 @@ export function ConversationView({
   const [斜杠选中, 设斜杠选中] = useState(0)
   const [斜杠关了, 设斜杠关了] = useState(false)
   // `@` 菜单：光标位置由输入框报（onSelect），选中下标与 `/` 那份同理由输入框管
-  const 输入框 = useRef<HTMLTextAreaElement>(null)
   const restoreFailures = useCallback(() => {
     if (输入框.current?.dataset.composing === 'true') return
     const returned = takeFailedDraft(session.sessionId)
@@ -4331,7 +4389,6 @@ export function ConversationView({
     补预览(returned.images, 设待发图)
   }, [session.sessionId])
   useEffect(() => { if (failedDraft) restoreFailures() }, [failedDraft, restoreFailures])
-  const [光标, 设光标] = useState(0)
   const [艾特选中, 设艾特选中] = useState(0)
   const [艾特关了, 设艾特关了] = useState(false)
   const 艾特位 = !艾特关了 && !disabled ? 在打艾特(draft, 光标) : undefined
@@ -4345,10 +4402,6 @@ export function ConversationView({
       设光标(r.caret)
     })
   }
-  const 粘文件名 = useFilenamePaste(session.sessionId, (value, caret) => {
-    setDraft(session.sessionId, value)
-    设光标(caret)
-  }, 收源路径们)
   const 存草稿 = useRef("")
   // 换会话就归位——**在别人的历史里翻到一半，那个位置没有意义**
   useEffect(() => 设位置(-1), [session.sessionId])
@@ -5201,10 +5254,7 @@ export function ConversationView({
           设拖着(false)
           if (图们.length === 0) return // 拖的不是图：交给浏览器，我们不掺和
           e.preventDefault()
-          void 文件们成图(图们).then((批) => {
-            设待发图((前) => [...前, ...批])
-            补预览(批, 设待发图)
-          }).catch((err: unknown) => 设发送出错(err instanceof Error ? err.message : String(err)))
+          receive(图们)
         }}
         onSubmit={(e) => {
           e.preventDefault()
@@ -5216,6 +5266,11 @@ export function ConversationView({
            */
           const 要调整 = 调整ref.current
           调整ref.current = false
+          const form = e.currentTarget
+          if (deferSend(() => {
+            调整ref.current = 要调整
+            form.requestSubmit()
+          })) return
           /**
            * **发送这一刻从 DOM 读，不读渲染闭包里的那份草稿**（2026-09-18）。
            *
@@ -5536,27 +5591,8 @@ export function ConversationView({
             on值变={(v, 光标位) => { setDraft(session.sessionId, v); 设光标(光标位); 设斜杠选中(0); 设斜杠关了(false); 设艾特选中(0); 设艾特关了(false) }}
             onSelect={(e) => 设光标(e.currentTarget.selectionStart)}
             onScroll={(e) => 设高亮滚(e.currentTarget.scrollTop)}
-            /**
-             * **粘一张图进来就当附件**（协议 4.13，2026-08-13，作者提）。
-             *
-             * `preventDefault` **只在真的捡到图时才调**：
-             * 粘一段文字仍然要照常粘进去——把最常用的那个动作拦坏，
-             * 换来的功能再好也是赔的。
-             */
             onPaste={(e) => {
-              void 从粘贴里捡图(e).then((图们) => {
-                if (图们.length === 0) return
-                设待发图((前) => [...前, ...图们])
-                // 带路径的图要问主进程拿缩略图——拖拽那条路一直有，这里漏过（2026-08-25 作者报「缩略图竟然是标题」）
-                补预览(图们, 设待发图)
-              }).catch((err: unknown) => 设发送出错(err instanceof Error ? err.message : String(err)))
-              // 剪贴板里的**非图片文件**也收（2026-08-25 学自 dsh-paste-input）：发送才落盘
-              const 别的 = [...(e.clipboardData?.files ?? [])].filter((f) => !f.type.startsWith("image/"))
-              if (别的.length > 0) {
-                收外部文件(别的)
-                e.preventDefault()
-                return
-              }
+              if (接收粘贴附件(e, pasteImageText, receive, 收外部文件)) return
               // Finder 复制的文件：files 空、只有 file:// 的 uri-list（见 `从uri单收` 的注）
               if ((e.clipboardData?.files.length ?? 0) === 0 && 从uri单收(e.clipboardData)) {
                 e.preventDefault()
@@ -5568,10 +5604,8 @@ export function ConversationView({
                * 问主进程系统剪贴板里有没有真路径；有 → chip；没有 → 把这段文本原样还进草稿——
                * **宁可多问一次，不把文件名漏进消息里让模型去猜**。
                */
-              if (粘文件名(e)) return
-              if (粘的是图(e)) e.preventDefault()
-              // 粘贴进来的 `@` 护住（第二档）：不开菜单、不进栏、不发给模型
-              else 接管粘贴(e, 引用文件, (草, c) => 写回({ draft: 草, caret: c }), 护粘贴)
+              if (pasteFilename(e)) return
+              接管粘贴(e, 引用文件, (草, c) => 写回({ draft: 草, caret: c }), 护粘贴)
             }}
             placeholder={inputPlaceholder}
             disabled={disabled ?? false}
@@ -7415,10 +7449,13 @@ export function EmptyConversation({
     设空态文件((前) => [...前, ...新的.filter((x) => !前.some((y) => y.源路径 === x.源路径))])
     空插令牌(新的.map((x) => x.令牌))
   }, [空插令牌])
-  const 粘文件名 = useFilenamePaste("welcome", (value, caret) => {
+  const { pasteFilename, pasteImageText } = useComposerPaste("welcome", (value, caret) => {
     设草稿(value)
     设光标(caret)
-  }, 空源收)
+  }, 空源收, 护粘贴 ?? 引用文件?.护粘贴 ?? true)
+  /** 第一句话没发出去的原因。**摆在输入卡旁边**，不是丢进某个角落的提示 */
+  const [开场出错, 设开场出错] = useState<string | undefined>(undefined)
+  const { receive, deferSend } = useComposerImages("welcome", 输入框, 设空态图, 设开场出错)
   const 空uri收 = useCallback((dt: DataTransfer | null): boolean => {
     const 列 = (dt?.getData("text/uri-list") ?? "").split(/\r?\n/).map((l) => l.trim()).filter((l) => l.startsWith("file://"))
     if (列.length === 0) return false
@@ -7442,15 +7479,12 @@ export function EmptyConversation({
       if (files.length === 0) return
       e.preventDefault()
       const 图 = files.filter((f) => f.type.startsWith("image/"))
-      void 文件们成图(图).then((批) => {
-        设空态图((前) => [...前, ...批])
-        补预览(批, 设空态图)
-      }).catch((err: unknown) => 设开场出错(err instanceof Error ? err.message : String(err)))
+      receive(图)
       空收(files.filter((f) => !f.type.startsWith("image/")))
     }
     const onPaste = (e: ClipboardEvent) => {
       if (e.defaultPrevented) return
-      if (e.target instanceof Element && e.target.closest(".composer-box")) return
+      if (e.target instanceof Element && e.target.closest(".composer-box, input, textarea, [contenteditable=true]")) return
       // 落在坞里那段对话上的归它（侧边对话，2026-09-24）
       if (e.target instanceof Element && e.target.closest(".side-chat")) return
       const files = [...(e.clipboardData?.files ?? [])]
@@ -7464,10 +7498,8 @@ export function EmptyConversation({
       }
       e.preventDefault()
       const 图 = files.filter((f) => f.type.startsWith("image/"))
-      void 文件们成图(图).then((批) => {
-        设空态图((前) => [...前, ...批])
-        补预览(批, 设空态图)
-      }).catch((err: unknown) => 设开场出错(err instanceof Error ? err.message : String(err)))
+      if (图.length && 图.length === files.length) pasteImageText(输入框.current, e.clipboardData)
+      receive(图)
       空收(files.filter((f) => !f.type.startsWith("image/")))
     }
     document.addEventListener("dragover", onDragover)
@@ -7478,10 +7510,8 @@ export function EmptyConversation({
       document.removeEventListener("drop", onDrop)
       document.removeEventListener("paste", onPaste)
     }
-  }, [空收, 空uri收, 空系统收])
+  }, [空收, 空uri收, 空系统收, pasteImageText, receive])
   const [空态拖着, 设空态拖着] = useState(false)
-  /** 第一句话没发出去的原因。**摆在输入卡旁边**，不是丢进某个角落的提示 */
-  const [开场出错, 设开场出错] = useState<string | undefined>(undefined)
   const [增强说明, 设增强说明] = useState<string | undefined>(undefined)
   /** 与对话屏同一条（2026-09-08）：撤回栈属于框里这一版草稿，发出去就作废 */
   const [发过几次, 设发过几次] = useState(0)
@@ -7490,7 +7520,7 @@ export function EmptyConversation({
    * `onStart`,粘/拖进来还没发的图和文件被静默丢掉——与「打字发送」那条(上面 6028 一带)口径不一致。
    * 抽成一处:快照 → 乐观清空 → 失败还回去,三条路(打字发送、开场卡、换 agent)从此同一个出口。
    */
-  const 开场 = (agent: string, 文本: string | undefined) => {
+  const 提交开场 = useComposerCallback((agent: string, 文本: string | undefined) => {
     const 这次的图 = 空态图
     const 这次的文件 = 空态文件
     设空态图([])
@@ -7507,6 +7537,9 @@ export function EmptyConversation({
       设开场出错(e instanceof Error ? e.message : String(e))
       recoverWelcome(undefined, 这次的图, 这次的文件)
     })
+  })
+  const 开场 = (agent: string, 文本: string | undefined) => {
+    if (!deferSend(() => 提交开场(agent, 文本))) 提交开场(agent, 文本)
   }
   return (
     <div className="conversation empty-conv">
@@ -7576,13 +7609,12 @@ export function EmptyConversation({
               设空态拖着(false)
               if (图们.length === 0) return
               e.preventDefault()
-              void 文件们成图(图们).then((批) => {
-                设空态图((前) => [...前, ...批])
-                补预览(批, 设空态图)
-              }).catch((err: unknown) => 设开场出错(err instanceof Error ? err.message : String(err)))
+              receive(图们)
             }}
             onSubmit={(e) => {
               e.preventDefault()
+              const form = e.currentTarget
+              if (deferSend(() => form.requestSubmit())) return
               // **与对话里那一份同一条**：组词期间不同步，发送就只能信 DOM（2026-09-18）
               let t = (输入框.current?.value ?? 草稿).trim()
               const 原话 = t
@@ -7707,36 +7739,14 @@ export function EmptyConversation({
                 on值变={(v, 光标位) => { 设草稿(v); 设光标(光标位); 设斜杠选中(0); 设斜杠关了(false); 设艾特选中(0); 设艾特关了(false) }}
                 onSelect={(e) => 设光标(e.currentTarget.selectionStart)}
                 onScroll={(e) => 设空高亮滚(e.currentTarget.scrollTop)}
-                /**
-                 * **这一屏也能粘图**（2026-08-13 补，作者报的：
-                 * *「我现在复制一个图片，然后粘贴到窗口，为什么不显示图片呢？」*）。
-                 *
-                 * 上一版只给了对话那个输入框——**而应用打开就落在这一屏上**，
-                 * 所以最常见的那一次粘贴恰恰是不工作的那一次。
-                 *
-                 * 我写占位符时明明说过「每个对话框都要有」，
-                 * **却没把同一条规则套到粘贴上**。同一份代码里有两个 composer，
-                 * 就得每次都问一句「另一个呢」。
-                 */
                 onPaste={(e) => {
-                  void 从粘贴里捡图(e).then((图们) => {
-                    if (图们.length === 0) return
-                    设空态图((前) => [...前, ...图们])
-                    补预览(图们, 设空态图)
-                  }).catch((err: unknown) => 设开场出错(err instanceof Error ? err.message : String(err)))
-                  const 空别的 = [...(e.clipboardData?.files ?? [])].filter((f) => !f.type.startsWith("image/"))
-                  if (空别的.length > 0) {
-                    空收(空别的)
-                    e.preventDefault()
-                    return
-                  }
+                  if (接收粘贴附件(e, pasteImageText, receive, 空收)) return
                   if ((e.clipboardData?.files.length ?? 0) === 0 && 空uri收(e.clipboardData)) {
                     e.preventDefault()
                     return
                   }
-                  if (粘文件名(e)) return
-                  if (粘的是图(e)) e.preventDefault()
-                  else 接管粘贴(e, 引用文件, (草, c) => 写回({ draft: 草, caret: c }), 护粘贴)
+                  if (pasteFilename(e)) return
+                  接管粘贴(e, 引用文件, (草, c) => 写回({ draft: 草, caret: c }), 护粘贴)
                 }}
                 placeholder={t("输入问题，@ 引用文件，/ 使用指令")}
                 onKeyDown={(e) => {
