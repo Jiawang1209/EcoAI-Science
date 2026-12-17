@@ -29,6 +29,9 @@ function ResponseThought({entry,fragmentKey}: {entry:Extract<PhaseEntry,{kind:'t
 
 export function responseToolLabel(name: string): string {
   switch (name) {
+    case 'todo_write': return t("更新任务清单")
+    case 'create_goal': return t("创建持续目标")
+    case 'report_goal': return t("报告目标进度")
     case 'bash': return t("运行命令")
     case 'read': case 'read_file': return t("读取文件")
     case 'write': case 'write_file': return t("写入文件")

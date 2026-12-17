@@ -31,6 +31,7 @@ import { FileContentSchema } from "./file-content.js"
 import { artifactHistoryOperations } from "./artifact-history.js"
 import { DirectoryTransferRequest, TransferBatchSchema, TransferDetailSchema } from "../remote/transfer-types.js"
 import {DeliveryCreateSchema, DeliveryRecordSchema, DeliveryVerifySchema} from './delivery.js'
+import { GoalChangeSchema } from './session-progress.js'
 import { AnalysisRouteReadResultSchema, AnalysisRouteActionRequestSchema, AnalysisRouteActionResultSchema } from './analysis-route.js'
 import { QuestionAnswerSchema } from "./questions.js"
 import { TerminalAttachmentsSchema, TerminalAttachmentUpdateSchema, TerminalAgentStateSchema, TerminalControlSchema, TerminalModeSchema, TerminalHistoryEntrySchema } from './terminal.js'
@@ -1850,8 +1851,15 @@ export const OPERATIONS = {
     mutating: true,
   },
 
+  controlGoal: {
+    request:z.object({sessionId:z.string().min(1), change:GoalChangeSchema}).strict(),
+    response:z.object({ok:z.boolean()}).strict(),mutating:true,
+  },
   writeToSession: {
     request: z.object({
+      startGoal: z.literal(true).optional(),
+      /** Main composer input only. Absent for generated turns and third-party messages. */
+      directUser: z.literal(true).optional(),
       terminalId: z.string().min(1).optional(),
       sessionId: z.string().min(1),
       data: z.string(),

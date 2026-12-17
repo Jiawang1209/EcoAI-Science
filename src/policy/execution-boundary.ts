@@ -19,7 +19,7 @@ export const 讨论执行指引 =
   '提供未执行的代码时如实说明未运行。已有方案审批与权限要求继续生效。'
 
 /** 类型明确的读取工具；inspect_data 会起内核，因此不属于纯讨论的只读入口。 */
-const 讨论只读 = new Set([科研契约目录工具名, "literature_search_local", "science_pipeline_status", "science_batch_status", "subagent_context_sources", "list_subagents", "wait_subagents", 'terminal_list', 'terminal_snapshot', 'terminal_wait', 'read', 'ls', 'grep', 'find', 'look_at_image', 'read_main_session', 'openalex_search', 'openalex_lookup_doi', 'crossref_search', 'crossref_lookup_doi', 'geo_search', 'geo_get_series', 'sra_search', 'sra_get_accession', 'uniprot_search', 'uniprot_get_accession', 'ask_user_question', 'propose_plan', 'get_analysis_route', 'update_analysis_route'])
+const 讨论只读 = new Set([科研契约目录工具名, "literature_search_local", "science_pipeline_status", "science_batch_status", "subagent_context_sources", "list_subagents", "wait_subagents", 'terminal_list', 'terminal_snapshot', 'terminal_wait', 'read', 'ls', 'grep', 'find', 'look_at_image', 'read_main_session', 'openalex_search', 'openalex_lookup_doi', 'crossref_search', 'crossref_lookup_doi', 'geo_search', 'geo_get_series', 'sra_search', 'sra_get_accession', 'uniprot_search', 'uniprot_get_accession', 'ask_user_question', 'propose_plan', 'get_analysis_route', 'update_analysis_route', 'todo_write', 'report_goal'])
 
 type Entry = { type?: string; message?: { role?: string; content?: unknown } }
 
@@ -36,7 +36,7 @@ export function 指令文本(content: unknown): string {
   for (const shortcut of 扫内核指令(plain).reverse()) {
     plain = plain.slice(0, shortcut.start) + ' '.repeat(shortcut.end - shortcut.start) + plain.slice(shortcut.end)
   }
-  return plain
+  return plain.replace(/^\s*\/goal(?:\s+|$)/u, '')
 }
 
 /** undefined = 本句不改变既有边界；true = 明确限制；false = 明确解除。 */

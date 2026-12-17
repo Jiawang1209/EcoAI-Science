@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { 执行指令, 仅讨论, 讨论拒绝理由, 讨论执行指引 } from '../../src/policy/execution-boundary.js'
 import { 内核请求标记 } from '../../src/kernel/shortcuts.js'
+import { goalRoundPrompt } from '../../src/runtime/session-progress.js'
 const user = (content: unknown) => ({ type: 'message', message: { role: 'user', content } })
 
 describe('明确限制与解除，不猜普通对话的意图', () => {
@@ -19,6 +20,15 @@ describe('明确限制与解除，不猜普通对话的意图', () => {
     expect(仅讨论([...branch, user('继续运行分析')])).toBe(false)
     expect(仅讨论([user('开始运行'), user('先讨论')])).toBe(true)
     expect(仅讨论([])).toBe(false)
+  })
+  it('preserves the execution boundary across goal input and automatic review feedback', () => {
+    expect(执行指令('/goal 请先只讨论样点方案')).toBe(true)
+    const automatic = goalRoundPrompt(2, '请执行工作区内的汇总', [
+      { content: '运行验证', status: 'pending' },
+    ], '请执行核验并写入结果。')
+    expect(执行指令(automatic)).toBeUndefined()
+    expect(仅讨论([user('先只讨论'), user(automatic)])).toBe(true)
+    expect(讨论拒绝理由('create_goal', [user('先只讨论')])).toContain('讨论')
   })
   it('同句限制优先于 @Py；附图转述不能授权运行', () => {
     expect(执行指令('只讨论\n' + 内核请求标记(['python']))).toBe(true)

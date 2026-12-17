@@ -64,6 +64,7 @@ describe("操作注册表", () => {
         "applyUpdate",
         "fetchLocalImage",
         "editQueue",
+        "controlGoal",
         "getAnalysisRoute",
         "listAnalysisDeliveries",
         "createAnalysisDelivery",
