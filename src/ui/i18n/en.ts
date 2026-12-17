@@ -1468,6 +1468,7 @@ export const EN: Readonly<Record<string, string>> = {
   "有新内容": "New messages",
   "你": "You",
   "复制我说的这段": "Copy my message",
+  "分支到新聊天": "Branch into new chat",
   "复制这段回答": "Copy this reply",
   "复制这段输出": "Copy this output",
   "已复制": "Copied",

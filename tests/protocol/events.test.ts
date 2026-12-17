@@ -20,6 +20,15 @@ import {
 import { OPERATIONS, operationNames } from "../../src/protocol/operations.js"
 import { WORKBENCH_PROTOCOL_VERSION, isCompatible } from "../../src/protocol/version.js"
 
+it("按回复分支必须同时指定原会话，整段继承仍兼容", () => {
+  const request = OPERATIONS.createTask.request
+  const source = { agentId: "native", contextFromSessionId: "old" }
+  expect(request.parse(source)).toEqual(source)
+  expect(request.safeParse({ agentId: "native", contextThroughEntryId: "e1" }).success).toBe(false)
+  expect(request.parse({ ...source, contextThroughEntryId: "e1" }).contextThroughEntryId).toBe("e1")
+  expect(TranscriptItemSchema.parse(turn({ final: true, branchEntryId: "e1" }))).toHaveProperty("branchEntryId", "e1")
+})
+
 const turn = (over: Record<string, unknown> = {}) => ({
   type: "turn",
   id: "a1",
@@ -476,7 +485,7 @@ describe("协议版本 · 5.5", () => {
    */
   // 8.40：远端共享终端的明确选择与可选连接/目录元信息。
   it("版本号与这份说明一致", () => {
-    expect(WORKBENCH_PROTOCOL_VERSION).toBe("8.58")
+    expect(WORKBENCH_PROTOCOL_VERSION).toBe("8.59")
   })
 
   it("major 不同即不兼容，1.x 的界面连不上 2.0 的服务端", () => {

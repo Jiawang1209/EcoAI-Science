@@ -27,7 +27,8 @@ import type {
 } from "../runtime/types.js"
 import { UserFacingError } from "../errors.js"
 import { LeaseManager, type Holder } from "./lease.js"
-import { 读会话模型, 读最后模型切换, 续接哪份 } from "../runtime/pi-resume.js"
+import { readReplyFork } from "../runtime/pi-fork.js"
+import { branchRoute, 读最后模型切换, 读会话模型, 续接哪份 } from "../runtime/pi-resume.js"
 
 export type PtyAgentDef = Extract<AgentDef, { kind: "pty" }>
 
@@ -223,8 +224,9 @@ export class SessionManager {
     opts: {
       projectId?: string
       bot?: SessionSpec["bot"]
-      /** 从同一 native agent 的会话完整分叉历史；不复用会话目录。 */
+      /** 从同一 native agent 的会话分叉到指定回复或末尾，不复用会话目录。 */
       contextFromSessionId?: string
+      contextThroughEntryId?: string
       /**
        * 这段对话长在一台远端服务器上（②-B · R4′）。
        *
@@ -253,8 +255,11 @@ export class SessionManager {
       }
     }
 
-    const forkTranscript = source ? 续接哪份(join(source.sessionDir, "pi", "sessions")) : undefined
-    const nativeRoute = def.kind === "native" ? (forkTranscript ? 读最后模型切换(forkTranscript) : undefined) ?? {
+    const sourcePath = source ? 续接哪份(join(source.sessionDir, "pi", "sessions")) : undefined
+    const forkTranscript = opts.contextThroughEntryId ? readReplyFork(sourcePath, opts.contextThroughEntryId) : sourcePath
+    const forkRoute = typeof forkTranscript === "string" ? 读最后模型切换(forkTranscript)
+      : forkTranscript ? branchRoute(forkTranscript.entries) : undefined
+    const nativeRoute = def.kind === "native" ? forkRoute ?? {
       provider: def.provider,
       model: def.model,
     } : undefined

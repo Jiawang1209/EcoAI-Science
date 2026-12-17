@@ -1641,8 +1641,9 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
       workspace?: string | undefined
       firstMessage?: string | undefined
       agentId?: string | undefined
-      /** 从当前 native 会话分叉完整历史与模型状态 */
+      /** 继承 native 会话历史与模型状态。指定回复时只继承到该条为止。 */
       contextFromSessionId?: string | undefined
+      contextThroughEntryId?: string | undefined
       /** 第一句话带的图（协议 4.13）。**空态那一屏也能粘图** */
       images?: readonly import("./views.js").图片来源[] | undefined
       /** 空态排队的外部文件（2026-08-25）：会话建出来之后在这里落盘、拼 `@`——空态自己没有 sessionId */
@@ -1683,6 +1684,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         // 而空串会被记成「设了一个空路径」——那是第三种状态，没人想要
         ...(workspace ? { workspace } : {}),
         ...(contextFromSessionId ? { contextFromSessionId } : {}),
+        ...(opts.contextThroughEntryId ? { contextThroughEntryId: opts.contextThroughEntryId } : {}),
       })
       // **任务列表刷新挪出关键路径**（2026-08-27，作者报的「切会话慢」）：
       // 它只喂侧栏的任务列表，不参与「主区找不找得到这段会话」——放后台跑，
@@ -2103,7 +2105,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   const startRemoteSession = async (
     c: { id: string; label: string },
     /** 建好了不切过去（坞里「另开一段」用，2026-09-24）：主区不动，id 回给调用点 */
-    opts: { 不切过去?: boolean; agentId?: string; contextFromSessionId?: string } = {},
+    opts: { 不切过去?: boolean; agentId?: string; contextFromSessionId?: string; contextThroughEntryId?: string } = {},
   ): Promise<string | undefined> => {
     const pageRevision = appPageRevision()
     if (creatingRemoteTasks.current.has(c.id)) return undefined
@@ -2135,6 +2137,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         agentId,
         connectionId: c.id,
         ...(opts.contextFromSessionId ? { contextFromSessionId: opts.contextFromSessionId } : {}),
+        ...(opts.contextThroughEntryId ? { contextThroughEntryId: opts.contextThroughEntryId } : {}),
       })
       await Promise.all([loadConnections(client), loadTasks(client), loadTempSessions(client)])
       if (!t.sessionId) throw new Error("任务建好了却没有会话——这一步不该悄悄过去")
@@ -2148,7 +2151,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     } catch (e) {
       // 侧栏只表达连接状态；新建失败仍需给用户反馈，避免点击后无响应。
       setConnProblem(e instanceof Error ? e.message : String(e))
-      note(opts.不切过去 ? (e instanceof Error ? e.message : String(e)) : t("未能创建远端会话，请检查服务器设置后重试"))
+      note(opts.不切过去 || opts.contextThroughEntryId ? (e instanceof Error ? e.message : String(e)) : t("未能创建远端会话，请检查服务器设置后重试"))
       return undefined
     } finally {
       creatingRemoteTasks.current.delete(c.id)
@@ -4610,6 +4613,29 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     return navigation.dispose
   }, [selectionQuoteJump])
 
+  const branching = useRef(false)
+  const openFromSession = async (s: SessionSummary, entryId?: string) => {
+    if (branching.current) return
+    branching.current = true
+    try {
+      const options = {
+        agentId: s.agentId,
+        ...(s.kind === "native" ? { contextFromSessionId: s.sessionId } : {}),
+        ...(entryId ? { contextThroughEntryId: entryId } : {}),
+      }
+      if (s.remote) {
+        const connection = connections.find(c => c.id === s.remote?.connectionId)
+        if (!connection) throw new Error(t("这台服务器已经不在连接列表里了"))
+        await startRemoteSession(connection, options)
+      } else {
+        const project = projects.find(p => p.projectId === s.projectId && !p.temporary)
+        await 新建任务({ ...options, ...(project ? { workspace: project.workspace } : {}) })
+      }
+    } finally {
+      branching.current = false
+    }
+  }
+
   const 对话回调 = (s: SessionSummary, 槽: 转录槽, 现: 槽现值 = { 待答权限: 槽.$待答权限.get(), 会话开关们: 槽.$会话开关.get() }): 坞格对话回调 => {
     const { 待答权限, 会话开关们 } = 现
     const 这段任务 = tasks.find((x) => x.sessionId === s.sessionId)
@@ -4617,6 +4643,9 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     const currentServiceLabel = currentServiceLabelOf(s)
     const switchProblem = 换模型问题[s.sessionId]
     return {
+      ...(s.kind === "native" && 槽 !== Bot槽 ? {
+        onBranch: (entryId: string) => { void openFromSession(s, entryId).catch(fail) },
+      } : {}),
       processWorkspace: 这段任务?.workspace ?? 这段任务?.scratchWorkspace,
       allowBotDispatch: 槽 === 主槽 && s.kind === "native",
       // 主区那段用主区的根；坞里那段用它自己的（见 `坞引用文件`）
@@ -6124,24 +6153,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                   return codeEditor.prepareLinkedEdit(editorScope.key, text)
                 } : undefined}
                 scriptContext={session.kind === "native" && editorScope && !(rightDockOpen && rightDockTenant === "code") ? <LinkedScript store={codeEditor} scopeKey={editorScope.key} placement="header" onOpen={showCodeEditor} /> : undefined}
-                onNewSession={async () => {
-                  const connectionId = session.remote?.connectionId
-                  if (connectionId) {
-                    const c = connections.find((x) => x.id === connectionId)
-                    if (!c) throw new Error("找不到这台服务器的连接配置")
-                    await startRemoteSession({ id: c.id, label: c.label }, {
-                      agentId: session.agentId,
-                      ...(session.kind === "native" ? { contextFromSessionId: session.sessionId } : {}),
-                    })
-                    return
-                  }
-                  const project = projects.find((p) => p.projectId === session.projectId && !p.temporary)
-                  await 新建任务({
-                    ...(project ? { workspace: project.workspace } : {}),
-                    agentId: session.agentId,
-                    ...(session.kind === "native" ? { contextFromSessionId: session.sessionId } : {}),
-                  })
-                }}
+                onNewSession={() => openFromSession(session)}
                 analysisRoute={routeResult?.route}
                 onOpenRoute={() => { 坞上位(); setRightDockTenant('route'); setRightDockOpen(true) }}
                 artifacts={artifacts}

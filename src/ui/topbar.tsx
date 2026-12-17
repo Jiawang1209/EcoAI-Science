@@ -1,9 +1,16 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 
 /** Delegated hints preserve the header's flex layout and portal out of scrolling tabs. */
 export function Topbar({ children, active = true }: { children: ReactNode; active?: boolean }) {
   const root = useRef<HTMLDivElement>(null)
+  return <div ref={root} className="topbar">
+    {children}
+    <ButtonHintLayer root={root} active={active} />
+  </div>
+}
+
+export function ButtonHintLayer({ root, active = true }: { root: RefObject<HTMLElement | null>; active?: boolean }) {
   const tip = useRef<HTMLSpanElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const id = useId()
@@ -14,7 +21,7 @@ export function Topbar({ children, active = true }: { children: ReactNode; activ
   const target = useCallback((node: EventTarget | null) => {
     const button = node instanceof Element ? node.closest<HTMLButtonElement>('button[data-tooltip]') : null
     return button && root.current?.contains(button) && !button.disabled && button.getAttribute('data-tooltip')?.trim() ? button : undefined
-  }, [])
+  }, [root])
   const show = useCallback((button: HTMLButtonElement) => {
     cancel()
     if (active && button.isConnected && !button.disabled) setOwner(button)
@@ -77,9 +84,9 @@ export function Topbar({ children, active = true }: { children: ReactNode; activ
       header.removeEventListener('contextmenu', hide, true)
       header.removeEventListener('pointerdown', hide, true)
     }
-  }, [active, cancel, hide, show, target])
-  return <div ref={root} className="topbar">
-    {children}
-    {active && owner ? createPortal(<span ref={tip} id={id} role="tooltip" className="topbar-tooltip" style={position}>{owner.getAttribute('data-tooltip')}</span>, document.body) : null}
-  </div>
+  }, [active, cancel, hide, root, show, target])
+  return active && owner ? createPortal(
+    <span ref={tip} id={id} role="tooltip" className="topbar-tooltip" style={position}>{owner.getAttribute('data-tooltip')}</span>,
+    document.body,
+  ) : null
 }

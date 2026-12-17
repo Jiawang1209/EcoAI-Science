@@ -13,7 +13,7 @@
  */
 import { closeSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs"
 import { join } from "node:path"
-import { SessionManager } from "@earendil-works/pi-coding-agent"
+import { SessionManager, type SessionEntry } from "@earendil-works/pi-coding-agent"
 
 /** header 最多往前看这么多字节（与 pi 的 `MAX_SESSION_HEADER_SCAN_BYTES` 同一个量级） */
 const 头扫描上限 = 64 * 1024
@@ -48,17 +48,7 @@ export function 续接或新建(cwd: string, dir: string): SessionManager {
 /** 分叉会话优先沿用当前分支最后一次显式模型切换，再回退到最近回复的实际模型。 */
 export function 读最后模型切换(path: string): { provider: string; model: string } | undefined {
   try {
-    const branch = SessionManager.open(path).getBranch()
-    const switched = branch.findLast((e) => e.type === "model_change")
-    if (switched?.type === "model_change") return { provider: switched.provider, model: switched.modelId }
-    const reply = branch.findLast((e) => e.type === "message" && e.message.role === "assistant")
-    if (reply?.type === "message" && reply.message.role === "assistant") {
-      const message = reply.message as { provider?: unknown; model?: unknown }
-      if (typeof message.provider === "string" && typeof message.model === "string") {
-        return { provider: message.provider, model: message.model }
-      }
-    }
-    return undefined
+    return branchRoute(SessionManager.open(path).getBranch())
   } catch {
     return undefined
   }
@@ -76,6 +66,19 @@ export function 读会话模型(sessionDir: string): { provider: string; model: 
       return { provider: saved.defaultProvider, model: saved.defaultModel }
     }
   } catch { /* 没有设置或损坏：沿用明确传入的 agent 配置，不读全局默认。 */ }
+  return undefined
+}
+
+export function branchRoute(branch: readonly SessionEntry[]): { provider: string; model: string } | undefined {
+  const switched = branch.findLast((e) => e.type === "model_change")
+  if (switched?.type === "model_change") return { provider: switched.provider, model: switched.modelId }
+  const reply = branch.findLast((e) => e.type === "message" && e.message.role === "assistant")
+  if (reply?.type === "message" && reply.message.role === "assistant") {
+    const message = reply.message as { provider?: unknown; model?: unknown }
+    if (typeof message.provider === "string" && typeof message.model === "string") {
+      return { provider: message.provider, model: message.model }
+    }
+  }
   return undefined
 }
 

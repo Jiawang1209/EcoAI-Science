@@ -773,7 +773,7 @@ export class SessionTranscripts {
       case "turn_end": {
         // 同上：**只有 PTY 没有回合概念**（字节流），cli 与 native 都有
         if (e.kind === "pty") return
-        this.收尾当前发言(sessionId, e)
+        this.收尾当前发言(sessionId, e, false, event.branchEntryId)
         return
       }
 
@@ -1088,7 +1088,7 @@ export class SessionTranscripts {
     }
   }
 
-  private 收尾当前发言(sessionId: SessionId, e: Entry, progress = false): void {
+  private 收尾当前发言(sessionId: SessionId, e: Entry, progress = false, branchEntryId?: string): void {
     // **收尾之前先停表**：清掉 openTurnId 之后就找不到那一条了
     this.思考停表(sessionId, e)
     const open = e.openTurnId
@@ -1106,7 +1106,7 @@ export class SessionTranscripts {
        * **没有就不给这个字段**：`usage` 缺席表示「不知道」，
        * 与「花了 0 个 token」在界面上说的话完全不同。
        */
-      this.putItem(sessionId, e, { ...item, final: true, ...(progress ? { progress: true } : {}) })
+      this.putItem(sessionId, e, { ...item, final: true, ...(progress ? { progress: true } : {}), ...(branchEntryId ? { branchEntryId } : {}) })
     }
   }
 

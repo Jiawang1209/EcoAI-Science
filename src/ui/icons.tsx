@@ -711,6 +711,12 @@ function 描边壳({ children, className }: { children: React.ReactNode; classNa
   )
 }
 
+export function 分支图标() {
+  return <描边壳>
+    <path d="M2 8h2.5c4.3 0 4.3-5 8-5H14m-3-2 3 2-2.5 2.8M6 7.8C9 8.5 9 13 12.5 13H14m-2.5-2.7L14 13l-3 2" />
+  </描边壳>
+}
+
 /** 项目：描边的文件夹 */
 export function 文件夹描边图标({ className }: 图标属性 = {}) {
   return (

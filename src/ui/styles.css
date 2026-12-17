@@ -3995,6 +3995,8 @@ pre {
 /* 动作行一行放不下时（坞里那段）折下去的那颗也靠右，与气泡的右缘同一条线 */
 .turn.user .turn-body > .turn-actions { justify-content: flex-end; }
 /* 两颗图标同样大小：一个 ⧉ 一个 ✎，大小不一样会像是两种东西 */
+.turn-actions .branch-btn { color: var(--dawn-text-3); }
+.turn-actions .branch-btn:is(:hover, :focus-visible) { color: var(--dawn-text-1); }
 .turn-actions .btn-icon {
   width: calc(var(--dawn-chat-size) * 1.866667);
   height: calc(var(--dawn-chat-size) * 1.866667);
