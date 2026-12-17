@@ -302,6 +302,7 @@ export const EN: Readonly<Record<string, string>> = {
   "在此处浏览：{0}": "Browse folder: {0}",
   "打开所在目录": "Open containing folder",
   "当前宿主只读，不能保存脚本": "This host is read-only; scripts cannot be saved.",
+  "磁盘空间或配额不足，未保存。请释放空间后重试，当前草稿仍在编辑器中。": "Disk space or quota exceeded. Free some space and try again. Your draft remains in the editor.",
   "保存冲突：文件已改变或已存在，请重新打开后再保存": "Save conflict: the file changed or already exists. Reopen it before saving.",
   "没有会话，跑不了": "No conversation is available to run code",
   "脚本代码编辑器": "Script source editor",

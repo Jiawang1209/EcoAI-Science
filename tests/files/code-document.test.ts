@@ -62,3 +62,20 @@ describe('human code documents', () => {
     for (const text of ['a'.repeat(1024 * 1024 + 1), '\0', '\ud800']) await expect(browser.saveLocalCodeDocument(workspace, 'invalid.py', text, null)).rejects.toThrow()
   })
 })
+
+vi.mock('node:fs/promises', async original => {
+  const fs = await original<typeof import('node:fs/promises')>()
+  return {...fs,rename:vi.fn(fs.rename)}
+})
+it.each(['ENOSPC','EDQUOT'])('keeps the previous file and allows a manual retry after %s', async code => {
+  const {workspace}=fixture()
+  const file=join(workspace,'data.py')
+  writeFileSync(file,'original')
+  const {rename}=await import('node:fs/promises')
+  vi.mocked(rename).mockRejectedValueOnce(Object.assign(new Error(code),{code}))
+  await expect(browser.saveLocalCodeDocument(workspace,file,'new',hash('original'))).rejects.toThrow(/空间|配额/)
+  expect(readFileSync(file,'utf8')).toBe('original')
+  expect(readdirSync(workspace)).toEqual(['data.py'])
+  await browser.saveLocalCodeDocument(workspace,file,'new',hash('original'))
+  expect(readFileSync(file,'utf8')).toBe('new')
+})
