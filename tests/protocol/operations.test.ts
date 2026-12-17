@@ -32,7 +32,7 @@ describe("操作注册表", () => {
     expect(operationNames().sort()).toEqual(
       [
         "browseDirectory", "readBrowserFile", "searchBrowserFiles", "openBrowserFile",
-        "readCodeDocument", "saveCodeDocument", "analyzeCode", "previewCodeRename", "debugCode", "getLocalTools", "probeLocalTools", "setLocalTool",
+        "readCodeDocument", "saveCodeDocument", "analyzeCode", "previewCodeRename", "searchScriptContent", "debugCode", "getLocalTools", "probeLocalTools", "setLocalTool",
         "createProject", "updateProject",
         "getPdfReading", "putPdfReading", "recognisePdfPage", "cancelPdfOcr",
         "getLiteratureLibrary", "editLiteratureLibrary", "addLiteraturePdf", "previewLiteratureImport", "commitLiteratureImport", "editLiteraturePaper", "transferLiteraturePapers", "openLiteraturePaper", "searchLiteratureLibraries", "saveLiteratureFigure", "editLiteratureFigure", "readLiteratureFigure",

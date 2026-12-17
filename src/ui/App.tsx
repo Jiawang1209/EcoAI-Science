@@ -1,3 +1,4 @@
+import { isProjectScript } from '../protocol/script-content-search.js'
 import { 待存附件, 换写附件引用 } from '../files/attachment-names.js'
 import {focusQuotedComposer} from './focus-quoted-composer.js'
 import {PdfReadingProvider,requestPdfJump} from './pdf-reading-context.js'
@@ -6549,9 +6550,13 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
               <Suspense fallback={<Loader label={t("正在打开代码编辑器")} />}>
               <CodeEditorPanel store={codeEditor} scopeKey={editorScope?.key ?? ''} cells={笔记本cells} onClose={closeCodeEditor}
                 loadExecutionEnvironment={session?.kind === "native" ? loadExecutionEnvironment : undefined}
+                findScriptContent={editorScope && !editorScope.owner.connectionId ? (query, excludePaths) => {
+                  const { sessionId, projectId } = editorScope.owner
+                  return client.get<import("../protocol/script-content-search.js").ScriptContentResult>("searchScriptContent", { sessionId, projectId, query, excludePaths })
+                } : undefined}
                 findProjectScripts={editorScope ? async query => {
                   const found = await searchFiles(query, editorScope.cwd ?? "")
-                  return { paths: found.matches.filter(file => file.kind === 'file' && /\.(?:py[iw]?|r)$/i.test(file.path)).map(file => file.path),
+                  return { paths: found.matches.filter(file => file.kind === 'file' && isProjectScript(file.path)).map(file => file.path),
                     incomplete: Boolean(found.truncated || found.unreadable) }
                 } : undefined}
                 analyzeCode={session?.kind === "native" && !session.remote ? request => client.get("analyzeCode", request) : undefined}

@@ -246,7 +246,7 @@ export function createCodeEditorStore(services: EditorServices) {
       select(scope.key, id)
       return id
     },
-    async openFile(scope: EditorScope, path: string) {
+    async openFile(scope: EditorScope, path: string, verify?: (text: string) => void) {
       const request = ticket(scope.key)
       const initial = new Map(Object.values($documents.get()).filter(d => d.scope.key === scope.key).map(d => [d.id, d]))
       const loaded = await services.read(scope, path)
@@ -254,7 +254,9 @@ export function createCodeEditorStore(services: EditorServices) {
       const id = existing?.id ?? JSON.stringify([scope.key, 'file', loaded.path])
       if (requests.get(scope.key) !== request) return id
       // Never replace dirty or in-flight drafts when a file is opened again.
-      if (!existing || (initial.get(id) === existing && !existing.saving && !existing.running && existing.text === existing.savedText)) {
+      const canReload = !existing || (initial.get(id) === existing && !existing.saving && !existing.running && existing.text === existing.savedText)
+      verify?.(!canReload && existing ? existing.text : loaded.text)
+      if (canReload) {
         put({ id, scope, path: loaded.path, text: loaded.text, savedText: loaded.text, version: loaded.version, language: pathLanguage(loaded.path), saving: false, running: false, outputOpen: existing?.outputOpen ?? false, lastRun: existing?.lastRun, lastEditLine: existing?.lastEditLine, reloadRevision: existing ? (existing.reloadRevision ?? 0) + 1 : 0 })
       }
       if (requests.get(scope.key) === request) select(scope.key, id)

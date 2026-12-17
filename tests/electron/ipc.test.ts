@@ -141,6 +141,7 @@ function backend(): WorkbenchBackend {
     interruptKernel: async () => ({}),
     fakeSshControl: async () => ({ count: 0 }),
     debugCode: async () => ({ state: "finished", frames: [], locals: [], output: "" }),
+    searchScriptContent: async () => ({ workspace: "/", matches: [], incomplete: false }),
     previewCodeRename: async () => ({ changes: [] }),
     analyzeCode: async () => ({ engine:'fixture', signature:'', documentation:'', completions:[], issues:[], definitions:[], references:[] }),
     readCodeDocument: async () => ({path:'/work/test.py',text:'',version:'0'.repeat(64)}),

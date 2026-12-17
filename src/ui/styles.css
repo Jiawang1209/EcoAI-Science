@@ -10719,3 +10719,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
   border-radius: var(--dawn-radius-sm); background: var(--dawn-surface-panel); color: var(--dawn-text-2);
   font: var(--dawn-fs-meta)/1.4 var(--dawn-font-mono);
 }
+
+.code-script-search-content { display: flex; align-items: center; gap: var(--dawn-space-2); }
+.code-script-search-hit { display: grid; min-width: 0; text-align: start; }
+.code-script-search-hit code { font: var(--dawn-fs-meta)/1.4 var(--dawn-font-mono); white-space: pre-wrap; }

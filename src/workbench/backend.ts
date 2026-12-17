@@ -101,6 +101,7 @@ import { fakeFeishuSdk, realFeishuSdk, type FeishuSdk } from "../channels/feishu
 import { nextPrompt } from "../suggestions/next-prompt.js"
 import { 增强 } from "../enhance/enhance.js"
 import { 搜文件名 } from "../files/search.js"
+import { searchLocalScriptContent } from "../files/script-content-search.js"
 import { 转录成markdown, 导出文件名 } from "../session/export.js"
 import { cells as 转录里的cells } from "../protocol/notebook-cells.js"
 import { cells成ipynb, cells成markdown, 笔记本文件名 } from "../session/export-notebook.js"
@@ -5521,6 +5522,9 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
         throw error
       }
     },
+
+    searchScriptContent: async ({ sessionId, projectId, query, excludePaths }) =>
+      searchLocalScriptContent(browserWorkspace({ sessionId, projectId }), query, excludePaths),
 
     previewCodeRename: async request => {
       const workspace = browserWorkspace({ sessionId: request.sessionId })

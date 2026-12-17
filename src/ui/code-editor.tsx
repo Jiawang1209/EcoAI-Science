@@ -14,6 +14,7 @@ import { EditorScriptTabs } from './editor-script-tabs.js'
 import { displayScriptGuides } from './editor-display-guides.js'
 import type { ScriptCommand } from './editor-script-commands.js'
 import { EditorProjectScripts, EditorScriptOutline, type FindProjectScripts } from './editor-script-navigation.js'
+import { findEditorScriptContent, scriptHitStillMatches, type FindProjectScriptContent } from './editor-script-search.js'
 import { scriptOutline } from './script-outline.js'
 import { isKernelPlotOutput } from './kernel-plot-model.js'
 import { normalizeFilePath } from './file-navigation.js'
@@ -135,7 +136,7 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
   return <div className="code-editor-code" ref={host} style={{ '--editor-font-offset': editorZoom + 'px' } as CSSProperties} />
 }
 
-export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, findProjectScripts }: {
+export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, findProjectScripts, findScriptContent }: {
   store: CodeEditorStore
   scopeKey: string
   cells: readonly Cell[]
@@ -145,6 +146,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   debugCode?: DebugEditorScript | undefined
   previewRename?: PreviewEditorRename | undefined
   findProjectScripts?: FindProjectScripts | undefined
+  findScriptContent?: FindProjectScriptContent | undefined
   loadExecutionEnvironment?: LoadExecutionEnvironment | undefined
   onAsk?: ((text: string) => void) | undefined
   onInterrupt?: ((language: 'python' | 'R') => Promise<unknown>) | undefined
@@ -316,7 +318,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     { id: 'output', label: t('运行结果'), run: () => store.toggleOutput(doc.id) },
   ]
   if (language) commands.unshift({ id: 'outline', label: t('代码大纲'), run: () => openTool('outline') })
-  if (findProjectScripts) commands.unshift({ id: 'project', label: t('项目速查'), run: () => openTool('project') })
+  commands.unshift({ id: 'project', label: t('项目速查'), run: () => openTool('project') })
   if (canRecover) commands.push({ id: 'recovery', label: t('草稿版本'), run: () => setOpenRecoveryFor(doc.id) })
   if (doc.path && !doc.saving && !doc.running) commands.push({ id: 'disk', label: t('对比磁盘版本'), run: () => compareDisk.current?.() })
   const problem = localError ?? doc.error
@@ -339,13 +341,26 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
         <p role="status">{t('当前脚本过长或仍在解析，暂时无法生成大纲')}</p>
         <Button size="sm" variant="ghost" onClick={closeTool}>{t('取消')}</Button>
       </div> : null}
-    {currentTool === 'project' && findProjectScripts ? <EditorProjectScripts find={findProjectScripts} close={closeTool} open={async path => {
-      const id = await store.openFile(doc.scope, path)
-      if (currentScope.current === scopeKey && store.current(scopeKey)?.id === id) {
-        setTool(undefined)
-        setAnalysisJump({ documentId: id, scope: scopeKey, point: { line: 1, column: 0, label: '' } })
-      }
-    }} /> : null}
+    {currentTool === 'project' ? <EditorProjectScripts find={findProjectScripts} close={closeTool}
+      findContent={query => findEditorScriptContent(Object.values(store.$documents.get()).filter(item => item.scope.key === scopeKey),
+        query, findScriptContent)}
+      open={async (hit, query) => {
+        const verify = query ? (text: string) => {
+          if (!scriptHitStillMatches(text, hit, query)) throw new Error(t('脚本正文已变化，请重新搜索'))
+        } : undefined
+        let id: string
+        if (hit.documentId) {
+          const item = store.$documents.get()[hit.documentId]
+          if (!item || item.scope.key !== scopeKey) throw new Error(t('脚本正文已变化，请重新搜索'))
+          verify?.(item.text)
+          id = item.id
+          store.activateDocument(scopeKey, id)
+        } else id = await store.openFile(doc.scope, hit.path, verify)
+        if (currentScope.current === scopeKey && store.current(scopeKey)?.id === id) {
+          setTool(undefined)
+          setAnalysisJump({ documentId: id, scope: scopeKey, point: { line: hit.line, column: hit.column, label: '' } })
+        }
+      }} /> : null}
     <div className="code-editor-location"><span>{doc.scope.label}</span><span title={doc.path}>{doc.path ?? t("来自当前对话")}</span><span>{doc.language === 'python' ? t("Python · 4 空格") : doc.language === 'R' ? t("R · 2 空格") : doc.language}</span></div>
     {scriptContext}
     {!doc.path ? <label className="code-editor-save-path">
@@ -367,7 +382,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
         setLocalError(undefined)
       })} /> : null}
     <CodeInput document={doc} store={store} wordWrap={wordWrap} editorZoom={editorZoom} editor={editor}
-      onCommands={() => openTool('commands')} onSearchProject={findProjectScripts ? () => openTool('project') : undefined} onSave={() => void save()} onRun={() => void run()} />
+      onCommands={() => openTool('commands')} onSearchProject={() => openTool('project')} onSave={() => void save()} onRun={() => void run()} />
     {selected && onAsk ? <div className="code-editor-selection"><span>{tf("已选 {0} 个字符", doc.selection!.text.length)}</span><Button variant="ghost" size="sm" onClick={ask}>{t("带入对话")}</Button></div> : null}
     <footer className="code-editor-footer">
       <span>{doc.text === doc.savedText ? t("已保存") : t("未保存修改")}</span>
