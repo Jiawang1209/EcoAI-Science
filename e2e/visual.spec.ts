@@ -45,7 +45,7 @@
  *
  * 1. **基线是 macOS 的**（文件名里的 `-darwin` 就是这个意思）。换平台跑会全红，
  *    那不是回归，是没有那个平台的基线。将来上 CI 必须在 macOS 上跑，或者补一套。
- * 2. 基线**只覆盖这四个屏 × 两个主题**。别的屏改坏了它不会说话。
+ * 2. 基线**只覆盖这七个屏 × 两个主题**。别的屏改坏了它不会说话。
  */
 import { test, expect, CANNED_REPLY, 开一段临时会话, 在项目里开会话, 进坞 } from "./fixtures.js"
 import type { Locator, Page } from "@playwright/test"
@@ -110,7 +110,7 @@ async function 等四个计数(page: Page, 作用域 = ""): Promise<void> {
   }
 }
 
-/** 四个屏。每个负责把界面开到那个状态，然后返回 */
+/** 七个屏。每个负责把界面开到那个状态，然后返回 */
 const SCREENS: {
   name: string
   go: (page: Page) => Promise<void>
@@ -352,6 +352,18 @@ for (const theme of ["亮色", "暗色"] as const) {
       // Chromium 会返回比 Electron 类型声明更多的 GPU 特性，仍在运行时严格核对值。
       expect(await dawn.app.evaluate(({ app }) => Reflect.get(app.getGPUFeatureStatus(), "skia_graphite"))).toBe("disabled_off")
       expect(await dawn.app.evaluate(({ app }) => app.getGPUFeatureStatus().rasterization)).toBe("disabled_software")
+
+      // 等真实的回复与异步建议落定。计时行保留图标、文本和排版，只固定秒数。
+      const replies = screen.name === "坞里的对话" ? 2 : screen.name === "对话" ? 1 : 0
+      if (replies) {
+        await expect(page.locator('.composer-field[data-ghost="true"]')).toHaveCount(replies)
+        const clocks = page.locator('.response-process[data-complete="true"] .response-process-clock > span')
+        await expect(clocks).toHaveCount(replies)
+        for (const clock of await clocks.all()) {
+          await expect(clock).toHaveText(/^总用时 \d+(?:\.\d+)? 秒$/)
+          await clock.evaluate(el => { el.textContent = "总用时 0.1 秒" })
+        }
+      }
 
       await expect(page).toHaveScreenshot(`${screen.name}-${theme}.png`, {
         animations: "disabled",
