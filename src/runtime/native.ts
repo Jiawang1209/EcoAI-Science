@@ -148,7 +148,7 @@ import { createMcpTools, MCP只读标记 } from "../tools/mcp-tool.js"
 import { createProposePlanTool } from "../tools/propose-plan.js"
 import { createInspectDataTool } from "../tools/inspect-data.js"
 import { 关掉pi自己下载, 不自己下载 } from "./no-tool-download.js"
-import { 方案期判, 方案指纹, 方案存档名, 存档方案, 核对方案, 核对并恢复, type 已批准存档 } from "../policy/plan-mode.js"
+import { 方案期判, 方案期放行, 方案指纹, 方案存档名, 存档方案, 核对方案, 核对并恢复, type 已批准存档 } from "../policy/plan-mode.js"
 import { 方案簿, 方案簿文件名, 写方案文件, 删方案文件, 方案存档正文 } from "./plan-book.js"
 import { 科研契约目录工具名, 出方案工具名, 看数据工具名, 方案文件名 } from "../protocol/plan.js"
 import type { 对话内核 } from "../kernel/挂载.js"
@@ -2579,12 +2579,19 @@ export class NativeRuntime implements AgentRuntime {
       Boolean(this.progressBooks.get(spec.sessionId)?.yielding) ||
       Boolean(this.taskScopes.get(spec.sessionId)?.submission?.result()) ||
       Boolean(await oldStopAfterTurn?.(...args))
+    // Only the host's MCP registration can declare a planning tool read-only.
+    const readOnlyMcp = new Set(mcp工具.flatMap(tool => {
+      const def = tool as Record<string, unknown>
+      return def[MCP只读标记] === true && typeof def.name === 'string' ? [def.name] : []
+    }))
     session.agent.transformContext = async (messages, signal) => {
       const context = stripHistoricalProjectResearchRules(originalTransform ? await originalTransform(messages, signal) : messages)
-      const availableGoalTool = 簿.阶段 === "planning" ? undefined : this.progressBooks.get(spec.sessionId)?.goalTool
+      const planning = 簿.阶段 === "planning"
+      const availableGoalTool = planning ? undefined : this.progressBooks.get(spec.sessionId)?.goalTool
       const hideDiscovery = localChat && requiresTools()
       const transformed = context.map(message => message.role === 'system' && message.toolsAdded
         ? { ...message, toolsAdded: message.toolsAdded.filter(tool =>
+          (!planning || 方案期放行.has(tool.name) || readOnlyMcp.has(tool.name)) &&
           (tool.name !== LOAD_TOOLS || !hideDiscovery) &&
           ((tool.name !== 'create_goal' && tool.name !== 'report_goal') || tool.name === availableGoalTool)) }
         : message)

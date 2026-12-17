@@ -221,7 +221,10 @@ test.describe("先出方案 · 假模型", () => {
     expect(JSON.stringify(requests)).not.toContain("/plan 分析")
     const tools = dawn.chatRequests.flatMap(request =>
       (request as { body: { tools?: { function: { name: string } }[] } }).body.tools?.map(tool => tool.function.name) ?? [])
-    expect(tools).toContain("propose_plan")
+    expect(tools).toEqual(expect.arrayContaining(["propose_plan", "read", "ls", "grep", "find"]))
+    for (const name of ["write", "edit", "bash", "powershell", "run_code", "terminal_execute", "load_tools"]) {
+      expect(tools).not.toContain(name)
+    }
     expect(tools).not.toContain("create_goal")
     expect(tools).not.toContain("report_goal")
     await expect(page.locator(".goal-strip")).toHaveCount(0)
