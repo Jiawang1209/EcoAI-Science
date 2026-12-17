@@ -8,7 +8,7 @@ import { scriptRuntimeIssue } from '../editor-runtime-diagnostic.js'
 import type { EditorCodeQuote, KernelPlotQuote } from './selection-quotes.js'
 import { plotRedrawSource, plotStyleSignature } from '../plot-redraw.js'
 import { isKernelPlotOutput } from '../kernel-plot-model.js'
-import { createLinkedScriptEditRequest, createScriptEditRequest, createScriptInsertRequest, protectScriptEditPrompt, referencedSelection, scriptEditResult, splitLinkedScriptPrompt, type ScriptEditRequest } from '../code-editor-ai.js'
+import { createLinkedScriptEditRequest, createScriptEditRequest, createScriptInsertRequest, pendingScriptEdits, protectScriptEditPrompt, referencedSelection, scriptEditResult, splitLinkedScriptPrompt, type ScriptEditRequest } from '../code-editor-ai.js'
 
 export type CodeOwner = { projectId?: string; sessionId?: string; connectionId?: string }
 export interface EditorScope {
@@ -151,7 +151,7 @@ export function createCodeEditorStore(services: EditorServices) {
     if (!binding) return undefined
     const document = $documents.get()[binding.documentId]
     if (!document || document.scope.key !== scopeKey || document.scope.kind !== 'native' || !document.scope.sessionId) return undefined
-    return { document, label: document.path ?? binding.label }
+    return { document, label: document.path ?? (document.draftPath?.trim() || binding.label) }
   }
   return {
     $documents, $active, $tabLayouts, $wordWrap, $editorZoom, $executions, $linkedScripts, $editRequests, $appliedEdits, $editPreview, $editStatus, $location,
@@ -180,12 +180,11 @@ export function createCodeEditorStore(services: EditorServices) {
     },
     prepareLinkedEdit(scopeKey: string, text: string) {
       // Match actual retained one-shot snapshots, not marker-looking prose in a question.
-      const canonical = (value: string) => value.replace(/\r\n?/g, '\n')
-      const userText = canonical(text)
+      const userText = text.replace(/\r\n?/g, '\n')
       for (const ending of userText.matchAll(/<!-- dawn-linked-script-end:[A-Za-z0-9_-]{1,128} -->/g)) {
         if (splitLinkedScriptPrompt(userText.slice(0, ending.index + ending[0].length))) throw new Error(t("请只填写本轮要求，脚本草稿会自动附上"))
       }
-      const selected = $editRequests.get().filter(request => request.source !== 'linked' && request.scopeKey === scopeKey && userText.includes(canonical(request.prompt)))
+      const selected = pendingScriptEdits($editRequests.get(), scopeKey, userText)
       if (selected.length > 1) throw new Error(t("代码修改请求无效"))
       if (selected[0]) return protectScriptEditPrompt(selected[0], text)
       if (!$linkedScripts.get()[scopeKey]) return text

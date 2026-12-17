@@ -22,6 +22,14 @@ export interface ScriptEditRequest {
   prompt: string
 }
 
+/** The link badge and the send path must agree on the complete retained snapshot. */
+export function pendingScriptEdits(requests: readonly ScriptEditRequest[], scopeKey: string, text: string) {
+  if (!text.includes('<!-- dawn-script-edit:')) return []
+  const draft = text.replace(/\r\n?/g, '\n')
+  return requests.filter(request => request.scopeKey === scopeKey && request.source !== 'linked' &&
+    draft.includes(request.prompt.replace(/\r\n?/g, '\n')))
+}
+
 export interface ScriptDiffLine {
   kind: 'context' | 'add' | 'del'
   text: string

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { LinkedScript, followEditorScript, openEditorFile } from '../../src/ui/linked-script.js'
 import { createCodeEditorStore } from '../../src/ui/state/code-editor.js'
 import { createLinkedScriptEditRequest } from '../../src/ui/code-editor-ai.js'
+import { clearDraft, setDraft } from '../../src/ui/state/view.js'
 import { ConversationView } from '../../src/ui/views.js'
 
 function setup() {
@@ -12,6 +13,33 @@ function setup() {
   return { store, scope, id }
 }
 describe('chat script association', () => {
+  it('shows and opens the exact one-shot selection after switching drafts, then follows the current link again', () => {
+    const { store, scope } = setup()
+    const first = store.openSource(scope, 'first', 'x <- 1\r\nprint(x)', 'R')
+    store.setSelection(first, { from: 7, to: 15, text: 'print(x)' })
+    const edit = store.prepareEdit(first, 'first.R')
+    const second = store.openSource(scope, 'second', 'print(2)', 'python')
+    store.setDraftPath(second, 'second.py')
+    followEditorScript(store, scope.key)
+    const onOpen = vi.fn()
+    render(<LinkedScript store={store} scopeKey={scope.key} placement="header" onOpen={onOpen} />)
+    try {
+      const draft = '请修改\n\n' + edit.prompt.replace(/\r\n/g, '\n')
+      act(() => setDraft('s', draft))
+      expect(store.prepareLinkedEdit(scope.key, draft)).toContain(edit.id)
+      fireEvent.click(screen.getByText('first.R · L2'))
+      expect(store.current(scope.key)?.id).toBe(first)
+      expect(store.$location.get()).toMatchObject({ documentId: first, line: 2 })
+      expect(onOpen).toHaveBeenCalledOnce()
+      act(() => setDraft('s', '<!-- dawn-script-edit:' + edit.id + ' -->'))
+      expect(screen.getByText('second.py')).toBeTruthy()
+      expect(store.prepareLinkedEdit(scope.key, '继续')).toContain('second.py')
+      act(() => clearDraft('s'))
+      fireEvent.click(screen.getByText('second.py'))
+      expect(store.current(scope.key)?.id).toBe(second)
+    } finally { act(() => clearDraft('s')) }
+  })
+
   it('automatically follows a newly opened editor draft while preserving old drafts and other sessions', () => {
     const { store, scope, id } = setup()
     followEditorScript(store, scope.key)
