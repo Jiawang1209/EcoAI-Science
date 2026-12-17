@@ -298,6 +298,8 @@ export interface DawnFixture {
   workspace: string
   /** 假服务器收到的请求。用来证明测试**不是空转通过** */
   requests: unknown[]
+  /** Model requests excluding background next-prompt suggestions. */
+  chatRequests: unknown[]
   /** 填 key 时那一次验证（B9）——另记一本，不混进 `requests`（理由见 mock 里 `keyChecks` 的注释） */
   keyChecks: unknown[]
   /** 假微信（开了 `fakeIlink` 才有）：推进扫码、塞消息、读发出的、让 token 失效 */
@@ -1007,6 +1009,7 @@ export const test = base.extend<{ dawnOptions: DawnOptions; dawn: DawnFixture }>
       dbPath,
       workspace,
       requests: server.requests,
+      chatRequests: server.chatRequests,
       keyChecks: server.keyChecks,
       mockUrl: server.url,
       ...(openalex ? { openalex } : {}),

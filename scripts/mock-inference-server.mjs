@@ -397,7 +397,7 @@ export const 塞满用量 = { prompt_tokens: 120000, completion_tokens: 8, total
  * @param {string} [opts.thinking] 假模型「想」的内容。**给了才发**——
  *   大多数用例不需要它，平白多一段思考会把别的断言的上下文搅乱
  *   返回值非空时，改为让模型「调用一个工具」——用来在 e2e 里确定性地触发工具路径
- * @returns {Promise<{url: string, port: number, requests: any[], keyChecks: any[], close: () => Promise<void>}>}
+ * @returns {Promise<{url: string, port: number, requests: any[], chatRequests: any[], keyChecks: any[], close: () => Promise<void>}>}
  */
 /** Deterministic Bot acceptance flow; all filesystem effects still use real runtime tools. */
 const BOT_DATA_CODE = `import csv,json,pathlib
@@ -473,6 +473,7 @@ export function startMockInferenceServer(opts = {}) {
    */
   const keyChecks = []
   const titleRequests = []
+  const chatRequests = []
   /** 与 `src/workbench/key-validate.ts` 的 `KEY_CHECK_PROMPT` 是同一句——这是 .mjs 脚本，抄了一份字面量，改要两边一起改 */
   const KEY_CHECK_PROMPT = "EcoAI key check"
 
@@ -502,6 +503,7 @@ export function startMockInferenceServer(opts = {}) {
       const 最后一句 = 文本([...(body.messages ?? [])].reverse().find((m) => m.role === "user")?.content)
       const 系统原文 = 文本(body.system) || 文本(body.messages?.find?.((m) => m.role === "system" || m.role === "developer")?.content)
       const 是标题 = 系统原文.includes("为会话生成简短主题标题")
+      const 是追问建议 = 系统原文.startsWith("根据对话，为用户建议下一句")
       const isInlineCompletion = 系统原文.startsWith("Complete the current source line between prefix and suffix.")
       const inlineCompletion = isInlineCompletion
         ? (/"language":"R"/.test(最后一句) ? "sum(c(1, 2))" : "42")
@@ -532,7 +534,13 @@ export function startMockInferenceServer(opts = {}) {
       }
       // **整句相等**才是验证（2026-09-01 终审 F6）：`includes` 会把一句提到「DAWN key check」的对话也劫走
       const 是key验证 = 最后一句.trim() === KEY_CHECK_PROMPT
-      ;(是key验证 ? keyChecks : 是标题 ? titleRequests : requests).push({ url: req.url, body })
+      const request = { url: req.url, body }
+      if (是key验证) keyChecks.push(request)
+      else if (是标题) titleRequests.push(request)
+      else {
+        requests.push(request)
+        if (!是追问建议) chatRequests.push(request)
+      }
 
       // 学 Kimi 的脾气（2026-09-28 作者撞的）：kimi-k2.6 / k3 这几个**只收 temperature 0.6**，带别的值就 400。
       // 验 key 那一问此前固定带 0，于是一把好 key 被说成「没能验证……可能是网络」。模型名里带 `kimi` 就照这样挑剔
@@ -798,6 +806,7 @@ export function startMockInferenceServer(opts = {}) {
         url: `http://127.0.0.1:${port}/v1`,
         port,
         requests,
+        chatRequests,
         keyChecks,
         titleRequests,
         close: () => new Promise((r) => server.close(() => r())),

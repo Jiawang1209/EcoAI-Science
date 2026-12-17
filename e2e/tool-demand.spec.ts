@@ -11,7 +11,7 @@ test.describe('按需加载工具',()=>{
     {toolName:'read',args:{path:'demand.txt'},duringTask:'补充能力'},
   ]}})
   test('先发现，下一步使用真实工具，换任务后移除，手动推理也按需加载',async({dawn})=>{
-    const {page,requests}=dawn
+    const {page,chatRequests: requests}=dawn
     writeFileSync(join(dawn.workspace,'demand.txt'),'isolated-read-verified')
     await 在项目里开会话(page)
     const work=page.locator('.composer [data-config="thought_level"]')
@@ -51,7 +51,7 @@ test.describe('按需加载工具',()=>{
 test.describe('工具目录覆盖',()=>{
   test.use({dawnOptions:{builtinFlash:true}})
   test('分任务取得原有能力，每次只发送匹配的工具',async({dawn},info)=>{
-    const {page,requests}=dawn
+    const {page,chatRequests: requests}=dawn
     await 开一段临时会话(page)
     const probes=[
       ['读取 CSV 完成回归分析','read','run_code'],

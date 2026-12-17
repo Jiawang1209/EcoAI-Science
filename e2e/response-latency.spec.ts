@@ -13,7 +13,7 @@ type InferenceRequest = {
 
 test.use({dawnOptions: {builtinFlash: true, firstChunkDelayMs: 180}})
 test('Flash 自动问答、科研任务与手动推理切换逐次核对实际请求', async ({dawn}) => {
-  const {page,requests} = dawn
+  const {page,chatRequests: requests} = dawn
   await 开一段临时会话(page)
   const pill = page.locator('.composer [data-config="thought_level"]')
   const trigger = pill.locator('.sess-config-trigger')
@@ -84,7 +84,7 @@ test('手动选择高推理即使与 SDK 默认值相同也能跨重启保留', 
   await next.fill('谢谢')
   await next.press('Enter')
   await expect(page.locator('.turn.agent .bubble').nth(1)).toContainText('假模型已应答')
-  expect((dawn.requests[1] as InferenceRequest).body).toMatchObject({thinking:{type:'enabled'},reasoning_effort:'high'})
+  expect((dawn.chatRequests[1] as InferenceRequest).body).toMatchObject({thinking:{type:'enabled'},reasoning_effort:'high'})
 })
 
 test('手动关闭后换模型不会把新模型的推理也关掉', async ({dawn}) => {
@@ -107,7 +107,7 @@ test('手动关闭后换模型不会把新模型的推理也关掉', async ({daw
 })
 
 test('首页终端共用自动问答策略，科研请求仍可使用执行工具', async ({dawn}) => {
-  const {page, requests} = dawn
+  const {page, chatRequests: requests} = dawn
   await page.getByRole('button', {name: '首页', exact: true}).click()
   await page.getByRole('button', {name: '终端模式', exact: true}).click()
   const pane = page.locator('.main .terminal-workspace')
@@ -140,7 +140,7 @@ test.describe('不支持推理的原生模型',()=>{
     capabilities: [chat, exec]
 `}})
   test('Groq 简单对话省略工具，下一轮分析恢复工具',async({dawn})=>{
-    const {page,requests}=dawn
+    const {page,chatRequests: requests}=dawn
     await 开一段临时会话(page)
     await expect(page.locator('.composer .model-pill')).toContainText('groq-mock')
     await expect(page.locator('.composer [data-config="thought_level"]')).toHaveCount(0)

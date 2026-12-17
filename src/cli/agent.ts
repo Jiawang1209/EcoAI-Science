@@ -29,7 +29,7 @@ export async function runCliAgent(agentId?: string, resume?: string | true): Pro
     onSubmit: text => { void handle(text).catch(e => { failed = true; say(String(e), true); prompt() }) },
     onInterrupt: () => onInterrupt(), onExit: () => { void shutdown() },
   }) : undefined
-  let busy = false, closing = false, failed = false, answering = false, answer = '', permission: Permission | undefined
+  let busy = false, closing = false, failed = false, answering = false, stopping = false, answer = '', permission: Permission | undefined
   let question: { record: QuestionRecord; index: number; answers: QuestionAnswer['answers'] } | undefined
   let finished!: () => void
   const done = new Promise<void>(resolve => { finished = resolve })
@@ -37,9 +37,9 @@ export async function runCliAgent(agentId?: string, resume?: string | true): Pro
     if (view && !closing) view.notice(text, urgent)
     else output.write(plain(text) + '\n')
   }
-  const prompt = () => { if (!closing) view?.setState({ busy: busy || planWriting, permission: Boolean(permission) && !answering, question: Boolean(question) && !answering }) }
+  const prompt = () => { if (!closing) view?.setState({ busy: busy || planWriting || stopping, permission: Boolean(permission) && !answering, question: Boolean(question) && !answering }) }
   const suggestions = view ? new CliNextPrompt(() => context.suggest(), text => view.setSuggestion(text)) : undefined
-  const updateSuggestion = () => suggestions?.update(!closing && !busy && !permission && !question && !view?.draft())
+  const updateSuggestion = () => suggestions?.update(!closing && !busy && !stopping && !permission && !question && !view?.draft())
   let usageRequest = 0
   let planRevision = 0, planReading = false, planWriting = false
   let planSnapshot: SessionPlan | undefined
@@ -135,7 +135,14 @@ export async function runCliAgent(agentId?: string, resume?: string | true): Pro
         if (event.text.trim()) say(plain(event.text).split('\n').slice(0, 8).map(line => '    ' + line.slice(0, 1200)).join('\n'))
         if (event.truncated && event.fullOutputPath) say('    完整输出：' + event.fullOutputPath)
         break
-      case 'notice': if (event.failed || event.rawError) suggestions?.reset(); say(event.text + (event.rawError ? '\n' + event.rawError : ''), Boolean(event.failed || event.rawError)); if (event.failed) failed = true; break
+      case 'notice':
+        if (event.failed || event.rawError) suggestions?.reset()
+        if (event.failed) {
+          failed = true
+          if (busy && !stopping) view?.finish('回复失败')
+        }
+        say(event.text + (event.rawError ? '\n' + event.rawError : ''), Boolean(event.failed || event.rawError))
+        break
       case 'permission_request':
         beginActivity()
         suggestions?.update(false)
@@ -190,7 +197,7 @@ export async function runCliAgent(agentId?: string, resume?: string | true): Pro
         say((planSnapshot ? planSnapshot.planning ? '先出方案（只看不改）' : '方案期已关闭' : '方案状态未读取，请重试。') + '\n' + PLAN_HELP)
         return
       }
-      if (busy || permission || question || planWriting) { say('当前回合仍在运行，请结束后再操作方案。', true); preserve(text); return }
+      if (busy || stopping || permission || question || planWriting) { say('当前回合仍在运行，请结束后再操作方案。', true); preserve(text); return }
       planWriting = true; planRevision++; suggestions?.reset(); prompt()
       let unsent = text, sending = false
       try {
@@ -226,7 +233,10 @@ export async function runCliAgent(agentId?: string, resume?: string | true): Pro
         }
       } catch (error) {
         if (closing) return
-        if (sending) busy = false
+        if (sending) {
+          busy = false
+          view?.finish('回复失败')
+        }
         say('方案操作失败：' + (error instanceof Error ? error.message : String(error)), true)
         preserve(unsent)
       } finally { planWriting = false; planRevision++; if (!closing) { void refreshPlan(); prompt(); updateSuggestion() } }
@@ -283,11 +293,17 @@ export async function runCliAgent(agentId?: string, resume?: string | true): Pro
       }
       return
     }
-    if (busy || planWriting) { say('当前回合仍在运行；Ctrl-C 停止，或 /exit 返回 Shell。'); return }
+    if (busy || stopping || planWriting) { say('当前回合仍在运行；Ctrl-C 停止，或 /exit 返回 Shell。'); return }
     suggestions?.reset()
     busy = true; prompt()
     try { await call('writeToSession', { sessionId, data: line, as: 'user' }) }
-    catch (e) { busy = false; failed = true; say(e instanceof Error ? e.message : String(e), true); prompt() }
+    catch (e) {
+      busy = false
+      failed = true
+      view?.finish('回复失败')
+      say(e instanceof Error ? e.message : String(e), true)
+      prompt()
+    }
   }
   let pipe = Promise.resolve()
   rl?.on('line', line => {
@@ -298,8 +314,21 @@ export async function runCliAgent(agentId?: string, resume?: string | true): Pro
   const onEnd = () => { void pipe.then(shutdown).catch(e => { say(String(e)); finished() }) }
   const onInterrupt = () => {
     if (planWriting) { say('方案操作正在处理；/exit 可退出 Agent。'); return }
+    if (stopping) return
     if (busy) {
-      void call('abortSession', { sessionId }).then(() => { busy = false; permission = undefined; question = undefined; answer = ''; say('\n本轮已停止。'); prompt() }).catch(e => say(String(e)))
+      stopping = true
+      void call('abortSession', { sessionId }).then(() => {
+        busy = false
+        permission = undefined
+        question = undefined
+        answer = ''
+        view?.finish('已停止')
+        say('\n本轮已停止。')
+      }).catch(e => say(String(e))).finally(() => {
+        stopping = false
+        prompt()
+        updateSuggestion()
+      })
     } else void shutdown()
   }
   const onTerminate = () => { void shutdown() }
