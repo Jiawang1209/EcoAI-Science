@@ -12,7 +12,9 @@ it.each([true, false])('projects reply style per delivered input in a real SDK r
   try {
     await runtime.start({ sessionId: 'style', workspace: dir, sessionDir: join(dir, '.dawn'), native: { provider: 'deepseek', model: 'deepseek-flash' } })
     const state = (runtime as any).sessions.get('style'), session = state.session
-    const tools = session.getActiveToolNames(), captures: Message[][] = []
+    const tools: string[] = session.getActiveToolNames(), captures: Message[][] = []
+    // 普通输入没有正在进行的目标。两种回复风格都必须保留同一组可用工具。
+    const visible = tools.filter(name => name !== 'create_goal' && name !== 'report_goal').sort()
     let started!: () => void
     const reached = new Promise<void>(r => { started = r }), gate = new Promise<void>(r => { release = r })
     session.agent.streamFunction = (model: any, context: any) => {
@@ -42,7 +44,7 @@ it.each([true, false])('projects reply style per delivered input in a real SDK r
       expect(prompt.includes('answer with exactly this')).toBe(!terminal)
       expect(prompt).toContain('deepseek-flash')
       if (terminal) expect(prompt).not.toContain('model "deepseek-flash（provider：deepseek）"')
-      expect(getCurrentTools(captures[i]!).map(t => t.name).sort()).toEqual([...tools].sort())
+      expect(getCurrentTools(captures[i]!).map(t => t.name).sort()).toEqual(visible)
     }
     expect(JSON.stringify(session.sessionManager.getBranch())).not.toContain('终端回复风格')
     state.设当前模型('changed-model（provider：changed-provider）')

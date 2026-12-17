@@ -49,6 +49,18 @@ async function 停下(区: Locator) {
   await expect(区.locator(".tool[data-status='running']")).toHaveCount(0)
 }
 
+/** 运行中只显示阶段，收尾后工具会折进本轮的执行过程。保留原有的十秒中断判据。 */
+async function 验证首轮中断(区: Locator) {
+  const first = 区.locator(".response-process").first()
+  const start = Date.now()
+  await expect(first.locator(".response-process-head")).toContainText("已停止", { timeout: 10_000 })
+  await 展开过程(区, 0, 10_000)
+  const tool = first.locator(".tool").first()
+  await expect(tool).toHaveAttribute("data-interrupted", "true", { timeout: 10_000 })
+  await expect(tool.locator(".tool-status")).toHaveText("已中断")
+  expect(Date.now() - start).toBeLessThan(10_000)
+}
+
 test.describe("调整方向 · 假模型", () => {
   test("**待发条上点「调整方向」**：那一步已中断、那句进转录、新的一轮开始、其余那条仍排队中", async ({ dawn }) => {
     const { page } = dawn
@@ -60,9 +72,7 @@ test.describe("调整方向 · 假模型", () => {
 
     await 一条(主区(page), "改成只打偶数").getByRole("button", { name: "调整方向", exact: true }).click()
 
-    const 第一步 = 主区(page).locator(".tool").first()
-    await expect(第一步).toHaveAttribute("data-interrupted", "true", { timeout: 10_000 })
-    await expect(第一步.locator(".tool-status")).toHaveText("已中断")
+    await 验证首轮中断(主区(page))
     const 用户话 = 主区(page).locator(".turn.user")
     await expect(用户话).toHaveCount(2)
     await expect(用户话.nth(1)).toContainText("改成只打偶数")
@@ -87,7 +97,7 @@ test.describe("调整方向 · 假模型", () => {
     /** 任何时候都不上待发条：按下去立刻看一次、中断之后再看、收尾再看 */
     await expect(待发条(主区(page))).toHaveCount(0)
 
-    await expect(主区(page).locator(".tool").first()).toHaveAttribute("data-interrupted", "true", { timeout: 10_000 })
+    await 验证首轮中断(主区(page))
     await expect(待发条(主区(page))).toHaveCount(0)
     await expect(主区(page).locator(".turn.user").nth(1)).toContainText("直接换个做法")
     await expect(主区(page).locator(".turns")).toContainText(CANNED_REPLY, { timeout: 10_000 })
