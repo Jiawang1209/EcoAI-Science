@@ -44,6 +44,7 @@ import { editorScriptSignature } from './editor-script-signature.js'
 import { editorKernelObjectHover, type EditorKernelObjectPort, type EditorKernelQuery } from './editor-kernel-objects.js'
 import { editorKernelCompletion } from './editor-kernel-completion.js'
 import { EditorScriptContextMenu } from './editor-script-context-menu.js'
+import { REPAIR_RETRIES, runScriptRepair, type RepairProgress } from './editor-script-repair.js'
 import { Button, EmptyState } from './primitives.js'
 import { 关闭图标 } from './icons.js'
 import { KernelOutputRow } from './views.js'
@@ -262,6 +263,16 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
   const doc = docs[active[scopeKey] ?? '']
   const currentId = useRef(doc?.id); currentId.current = doc?.id
   const currentScope = useRef(scopeKey); currentScope.current = scopeKey
+  const currentCells = useRef(cells); currentCells.current = cells
+  const repairJob = useRef<{ id: string; scope: string; controller: AbortController; phase: RepairProgress['phase'] } | undefined>(undefined)
+  const [repair, setRepair] = useState<{ id: string; scope: string; progress: RepairProgress }>()
+  useEffect(() => () => {
+    const job = repairJob.current
+    if (job && job.id === doc?.id && job.scope === scopeKey) {
+      repairJob.current = undefined
+      job.controller.abort()
+    }
+  }, [doc?.id, scopeKey])
   const views = useRef(new Map<string, RefObject<EditorView | null>>())
   const viewFor = (id: string) => {
     let ref = views.current.get(id)
@@ -326,6 +337,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
   const debugAvailable = debugCode && language === "python" && !runReason && !doc.scope.owner.connectionId
   const inline = !runReason ? inlineCompletion : undefined
   const rewrite = !runReason ? selectionRewrite : undefined
+  const repairProgress = repairJob.current?.id === doc.id && repair?.id === doc.id && repair.scope === scopeKey ? repair.progress : undefined
   const project = doc.scope.kind === 'native' && doc.scope.sessionId ? projectRewrite : undefined
   const canRewrite = rewrite && selected && !doc.running && !doc.saving
   const openRewrite = () => {
@@ -411,7 +423,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
   }
   const run = async (id = doc.id, mode?: ScriptRunMode) => {
     const draft = store.current(scopeKey)
-    if (draft?.id !== id || draft.running) return
+    if (draft?.id !== id || draft.running || (repairJob.current?.id === id && repairJob.current.scope === scopeKey)) return
     setLocalError(undefined); setNotice(undefined)
     try {
       const view = views.current.get(id)?.current
@@ -433,6 +445,48 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
       }
     } catch (error) {
       if (currentScope.current === scopeKey && currentId.current === id) setLocalError(error instanceof Error ? error.message : String(error))
+    }
+  }
+  const startRepair = () => {
+    const view = editor.current
+    if (!rewrite || !view || doc.running || doc.saving || doc.scope.owner.connectionId || repairJob.current) return
+    const job = { id: doc.id, scope: scopeKey, controller: new AbortController(), phase: 'running' as RepairProgress['phase'] }
+    repairJob.current = job
+    setLocalError(undefined)
+    setNotice(undefined)
+    void runScriptRepair({
+      draft: doc, view, store, port: rewrite, signal: job.controller.signal, cells: () => currentCells.current,
+      current: () => currentScope.current === scopeKey && currentId.current === doc.id && editor.current === view
+        ? store.current(scopeKey) : undefined,
+      progress: progress => {
+        job.phase = progress.phase
+        if (repairJob.current === job) setRepair({ id: job.id, scope: job.scope, progress })
+      },
+    }).then(attempt => {
+      if (repairJob.current === job && attempt !== undefined) {
+        setNotice(attempt ? tf('自动调试完成，已重试 {0} 次', attempt) : t('代码运行成功'))
+      }
+    }).catch(error => {
+      if (repairJob.current === job && !job.controller.signal.aborted) {
+        setLocalError(error instanceof Error ? error.message : String(error))
+      }
+    }).finally(() => {
+      if (repairJob.current !== job) return
+      repairJob.current = undefined
+      setRepair(undefined)
+    })
+  }
+  const stopRepair = () => {
+    const job = repairJob.current
+    if (!job || job.id !== doc.id || job.scope !== scopeKey) return
+    repairJob.current = undefined
+    job.controller.abort()
+    setRepair(undefined)
+    setNotice(t('已结束自动调试'))
+    if (job.phase === 'running' && store.current(scopeKey)?.running && language) {
+      void onInterrupt?.(language).catch(error => {
+        if (currentScope.current === scopeKey && currentId.current === doc.id) setLocalError(String(error))
+      })
     }
   }
   const ask = (insert = false) => {
@@ -496,6 +550,9 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
     { id: 'execute-section', label: t('执行当前段'), run: () => void run(doc.id, 'section') },
     { id: 'execute-script', label: t('执行整个脚本'), run: () => void run(doc.id, 'all') },
   )
+  if (rewrite && !doc.scope.owner.connectionId && !doc.running && !doc.saving && !repairProgress) {
+    commands.push({ id: 'run-with-repair', label: t('运行并自动修复'), run: startRepair })
+  }
   if (language) commands.unshift({ id: 'outline', label: t('代码大纲'), run: () => openTool('outline') })
   if (language && !doc.running && !doc.saving) commands.push({ id: 'imports', label: t('导入建议'), run: () => {
     const view = editor.current
@@ -530,7 +587,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
         <Button size="sm" variant="ghost" className="code-editor-wrap" aria-pressed={wordWrap} onClick={() => store.$wordWrap.set(!wordWrap)}>{t("自动换行")}</Button>
         <Button size="sm" variant="ghost" disabled={!language} aria-description={t("按语法整理选中行或整个脚本的缩进（Mod+Shift+F）")} onClick={() => { if (editor.current) tidyCodeIndentation(editor.current) }}>{t("整理缩进")}</Button>
         <Button size="sm" variant="ghost" aria-label={t("保存脚本")} disabled={doc.saving} onClick={() => void save()}>{doc.saving ? t("保存中…") : t("保存")}</Button>
-        <Button size="sm" variant="primary" aria-label={runSelection ? t("运行选区") : t("运行脚本")} disabled={doc.running || !!runReason || !doc.text.trim()} onClick={() => void run()}>{doc.running ? t("运行中…") : runSelection ? t("运行选区") : t("运行")}</Button>
+        <Button size="sm" variant="primary" aria-label={runSelection ? t("运行选区") : t("运行脚本")} disabled={doc.running || !!repairProgress || !!runReason || !doc.text.trim()} onClick={() => void run()}>{doc.running ? t("运行中…") : runSelection ? t("运行选区") : t("运行")}</Button>
         <Button size="icon" variant="ghost" aria-label={t("收起代码编辑区")} onClick={onClose}><关闭图标 /></Button>
       </div>
     </header>
@@ -656,6 +713,11 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
     </label> : null}
     {runReason ? <p className="code-editor-note">{runReason}</p> : null}
     {visibleProblem ? <div className="code-editor-note"><p className="field-error" role="alert">{visibleProblem}</p>{doc.path ? <Button size="sm" variant="ghost" onClick={() => void store.reload(doc.id).then(() => { if (currentId.current === doc.id) { setLocalError(undefined); setNotice(undefined) } }).catch(error => { if (currentId.current === doc.id) setLocalError(String(error)) })}>{t("放弃草稿并重读")}</Button> : null}</div> : null}
+    {repairProgress ? <div className="code-editor-repair">
+      <span role="status">{tf('自动调试 · 已重试 {0}/{1}', repairProgress.attempt, REPAIR_RETRIES)}
+        {repairProgress.phase === 'repairing' ? ' · ' + t('正在生成修复建议') : ''}</span>
+      <Button size="sm" variant="ghost" onClick={stopRepair}>{t('结束自动调试')}</Button>
+    </div> : null}
     {doc.path ? <EditorDiskVersion key={'disk:' + doc.id} doc={doc} compareRef={compareDisk} read={() => store.readDisk(doc.id)} focusEditor={() => { if (currentId.current === doc.id) editor.current?.focus() }}
       adopt={({ draft, disk }) => store.adoptDiskVersion(draft, disk, (before, after) => {
         const view = editor.current

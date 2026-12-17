@@ -367,6 +367,7 @@ export function createCodeEditorStore(services: EditorServices) {
           ...(selected ? { selection: { from: selection!.from, line: selection!.fromLine ?? 1 } } : {}),
         }
         $executions.set([execution, ...$executions.get()].slice(0, 30))
+        return result.cellId
       } catch (error) {
         patch(id, { running: false, error: message(error), lastRun: { ...lastRun, error: message(error) } })
         throw error

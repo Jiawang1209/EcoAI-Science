@@ -510,7 +510,8 @@ export function startMockInferenceServer(opts = {}) {
       const rewriteContext = isSelectionRewrite ? JSON.parse(最后一句) : undefined
       const isProjectRewrite = 系统原文.startsWith("Rewrite the supplied scripts. Return a JSON array")
       const projectContext = isProjectRewrite ? JSON.parse(最后一句) : undefined
-      const slowRewrite = (rewriteContext ?? projectContext)?.instruction.includes("流式")
+      const slowRewrite = (rewriteContext ?? projectContext)?.instruction.includes("流式") ||
+        rewriteContext?.selected.includes("repair_waiting")
       const projectRewrite = projectContext ? JSON.stringify(projectContext.files.map(file => ({
         id: file.id,
         text: file.text.replace(/(left_start = |right_start <- )[0-9]+/g, (_match, prefix) => prefix + "42")
@@ -519,6 +520,13 @@ export function startMockInferenceServer(opts = {}) {
       let selectionRewrite
       if (rewriteContext) {
         if (slowRewrite) selectionRewrite = Array.from({ length: 32 }, (_, index) => "# model preview line " + index + " needs to remain visible").join("\n")
+        else if (rewriteContext.instruction.startsWith("Repair only this failed kernel fragment.")) {
+          const selected = rewriteContext.selected
+          if (selected.includes("repair_reject")) selectionRewrite = "print(abs(-42))"
+          else if (selected.includes("repair_limit")) {
+            selectionRewrite = selected.includes("repair_limit_a") ? "print(repair_limit_b)" : "print(repair_limit_a)"
+          } else selectionRewrite = "print(21 * 2)"
+        }
         else if (rewriteContext.instruction.includes("精简")) selectionRewrite = "print(21 * 2)"
         else selectionRewrite = rewriteContext.language === "R" ? "value <- 42" : "value = 42"
       }
