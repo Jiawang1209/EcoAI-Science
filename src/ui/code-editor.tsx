@@ -43,6 +43,8 @@ import { editorScriptDiagnostics } from './editor-script-diagnostics.js'
 import { editorScriptSignature } from './editor-script-signature.js'
 import { editorKernelObjectHover, type EditorKernelLanguage, type EditorKernelObjectPort, type EditorKernelQuery } from './editor-kernel-objects.js'
 import { editorKernelCompletion } from './editor-kernel-completion.js'
+import { ResearchNoteDialog } from './project-research-notes.js'
+import { researchExecutionHints } from './project-research.js'
 import { scriptRuntimeIssue, type ScriptRuntimeIssue } from './editor-runtime-diagnostic.js'
 import { runtimeNameHints, runtimeNameQuery, type RuntimeNameQuery } from './editor-runtime-name-hints.js'
 import { EditorScriptContextMenu } from './editor-script-context-menu.js'
@@ -275,7 +277,7 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
 }
 
 type ScriptTool =
-  | { id: string; kind: 'commands' | 'outline' | 'project' | 'inline' | 'project-rewrite' }
+  | { id: string; kind: 'commands' | 'outline' | 'project' | 'inline' | 'project-rewrite' | 'research-notes' }
   | { id: string; kind: 'format'; source: CodeDocument }
   | { id: string; kind: 'imports'; source: CodeDocument; change: ImportSuggestion; lines: ScriptDiffLine[] }
   | { id: string; kind: 'selection-rewrite'; source: SelectionRewriteSource }
@@ -631,6 +633,8 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
     commands.push({ id: 'format', label: t('本机格式化预览'), run: () => setTool({ id: doc.id, kind: 'format', source: doc }) })
   }
   if (inline) commands.push({ id: 'inline', label: t('AI 行内补全'), run: () => openTool('inline') })
+  const researchSession = doc.scope.kind === 'native' && onAsk ? doc.scope.sessionId : undefined
+  if (researchSession) commands.push({ id: 'research-notes', label: t('分析进度'), run: () => openTool('research-notes') })
   const canGenerate = onAsk && doc.scope.kind === 'native' && doc.scope.sessionId && !doc.running && !doc.saving
   if (canGenerate) commands.push({ id: 'insert-at-cursor', label: t('在此生成代码'), run: () => ask(true) })
   if (canRewrite) commands.push({ id: 'selection-rewrite', label: t('AI 选区改写'), run: openRewrite })
@@ -653,6 +657,23 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
     </header>
     <EditorScriptTabs key={scopeKey} doc={doc} store={store} split={split} commands={commands} commandsOpen={currentTool === 'commands'}
       openCommands={() => openTool('commands')} closeCommands={closeTool} />
+    {currentTool === 'research-notes' && researchSession ? <ResearchNoteDialog key={researchSession}
+      sessionId={researchSession} onClose={closeTool} returnFocus={focusEditor}
+      hints={() => {
+        const labels = new Map<string, string>()
+        for (const execution of store.$executions.get()) {
+          const script = store.$documents.get()[execution.documentId]
+          if (script?.scope.sessionId !== researchSession) continue
+          const path = script?.path ?? script?.draftPath
+          if (path) labels.set(execution.cellId, path)
+        }
+        return researchExecutionHints(cells, labels)
+      }}
+      insert={text => {
+        if (!onAsk || currentScope.current !== scopeKey || (canAttachScript && !canAttachScript())) return false
+        onAsk(text)
+        return true
+      }} /> : null}
     {currentTool === 'outline' ? symbols ? <EditorScriptOutline symbols={symbols} close={closeTool} jump={jumpLine} /> :
       <div className="code-editor-note">
         <p role="status">{t('当前脚本过长或仍在解析，暂时无法生成大纲')}</p>

@@ -17,6 +17,7 @@ export function researchWorkspace(workspace: string | undefined, remote?: { conn
 }
 
 export const researchNoteKey = (scope: ResearchWorkspace) => 'ecoai.research.note.v1.' + scope.key
+export const sessionResearchNoteKey = (sessionId: string) => 'ecoai.research.session-note.v1.' + sessionId
 
 /** Only derive lightweight hints from code. File contents and runtime output never enter the draft. */
 export function researchExecutionHints(cells: readonly Cell[], labels: ReadonlyMap<string, string>): string {
@@ -46,7 +47,8 @@ export function researchExecutionHints(cells: readonly Cell[], labels: ReadonlyM
   return lines.join('\n')
 }
 
-export function researchNoteDraft(text: string): string {
+export function researchNoteDraft(text: string, kind: 'workspace' | 'session' = 'workspace'): string {
   const quotation = 护住粘贴的艾特(text).split(/\r?\n/).map(line => '> ' + line).join('\n')
-  return t('历史分析记录，供当前工作区核对。') + '\n\n' + quotation
+  const heading = kind === 'session' ? t('历史分析记录，供当前会话核对。') : t('历史分析记录，供当前工作区核对。')
+  return heading + '\n\n' + quotation
 }

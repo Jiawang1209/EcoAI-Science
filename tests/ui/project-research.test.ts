@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { 剥掉粘贴标记, 扫引用, 请求内核语言 } from '../../src/files/mentions.js'
 import type { Cell } from '../../src/protocol/notebook-cells.js'
-import { researchExecutionHints, researchNoteDraft, researchNoteKey, researchNoteLimit, researchWorkspace } from '../../src/ui/project-research.js'
+import { researchExecutionHints, researchNoteDraft, researchNoteKey, researchNoteLimit, researchWorkspace, sessionResearchNoteKey } from '../../src/ui/project-research.js'
 
 const cell = (id: string, changes: Partial<Cell> = {}): Cell => ({
   id, n: 8, language: 'R', languageKnown: true, who: 'you', status: 'ok', outputs: [],
@@ -41,4 +41,14 @@ it('keeps at-signs in inserted notes as quoted text', () => {
   expect(剥掉粘贴标记(draft)).toContain('> 旧记录使用 @R 分析 @forest.csv。')
   expect(扫引用(draft)).toEqual([])
   expect(请求内核语言(draft)).toEqual([])
+})
+
+it('uses independent keys and quotes attached notes for the current conversation', () => {
+  const workspace = researchWorkspace('/workspace/forest')!
+  expect(sessionResearchNoteKey('chat-a')).not.toBe(sessionResearchNoteKey('chat-b'))
+  expect(sessionResearchNoteKey(workspace.key)).not.toBe(researchNoteKey(workspace))
+  const attached = researchNoteDraft('先核对 @forest.csv 的样点。', 'session')
+  expect(attached).toContain('供当前会话核对')
+  expect(剥掉粘贴标记(attached)).toContain('> 先核对 @forest.csv 的样点。')
+  expect(扫引用(attached)).toEqual([])
 })
