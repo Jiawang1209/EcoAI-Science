@@ -725,6 +725,14 @@ export function 分支图标() {
   </描边壳>
 }
 
+export function 调整方向图标() {
+  return <描边壳><path d="M3 13V9a4 4 0 0 1 4-4h6m-3.5-3.3L13 5 9.5 8.3" /></描边壳>
+}
+
+export function 取回图标() {
+  return <描边壳><path d="M6 2 2.5 5.5 6 9m-3.5-3.5H10a3.8 3.8 0 1 1 0 7.6H6" /></描边壳>
+}
+
 /** 项目：描边的文件夹 */
 export function 文件夹描边图标({ className }: 图标属性 = {}) {
   return (

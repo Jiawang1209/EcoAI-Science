@@ -5124,68 +5124,76 @@ textarea[data-moving-text] { cursor: move; }
   color: var(--dawn-text-3);
 }
 
-/**
- * **待发条**（2026-09-23，学自 Codex）：还排着、没送进模型的话，贴在输入卡正上方。
- * 用附栏那一档灰：它是「准备中」的东西，不是已经发生的对话，也不是正在写的这一句。
- * 按钮常驻、带字——悬停才出现的东西等于不存在。
- */
+/* 待发条与输入区对齐。窄面板先把整组操作移到下一行，按钮文字保持单行。 */
 .queued-strip {
-  margin: 0 var(--dawn-space-3) var(--dawn-space-1);
-  padding: var(--dawn-space-1) var(--dawn-space-2);
-  border-radius: var(--dawn-radius-md);
-  corner-shape: var(--dawn-corner-shape);
-  background: var(--dawn-surface-sidebar);
-  border: 1px solid var(--dawn-stroke-1);
-}
-.queued-head {
-  margin: 0 0 var(--dawn-space-1);
-  font-size: var(--dawn-fs-meta);
-  color: var(--dawn-text-3);
+  border-radius: var(--dawn-radius-composer);
+  background: var(--dawn-control-rest);
 }
 .queued-strip ul {
-  display: flex;
-  flex-direction: column;
-  gap: var(--dawn-space-1);
   margin: 0;
-  padding: 0;
+  padding: 0 var(--dawn-space-2) 0 var(--dawn-space-3);
   list-style: none;
+  max-height: 25vh;
+  overflow-y: auto;
 }
 .queued-one {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--dawn-space-2);
+  gap: var(--dawn-space-1) var(--dawn-space-3);
+  padding-block: 6px;
+}
+.queued-one + .queued-one { border-top: 1px solid var(--dawn-stroke-3); }
+.queued-preview {
+  display: flex;
+  flex: 1 1 17em;
   min-width: 0;
+  align-items: center;
+  gap: var(--dawn-space-3);
+}
+.queued-tag, .queued-imgs {
+  flex: none;
+  font-size: var(--dawn-fs-meta);
+  color: var(--dawn-text-2);
 }
 .queued-tag {
-  flex: 0 0 auto;
-  font-size: var(--dawn-fs-badge);
-  color: var(--dawn-text-3);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dawn-space-1);
+  font-variant-numeric: tabular-nums;
 }
+.queued-tag .icon { color: var(--dawn-accent); }
 .queued-text {
-  flex: 1 1 8em;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--dawn-text-1);
 }
 .queued-actions {
   display: flex;
-  flex: 0 1 auto;
   flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
-  gap: var(--dawn-space-1);
+  gap: var(--dawn-space-2);
   max-width: 100%;
   margin-left: auto;
+  color: var(--dawn-text-2);
 }
-.queued-actions > .btn { flex: 0 0 auto; white-space: nowrap; }
-
-.queued-imgs {
-  flex: 0 0 auto;
-  font-size: var(--dawn-fs-meta);
-  color: var(--dawn-text-3);
+.queued-actions > .btn {
+  flex: none;
+  border-radius: var(--dawn-radius-full);
+  background: var(--dawn-surface-input);
+  box-shadow: var(--dawn-shadow-sm);
 }
+.queued-actions > .btn:first-child {
+  color: color-mix(in srgb, var(--dawn-accent) 70%, var(--dawn-text-1));
+  background: var(--dawn-accent-soft);
+}
+.queued-actions > .btn:hover:not(:disabled) {
+  background: var(--dawn-control-hover);
+  color: var(--dawn-text-1);
+}
+.queued-actions > .btn:active:not(:disabled) { background: var(--dawn-control-active); }
 
 /**
  * MCP 那一屏的几样（2026-08-15）。
