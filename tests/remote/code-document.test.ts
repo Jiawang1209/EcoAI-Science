@@ -42,7 +42,7 @@ describe('remote human code documents', () => {
   })
   it('preserves executable permission bits when replacing a remote script', async () => {
     const { root, executor } = await fixture(); const file = join(root, 'run.py')
-    await writeFile(file, 'old', { mode: 0o755 })
+    await writeFile(file, 'old'); await chmod(file, 0o755)
     await documents.saveRemoteCodeDocument('c', executor, file, 'new', hash('old'))
     expect((await lstat(file)).mode & 0o777).toBe(0o755)
   })
