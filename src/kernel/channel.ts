@@ -847,14 +847,18 @@ async function launchKernelChannelOnce(
       evidence: () => stderrTail || stdoutTail,
     })
   } catch (err) {
-    // Ports are probed before the child binds; another process can take them.
-    // attachKernelChannel has closed the failed child and sockets. Only retry
-    // startup on an explicit bind collision, before any analysis can execute.
-    if (!/R_zmq_bind[\s\S]*Address already in use|zmq\.error\.ZMQError:[^\n]*Address already in use/i.test(`${stderrTail}\n${stdoutTail}`)) throw err
+    // The failed child and its sockets are already closed. These retries only
+    // establish a fresh local connection before any user code can be run.
+    const evidence = `${stderrTail}\n${stdoutTail}`
+    const rejectedHandshake = language === "R" &&
+      /wire_to_msg\(parts\)\s*:\s*identical\(signature, expected_signature\) is not TRUE/.test(evidence)
+    const bindCollision = /R_zmq_bind[\s\S]*Address already in use|zmq\.error\.ZMQError:[^\n]*Address already in use/i.test(evidence)
+    if (!rejectedHandshake && !bindCollision) throw err
     const info = kernel.config as KernelConnectionInfo
     const ports = (["shell_port", "iopub_port", "stdin_port", "control_port", "hb_port"] as const)
       .map(name => `${name}=${info[name]}`).join(", ")
-    const diagnostic = `内核启动端口冲突：尝试${attempt}/3，PID=${kernel.spawn.pid ?? "未知"}，${ports}`
+    const reason = rejectedHandshake ? "R 内核启动握手签名不匹配" : "内核启动端口冲突"
+    const diagnostic = `${reason}：尝试${attempt}/3，PID=${kernel.spawn.pid ?? "未知"}，${ports}`
     if (attempt >= 3) throw new UserFacingError(`${diagnostic}；已停止失败实例，共尝试3次，未执行分析代码。`)
     console.warn(`${diagnostic}；已停止失败实例，重新分配端口启动。`)
     return launchKernelChannelOnce(opts, attempt + 1)

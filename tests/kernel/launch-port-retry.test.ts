@@ -33,7 +33,9 @@ vi.mock('enchannel-zmq-backend', () => ({ createMainChannel: ({ index }: { index
 } }))
 
 beforeEach(() => { state.errors = []; state.attempts = [] })
-const launch = () => launchKernelChannel({ interpreter: { path: '/fake-python', language: 'python' }, handshakeTimeoutMs: 10 })
+const launch = (language: 'R' | 'python' = 'python') => launchKernelChannel({
+  interpreter: { path: '/fake-interpreter', language }, handshakeTimeoutMs: 10,
+})
 
 it('端口绑定竞争失败的实例先关闭，再以新连接重启且不发送分析代码', async () => {
   state.errors = ['zmq.error.ZMQError: Address already in use (addr=tcp://127.0.0.1:9002)']
@@ -57,5 +59,22 @@ it('持续端口竞争最多启动三次，非端口错误立即失败', async (
     state.errors = ['No module named ipykernel']; state.attempts = []
     await expect(launch()).rejects.toThrow()
     expect(state.attempts).toHaveLength(1)
+  } finally { warning.mockRestore() }
+})
+
+it.each(['R', 'python'] as const)('retries a rejected startup signature only for %s when it is R', async language => {
+  state.errors = ['Error in wire_to_msg(parts) : identical(signature, expected_signature) is not TRUE']
+  const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  try {
+    if (language === 'R') {
+      const channel = await launch(language)
+      expect(state.attempts).toHaveLength(2)
+      expect(state.attempts[0]?.closed).toBe(true)
+      await channel.close()
+    } else {
+      await expect(launch(language)).rejects.toThrow()
+      expect(state.attempts).toHaveLength(1)
+    }
+    expect(state.attempts.flatMap(attempt => attempt.sent)).not.toContain('execute_request')
   } finally { warning.mockRestore() }
 })
