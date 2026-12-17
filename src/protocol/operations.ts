@@ -1,3 +1,4 @@
+import { ProjectResearchRulesSchema } from './project-research-context.js'
 import { KernelVariableContextSchema } from "./kernel-variable-context.js"
 import { VariableSampleRequestSchema, VariableSampleSchema } from './variable-sample.js'
 import {pdfRangeOperations} from './pdf-range.js'
@@ -1838,6 +1839,7 @@ export const OPERATIONS = {
       terminalId: z.string().min(1).optional(),
       sessionId: z.string().min(1),
       data: z.string(),
+      projectResearchRules: ProjectResearchRulesSchema.optional(),
       /** 必填：不能匿名写。写权可追责的唯一入口（规格 7.1） */
       as: HolderSchema,
       /**

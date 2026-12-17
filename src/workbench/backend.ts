@@ -1,3 +1,4 @@
+import { attachProjectResearchRules, isOrdinaryResearchMessage } from '../protocol/project-research-context.js'
 import { writeUniqueExport } from '../session/export-file.js'
 import { isTerminalReply } from '../terminal/replies.js'
 import {PdfRangeService} from '../files/pdf-range.js'
@@ -4149,7 +4150,17 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
       return 装配(store.get(connectionId)!)
     },
 
-    writeToSession: async ({ sessionId, data, as, images, behavior, terminalId }) => {
+    writeToSession: async ({ sessionId, data, as, images, behavior, terminalId, projectResearchRules }) => {
+      const 语言请求 = as === "user" ? 请求内核语言(data) : []
+      if (projectResearchRules) {
+        const rec = sessions.get(sessionId)
+        if (!rec) throw fault("not_found", "会话不存在：{0}", sessionId)
+        if (as !== 'user' || terminalId || images?.length || 语言请求.length ||
+          !isOrdinaryResearchMessage(data) || isTerminalReply(data) ||
+          registry.agents[rec.agentId]?.kind !== 'native' || opts.bots?.bindingOfSession(sessionId)?.kind === 'direct') {
+          throw fault("invalid_request", "研究规则仅供主对话的普通消息使用")
+        }
+      }
       if (terminalId) {
         validateTerminalOwner(sessionId, terminalId)
         if (as !== 'user' || images?.length || behavior) throw new Error('终端 AI 输入只接受当前用户的文字请求')
@@ -4185,7 +4196,6 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
        * 本地 `stat` 相对工作区、远端相对那段会话的当前目录；本地会话对远端路径、远端会话对本地路径都不认。
        */
       // 粘贴标记只活在草稿里：引用扫完（带标记的不算）就剥掉，模型与转录都不该见到它
-      const 语言请求 = as === "user" ? 请求内核语言(data) : []
       if (语言请求.length) {
         const rec = sessions.get(sessionId)
         if (!rec) throw fault("not_found", "会话不存在：{0}", sessionId)
@@ -4198,7 +4208,8 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
       data = 剥掉粘贴标记(data)
       // 你不在场时在内核里跑过的（笔记本，spec §4）：拼进模型看的那份，转录里仍只是你那句话
       const 攒的 = as === "user" ? 缓冲前缀(sessionId) : undefined
-      const 带前缀 = withSessionContext(发出去的, 攒的)
+      const 模型原文 = withSessionContext(发出去的, 攒的)
+      const 带前缀 = projectResearchRules ? attachProjectResearchRules(模型原文, projectResearchRules) : 模型原文
       /**
        * **忙着发的话先进待发单，送到那一刻才进转录**（2026-09-23，学自 Codex）。
        * 此前写的这一刻就 `userTurn`——转录里那句话落在 agent 这一轮的中间，看着像已经送到了，

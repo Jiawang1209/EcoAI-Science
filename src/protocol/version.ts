@@ -609,7 +609,8 @@
 /** 8.61: spatial feature bounds and first-band raster previews on request. */
 /** 8.62: model field classification and bounded structured object samples. */
 /** 8.63: variable inspection receipts and guarded kernel execution. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.63"
+/** 8.64: optional workspace research context on ordinary native chat requests. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.64"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 

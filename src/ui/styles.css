@@ -6072,6 +6072,15 @@ textarea[data-moving-text] { cursor: move; }
 .project-research-dialog footer { justify-content: flex-end; }
 .project-research-dialog h2, .project-research-dialog p { margin: 0; }
 .project-research-dialog textarea { width: 100%; resize: vertical; }
+.project-research-note-panel:not([hidden]), .project-research-rules, .project-research-rule-field {
+  display: grid; gap: var(--dawn-space-3);
+}
+.project-research-dialog [aria-pressed="true"] { color: var(--dawn-accent); background: var(--dawn-row-hover); }
+.project-research-rules > button { justify-self: start; }
+.project-research-rules ul { padding: 0; margin: 0; list-style: none; }
+.project-research-rules li { padding-block: var(--dawn-space-2); border-block-start: var(--dawn-hairline) solid var(--dawn-stroke-float); }
+.project-research-rule-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.project-research-rule-field { gap: var(--dawn-space-1); }
 .project-research-path { font-family: var(--dawn-font-mono); color: var(--dawn-text-2); overflow-wrap: anywhere; }
 /* 顶栏最右那颗切换按钮。**开着关着都在同一个位置** */
 .dock-switch { position: relative; margin-left: auto; display: flex; align-items: center; }

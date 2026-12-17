@@ -1,3 +1,4 @@
+import { stripHistoricalProjectResearchRules, withoutProjectResearchRules } from '../protocol/project-research-context.js'
 import {sampleAgentContext,contextUsageAnchor,observeAgentContext} from './agent-context-sampler.js'
 import {currentExecutionContext,bindExecutionContextRoute} from '../orchestration/execution-context.js'
 import {captureEvidenceHandoff,handoffSources} from '../subagent/handoff-sources.js'
@@ -2272,6 +2273,10 @@ export class NativeRuntime implements AgentRuntime {
       : spec.resume
         ? 续接或新建(spec.workspace, 记录目录)
         : SessionManager.create(spec.workspace, 记录目录)
+    // Rule attachments are for the current inference. Keep the stored Pi branch
+    // clean so resumed, forked and compacted conversations do not replay them.
+    const appendMessage = sessionManager.appendMessage.bind(sessionManager)
+    sessionManager.appendMessage = message => appendMessage(withoutProjectResearchRules(message))
     if (存档开) {
       const 存档 = new 检查点存档(spec.workspace, join(spec.sessionDir, "checkpoints"), {
         喊: (话) => this.emit({ kind: "notice", sessionId: spec.sessionId, text: 话 }),
@@ -2483,7 +2488,7 @@ export class NativeRuntime implements AgentRuntime {
     const oldStopAfterTurn=session.agent.shouldStopAfterTurn
     session.agent.shouldStopAfterTurn=async(...args)=>Boolean(this.taskScopes.get(spec.sessionId)?.submission?.result())||Boolean(await oldStopAfterTurn?.(...args))
     session.agent.transformContext = async (messages, signal) => {
-      const transformed = originalTransform ? await originalTransform(messages, signal) : messages
+      const transformed = stripHistoricalProjectResearchRules(originalTransform ? await originalTransform(messages, signal) : messages)
       if (!terminalReply) return transformed
       const current = getCurrentSystemMessage(transformed)
       if (!current) return transformed

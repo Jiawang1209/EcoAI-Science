@@ -11,6 +11,8 @@ import { followEditorScript, LinkedScript, openEditorFile } from './linked-scrip
 import { CodeEditingContext, useStableCodeEditing } from './code-editing-context.js'
 import { createCodeEditorStore, editorDocumentPath, type EditorScope } from './state/code-editor.js'
 import { watchDraftRecovery } from './code-draft-recovery.js'
+import { enabledProjectRules } from './project-research-rules.js'
+import type { ProjectResearchRule } from '../protocol/project-research-context.js'
 import { ProjectResearchNotes } from './project-research-notes.js'
 import { researchExecutionHints, researchWorkspace } from './project-research.js'
 import { Topbar } from './topbar.js'
@@ -2293,13 +2295,16 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
       images?: readonly import("./views.js").图片来源[],
       /** 上一轮还在跑时怎么进去（协议 8.0）：`followUp` 排队、`redirect` 调整方向 */
       behavior?: "followUp" | "redirect",
+      projectResearchRules?: ProjectResearchRule[],
     ) => {
       /** 空数组与不给是同一个意思——**别把一个空 `images` 送下去** */
       const 带图 = images && images.length > 0 ? { images: [...images] } : {}
       /** **不忙时不给**：缺席与「排队」在协议上不是一回事 */
       const 带送法 = behavior ? { behavior } : {}
       const 发 = () =>
-        client.get<{ withdrawn?: 撤回的话[] }>("writeToSession", { sessionId: id, data, as: "user", ...带图, ...带送法 })
+        client.get<{ withdrawn?: 撤回的话[] }>("writeToSession", { sessionId: id, data, as: "user", ...带图, ...带送法,
+          ...(projectResearchRules ? { projectResearchRules } : {}),
+        })
       let r: { withdrawn?: 撤回的话[] }
       try {
         r = await 发()
@@ -5063,7 +5068,11 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
        * PTY 不给：终端自己回显，后端也不推人话，回显会永远挂着。
        */
       ...(s.kind !== "pty" ? { onEcho: (text: string, images?: readonly string[]) => parseBotCommand(text) ? () => {} : 槽.回显(text, images) } : {}),
-      onSend: (text, images, behavior) => {
+      ...(槽 === 主槽 && s.kind === 'native' && 研究工作区 ? { projectRulesFor: (text: string) => {
+        if ($activeSessionId.get() !== s.sessionId || 当前研究工作区.current !== 研究工作区.key) return
+        return enabledProjectRules(研究工作区, text)
+      } } : {}),
+      onSend: (text, images, behavior, projectResearchRules) => {
         const command = parseBotCommand(text)
         if (command) {
           if (槽 !== 主槽 || s.kind !== "native") return Promise.reject(new Error(t("仅主对话支持 Bot 调遣")))
@@ -5075,7 +5084,8 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           })
         }
         // 转录由实际会话事件回灌，发送失败仍返回给 composer 恢复草稿。
-        return (behavior === "redirect" ? 锁着调整(s.sessionId, 写进去(s.sessionId, text, images, behavior)) : 写进去(s.sessionId, text, images, behavior))
+        const written = 写进去(s.sessionId, text, images, behavior, projectResearchRules)
+        return (behavior === "redirect" ? 锁着调整(s.sessionId, written) : written)
           .then(() => {
             /**
              * 标题是第一句话定的，而**它落在后端**——不重取一次，

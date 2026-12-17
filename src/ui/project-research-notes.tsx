@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { ProjectResearchRules } from './project-research-rules.js'
 import { Button } from './primitives.js'
 import { 关闭图标, 笔记本文件图标 } from './icons.js'
 import { t } from './i18n/index.js'
@@ -43,6 +44,7 @@ function NoteDialog({ scope, hints, insert, onClose, returnFocus }: {
   const [text, setText] = useState(() => baseline.saved?.slice(0, researchNoteLimit) ?? hints())
   const [notice, setNotice] = useState<string>()
   const [confirmClear, setConfirmClear] = useState(false)
+  const [showRules, setShowRules] = useState(false)
   const modal = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   useEffect(() => {
@@ -79,23 +81,32 @@ function NoteDialog({ scope, hints, insert, onClose, returnFocus }: {
         <Button variant="ghost" size="icon" aria-label={t('关闭项目笔记')} onClick={onClose}><关闭图标 /></Button>
       </header>
       <p className="project-research-path">{scope.path}</p>
-      <p className="hint">{t('笔记按工作区保存在本机。历史线索来自执行过的代码，请核对后再带入对话。')}</p>
-      <textarea className="control" ref={input} rows={8} aria-label={t('分析进度笔记')}
-        maxLength={researchNoteLimit} value={text} onChange={event => change(event.currentTarget.value)} />
-      {notice ? <p role="status">{notice}</p> : null}
-      {confirmClear ? <div className="project-research-actions">
-        <Button size="sm" onClick={() => setConfirmClear(false)}>{t('保留项目笔记')}</Button>
-        <Button variant="danger" size="sm" onClick={() => persist(true)}>{t('确认清除笔记')}</Button>
-      </div> : null}
-      <footer>
-        <Button size="sm" variant="ghost" onClick={() => change(hints())}>{t('重新提取线索')}</Button>
-        <Button size="sm" variant="ghost" onClick={() => setConfirmClear(true)} disabled={baseline.saved === null}>{t('清除项目笔记')}</Button>
-        <Button size="sm" disabled={!text.trim()} onClick={() => persist(false)}>{t('保存研究笔记')}</Button>
-        <Button size="sm" variant="primary" disabled={!text.trim()} onClick={() => {
-          if (insert(researchNoteDraft(text))) onClose()
-          else setNotice(t('请先处理当前草稿，再带入研究笔记'))
-        }}>{t('带入分析笔记')}</Button>
-      </footer>
+      <div className="project-research-actions">
+        <Button variant="ghost" size="sm" aria-pressed={!showRules}
+          onClick={() => setShowRules(false)}>{t('查看分析笔记')}</Button>
+        <Button variant="ghost" size="sm" aria-pressed={showRules}
+          onClick={() => setShowRules(true)}>{t('项目研究规则')}</Button>
+      </div>
+      <div className="project-research-note-panel" hidden={showRules}>
+        <p className="hint">{t('笔记按工作区保存在本机。历史线索来自执行过的代码，请核对后再带入对话。')}</p>
+        <textarea className="control" ref={input} rows={8} aria-label={t('分析进度笔记')}
+          maxLength={researchNoteLimit} value={text} onChange={event => change(event.currentTarget.value)} />
+        {notice ? <p role="status">{notice}</p> : null}
+        {confirmClear ? <div className="project-research-actions">
+          <Button size="sm" onClick={() => setConfirmClear(false)}>{t('保留项目笔记')}</Button>
+          <Button variant="danger" size="sm" onClick={() => persist(true)}>{t('确认清除笔记')}</Button>
+        </div> : null}
+        <footer>
+          <Button size="sm" variant="ghost" onClick={() => change(hints())}>{t('重新提取线索')}</Button>
+          <Button size="sm" variant="ghost" onClick={() => setConfirmClear(true)} disabled={baseline.saved === null}>{t('清除项目笔记')}</Button>
+          <Button size="sm" disabled={!text.trim()} onClick={() => persist(false)}>{t('保存研究笔记')}</Button>
+          <Button size="sm" variant="primary" disabled={!text.trim()} onClick={() => {
+            if (insert(researchNoteDraft(text))) onClose()
+            else setNotice(t('请先处理当前草稿，再带入研究笔记'))
+          }}>{t('带入分析笔记')}</Button>
+        </footer>
+      </div>
+      {showRules ? <ProjectResearchRules scope={scope} /> : null}
     </dialog>, document.body,
   )
 }

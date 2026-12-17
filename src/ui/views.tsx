@@ -1,3 +1,4 @@
+import type { ProjectResearchRule } from '../protocol/project-research-context.js'
 import { 安全文件名 as 可令牌名, 待存附件, 换写附件引用 } from '../files/attachment-names.js'
 import {autoArrangementRequestPrefix} from '../protocol/task-arrangement.js'
 import { ThinkingExpansionScope, useThinkingExpansion } from './thinking-expansion.js'
@@ -3875,6 +3876,7 @@ export function ConversationView({
   onSend: send,
   onSelectionSideAsk,
   prepareMessage,
+  projectRulesFor,
   scriptContext,
   allowBotDispatch = false,
   onEcho,
@@ -4060,12 +4062,14 @@ export function ConversationView({
   allowBotDispatch?: boolean | undefined
   /** Snapshot linked editor context before clear/echo/queue; a thrown error preserves input. */
   prepareMessage?: ((text: string) => string) | undefined
+  projectRulesFor?: ((text: string) => ProjectResearchRule[] | undefined) | undefined
   onSelectionSideAsk?: ((quote: SelectionQuote) => void | Promise<void>) | undefined
   scriptContext?: React.ReactNode
   onSend: (
     text: string,
     images?: readonly 图片来源[],
     behavior?: "followUp" | "redirect",
+    rules?: ProjectResearchRule[],
   ) => void | Promise<void>
   /**
    * **人按下发送的那一帧先把这句画出来**（2026-09-29，A1，学自 dsh 的 `PendingSubmissionBubble`）。
@@ -4609,7 +4613,9 @@ export function ConversationView({
       catch (error) { restore(error); return }
       // A historical edit is a new manual request: use the current draft for both echo and send.
       const 撤 = busy && onAbort ? undefined : onEcho?.(剥掉粘贴标记(prepared))
-      void (async () => onSend(prepared))().catch((error: unknown) => { 撤?.(); restore(error) })
+      const rules = projectRulesFor?.(prepared)
+      void (async () => rules ? onSend(prepared, undefined, undefined, rules) : onSend(prepared))()
+        .catch((error: unknown) => { 撤?.(); restore(error) })
       设位置(-1)
     },
     onBranch: (id) => onBranch?.(id),
@@ -5444,6 +5450,10 @@ export function ConversationView({
              * 在调用点上不是：多一个 `undefined` 会让所有
              * 「这一句是怎么发出去的」的断言都要跟着改，而它们关心的不是这个。
              */
+            if (!scriptEnvelope && !先开方案 && !活的.length && !这次的图.length && !这次的引用.length) {
+              const rules = projectRulesFor?.(终文)
+              if (rules) return onSend(终文, undefined, 送法, rules)
+            }
             if (scriptEnvelope) 终文 += scriptEnvelope
             终文 = formatConversationSelectionQuotes(这次的引用, 终文)
             return 这次的图.length > 0
