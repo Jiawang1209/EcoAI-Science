@@ -58,22 +58,39 @@ export const PREVIEW_MAX = 200
  *     装着用户执行过的每一行代码**。它不是变量，是历史，
  *     而且长得足以把真正的变量挤出视野。
  */
-const PYTHON_PROBE = `__import__('base64').b64encode(__import__('json').dumps([
-  {
-    'name': _k,
-    'type': type(_v).__name__,
-    'previewKind': 'model' if type(_v).__module__.split('.')[0]=='sklearn' and hasattr(_v,'__dict__') else None,
-    'dimensions': (str(getattr(_v, 'shape', None)) if hasattr(_v, 'shape')
-                   else (str(len(_v)) if hasattr(_v, '__len__') else None)),
-    'preview': repr(_v)[:${PREVIEW_MAX}],
-    'previewTruncated': len(repr(_v)) > ${PREVIEW_MAX},
-  }
-  for _k, _v in list(globals().items())
-  if not _k.startswith('_')
-  and _k not in ('In', 'Out', 'exit', 'quit', 'get_ipython')
-  and not callable(_v)
-  and type(_v).__name__ != 'module'
-], default=str).encode('utf-8')).decode('ascii')`.replace(/\n\s*/g, " ")
+// user_expressions 只接受一个表达式。固定的辅助函数在独立字典中定义，
+// 不覆盖用户变量，也不受用户把 list、type 或 repr 用作变量名的影响。
+const pythonSummary = `
+def summarize(key, value):
+    typ = type(value)
+    result = dict(name=key, type=type.__getattribute__(typ, '__name__'),
+                  preview='', previewTruncated=False)
+    try:
+        if typ.__module__.split('.')[0] == 'sklearn' and hasattr(value, '__dict__'):
+            result['previewKind'] = 'model'
+        shape = getattr(value, 'shape', None)
+        if shape is not None:
+            result['dimensions'] = str(shape)
+        elif hasattr(value, '__len__'):
+            result['dimensions'] = str(len(value))
+    except Exception:
+        pass
+    try:
+        text = repr(value)
+        result['preview'] = text[:${PREVIEW_MAX}]
+        result['previewTruncated'] = len(text) > ${PREVIEW_MAX}
+    except Exception:
+        pass
+    return result
+`
+const PYTHON_PROBE = `(lambda b, ns, items: (
+  b.exec(${JSON.stringify(pythonSummary)}, ns),
+  __import__('base64').b64encode(__import__('json').dumps([
+    ns['summarize'](key, value) for key, value in items
+    if not key.startswith('_') and key not in ('In','Out','exit','quit','get_ipython')
+    and not b.callable(value) and b.type(value) is not __import__('types').ModuleType
+  ]).encode('utf-8')).decode('ascii')
+)[1])(__import__('builtins'), {}, __import__('builtins').list(__import__('builtins').globals().items()))`.replace(/\n\s*/g, ' ')
 
 /**
  * R 的内省表达式。
@@ -94,16 +111,26 @@ const PYTHON_PROBE = `__import__('base64').b64encode(__import__('json').dumps([
  * 预览取 `str()` 的输出——它是 R 里「一眼看出这是什么」的标准做法，
  * 比 `print()` 紧凑得多。
  */
-const R_PROBE = `paste(sprintf("%02x", as.integer(charToRaw(paste(vapply(
-  Filter(function(.n) !is.function(get(.n, envir = globalenv())) && substr(.n, 1, 1) != ".",
-         ls(envir = globalenv())),
-  function(.n) {
-    .v <- get(.n, envir = globalenv())
-    .p <- paste(utils::capture.output(utils::str(.v, max.level = 0, give.attr = FALSE)), collapse = " ")
-    paste(.n, class(.v)[1],
-          if (is.null(dim(.v))) as.character(length(.v)) else paste(dim(.v), collapse = "x"),
-          substr(.p, 1, ${PREVIEW_MAX}), as.character(nchar(.p) > ${PREVIEW_MAX}), sep = "\u001f")
-  }, character(1)), collapse = "\u001e")))), collapse = "")`
+const R_PROBE = `base::local({
+  target <- globalenv()
+  records <- vapply(ls(target), function(key) suppressWarnings(tryCatch({
+    if (bindingIsActive(key, target) || grepl("[[:cntrl:]]", key)) return("")
+    value <- get(key, target, inherits = FALSE)
+    if (is.function(value)) return("")
+    preview <- tryCatch(
+      paste(utils::capture.output(utils::str(value, max.level = 0, give.attr = FALSE)), collapse = " "),
+      error = function(e) "")
+    dimensions <- tryCatch({
+      shape <- dim(value)
+      if (is.null(shape)) as.character(length(value)) else paste(shape, collapse = "x")
+    }, error = function(e) "")
+    fields <- gsub("[[:cntrl:]]", " ", c(class(value)[1L], dimensions, preview))
+    paste(key, fields[1L], fields[2L],
+          substr(fields[3L], 1L, ${PREVIEW_MAX}), nchar(preview) > ${PREVIEW_MAX}, sep = "\\037")
+  }, error = function(e) "")), character(1))
+  record <- paste(records[nzchar(records)], collapse = "\\036")
+  paste(sprintf("%02x", as.integer(charToRaw(enc2utf8(record)))), collapse = "")
+}, envir = base::new.env(parent = base::baseenv()))`
 /**
  * **不要把换行压成空格。**
  *
@@ -121,12 +148,11 @@ const R_PROBE = `paste(sprintf("%02x", as.integer(charToRaw(paste(vapply(
  */
 export function parseRVariables(raw: string | undefined): VariableSummary[] | undefined {
   if (!raw) return undefined
-  // IRkernel 回来的可能是 `[1] "abc"` 或 `'abc'`——把十六进制串抠出来即可
-  const hex = /[0-9a-f]{2,}/i.exec(raw.replace(/\s+/g, ""))?.[0]
-  if (!hex || hex.length % 2 !== 0) {
-    // **空命名空间是合法的**：R 的 paste 对空向量给空串，编码后也是空
-    return /\[1\]\s*""|''|""/.test(raw) ? [] : undefined
-  }
+  // IRkernel 返回 [1] "abc" 或 'abc'。不能把警告文本中的十六进制片段当作变量。
+  const match = /^(?:\[1\])?(['"]?)([0-9a-f]*)\1$/i.exec(raw.replace(/\s+/g, ""))
+  if (match?.[2] === undefined || match[2].length % 2 !== 0) return undefined
+  const hex = match[2]
+  if (!hex) return match[1] ? [] : undefined
   let text: string
   try {
     text = Buffer.from(hex, "hex").toString("utf8")
@@ -137,7 +163,7 @@ export function parseRVariables(raw: string | undefined): VariableSummary[] | un
   const out: VariableSummary[] = []
   for (const rec of text.split("\u001e")) {
     const [name, type, dims, preview, truncated, members] = rec.split("\u001f")
-    if (!name) continue
+    if (!name || (truncated !== "TRUE" && truncated !== "FALSE")) return undefined
     out.push({
       name,
       type: type || "（内核没说类型）",
@@ -284,7 +310,7 @@ const R_INVENTORY = `base::local({
   target <- globalenv()
   keys <- ls(target)
   keys <- keys[nchar(keys) <= 128L & !grepl("[[:cntrl:]]", keys)]
-  records <- vapply(keys, function(key) {
+  records <- vapply(keys, function(key) suppressWarnings(tryCatch({
     if (bindingIsActive(key, target)) return("")
     value <- get(key, target, inherits = FALSE)
     if (is.function(value)) return("")
@@ -292,7 +318,7 @@ const R_INVENTORY = `base::local({
     fields <- fields[!is.na(fields) & nzchar(fields) & nchar(fields) <= 128L & !grepl("[[:cntrl:]]", fields)]
     type <- gsub("[[:cntrl:]]", " ", class(value)[1L])
     paste(key, type, "", "", FALSE, paste(utils::head(fields,500L), collapse = "\\035"), sep = "\\037")
-  }, character(1))
+  }, error = function(e) "")), character(1))
   record <- paste(records[nzchar(records)], collapse = "\\036")
   ${encodeRObjectRecord}
 }, envir = base::new.env(parent = base::baseenv()))`

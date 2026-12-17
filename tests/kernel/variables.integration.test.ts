@@ -12,6 +12,12 @@ import { join } from "node:path"
 import { launchKernelChannel } from "../../src/kernel/channel.js"
 import { PREVIEW_MAX, parseVariables, parseVariablesFor, probeExpressionFor } from "../../src/kernel/variables.js"
 
+it("R 的警告和不完整记录不能变成虚假变量", () => {
+  expect(parseVariablesFor("R", "Warning: deferred read failed")).toBeUndefined()
+  expect(parseVariablesFor("R", "'626164'")).toBeUndefined()
+  expect(parseVariablesFor("R", '[1] ""')).toEqual([])
+})
+
 const KERNEL = "dawn-spike"
 const 有 = existsSync(join(homedir(), "Library", "Jupyter", "kernels", KERNEL))
 
@@ -89,6 +95,19 @@ describe.skipIf(!有)("变量内省", () => {
     expect(seen.filter((t) => 产出型.includes(t))).toEqual([])
   }, 60_000)
 
+  it("单个对象无法读取形状或预览时，其他变量仍然可见", async () => {
+    const v = await vars(`class Unprintable:
+    @property
+    def shape(self):
+        raise ValueError("no shape")
+    def __repr__(self):
+        raise ValueError("no preview")
+broken = Unprintable()
+healthy = 42`)
+    expect(v).toContainEqual(expect.objectContaining({ name: "healthy", preview: "42" }))
+    expect(v).toContainEqual(expect.objectContaining({ name: "broken", type: "Unprintable", preview: "" }))
+  }, 90_000)
+
   it("**认不出的语言如实回 undefined** —— 空数组会被读成「没有变量」", () => {
     // R 从 2026-08-10 起支持了（走十六进制那条），所以这里换成别的语言
     expect(probeExpressionFor("julia")).toBeUndefined()
@@ -143,6 +162,25 @@ describe.skipIf(!existsSync(join(homedir(), "Library", "Jupyter", "kernels", "ir
   it("**函数不列** —— 它不是数据", async () => {
     const v = await rvars("s14_fn <- function() 1")
     expect(v!.map((x) => x.name)).not.toContain("s14_fn")
+  }, 90_000)
+
+  it("跳过活动绑定，单个对象的预览失败也不影响其他变量", async () => {
+    const v = await rvars(`calls <- 0L
+makeActiveBinding("activeObject", function() { calls <<- calls + 1L; stop("not data") }, globalenv())
+registerS3method("str", "badPreview", function(...) stop("no preview"), envir = asNamespace("utils"))
+broken <- structure(1L, class = "badPreview")
+healthy <- 42L`)
+    expect(v).toContainEqual(expect.objectContaining({ name: "healthy", type: "integer" }))
+    expect(v).toContainEqual(expect.objectContaining({ name: "broken", type: "badPreview", preview: "" }))
+    expect(v?.map(x => x.name)).not.toContain("activeObject")
+    expect((await rvars("invisible(NULL)"))?.find(x => x.name === "calls")?.preview).toMatch(/int 0$/)
+  }, 90_000)
+
+  it("延迟变量读取失败时，环境摘要仍能列出可读变量", async () => {
+    await rvars('okTable <- data.frame(x = 1L); delayedAssign("unreadable", stop("read failed"))')
+    const inventory = parseVariablesFor("R", await rch.probe(probeExpressionFor("R", undefined, "inventory")!))
+    expect(inventory).toContainEqual(expect.objectContaining({ name: "okTable", members: ["x"] }))
+    expect(inventory?.map(x => x.name)).not.toContain("unreadable")
   }, 90_000)
 
   it("矩阵给的是维度，不是长度", async () => {

@@ -98,7 +98,7 @@ for (const language of cases) {
       await cards.getByRole('button', { name: '查看引用来源 1', exact: true }).click()
       const overview = page.locator('.right-dock')
       await expect(overview.getByRole('heading', { name: '变量', exact: true })).toBeVisible()
-      if (language.name === 'python') await expect(overview.getByRole('button', { name: '变量操作：samples', exact: true })).toBeVisible()
+      await expect(overview.getByRole('button', { name: '变量操作：samples', exact: true })).toBeVisible()
       await expect(chat).toHaveValue(question)
       await send.click()
       await expect.poll(() => dawn.chatRequests.length).toBe(prior + 2)
