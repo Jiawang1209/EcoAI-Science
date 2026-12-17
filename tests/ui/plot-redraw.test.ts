@@ -42,6 +42,15 @@ describe('source-bound redraw', () => {
     expect(requestsPlotEdit(text)).toBe(true)
   })
 
+  it.each([
+    '把刚才那张图变成散点图', '把图例改小一点', '改小刚才那张图的字体', '把这张图换个配色',
+    '把刚才那张图改下颜色', '把这张图改颜色', '请把刚才那张图的线条变成蓝色', '把这张图重绘一遍',
+  ])('recognizes a figure change but respects a question or deferral: %s', text => {
+    expect(requestsPlotEdit(text)).toBe(true)
+    expect(requestsPlotEdit(text + '可以吗')).toBe(false)
+    expect(requestsPlotEdit(text + '，暂不重绘')).toBe(false)
+  })
+
   it('compares style edits using exact data order and plotting method', () => {
     expect(plotStyleSignature(before, 'R')).toBe(plotStyleSignature(after, 'R'))
     expect(plotStyleSignature(after, 'R')).not.toBe(plotStyleSignature('plot(y, x, col="red")', 'R'))

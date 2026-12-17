@@ -160,8 +160,8 @@ export function requestsScriptChange(text: string, target: 'script' | 'plot' = '
   if (/^(?:修改|改成|改为|改一下|改写|改下|重写|修复|修正|重构|优化|替换|删除|调整|加上|添加|增加|去掉|换成|换为|设置为|(?:please\s+)?(?:edit|change|rewrite|fix|replace|refactor|remove|update|add|set)\b)/i.test(instruction)) return true
   if (/^(?:把|将|给|为|在)[^，。\n]{1,80}(?:改成|改为|改得|改一下|修改|替换|调整|重写|重构|优化|换成|换为|设为|设置为|去掉|增加|添加|加上|删除)/.test(instruction)) return true
   return target === 'plot' && (
-    /^(?:把|将|给|为|在)[^，。\n]{1,80}(?:调成|移到|调大|调小)/.test(instruction)
-    || /^(?:重绘|改颜色|改字体|换个|调大|调小|(?:please\s+)?(?:redraw|replot|make)\b)/i.test(instruction)
+    /^(?:(?:把|将|给|为|在)[^，。\n]{1,80})?(?:重绘|改颜色|改字体|改小|改下|换个|变成|调成|移到|调大|调小)/.test(instruction)
+    || /^(?:please\s+)?(?:redraw|replot|make)\b/i.test(instruction)
   )
 }
 

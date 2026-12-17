@@ -114,7 +114,7 @@ for (const language of languages) {
         await expect(pane.locator('.code-editor-name')).toContainText('unrelated.R')
       }
 
-      await chat.fill(language.name === 'python' ? '重绘刚才那张图，把颜色改成红色' : '把这一张图的颜色换成红色')
+      await chat.fill(language.name === 'python' ? '请把刚才那张图的线条变成红色' : '把这一张图的颜色换成红色')
       await send.click()
       await expect(review).toBeVisible()
       const requestText = JSON.stringify(lastUser(dawn))
