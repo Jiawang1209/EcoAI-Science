@@ -5170,7 +5170,7 @@ export function ConversationView({
               const header = process ? <>
                 <ResponseIdentity provider={process.provider} label={process.provider ? (行回调.nameOf?.(process.provider) ?? process.provider) : agentLabel ? agentLabel(session.agentId) : session.agentId} model={process.model}/>
                 <ResponseProcessView key={`${session.sessionId}:${process.turnId}`} process={process} open={open}
-                  defaultPhaseOpen={workStepMode === "standard"} revealEntryId={搜索命中id}
+                  defaultPhaseOpen={workStepMode === "standard"} revealEntryId={搜索命中id} onOpenWeb={onOpenWeb}
                   workspace={session.remote?.cwd ?? processWorkspace ?? workspace}
                   waitingForPermission={process.latest && Boolean(待答权限)}
                   stopped={process.latest && (喊停过 || stoppedInputId === process.turnId)}

@@ -219,3 +219,21 @@ it('remembers each phase thought separately across both folds and retains origin
   fireEvent.click(phase);fireEvent.click(phase)
   expect(first().open).toBe(false);expect(second().open).toBe(false)
 })
+
+it('preserves progress links and routes local pages through the same viewer as answers', () => {
+  const open = vi.fn()
+  const progress: TranscriptItem = {
+    type: 'turn', id: 'progress-link', who: 'agent', final: true, progress: true,
+    text: '查看[本地预览](http://127.0.0.1:5173/)和[参考资料](https://example.invalid/ref)',
+  }
+  const { container } = render(<ConversationView session={session} items={[user, progress, ...tools, answer]}
+    agentLabel={() => 'DeepSeek'} onSend={() => {}} onOpenWeb={open} />)
+  expect(screen.queryByRole('link', {name:'本地预览'})).toBeNull()
+  fireEvent.click(container.querySelector('.response-process-head')!)
+  const link = screen.getByRole('link', {name:'参考资料'})
+  expect(link.getAttribute('href')).toBe('https://example.invalid/ref')
+  expect(link.closest('[data-turn-id]')?.getAttribute('data-turn-id')).toBe('progress-link')
+  expect(open).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('link', {name:'本地预览'}))
+  expect(open).toHaveBeenCalledWith('http://127.0.0.1:5173/')
+})

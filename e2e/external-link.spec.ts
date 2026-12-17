@@ -23,7 +23,7 @@ test.use({
     toolCall: {
       toolName: "bash",
       args: { command: "echo hi" },
-      say: "去看这个 [本机页面](http://127.0.0.1:59999/) 吧",
+      say: "去看这个 [外部页面](https://example.invalid/guide) 吧",
     },
   },
 })
@@ -34,8 +34,16 @@ test("**点消息里的外链，不会多出一个 Electron 窗口**", async ({ 
   await page.getByPlaceholder(/输入问题/).fill("给我个链接")
   await page.getByRole("button", { name: "发送", exact: true }).click()
 
-  const 链 = page.locator("a[href^='http']").first()
-  await expect(链).toBeVisible({ timeout: 30_000 })
+  const process = page.locator('main.main .response-process').first()
+  const head = process.locator('.response-process-head')
+  await expect(head).toBeVisible()
+  if (await head.getAttribute('aria-expanded') === 'false') await head.click()
+  const progress = process.locator('.response-progress')
+  await expect(progress).toContainText('外部页面')
+  const 链 = progress.getByRole('link', { name: '外部页面', exact: true })
+  await expect(链).toHaveAttribute('href', 'https://example.invalid/guide', { timeout: 3_000 })
+  await expect(链).toHaveAttribute("target", "_blank")
+  await expect(链).toBeVisible()
 
   const 数窗口 = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)
   const 前 = await 数窗口()
