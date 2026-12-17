@@ -6,11 +6,13 @@ import { absoluteFilePath, isAbsoluteFilePath, relativeFilePath, normalizeFilePa
 import {$collaborationReturn,takeCollaborationReturn,clearCollaborationReturn,pruneCollaborationReturn} from './state/collaboration-return.js'
 import {restoreCollaborationView} from './state/collaboration-view.js'
 import {createAutoArrangementRequester,stopAutoArrangement} from './auto-arrangement-request.js'
-import { scriptEditForReply, scriptEditReplyHasContext } from './code-editor-ai.js'
+import { hasScriptEditContext, scriptEditForReply, scriptEditReplyHasContext } from './code-editor-ai.js'
 import { followEditorScript, LinkedScript, openEditorFile } from './linked-script.js'
 import { CodeEditingContext, useStableCodeEditing } from './code-editing-context.js'
 import { createCodeEditorStore, editorDocumentPath, type EditorScope } from './state/code-editor.js'
 import { watchDraftRecovery } from './code-draft-recovery.js'
+import { ProjectResearchNotes } from './project-research-notes.js'
+import { researchExecutionHints, researchWorkspace } from './project-research.js'
 import { Topbar } from './topbar.js'
 import { selectionNavigation } from './selection-navigation.js'
 import type { VariableSample } from '../protocol/variable-sample.js'
@@ -3939,6 +3941,22 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     label: 文件所在?.label ?? t("本机"), cwd: 文件所在?.cwd,
   } : undefined
   const editorScopeRef = useRef(editorScope); editorScopeRef.current = editorScope
+  const 研究工作区 = session?.kind === 'native' && sessionId
+    ? researchWorkspace(当前工作区路径 ?? currentWorkspace, 文件所在) : undefined
+  const 当前研究工作区 = useRef(研究工作区?.key)
+  当前研究工作区.current = 研究工作区?.key
+  const 提取研究线索 = () => {
+    const labels = new Map<string, string>()
+    const documents = codeEditor.$documents.get()
+    for (const execution of codeEditor.$executions.get()) {
+      const doc = documents[execution.documentId]
+      if (doc?.scope.sessionId !== sessionId) continue
+      const file = doc?.path ?? doc?.draftPath
+      if (file) labels.set(execution.cellId, file)
+    }
+    return researchExecutionHints($笔记本cells.get(), labels)
+  }
+
   const editorReturnTenant = useRef<import('./state/right-dock.js').坞房客>('files')
   const showCodeEditor = () => {
     if ($rightDockTenant.get() !== 'code') editorReturnTenant.current = $rightDockTenant.get()
@@ -5772,6 +5790,16 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           */}
         <DockSwitch
           onIDE={ready && editorScope ? toggleIDE : undefined}
+          projectNotes={ready && appPage === "workbench" && view === "conversation" && 研究工作区 && sessionId ? (
+            <ProjectResearchNotes key={JSON.stringify([研究工作区.key, sessionId])} scope={研究工作区}
+              hints={提取研究线索} insert={text => {
+                if ($activeSessionId.get() !== sessionId || 当前研究工作区.current !== 研究工作区.key) return false
+                const draft = draftOf(sessionId)
+                if (hasScriptEditContext(draft) || /<!-- dawn-run:/.test(draft)) return false
+                setDraft(sessionId, draft ? `${draft}\n\n${text}` : text)
+                return true
+              }} />
+          ) : undefined}
           editing={editing}
           open={rightDockOpen}
           tenant={rightDockTenant}

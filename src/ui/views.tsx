@@ -1159,7 +1159,7 @@ export function 房客快捷键(who: 坞房客): string {
  * 没标签的 `＋`、`opacity: 0` 的删除键，两次作者的话都是「没有这个功能」）。
  */
 export function DockSwitch({
-  onIDE, editing,
+  onIDE, editing, projectNotes,
   open,
   tenant,
   onToggle,
@@ -1168,6 +1168,7 @@ export function DockSwitch({
   tenant: 坞房客
   onIDE?: (() => void) | undefined
   editing?: boolean
+  projectNotes?: React.ReactNode
   /** 开 / 收。**它不再切换房客**——那件事归坞头部那条标签条 */
   onToggle: () => void
 }) {
@@ -1205,6 +1206,7 @@ export function DockSwitch({
    */
   return (
     <div className="dock-switch">
+      {projectNotes}
       {onIDE && <Button variant="ghost" size="icon" aria-label={t("切换 IDE")} aria-pressed={!!editing}
         aria-keyshortcuts="Meta+Shift+L Control+Shift+L" data-tooltip={t("切换 IDE") + "  " + 房客快捷键("code")} onClick={onIDE}>
         <代码文件图标 />
