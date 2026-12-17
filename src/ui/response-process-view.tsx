@@ -5,6 +5,7 @@ import { processToolCommand, processToolFile, processToolPurpose, responseSectio
 import { useResponseThoughtExpansion } from './thinking-expansion.js'
 import { BrainCircuitIcon } from './brain-circuit.js'
 import { 对话描边图标, 文本文件图标, 终端图标, 铅笔图标 } from './icons.js'
+import { 消息网页卡 } from './web.js'
 import { AgentMarkdown } from './markdown.js'
 import { ServiceMark } from './service-mark.js'
 import { Button } from './primitives.js'
@@ -275,6 +276,7 @@ export function ResponseProcessView({process, open, onToggle, defaultPhaseOpen, 
           return <div key={`progress:${section.id}`} className="response-progress" data-turn-id={section.id}>
             <AgentMarkdown sourceId={section.id} text={section.text} streaming={false}
               {...(onOpenWeb ? {onOpenLocal: onOpenWeb} : {})} />
+            {process.complete && onOpenWeb ? <消息网页卡 text={section.text} onHere={onOpenWeb} /> : null}
           </div>
         }
         const ongoing = active && index === sections.length - 1

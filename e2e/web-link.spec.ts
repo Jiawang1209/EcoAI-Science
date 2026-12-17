@@ -52,14 +52,23 @@ async function 视图标题(app: import("@playwright/test").ElectronApplication)
   })
 }
 
+async function 服务进度(page: import("@playwright/test").Page) {
+  await 开一段临时会话(page)
+  await page.getByPlaceholder(/输入问题/).fill("起个服务")
+  await page.getByRole("button", { name: "发送", exact: true }).click()
+  const process = page.locator("main.main .response-process")
+  const head = process.locator(".response-process-head")
+  await expect(head).toBeVisible()
+  if (await head.getAttribute("aria-expanded") === "false") await head.click()
+  return process.locator(".response-progress")
+}
+
 test.describe("本机链接", () => {
   test("**点消息里的本机链接，右边就渲染出来**", async ({ dawn }) => {
     const { app, page } = dawn
-    await 开一段临时会话(page)
-    await page.getByPlaceholder(/输入问题/).fill("起个服务")
-    await page.getByRole("button", { name: "发送", exact: true }).click()
+    const progress = await 服务进度(page)
 
-    const 链 = page.locator("a[href^='http://127.0.0.1']").first()
+    const 链 = progress.locator("a[href^='http://127.0.0.1']").first()
     await expect(链).toBeVisible({ timeout: 30_000 })
     await 链.click()
 
@@ -70,11 +79,9 @@ test.describe("本机链接", () => {
 
   test("**那张卡在，「打开方式」两个去处都在**", async ({ dawn, 本机服务 }) => {
     const { app, page } = dawn
-    await 开一段临时会话(page)
-    await page.getByPlaceholder(/输入问题/).fill("起个服务")
-    await page.getByRole("button", { name: "发送", exact: true }).click()
+    const progress = await 服务进度(page)
 
-    const 卡 = page.locator(".weblink-card")
+    const 卡 = progress.locator(".weblink-card")
     await expect(卡).toBeVisible({ timeout: 30_000 })
     // **卡上要摆出要开的是哪儿**——只写「网站」的话人不知道它要去哪
     await expect(卡).toContainText(本机服务)

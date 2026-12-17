@@ -29,6 +29,7 @@
  * 变了就把新矩形推给主进程。
  */
 import { useCallback, useEffect, useRef, useState } from "react"
+import { 头一条网址 } from "../policy/local-url.js"
 import { 在组词 } from "./ime.js"
 import { Button } from "./primitives.js"
 import { 网页图标 } from "./icons.js"
@@ -351,6 +352,13 @@ export function WebPanel({
       ) : null}
     </div>
   )
+}
+
+/** 已结束的模型消息共用同一套网址识别和打开方式。 */
+export function 消息网页卡({ text, onHere }: { text: string; onHere: (url: string) => void }) {
+  const url = 头一条网址(text)
+  return url ? <网页卡 url={url} onHere={onHere}
+    onSystem={u => window.open(u, "_blank", "noopener,noreferrer")} /> : null
 }
 
 /**

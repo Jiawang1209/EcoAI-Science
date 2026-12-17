@@ -100,8 +100,7 @@ import { 读收起的组, 记收起的组, 读项目展开, 记项目展开 } fr
 import { AgentMarkdown } from "./markdown.js"
 import { AnsiText } from "./ansi-text.js"
 import { stripAnsi } from "./ansi.js"
-import { 网页卡 } from "./web.js"
-import { 头一条网址 } from "../policy/local-url.js"
+import { 消息网页卡 } from "./web.js"
 import { formatDuration, formatTokens, 多久之前, 年月日时分, 拆模型名, 短路径, 基名, 目录显示名 } from "./format.js"
 import { sessionActivity } from '../shared/session-activity.js'
 import { 代码文件图标, 分支图标, 归档图标, 归档描边图标, 时钟图标, 时钟描边图标, 闹钟描边图标, 加号描边图标, 对话图标, 文件夹图标, 文件图标, 加号图标, 圆加号图标, 实心圆加号图标, 终端图标, 停止图标, 下拉图标, 上箭头图标, 铅笔图标, 铅笔描边图标, 回退图标, 删除图标, 三角图标, 复制图标, 技能图标, 设置图标, 插件图标, 勾图标 , 关闭图标 , R图标, Python图标 , 服务器图标 , 文件夹描边图标, 对话描边图标, 服务器描边图标, 搜索图标, 电脑图标, 概览图标, 图片文件图标, 表格文件图标 } from "./icons.js"
@@ -6588,13 +6587,7 @@ function TranscriptRowImpl({
         {cases && cases.length > 0 && onOpenWeb ? (
           <案例卡片们 案例们={cases} 载图廊根们={loadGalleryRoots} 取图={loadLocalImage} onOpen={onOpenWeb} onPick={onPickCase} />
         ) : null}
-        {!mine && item.final && onOpenWeb && 头一条网址(item.text) ? (
-          <网页卡
-            url={头一条网址(item.text)!}
-            onHere={onOpenWeb}
-            onSystem={(u) => window.open(u, "_blank", "noopener,noreferrer")}
-          />
-        ) : null}
+        {!mine && item.final && onOpenWeb ? <消息网页卡 text={item.text} onHere={onOpenWeb} /> : null}
         {/**
          * **还在说的时候给一个会动的记号**（2026-08-10）。
          *
