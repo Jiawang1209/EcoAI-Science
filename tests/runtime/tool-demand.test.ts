@@ -34,6 +34,7 @@ it.each([
   ['把 Word 表格转成 Excel','docx_read xlsx_read'],
   ['用终端执行命令','bash terminal_execute'],
   ['让子智能体做文献检索','list_subagents subagent openalex_search crossref_search'],
+  ['检查当前派单工具说明，简单确认收到。','list_subagents subagent'],
   ['创建团队并启动科研批次','team_create start_science_batch'],
   ['记忆和技能','memory_list use_skill'],
   ['请向我提问，确认分析路线','ask_user_question get_analysis_route update_analysis_route'],

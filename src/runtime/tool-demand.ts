@@ -24,7 +24,7 @@ const groups: [string, RegExp, RegExp][] = [
   ['sra', /^sra_/, /\bsra\b|SR[ARXP]\d+|测序/i],
   ['uniprot', /^uniprot_/, /uniprot|蛋白质?/i],
   ['terminal', /^terminal_/, /终端|terminal/i],
-  ['agents', /^(?:[a-z]+_)?subagents?(?:_context_sources|_message)?$/, /子智能体|子代理|子\s*agent|并行|委派|分派|证据交接|交给.+(?:agent|scout)|sub[-_ ]?agents?/i],
+  ['agents', /^(?:[a-z]+_)?subagents?(?:_context_sources|_message)?$/, /子智能体|子代理|子\s*agent|并行|委派|分派|派单|证据交接|交给.+(?:agent|scout)|sub[-_ ]?agents?/i],
   ['team', /^(team_|bot_)/, /团队|协作|组队|多智能体|队友|成员|\b(team|bots?)\b/i],
   ['pipeline', /^(?:start_|resume_|cancel_)?science_(batch|pipeline)(?:_status)?$/, /科研流程|科研批次|科研流水线|批量分析|批处理|pipeline|batch/i],
   ['memory', /^(memory_|skill_propose$)/, /记忆|记住|偏好|remember|memory/i],
