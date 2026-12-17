@@ -58,6 +58,13 @@ describe('kernel image inspection', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('offers export when copying is unavailable', async () => {
+    render(<KernelOutputRow item={rich('image')} />)
+    fireEvent.click(screen.getByRole('button', { name: /^复制图片$/ }))
+    expect((await screen.findByRole('alert')).textContent).toBe('复制失败，请导出图片')
+    expect((screen.getByRole('button', { name: /^导出图片$/ }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
   it('clears export feedback when the inspected image changes', () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
     const panel = render(<KernelOutputRow item={rich('image')} />)

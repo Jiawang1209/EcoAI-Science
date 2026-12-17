@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { extname, join } from 'node:path'
+import type { Page } from '@playwright/test'
 import { test, expect, 在项目里开会话, 进坞, type DawnFixture } from './fixtures.js'
 
 const r = process.env.DAWN_TEST_R ?? '/usr/local/bin/R'
@@ -24,6 +25,29 @@ test.use({ dawnOptions: { realKernels: true, reply: '在侧边修改样式，再
 function originalBytes(src: string) {
   return src.includes(';base64,') ? Buffer.from(src.slice(src.indexOf(',') + 1), 'base64') : Buffer.from(decodeURIComponent(src.slice(src.indexOf(',') + 1)), 'utf8')
 }
+
+type CopiedFigure = { type: string; width: number; height: number; firstPixel: number[] }
+
+async function captureFigureClipboard(page: Page) {
+  // Inspect the real ClipboardItem at the browser boundary without changing the host clipboard.
+  return page.evaluate(() => {
+    const state = window as Window & { copiedFigure?: CopiedFigure }
+    Object.defineProperty(navigator.clipboard, 'write', { configurable: true, value: async (items: ClipboardItem[]) => {
+      const item = items[0]!
+      const blob = await item.getType('image/png')
+      const bitmap = await createImageBitmap(blob)
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+      const context = canvas.getContext('2d')!
+      context.drawImage(bitmap, 0, 0)
+      state.copiedFigure = {
+        type: blob.type, width: bitmap.width, height: bitmap.height,
+        firstPixel: Array.from(context.getImageData(0, 0, 1, 1).data),
+      }
+      bitmap.close()
+    } })
+  })
+}
+const copiedFigure = (page: Page) => page.evaluate(() => (window as Window & { copiedFigure?: CopiedFigure }).copiedFigure)
 
 async function saveNextImage(dawn: DawnFixture, path: string) {
   await dawn.app.evaluate(({ BrowserWindow }, target) => {
@@ -226,6 +250,10 @@ test('real R JPEG export keeps exact bytes and the Notebook shares the image vie
  await notebookImage.click()
  const dialog=page.getByRole('dialog',{name:'图形预览',exact:true})
  await expect(dialog.locator('img')).toHaveAttribute('src',src)
+ await captureFigureClipboard(page)
+ await dialog.getByRole('button',{name:'复制图片',exact:true}).click()
+ await expect(dialog.getByRole('status')).toHaveText('图片已复制')
+ expect(await copiedFigure(page)).toMatchObject({type:'image/png',width:400,height:300})
  await page.screenshot({path:info.outputPath('notebook-jpeg-expanded.png')})
  await page.keyboard.press('Escape')
  await expect(notebookImage).toBeFocused()
@@ -261,6 +289,10 @@ print("PYTHON_PLOT_TEXT_RETAINED")`
  await gallery.getByRole('button',{name:'上一张图',exact:true}).click()
  const pngSrc=(await image.getAttribute('src'))!
  await expect.poll(()=>image.evaluate(el=>(el as HTMLImageElement).naturalWidth)).toBe(8)
+ await captureFigureClipboard(page)
+ await gallery.getByRole('button',{name:'复制图片',exact:true}).click()
+ await expect(gallery.getByRole('status')).toHaveText('图片已复制')
+ expect(await copiedFigure(page)).toEqual({type:'image/png',width:8,height:8,firstPixel:[230,80,40,255]})
  const pngPath=join(dawn.dir,'python-original.png')
  await saveNextImage(dawn,pngPath)
  await gallery.getByRole('button',{name:'导出图片',exact:true}).click()
@@ -280,6 +312,10 @@ print("PYTHON_PLOT_TEXT_RETAINED")`
  await dialog.getByRole('button',{name:'Next figure',exact:true}).click()
  const svgSrc=(await dialog.locator('img').getAttribute('src'))!
  expect(originalBytes(svgSrc).toString('utf8')).toBe(svg)
+ await expect(dialog.getByText('Image copied.',{exact:true})).toHaveCount(0)
+ await dialog.getByRole('button',{name:'Copy image',exact:true}).click()
+ await expect(dialog.getByRole('status')).toHaveText('Image copied.')
+ expect(await copiedFigure(page)).toEqual({type:'image/png',width:180,height:70,firstPixel:[0,0,0,0]})
  const svgPath=join(dawn.dir,'python-original.svg')
  await saveNextImage(dawn,svgPath)
  await dialog.getByRole('button',{name:'Export image',exact:true}).click()
