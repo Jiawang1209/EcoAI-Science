@@ -5,7 +5,8 @@ import { atom, computed } from 'nanostores'
 import { t } from '../i18n/index.js'
 import { isAbsoluteFilePath } from '../file-navigation.js'
 import { scriptRuntimeIssue } from '../editor-runtime-diagnostic.js'
-import { createLinkedScriptEditRequest, createScriptEditRequest, createScriptInsertRequest, protectScriptEditPrompt, scriptEditResult, splitLinkedScriptPrompt, type ScriptEditRequest } from '../code-editor-ai.js'
+import type {EditorCodeQuote} from './selection-quotes.js'
+import { createLinkedScriptEditRequest, createScriptEditRequest, createScriptInsertRequest, protectScriptEditPrompt, referencedSelection, scriptEditResult, splitLinkedScriptPrompt, type ScriptEditRequest } from '../code-editor-ai.js'
 
 export type CodeOwner = { projectId?: string; sessionId?: string; connectionId?: string }
 export interface EditorScope {
@@ -194,6 +195,17 @@ export function createCodeEditorStore(services: EditorServices) {
       $editRequests.set([...$editRequests.get().slice(-31), request])
       return request.prompt
     },
+    prepareReferencedEdit(scopeKey: string, quote: EditorCodeQuote, instruction: string) {
+      const doc = get(quote.source.documentId)
+      if (doc.scope.key !== scopeKey || doc.scope.sessionId !== quote.source.sessionId) throw new Error(t("代码引用的原会话已变化"))
+      if (doc.saving || doc.running) throw new Error(t("脚本正在保存或运行，请稍后带入对话"))
+      const selection = referencedSelection(doc, quote.source.from, quote.source.to, quote.text)
+      const request = { ...createScriptEditRequest({ ...doc, selection }, doc.path ?? quote.source.label, crypto.randomUUID(), true),
+        referenceQuote: quote }
+      const prepared = protectScriptEditPrompt(request, instruction + '\n\n' + request.prompt)
+      $editRequests.set([...$editRequests.get().slice(-31), request])
+      return prepared
+    },
     prepareEdit(id: string, label: string, cursor?: number) {
       const doc = get(id)
       if (doc.saving || doc.running) throw new Error(t("脚本正在保存或运行，请稍后带入对话"))
@@ -230,6 +242,7 @@ export function createCodeEditorStore(services: EditorServices) {
       if (get(doc.id).text !== after) throw new Error(t("编辑器未应用修改，已保留原请求"))
       $appliedEdits.set([...$appliedEdits.get().slice(-31), request])
       $editRequests.set($editRequests.get().filter(r => r.id !== requestId))
+      if (request.source === 'reference' && doc.scope.kind === 'native' && doc.scope.sessionId) this.linkScript(doc.id, request.label)
       $editPreview.set(undefined)
     },
     applyProjectRewrite(scope: string, sources: readonly CodeDocument[], changes: readonly ProjectDraftChange[]) {

@@ -1,13 +1,14 @@
 import { isProjectScript } from '../protocol/script-content-search.js'
 import { 待存附件, 换写附件引用 } from '../files/attachment-names.js'
 import {focusQuotedComposer} from './focus-quoted-composer.js'
+import {formatConversationSelectionQuotes} from './selection-quote-prompt.js'
 import {PdfReadingProvider,requestPdfJump} from './pdf-reading-context.js'
 import { useDirectoryNavigation, type BrowserDirectory } from "./state/file-navigation.js"
 import { absoluteFilePath, isAbsoluteFilePath, relativeFilePath, normalizeFilePath, browserWorkspacePath, toggleExpandedFiles } from "./file-navigation.js"
 import {$collaborationReturn,takeCollaborationReturn,clearCollaborationReturn,pruneCollaborationReturn} from './state/collaboration-return.js'
 import {restoreCollaborationView} from './state/collaboration-view.js'
 import {createAutoArrangementRequester,stopAutoArrangement} from './auto-arrangement-request.js'
-import { hasScriptEditContext, scriptEditForReply, scriptEditReplyHasContext } from './code-editor-ai.js'
+import { hasScriptEditContext, referencedSelection, referencedScriptRequestId, requestsScriptChange, scriptEditForReply, scriptEditReplyHasContext } from './code-editor-ai.js'
 import { followEditorScript, LinkedScript, openEditorFile } from './linked-script.js'
 import { CodeEditingContext, useStableCodeEditing } from './code-editing-context.js'
 import type { ChatResultRepairPort } from './chat-result-repair.js'
@@ -21,7 +22,7 @@ import { Topbar } from './topbar.js'
 import { selectionNavigation } from './selection-navigation.js'
 import type { VariableSample } from '../protocol/variable-sample.js'
 import type { SelectionQuote } from '../protocol/selection-quotes.js'
-import { $selectionQuoteJump, addSelectionQuote, stageSelectionQuestion } from './state/selection-quotes.js'
+import { $selectionQuoteJump, addSelectionQuote, stageSelectionQuestion, type EditorCodeQuote } from './state/selection-quotes.js'
 import { resolveWorkbenchLayout, readWorkbenchProportions, saveWorkbenchProportions } from './workbench-layout.js'
 import { ProjectDialog } from './project-dialog.js'
 import { AppHome, HomeButton } from './app-home.js'
@@ -4006,6 +4007,18 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     return researchExecutionHints($笔记本cells.get(), labels)
   }
 
+  const restoreCodeQuoteDrafts = (id: string, withdrawn: readonly 撤回的话[]) => {
+    for (const input of withdrawn) {
+      const referenceId = referencedScriptRequestId(input.text)
+      if (!referenceId) continue
+      const quote = codeEditor.$editRequests.get().find(request => request.id === referenceId)?.referenceQuote
+      if (quote?.source.sessionId === id) {
+        try { addSelectionQuote(id, quote) }
+        catch (error) { note(error instanceof Error ? error.message : String(error)) }
+      } else note(t("代码引用已失效，请重新从原稿添加"))
+    }
+    退回输入框(id, withdrawn)
+  }
   const editorReturnTenant = useRef<import('./state/right-dock.js').坞房客>('files')
   const showCodeEditor = () => {
     if ($rightDockTenant.get() !== 'code') editorReturnTenant.current = $rightDockTenant.get()
@@ -4720,8 +4733,9 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   }
   const selectionQuoteJump = useStore($selectionQuoteJump)
   useEffect(() => {
-    const source = selectionQuoteJump?.quote.source
-    if (!source) return
+    const quote = selectionQuoteJump?.quote
+    if (!quote) return
+    const source = quote.source
     // A new source navigation supersedes earlier same-page session creation.
     invalidateAppNavigation()
     const navigation = quoteNavigation()
@@ -4731,7 +4745,20 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
       切到: (id, project) => { navigation.commit(() => route.切到(id, project)) },
       说没了: () => { if (navigation.current()) route.说没了() },
     }
-    if (source.kind === "pdf" && source.pdf) {
+    if (source.kind === "script") {
+      navigation.commit(() => {
+        const doc = codeEditor.$documents.get()[source.documentId]
+        if (!doc || source.sessionId !== $activeSessionId.get() || doc.scope.key !== editorScopeRef.current?.key) {
+          note(t("代码引用的原稿已关闭或选区已变化"))
+          return
+        }
+        try { referencedSelection(doc, source.from, source.to, quote.text) }
+        catch { note(t("代码引用的原稿已关闭或选区已变化")); return }
+        codeEditor.activateDocument(doc.scope.key, doc.id)
+        codeEditor.requestLocation(doc.id, source.line, source.column)
+        showCodeEditor()
+      })
+    } else if (source.kind === "pdf" && source.pdf) {
       requestPdfJump(source.pdf)
     } else if (source.kind === "terminal" && source.terminalId) {
       // The source jump owns terminal selection before its first asynchronous read.
@@ -5015,7 +5042,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
             : () => {
                 client
                   .get<{ withdrawn?: 撤回的话[] }>("abortSession", { sessionId: s.sessionId })
-                  .then((r) => 退回输入框(s.sessionId, r.withdrawn ?? []))
+                  .then((r) => restoreCodeQuoteDrafts(s.sessionId, r.withdrawn ?? []))
                   .catch(fail)
               }
           : undefined,
@@ -5051,7 +5078,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         client
           .get<{ withdrawn?: 撤回的话[] }>("editQueue", { sessionId: s.sessionId, id, action })
           .then((r) => {
-            if (r.withdrawn?.length) 退回输入框(s.sessionId, r.withdrawn)
+            if (r.withdrawn?.length) restoreCodeQuoteDrafts(s.sessionId, r.withdrawn)
           }),
       /**
        * **到坞里问**（调整方向，2026-09-25，spec §2）：只有主区那段有——坞里那段本来就在坞里。
@@ -6339,10 +6366,24 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 on跳完={跳完}
                 /* 发送、中止、权限卡、换模型……这一段自己的那套回调，与坞格共用一份（`对话回调`） */
                 {...对话回调(session, 主槽)}
-                prepareMessage={session.kind === "native" && editorScope ? text => {
+                prepareMessage={session.kind === "native" && editorScope ? (text, quotes, original) => {
                   if (parseBotCommand(text)) return text
                   if (editorScopeRef.current?.key !== editorScope.key) throw new Error(t("会话工作区已变化，请在当前会话重新发送"))
-                  return codeEditor.prepareLinkedEdit(editorScope.key, text)
+                  const referenceId = original && referencedScriptRequestId(original)
+                  if (referenceId) {
+                    const previous = [...codeEditor.$editRequests.get(), ...codeEditor.$appliedEdits.get()]
+                      .find(request => request.id === referenceId && request.scopeKey === editorScope.key)
+                    const quote = previous?.referenceQuote
+                    if (!quote) throw new Error(t("代码引用已失效，请重新从原稿添加"))
+                    return requestsScriptChange(text) ? codeEditor.prepareReferencedEdit(editorScope.key, quote, text)
+                      : formatConversationSelectionQuotes([quote], text)
+                  }
+                  const codeQuotes = (quotes ?? []).filter((quote): quote is EditorCodeQuote => quote.source.kind === 'script')
+                  if (!codeQuotes.length) return codeEditor.prepareLinkedEdit(editorScope.key, text)
+                  if (hasScriptEditContext(text)) throw new Error(t("输入框已有脚本请求，请先发送或清空"))
+                  if (!requestsScriptChange(text)) return text.trim() ? text : t("请解释引用的代码")
+                  if (codeQuotes.length !== 1) throw new Error(t("请只保留一个要修改的代码引用"))
+                  return codeEditor.prepareReferencedEdit(editorScope.key, codeQuotes[0]!, text)
                 } : undefined}
                 scriptContext={session.kind === "native" && editorScope && !(rightDockOpen && rightDockTenant === "code") ? <LinkedScript store={codeEditor} scopeKey={editorScope.key} placement="header" onOpen={showCodeEditor} /> : undefined}
                 onNewSession={() => openFromSession(session)}
@@ -6653,6 +6694,14 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                   const current = draftOf(sessionId)
                   setDraft(sessionId, current ? `${current}\n\n${text}` : text)
                 }}
+                onQuoteCode={session?.kind === "native" && editorScope ? quote => {
+                  if ($activeSessionId.get() !== quote.source.sessionId || editorScopeRef.current?.key !== editorScope.key) {
+                    throw new Error(t("代码引用的原会话已变化"))
+                  }
+                  addSelectionQuote(quote.source.sessionId, quote)
+                  focusQuotedComposer('main.main textarea.composer-field', quote.source.sessionId,
+                    () => $activeSessionId.get() === quote.source.sessionId)
+                } : undefined}
                 onInterrupt={language => sessionId ? client.get('interruptKernel', { sessionId, language }) : Promise.reject(new Error(t("没有会话，跑不了")))}
               />
               </Suspense>

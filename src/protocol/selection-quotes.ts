@@ -12,7 +12,9 @@ export const SelectionQuoteSchema = z.object({
 }).strict()
 export type SelectionQuote = z.infer<typeof SelectionQuoteSchema>
 
-export function formatSelectionQuotes(quotes: readonly SelectionQuote[], instruction: string): string {
+type QuoteText = Pick<SelectionQuote, 'text'> & {source: Pick<SelectionQuote['source'], 'label' | 'pdf'>}
+
+export function formatSelectionQuotes<T extends QuoteText>(quotes: readonly T[], instruction: string): string {
   if (!quotes.length) return instruction
   return quotes.map(q => `引用（来源：${q.source.label}）：\n${(q.source.pdf?.textOrigin==='ocr'?'[OCR recognition; verify against the page image]\n'+q.text:q.text).split(/\r\n|\n|\r/).map(line => `> ${line}`).join('\n')}${q.source.pdf ? '\n[PDF p.' + q.source.pdf.page + '](' + pdfReferenceUrl(q.source.pdf.region?q.source.pdf:{...q.source.pdf,quote:q.text}) + ')' : ''}`).join('\n\n') + '\n\n' + instruction
 }

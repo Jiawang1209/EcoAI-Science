@@ -1,8 +1,7 @@
-import type {SelectionQuote} from '../protocol/selection-quotes.js'
 import {Button} from './primitives.js'
 import {t,tf} from './i18n/index.js'
-import {requestSelectionQuoteSource} from './state/selection-quotes.js'
-export function SelectionQuoteCards({quotes,onRemove,disabled=false}:{quotes:readonly SelectionQuote[];onRemove:(id:string)=>void;disabled?:boolean|undefined}){
+import {requestSelectionQuoteSource,type ComposerQuote} from './state/selection-quotes.js'
+export function SelectionQuoteCards({quotes,onRemove,disabled=false}:{quotes:readonly ComposerQuote[];onRemove:(id:string)=>void;disabled?:boolean|undefined}){
   if(!quotes.length)return null
   return <div className="selection-quote-cards" aria-label={t("待发引用")}>{quotes.map((quote,index)=><div className="selection-quote-card" key={quote.id}>
     <Button variant="ghost" size="inline" className="selection-quote-source" onClick={()=>requestSelectionQuoteSource(quote)} aria-label={tf("查看引用来源 {0}",index+1)}>{quote.source.label}</Button>

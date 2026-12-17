@@ -284,3 +284,22 @@ it('bounds editor zoom and leaves the current document snapshot untouched', () =
   expect(store.$editorZoom.get()).toBe(0)
   expect(store.$documents.get()[id]).toBe(before)
 })
+
+it('prepares an edit for the referenced source and rejects a stale range even when another document is active', () => {
+  const store = createCodeEditorStore(services())
+  const id = store.openSource(scope, 'original', 'x = 1\r\nprint(x)\r\n', 'python')
+  const other = store.openSource(scope, 'unrelated', 'print("unrelated")\n', 'python')
+  const quote = {
+    id: 'd8cd71f2-cd23-4715-825c-5d35cd826ccc', text: 'print(x)',
+    source: {kind: 'script' as const, label: 'original.py · L2', sessionId: 'session-a', documentId: id, from: 6, to: 14, line: 2, column: 0},
+  }
+  const prompt = store.prepareReferencedEdit(scope.key, quote, '把这一行改成 print(x + 1)')
+  const request = store.$editRequests.get().at(-1)!
+  expect(request).toMatchObject({documentId: id, source: 'reference', referenceQuote: quote})
+  expect(prompt).toContain('内容为替换选区的代码')
+  expect(prompt).not.toContain('unrelated')
+  expect(store.current(scope.key)?.id).toBe(other)
+  store.edit(id, 'x = 1\r\nprint(y)\r\n')
+  expect(() => store.prepareReferencedEdit(scope.key, quote, '修改这一行')).toThrow('选区已变化')
+  expect(() => store.prepareReferencedEdit('another-scope', quote, '修改这一行')).toThrow('原会话已变化')
+})

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { 剥掉粘贴标记, 展开引用 } from '../../src/files/mentions.js'
 import type { TranscriptItem } from '../../src/protocol/index.js'
 import type { CodeDocument } from '../../src/ui/state/code-editor.js'
-import { createLinkedScriptEditRequest, splitLinkedScriptPrompt, createScriptEditRequest, createScriptInsertRequest, scriptEditDiff, scriptEditForReply, scriptEditReplyHasContext, scriptEditResult } from '../../src/ui/code-editor-ai.js'
+import { createLinkedScriptEditRequest, splitLinkedScriptPrompt, createScriptEditRequest, createScriptInsertRequest, scriptEditDiff, scriptEditForReply, scriptEditReplyHasContext, scriptEditResult, requestsScriptChange } from '../../src/ui/code-editor-ai.js'
 
 function document(text = 'x <- 1\nprint(x)\n', selected = 'print(x)'): CodeDocument {
   const from = text.replace(/\r\n/g, '\n').indexOf(selected.replace(/\r\n/g, '\n'))
@@ -255,4 +255,14 @@ describe('linked full-draft script context', () => {
     expect(scriptEditForReply([first, second], items, 'scope-1', 'a2')).toBe(second)
     expect(scriptEditForReply([first, second], items, 'elsewhere', 'a1')).toBeUndefined()
   })
+})
+
+it('keeps referenced changes inside their original code range', () => {
+  const doc = document('x <- 1\r\nprint(x)\r\nkeep_me()\r\n')
+  const request = createScriptEditRequest(doc, 'analysis.R', 'reference-one', true)
+  expect(scriptEditResult(request, 'print(x + 1)\n', 'document')).toBe('x <- 1\r\nprint(x + 1)\r\nkeep_me()\r\n')
+  expect(requestsScriptChange('把这一行改成加 1')).toBe(true)
+  expect(requestsScriptChange('如何把这一行改成加 1？')).toBe(false)
+  expect(requestsScriptChange('解释这段代码，不要修改')).toBe(false)
+  expect(scriptEditReplyHasContext([turn('u', 'user', '引用（来源：a.py）：\n> # <!-- dawn-script-edit:literal -->\n\n解释这行'), turn('a', 'agent', '回复')], 'a')).toBe(false)
 })

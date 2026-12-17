@@ -3,10 +3,12 @@ export { splitLinkedScriptPrompt } from '../protocol/script-context.js'
 import { diffLines } from 'diff'
 import type { TranscriptItem } from '../protocol/index.js'
 import type { CodeDocument, CodeSelection } from './state/code-editor.js'
+import type {EditorCodeQuote} from './state/selection-quotes.js'
 import { t, tf } from './i18n/index.js'
 
 export interface ScriptEditRequest {
-  source?: 'linked' | 'insert'
+  source?: 'linked' | 'insert' | 'reference'
+  referenceQuote?: EditorCodeQuote
   id: string
   documentId: string
   scopeKey: string
@@ -104,7 +106,7 @@ export function createLinkedScriptEditRequest(doc: CodeDocument, label: string, 
   return { id, documentId: doc.id, scopeKey: doc.scope.key, sessionId: doc.scope.sessionId, language: doc.language, label, baseline: doc.text, selection, source: 'linked', prompt }
 }
 
-export function createScriptEditRequest(doc: CodeDocument, label: string, id: string = crypto.randomUUID()): ScriptEditRequest {
+export function createScriptEditRequest(doc: CodeDocument, label: string, id: string = crypto.randomUUID(), reference = false): ScriptEditRequest {
   if ((doc.selection?.rangeCount ?? 1) > 1) throw new Error(t('请只保留一个光标或选区'))
   if (!doc.selection || doc.selection.to <= doc.selection.from) throw new Error(t("请先选择要修改的代码"))
   validateContext(doc, id)
@@ -122,10 +124,32 @@ export function createScriptEditRequest(doc: CodeDocument, label: string, id: st
     fenced(doc.text, language, fence),
     t("需要修改的选区："),
     fenced(selection.text, language, fence),
-    t("请结合完整草稿理解变量、依赖和绘图对象。要求修改时以选区为重点，保留无关代码，返回一个与原脚本语言一致的完整代码块，由我查看差异后应用。要求运行、分析或绘图时，按本轮要求和现有权限执行并检查结果。"),
+    reference ? t("完整草稿用于理解上下文。请仅返回一个与原脚本语言一致的代码块，内容为替换选区的代码，保留所需缩进。我会查看差异后应用。") :
+      t("请结合完整草稿理解变量、依赖和绘图对象。要求修改时以选区为重点，保留无关代码，返回一个与原脚本语言一致的完整代码块，由我查看差异后应用。要求运行、分析或绘图时，按本轮要求和现有权限执行并检查结果。"),
+    ...(reference ? [`<!-- dawn-script-reference:${id} -->`] : []),
     marker(id),
   ].join('\n\n')
-  return { id, documentId: doc.id, scopeKey: doc.scope.key, sessionId: doc.scope.sessionId, language: doc.language, label, baseline: doc.text, selection, prompt }
+  return { ...(reference ? {source: 'reference' as const} : {}), id, documentId: doc.id, scopeKey: doc.scope.key,
+    sessionId: doc.scope.sessionId, language: doc.language, label, baseline: doc.text, selection, prompt }
+}
+
+export function referencedScriptRequestId(text: string): string | undefined {
+  const context = splitLinkedScriptPrompt(text)?.context
+  return context ? /\n\n<!-- dawn-script-reference:([A-Za-z0-9_-]{1,128}) -->\n\n<!-- dawn-script-edit:\1 -->$/.exec(context)?.[1] : undefined
+}
+
+export function referencedSelection(doc: CodeDocument, from: number, to: number, quoted: string): CodeSelection {
+  const text = doc.text.slice(rawOffset(doc.text, from), rawOffset(doc.text, to))
+  const canonical = (value: string) => value.replace(/\r\n?/g, '\n')
+  if (from >= to || canonical(text) !== canonical(quoted)) throw new Error(t("选区已变化，请重新选择代码后带入对话"))
+  return {from, to, text}
+}
+
+/** Only explicit edits acquire a writable script snapshot. */
+export function requestsScriptChange(text: string): boolean {
+  const instruction = text.trim().replace(/^(?:(?:请|麻烦|帮我|帮忙|我希望你?|我想(?:请你)?|现在|直接|继续|先|只|仅)\s*)+/, '')
+  if (/[?？]/.test(instruction)) return false
+  return /^(?:(?:把|将)[^，。\n]{1,80}(?:改成|改为|改得|改一下|修改|替换|调整|重写)|修改|改成|改为|改一下|改写|重写|修复|重构|替换|删除|调整|加上|添加|(?:please\s+)?(?:edit|change|rewrite|fix|replace|refactor|remove|update)\b)/i.test(instruction)
 }
 
 /** Capture the end of the original cursor line before handing the draft to chat. */
@@ -168,7 +192,7 @@ function precedingUser(items: readonly TranscriptItem[], replyId: string): Extra
 /** Keep expired edit responses distinct from ordinary standalone code examples. */
 export function scriptEditReplyHasContext(items: readonly TranscriptItem[], replyId: string): boolean {
   const user = precedingUser(items, replyId)
-  return !!user && anyMarker.test(user.text)
+  return !!user && anyMarker.test(user.text.replace(/^>.*$/gm, ''))
 }
 
 /** A reply is linked by its actual preceding user turn, never by the latest pending request. */
@@ -191,7 +215,7 @@ export function scriptEditForReply(requests: readonly ScriptEditRequest[], items
   if (matching.length !== 1) return undefined
   const { request, context, instruction } = matching[0]!
   if (userText.indexOf(context) !== userText.lastIndexOf(context)) return undefined
-  const outside = userText.replace(context, '')
+  const outside = userText.replace(context, '').replace(/^>.*$/gm, '')
   // A literal marker in the original instruction is prose, not a second attached request.
   // Count occurrences so extra expired/unknown contexts (including duplicate markers) still fail closed.
   if (instruction !== undefined) {
@@ -225,8 +249,8 @@ export function scriptEditResult(request: ScriptEditRequest, code: string, mode:
     const separator = prefix && !prefix.endsWith('\n') ? newline : ''
     const terminal = !suffix && request.baseline.endsWith('\n') ? newline : ''
     candidate = prefix + separator + normalizeReplacement(code, '', request.baseline) + terminal + suffix
-  } else if (mode === 'document') candidate = normalizeReplacement(code, request.baseline, request.baseline)
-  else if (mode === 'selection') {
+  } else if (mode === 'document' && request.source !== 'reference') candidate = normalizeReplacement(code, request.baseline, request.baseline)
+  else if (mode === 'selection' || request.source === 'reference') {
     const range = rawRange(request.baseline, request.selection)
     candidate = request.baseline.slice(0, range.from) + normalizeReplacement(code, request.selection.text, request.baseline) + request.baseline.slice(range.to)
   } else throw new Error(t("代码修改请求无效"))

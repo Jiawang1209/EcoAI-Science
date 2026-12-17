@@ -48,6 +48,7 @@ import { researchExecutionHints } from './project-research.js'
 import { scriptRuntimeIssue, type ScriptRuntimeIssue } from './editor-runtime-diagnostic.js'
 import { runtimeNameHints, runtimeNameQuery, type RuntimeNameQuery } from './editor-runtime-name-hints.js'
 import { EditorScriptContextMenu } from './editor-script-context-menu.js'
+import type {EditorCodeQuote} from './state/selection-quotes.js'
 import { REPAIR_RETRIES, runScriptRepair, type RepairProgress } from './editor-script-repair.js'
 import { Button, EmptyState } from './primitives.js'
 import { 关闭图标 } from './icons.js'
@@ -282,7 +283,7 @@ type ScriptTool =
   | { id: string; kind: 'imports'; source: CodeDocument; change: ImportSuggestion; lines: ScriptDiffLine[] }
   | { id: string; kind: 'selection-rewrite'; source: SelectionRewriteSource }
 
-export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAttachScript, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, previewFormat, findProjectScripts, findScriptContent, inlineCompletion, selectionRewrite, projectRewrite, kernelObjects }: {
+export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuoteCode, canAttachScript, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, previewFormat, findProjectScripts, findScriptContent, inlineCompletion, selectionRewrite, projectRewrite, kernelObjects }: {
   store: CodeEditorStore
   scopeKey: string
   cells: readonly Cell[]
@@ -300,6 +301,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
   findScriptContent?: FindProjectScriptContent | undefined
   loadExecutionEnvironment?: LoadExecutionEnvironment | undefined
   onAsk?: ((text: string) => void) | undefined
+  onQuoteCode?: ((quote: EditorCodeQuote) => void) | undefined
   canAttachScript?: (() => boolean) | undefined
   onInterrupt?: ((language: 'python' | 'R') => Promise<unknown>) | undefined
 }) {
@@ -559,6 +561,31 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
         t("完整草稿与选区已带入当前对话，填写修改要求后发送"))
     } catch (error) { setLocalError(error instanceof Error ? error.message : String(error)) }
   }
+  const quoteCode = () => {
+    if (!onQuoteCode || currentScope.current !== scopeKey || store.current(scopeKey)?.id !== doc.id) return
+    const view = editor.current
+    const sessionId = doc.scope.sessionId
+    if (!view || !sessionId || view.composing || view.state.readOnly || view.state.sliceDoc() !== doc.text ||
+        view.state.selection.ranges.length !== 1 || view.state.selection.main.empty) return
+    const {from, to} = view.state.selection.main
+    const first = view.state.doc.lineAt(from)
+    const last = view.state.doc.lineAt(to - 1)
+    const file = (doc.path ?? path).split('/').at(-1)?.replace(/[\r\n]/g, ' ').slice(0, 155) || t("未保存脚本")
+    try {
+      onQuoteCode({
+        id: crypto.randomUUID(), text: view.state.sliceDoc(from, to),
+        source: {
+          kind: 'script', sessionId, documentId: doc.id, from, to, line: first.number, column: from - first.from,
+          label: `${file} · L${first.number}${last.number === first.number ? '' : '–' + last.number}`,
+        },
+      })
+      setLocalError(undefined)
+      setNotice(undefined)
+    } catch (error) {
+      setLocalError(error instanceof Error ? error.message : String(error))
+    }
+  }
+  const askAboutSelection = onQuoteCode ? quoteCode : onAsk ? () => ask() : undefined
   const applyAI = (mode: 'document' | 'selection') => {
     if (!editPreview) return
     try {
@@ -821,7 +848,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
         const activate = () => { if (store.current(scopeKey)?.id !== id) store.activateDocument(scopeKey, id) }
         return <div className="code-editor-pane" key={id} data-active={activePane} onFocusCapture={activate}>
           <EditorScriptContextMenu editor={paneView} report={setLocalError}
-            ask={activePane && onAsk && !draft.running && !draft.saving ? () => ask() : undefined}
+            ask={activePane && !draft.running && !draft.saving ? askAboutSelection : undefined}
             generate={activePane && canGenerate ? () => ask(true) : undefined}>
             <CodeInput document={draft} store={store} wordWrap={wordWrap} editorZoom={editorZoom} editor={paneView}
               label={split ? (index ? t('右栏') : t('左栏')) + ' · ' +

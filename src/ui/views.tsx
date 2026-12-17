@@ -11,8 +11,9 @@ import { isKernelPlotMediaType } from './kernel-plot-model.js'
 import { SelectionActions } from './selection-actions.js'
 import { SelectionQuoteCards } from './selection-quote-cards.js'
 import { type SelectionQuote } from '../protocol/selection-quotes.js'
+import { referencedScriptRequestId } from './code-editor-ai.js'
 import {formatConversationSelectionQuotes} from './selection-quote-prompt.js'
-import { $selectionQuotes, $selectionQuoteJump, selectionQuoteSourceHandled, acknowledgeSelectionQuoteSource, addSelectionQuote, removeSelectionQuote, takeSelectionQuotes, restoreSelectionQuotes, finishSelectionQuotes } from './state/selection-quotes.js'
+import { $selectionQuotes, $selectionQuoteJump, selectionQuoteSourceHandled, acknowledgeSelectionQuoteSource, addSelectionQuote, removeSelectionQuote, takeSelectionQuotes, restoreSelectionQuotes, finishSelectionQuotes, type ComposerQuote } from './state/selection-quotes.js'
 import { splitLinkedScriptPrompt } from "./code-editor-ai.js"
 import {useComposerAttachments} from './use-composer-attachments.js'
 import { ProjectInfo } from './project-info.js'
@@ -4071,7 +4072,7 @@ export function ConversationView({
   onOpenRoute?: (() => void) | undefined
   allowBotDispatch?: boolean | undefined
   /** Snapshot linked editor context before clear/echo/queue; a thrown error preserves input. */
-  prepareMessage?: ((text: string) => string) | undefined
+  prepareMessage?: ((text: string, quotes?: readonly ComposerQuote[], original?: string) => string) | undefined
   executionCells?: readonly Cell[] | undefined
   loadExecutionEnvironment?: LoadExecutionEnvironment | undefined
   onOpenExecutionSource?: ((cell: ExecutionCell) => void) | undefined
@@ -4612,7 +4613,7 @@ export function ConversationView({
   const 行回调最新 = useRef({
     nameOf: (_id: string): string | undefined => undefined,
     onPickCase: (_text: string) => {},
-    onResend: (_text: string) => {},
+    onResend: (_text: string, _original?: string) => {},
     onBranch: (_id: string) => {},
     onRewind: (_id: string) => {},
     确保可见: (_id: string) => {},
@@ -4629,14 +4630,18 @@ export function ConversationView({
       })
       设位置(-1)
     },
-    onResend: (text) => {
+    onResend: (text, original) => {
       const instruction = splitLinkedScriptPrompt(text)?.instruction ?? text
       const restore = (error: unknown) => {
         退回输入框(session.sessionId, [{ text: instruction }])
         设发送出错(error instanceof Error ? error.message : String(error))
       }
       let prepared: string
-      try { prepared = prepareMessage && !instruction.trimStart().startsWith("/") ? prepareMessage(instruction) : instruction }
+      try {
+        prepared = prepareMessage && !instruction.trimStart().startsWith("/")
+          ? original && referencedScriptRequestId(original) ? prepareMessage(instruction, undefined, original) : prepareMessage(instruction)
+          : instruction
+      }
       catch (error) { restore(error); return }
       // A historical edit is a new manual request: use the current draft for both echo and send.
       const 撤 = busy && onAbort ? undefined : onEcho?.(剥掉粘贴标记(prepared))
@@ -4683,7 +4688,7 @@ export function ConversationView({
     () => ({
       nameOf: (id: string) => 行回调最新.current.nameOf(id),
       onPickCase: (text: string) => 行回调最新.current.onPickCase(text),
-      onResend: (text: string) => 行回调最新.current.onResend(text),
+      onResend: (text: string, original?: string) => 行回调最新.current.onResend(text, original),
       onBranch: (id: string) => 行回调最新.current.onBranch(id),
       onRewind: (id: string) => 行回调最新.current.onRewind(id),
       确保可见: (id: string) => 行回调最新.current.确保可见(id),
@@ -5410,7 +5415,10 @@ export function ConversationView({
            * 上一版只写 `busy` 当场误伤了它，两条内核 e2e 全红。
            */
           if (prepareMessage && !原话.startsWith("/")) {
-            try { text = prepareMessage(text) }
+            try {
+              const quotes = $selectionQuotes.get()[session.sessionId]
+              text = quotes?.length ? prepareMessage(text, quotes) : prepareMessage(text)
+            }
             catch (error) {
               设发送出错(error instanceof Error ? error.message : String(error))
               return
@@ -5431,6 +5439,8 @@ export function ConversationView({
            * 而屏幕上什么都没有，那正是作者看见的「没有任何反应」。
            */
           const 这次的引用 = takeSelectionQuotes(session.sessionId)
+          // An edit envelope already carries the selected code alongside the full snapshot.
+          const 发送引用 = referencedScriptRequestId(text) ? 这次的引用.filter(quote => quote.source.kind !== 'script') : 这次的引用
           const 这次的图 = 待发图
           const 这次的文件 = 待发文件
           设待发图([])
@@ -5456,7 +5466,7 @@ export function ConversationView({
           const 撤回显 = 送法
             ? undefined
             : onEcho?.(
-                formatConversationSelectionQuotes(这次的引用, 剥掉粘贴标记(text)),
+                formatConversationSelectionQuotes(发送引用, 剥掉粘贴标记(text)),
                 这次的图.flatMap((x) => (x.预览 ? [x.预览] : [])),
               )
           void (async () => {
@@ -5496,7 +5506,7 @@ export function ConversationView({
               if (rules) return onSend(终文, undefined, 送法, rules, allowGoal && !送法 ? 'composer' : undefined)
             }
             if (scriptEnvelope) 终文 += scriptEnvelope
-            终文 = formatConversationSelectionQuotes(这次的引用, 终文)
+            终文 = formatConversationSelectionQuotes(发送引用, 终文)
             return 这次的图.length > 0
               ? onSend(终文, 这次的图.map(报给协议), ...(送法 ? [送法] : []))
               : 送法
@@ -6272,7 +6282,7 @@ function TranscriptRowImpl({
    *
    * **不给就没有「修改」这颗**——一个点了没反应的按钮比没有更坏。
    */
-  onResend?: ((text: string) => void) | undefined
+  onResend?: ((text: string, original?: string) => void) | undefined
   /** 已完成轮在简洁模式收纳思考时使用；只隐藏过程字段，答复正文仍留在行内 */
   hideThinking?: boolean | undefined
   hideIdentity?: boolean | undefined
@@ -6396,7 +6406,7 @@ function TranscriptRowImpl({
               if (e.key === "Escape") 设编辑(undefined)
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault()
-                if (编辑.trim()) onResend?.(编辑)
+                if (编辑.trim()) onResend?.(编辑, item.text)
                 设编辑(undefined)
               }
             }}
@@ -6412,7 +6422,7 @@ function TranscriptRowImpl({
               size="inline"
               disabled={!编辑.trim()}
               onClick={() => {
-                onResend?.(编辑)
+                onResend?.(编辑, item.text)
                 设编辑(undefined)
               }}
             >

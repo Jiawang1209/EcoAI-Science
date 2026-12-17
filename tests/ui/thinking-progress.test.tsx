@@ -34,7 +34,9 @@ describe("思考段落摘要组件", () => {
     window.getSelection()!.addRange(range);fireEvent.mouseUp(original)
     fireEvent.click(screen.getByRole('button',{name:'添加到对话'}))
     const quote=$selectionQuotes.get()[session.sessionId]![0]!
-    expect(quote.source.itemId).toBe('a2')
+    if (quote.source.kind !== 'conversation') throw new Error('Expected a conversation quote')
+    const sourceId = quote.source.itemId
+    expect(sourceId).toBe('a2')
     window.getSelection()!.removeAllRanges()
     hub.ingest(session.sessionId,{kind:'tool_start',sessionId:session.sessionId,toolCallId:'check',toolName:'bash',input:{command:'pwd'}})
     hub.ingest(session.sessionId,{kind:'tool_end',sessionId:session.sessionId,toolCallId:'check',toolName:'bash',isError:false,text:'ok',truncated:false,bytes:2})
@@ -42,7 +44,7 @@ describe("思考段落摘要组件", () => {
     hub.ingest(session.sessionId,{kind:'thinking',sessionId:session.sessionId,delta:'相同的检查原文'})
     rerender(frame())
     const current=hub.peekItems(session.sessionId).find(x=>x.type==='turn'&&x.who==='agent')!
-    expect(current.id).not.toBe(quote.source.itemId)
+    expect(current.id).not.toBe(sourceId)
     fireEvent.click(conversation().querySelector('.response-phase-head')!)
     const scroll=vi.fn()
     Object.defineProperty(HTMLElement.prototype,'scrollIntoView',{configurable:true,value:scroll})
@@ -50,7 +52,7 @@ describe("思考段落摘要组件", () => {
     await waitFor(()=>expect(conversation().querySelector('.response-thought')?.getAttribute('data-search-hit')).toBe('true'))
     const thoughts=conversation().querySelectorAll<HTMLDetailsElement>('.response-thought')
     expect(thoughts[0]?.open).toBe(true)
-    expect(thoughts[0]?.dataset.sourceTurnId).toBe(quote.source.itemId)
+    expect(thoughts[0]?.dataset.sourceTurnId).toBe(sourceId)
     expect(thoughts[1]?.dataset.searchHit).toBeUndefined()
     expect(scroll.mock.instances).toContain(thoughts[0])
     expect(container.querySelectorAll('.conversation')[1]?.querySelector('.response-process-head')?.getAttribute('aria-expanded')).toBe('false')
