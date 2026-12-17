@@ -7,5 +7,5 @@ export const KernelVariableContextSchema = z.object({
 
 export type KernelVariableContext = z.infer<typeof KernelVariableContextSchema>
 
-export const KernelObjectCandidatesSchema = z.enum(['members', 'exports', 'names'])
+export const KernelObjectCandidatesSchema = z.enum(['members', 'exports', 'names', 'inventory'])
 export type KernelObjectCandidates = z.infer<typeof KernelObjectCandidatesSchema>

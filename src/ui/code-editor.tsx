@@ -285,7 +285,7 @@ type ScriptTool =
   | { id: string; kind: 'imports'; source: CodeDocument; change: ImportSuggestion; lines: ScriptDiffLine[] }
   | { id: string; kind: 'selection-rewrite'; source: SelectionRewriteSource }
 
-export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuoteCode, onRedrawPlot, canAttachScript, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, previewFormat, findProjectScripts, findScriptContent, inlineCompletion, selectionRewrite, projectRewrite, kernelObjects }: {
+export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuoteCode, onRedrawPlot, onAttachEnvironment, canAttachScript, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, previewFormat, findProjectScripts, findScriptContent, inlineCompletion, selectionRewrite, projectRewrite, kernelObjects }: {
   store: CodeEditorStore
   scopeKey: string
   cells: readonly Cell[]
@@ -305,6 +305,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
   onAsk?: ((text: string) => void) | undefined
   onQuoteCode?: ((quote: EditorCodeQuote) => void) | undefined
   onRedrawPlot?: ((request: ScriptEditRequest, code: string, applied: string) => Promise<void>) | undefined
+  onAttachEnvironment?: ((doc: CodeDocument) => Promise<void>) | undefined
   canAttachScript?: (() => boolean) | undefined
   onInterrupt?: ((language: 'python' | 'R') => Promise<unknown>) | undefined
 }) {
@@ -346,6 +347,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
   const location = useStore(store.$location)
   const [dataWriteback, setDataWriteback] = useState<{ id: string; request: ConfirmRequest }>()
   const [notice, setNotice] = useState<string>()
+  const [readingEnvironment, setReadingEnvironment] = useState(false)
   const [localError, setLocalError] = useState<string>()
   const [editApplyError, setEditApplyError] = useState<string>()
   const [automaticInlineFor, setAutomaticInlineFor] = useState<string>()
@@ -587,6 +589,15 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
     } catch (error) {
       setLocalError(error instanceof Error ? error.message : String(error))
     }
+  }
+  const attachEnvironment = async () => {
+    if (!onAttachEnvironment || readingEnvironment) return
+    setReadingEnvironment(true)
+    setLocalError(undefined)
+    try { await onAttachEnvironment(doc) }
+    catch (error) {
+      if (currentId.current === doc.id) setLocalError(error instanceof Error ? error.message : String(error))
+    } finally { setReadingEnvironment(false) }
   }
   const askAboutSelection = onQuoteCode ? quoteCode : onAsk ? () => ask() : undefined
   const applyAI = (mode: 'document' | 'selection', redraw = false) => {
@@ -904,6 +915,8 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
       {debugAvailable ? <Button variant="ghost" size="sm" aria-expanded={debugFor === doc.id}
         onClick={() => setDebugFor(current => current === doc.id ? undefined : doc.id)}>{t("断点调试")}</Button> : null}
       {canRecover ? <Button size="sm" variant="ghost" aria-expanded={recoveryOpen} onClick={() => setOpenRecoveryFor(recoveryOpen ? undefined : doc.id)}>{t("草稿版本")}</Button> : null}
+      {onAttachEnvironment && !runReason ? <Button size="sm" variant="ghost" disabled={readingEnvironment || doc.running || doc.saving}
+        onClick={() => void attachEnvironment()}>{readingEnvironment ? t("正在读取内核环境…") : t("带入环境摘要")}</Button> : null}
       {!runReason && doc.scope.sessionId ? <EditorExperimentRecords key={doc.id} doc={doc} cells={cells} store={store} /> : null}
       <Button size="sm" variant="ghost" aria-expanded={doc.outputOpen} onClick={() => store.toggleOutput(doc.id)}>{t("运行结果")}</Button>
     </footer>

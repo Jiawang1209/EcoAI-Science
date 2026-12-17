@@ -159,6 +159,7 @@ export function parseRVariables(raw: string | undefined): VariableSummary[] | un
  */
 export function probeExpressionFor(language: string | undefined, symbol?: string, candidates?: KernelObjectCandidates): string | undefined {
   if (candidates === 'names') return language === 'python' ? PYTHON_OBJECT_NAMES : language === 'R' ? R_OBJECT_NAMES : undefined
+  if (candidates === 'inventory') return language === 'python' ? PYTHON_INVENTORY : language === 'R' ? R_INVENTORY : undefined
   if (symbol !== undefined) {
     const hex = Buffer.from(symbol, 'utf8').toString('hex')
     if (candidates === 'exports') return language === 'R' ? rPackageProbe(hex) : undefined
@@ -215,6 +216,21 @@ const PYTHON_OBJECT_NAMES = `__import__('base64').b64encode(__import__('json').d
   for key in __import__('itertools').islice(keys,400)
 ]).encode('utf-8')).decode('ascii')`.replace(/\n\s*/g, ' ')
 
+// Capture names and table metadata without reading a cell or producing a preview.
+const PYTHON_INVENTORY = `__import__('base64').b64encode(__import__('json').dumps([
+  b.dict(name=key, type=b.type.__getattribute__(typ,'__name__'), preview='', previewTruncated=False,
+         members=[column for column in __import__('itertools').islice(value.columns,500)
+                  if b.type(column) is b.str and 0 < b.len(column) <= 128] if table else [])
+  for b in [__import__('builtins')]
+  for modules in [__import__('sys').modules]
+  for key,value in b.list(b.globals().items())
+  if not key.startswith('_') and key not in ('In','Out','exit','quit','get_ipython')
+     and b.len(key) <= 128 and not b.callable(value) and b.type(value) is not __import__('types').ModuleType
+  for typ in [b.type(value)]
+  for table in [b.any(typ is b.vars(modules[lib]).get(cls) for lib,cls in
+    (('pandas','DataFrame'),('geopandas','GeoDataFrame')) if lib in modules)]
+]).encode('utf-8')).decode('ascii')`.replace(/\n\s*/g, ' ')
+
 const rObjectName = (hex: string) => `
   key <- rawToChar(as.raw(c(${hex.match(/../g)?.map(byte => '0x' + byte).join(',') ?? ''})))
   Encoding(key) <- "UTF-8"`
@@ -261,6 +277,23 @@ const R_OBJECT_NAMES = `base::local({
   keys <- utils::head(ls(globalenv()), 400L)
   keys <- keys[nchar(keys) <= 128L & !grepl("[[:cntrl:]]", keys)]
   record <- if (length(keys)) paste(paste(keys, "variable", "", "", FALSE, sep = "\\037"), collapse = "\\036") else ""
+  ${encodeRObjectRecord}
+}, envir = base::new.env(parent = base::baseenv()))`
+
+const R_INVENTORY = `base::local({
+  target <- globalenv()
+  keys <- ls(target)
+  keys <- keys[nchar(keys) <= 128L & !grepl("[[:cntrl:]]", keys)]
+  records <- vapply(keys, function(key) {
+    if (bindingIsActive(key, target)) return("")
+    value <- get(key, target, inherits = FALSE)
+    if (is.function(value)) return("")
+    fields <- if (inherits(value, "data.frame")) attr(value, "names", exact = TRUE) else character()
+    fields <- fields[!is.na(fields) & nzchar(fields) & nchar(fields) <= 128L & !grepl("[[:cntrl:]]", fields)]
+    type <- gsub("[[:cntrl:]]", " ", class(value)[1L])
+    paste(key, type, "", "", FALSE, paste(utils::head(fields,500L), collapse = "\\035"), sep = "\\037")
+  }, character(1))
+  record <- paste(records[nzchar(records)], collapse = "\\036")
   ${encodeRObjectRecord}
 }, envir = base::new.env(parent = base::baseenv()))`
 

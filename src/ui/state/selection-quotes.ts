@@ -31,7 +31,17 @@ const kernelPlotQuote = SelectionQuoteSchema.extend({
   }).strict().optional(),
 })
 export type KernelPlotQuote = z.infer<typeof kernelPlotQuote>
-export type ComposerQuote = SelectionQuote | EditorCodeQuote | KernelPlotQuote
+const kernelEnvironmentQuote = SelectionQuoteSchema.extend({
+  source: z.object({
+    kind: z.literal('environment'),
+    label: z.string().min(1).max(200),
+    sessionId: z.string().min(1),
+    language: z.enum(['python', 'R']),
+    kernelInstanceId: z.string().min(1),
+  }).strict(),
+})
+export type KernelEnvironmentQuote = z.infer<typeof kernelEnvironmentQuote>
+export type ComposerQuote = SelectionQuote | EditorCodeQuote | KernelPlotQuote | KernelEnvironmentQuote
 export function isKernelPlotQuote(quote: ComposerQuote): quote is KernelPlotQuote {
   return quote.source.kind === 'plot'
 }
@@ -46,9 +56,12 @@ const reserved=new Map<string,ComposerQuote[]>()
 const same=(a:ComposerQuote,b:ComposerQuote)=>a.text===b.text&&JSON.stringify(a.source)===JSON.stringify(b.source)
 export function addSelectionQuote(sessionId:string,quote:ComposerQuote){
   if(quote.text.length>20000)throw Error(t("选中文字超过 20000 字符，请缩小范围"))
-  const schema = quote.source.kind === 'script' ? editorCodeQuote : quote.source.kind === 'plot' ? kernelPlotQuote : SelectionQuoteSchema
+  const schema = quote.source.kind === 'script' ? editorCodeQuote :
+    quote.source.kind === 'plot' ? kernelPlotQuote :
+      quote.source.kind === 'environment' ? kernelEnvironmentQuote : SelectionQuoteSchema
   const value = schema.parse(quote)
   if (isKernelPlotQuote(value) && value.source.sessionId !== sessionId) throw Error(t("图形引用的原会话已变化"))
+  if (value.source.kind === 'environment' && value.source.sessionId !== sessionId) throw Error(t("环境摘要的原会话已变化"))
   const current=$selectionQuotes.get()[sessionId]??[],sending=reserved.get(sessionId)??[]
   if([...current,...sending].some(x=>same(x,value)))return
   if(current.length+sending.length>=5)throw Error(t("最多保留 5 条引用，请先移除或发送"))

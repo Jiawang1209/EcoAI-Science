@@ -4807,7 +4807,7 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
         const kernels = opts.kernels
         const context = language && kernels?.变量上下文(sessionId, language)
         if (!kernels || !language || !context) return { supported: false, reason: "当前会话的指定内核未就绪" }
-        if ((candidates === 'names' && symbol !== undefined) ||
+        if (((candidates === 'names' || candidates === 'inventory') && symbol !== undefined) ||
             ((candidates === 'members' || candidates === 'exports') && symbol === undefined) ||
             (candidates === 'exports' && language !== 'R')) return { supported: false, reason: "内核补全请求无效" }
         const reply = (await (candidates ? kernels.变量(sessionId, language, symbol, candidates) :

@@ -6,6 +6,7 @@ import { appliedPlotSelection, hasCurrentRedrawSource, mentionsRecentPlot, reque
 import { createKernelPlotQuote, findReferencedPlot, type PlotOutput } from './kernel-plot-reference.js'
 import { KernelResultReferenceContext, type TextOutput } from './kernel-result-reference.js'
 import { kernelOutputText } from './kernel-text-actions.js'
+import { createKernelEnvironmentQuote } from './kernel-environment-summary.js'
 import {focusQuotedComposer} from './focus-quoted-composer.js'
 import {formatConversationSelectionQuotes} from './selection-quote-prompt.js'
 import {PdfReadingProvider,requestPdfJump} from './pdf-reading-context.js'
@@ -18,7 +19,7 @@ import { hasScriptEditContext, referencedSelection, referencedScriptRequestId, r
 import { followEditorScript, LinkedScript, openEditorFile } from './linked-script.js'
 import { CodeEditingContext, useStableCodeEditing } from './code-editing-context.js'
 import type { ChatResultRepairPort } from './chat-result-repair.js'
-import { createCodeEditorStore, editorDocumentPath, type EditorScope } from './state/code-editor.js'
+import { createCodeEditorStore, editorDocumentPath, type CodeDocument, type EditorScope } from './state/code-editor.js'
 import { watchDraftRecovery } from './code-draft-recovery.js'
 import { enabledProjectRules } from './project-research-rules.js'
 import type { ProjectResearchRule } from '../protocol/project-research-context.js'
@@ -4813,6 +4814,47 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     }, explain ? t("请解释本次输出及其局限，不要修改代码或运行工具。") : undefined)
     focusQuotedComposer('main.main textarea.composer-field', sessionId, () => $activeSessionId.get() === sessionId)
   }, [sessionId])
+  const referenceEnvironment = async (doc: CodeDocument) => {
+    const { sessionId: id } = doc.scope
+    const language = doc.language
+    if (!id || (language !== 'python' && language !== 'R')) return
+    const stale = () => Error(t("会话、脚本或输入草稿已变化，请重新带入环境摘要"))
+    const pageRevision = appPageRevision()
+    const question = draftOf(id)
+    if (hasScriptEditContext(question) || question.includes('<!-- dawn-run:')) {
+      throw Error(t("输入框已有脚本请求，请先发送或清空"))
+    }
+    const currentKernel = () => $kernels.get()?.find(kernel => kernel.language === language)
+    const cells = () => $笔记本cells.get()
+    const kernel = currentKernel()
+    const latestCell = () => cells().findLast(cell => cell.languageKnown && cell.language === language)
+    const recent = latestCell()
+    const ownsRequest = () => {
+      const current = codeEditor.current(doc.scope.key)
+      return $activeSessionId.get() === id && appPageRevision() === pageRevision &&
+        $rightDockOpen.get() && $rightDockTenant.get() === 'code' && editorScopeRef.current?.key === doc.scope.key &&
+        current?.id === doc.id && current.text === doc.text && current.language === language &&
+        current.selection?.from === doc.selection?.from && current.selection?.to === doc.selection?.to &&
+        current.lastRun === doc.lastRun && !current.running && !current.saving && draftOf(id) === question
+    }
+    if (!ownsRequest()) throw stale()
+    if (kernel?.state !== 'idle' || !kernel.kernelInstanceId || recent?.status === 'running') {
+      throw Error(t("当前脚本的内核尚未就绪，请在内核空闲后重试"))
+    }
+    const reply = await client.get<ResponseOf<'listVariables'>>('listVariables', {
+      sessionId: id, language, candidates: 'inventory', includeVariableContext: true,
+    })
+    if (!ownsRequest()) throw stale()
+    const liveKernel = currentKernel()
+    const liveCell = latestCell()
+    if (liveKernel?.kernelInstanceId !== kernel.kernelInstanceId || liveKernel.state !== 'idle' ||
+        liveCell?.id !== recent?.id || liveCell?.status !== recent?.status || (reply.supported && !reply.variableContext)) {
+      throw Error(t("内核变量已变化，请刷新后重试"))
+    }
+    if (!reply.supported) throw Error(reply.reason)
+    addSelectionQuote(id, createKernelEnvironmentQuote(id, kernel.kernelInstanceId, reply.variables, language, question, cells(), doc))
+    focusQuotedComposer('main.main textarea.composer-field', id, () => $activeSessionId.get() === id && appPageRevision() === pageRevision)
+  }
   const attachKernelResult = useMemo(() => session?.kind === 'native' ? { plot: referencePlot, text: referenceOutput } : undefined,
     [session?.kind, referencePlot, referenceOutput])
   const selectionQuoteJump = useStore($selectionQuoteJump)
@@ -4851,6 +4893,19 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         }
         坞上位()
         setRightDockTenant('notebook')
+        setRightDockOpen(true)
+      })
+    } else if (source.kind === "environment") {
+      navigation.commit(() => {
+        if ($activeSessionId.get() !== source.sessionId || !$kernels.get()?.some(kernel =>
+          kernel.language === source.language && kernel.kernelInstanceId === source.kernelInstanceId &&
+          kernel.state !== 'exited' && kernel.state !== 'detached')) {
+          note(t("原内核已更换，仍可查看已引用的环境快照"))
+          return
+        }
+        设变量选择({ sessionId: source.sessionId, language: source.language })
+        坞上位()
+        setRightDockTenant('overview')
         setRightDockOpen(true)
       })
     } else if (source.kind === "pdf" && source.pdf) {
@@ -6487,6 +6542,8 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                   }
                   // An ambiguous "last figure" must never attach an unrelated open file.
                   if (!codeQuotes.length && mentionsRecentPlot(text)) return text
+                  if (!codeQuotes.length && quotes?.some(quote => quote.source.kind === 'environment') &&
+                      !hasScriptEditContext(text)) return text.trim() ? text : t("请说明引用的内核环境")
                   if (!codeQuotes.length && quotes?.some(({ source }) => source.kind === 'conversation' &&
                       source.sessionId === session.sessionId && 主槽.$items.get().some(item =>
                         item.type === 'kernelOutput' && item.id === source.itemId))) return text
@@ -6764,6 +6821,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
               <KernelResultReferenceContext.Provider value={attachKernelResult}>
               <CodeEditorPanel store={codeEditor} scopeKey={editorScope?.key ?? ''} cells={笔记本cells} onClose={closeCodeEditor}
                 loadExecutionEnvironment={session?.kind === "native" ? loadExecutionEnvironment : undefined}
+                onAttachEnvironment={session?.kind === "native" && !session.remote ? referenceEnvironment : undefined}
                 kernelObjects={sessionId && session?.kind === "native" && !session.remote ? {
                   ...editorKernelState,
                   load: async (language, lookup) => {

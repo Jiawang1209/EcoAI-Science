@@ -624,7 +624,8 @@
 /** 8.76: look up one named object in an idle shared kernel for script previews. */
 /** 8.77: request shared-kernel names, object members or loaded R namespace exports for script completion. */
 /** 8.78: tracked native conversation goals, progress snapshots and goal controls. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.78"
+/** 8.79: listVariables accepts a metadata-only inventory for an attached kernel. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.79"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 
