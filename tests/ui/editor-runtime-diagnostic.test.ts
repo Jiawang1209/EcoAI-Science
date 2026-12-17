@@ -71,6 +71,14 @@ describe('script runtime diagnostics', () => {
     expect(scriptRuntimeIssue(repeated.document, repeated.cell)).toEqual({ error: repeated.error })
   })
 
+  it('locates a dplyr error when just one missing field identifies the source line', () => {
+    const { document, cell, error } = failed('R', 'frame <- data.frame(site = 1)\ndplyr::select(frame, ste)', [])
+    error.evalue = "Error in \x60dplyr::select()\x60:\n! Can't select columns that don't exist.\n✖ Column \x60ste\x60 doesn't exist."
+    expect(scriptRuntimeIssue(document, cell)).toEqual({ error, line: 2 })
+    error.evalue += '\n✖ Column \x60ctry\x60 does not exist.'
+    expect(scriptRuntimeIssue(document, cell)).toEqual({ error })
+  })
+
   it('locates a single executable line and omits interrupted, stale or unattached results', () => {
     const { document, cell, error } = failed('R', '\nunknown()\n', [])
     expect(scriptRuntimeIssue(document, cell)).toEqual({ error, line: 2 })

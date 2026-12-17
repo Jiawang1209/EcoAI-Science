@@ -30,6 +30,12 @@ export function rMissingObject(message: string) {
     /(?:找不到对象|没有找到对象)\s*['‘“"]([^'’”"\r\n]+)['’”"]/.exec(message)?.[1]
 }
 
+export function rMissingColumns(message: string) {
+  return new Set(Array.from(message.matchAll(
+    /Column [\x60‘'"]([^\x60’'"\r\n]+)[\x60’'"] (?:doesn['’]t exist|does not exist|not found)/gi,
+  ), match => match[1]!))
+}
+
 function rErrorLine(trace: string, lines: readonly string[]) {
   const parsed = /<text>:(\d+):\d+:/.exec(trace)
   if (parsed) return Number(parsed[1])
@@ -40,9 +46,11 @@ function rErrorLine(trace: string, lines: readonly string[]) {
     const line = lines.findIndex(source => source.trim() === call)
     if (line >= 0 && line === lines.findLastIndex(source => source.trim() === call)) return line + 1
   }
-  // IRkernel often reports only the missing object's name. Ignore comments
-  // and string literals and locate it only if all occurrences are on one line.
-  const name = rMissingObject(trace)
+  // Some errors report only a missing name. Ignore comments and string
+  // literals and locate that name only if all occurrences are on one line.
+  const columns = rMissingColumns(trace)
+  if (columns.size > 1) return
+  const name = columns.values().next().value ?? rMissingObject(trace)
   if (!name) return
   const code = lines.join('\n')
   const tokens = /#[^\n]*|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|`(?:\\[\s\S]|[^`\\])*`|[\p{L}_.][\p{L}\p{N}_.]*/gu

@@ -43,6 +43,10 @@ for (const language of ['python', 'R'] as const) {
     const field = output.getByText('相近字段名 · soil_moisture', { exact: true })
     await expect(field).toBeVisible({ timeout: 25_000 })
     await expect(output.getByText(/相近变量名/)).toHaveCount(0)
+    if (language === 'R') {
+      await expect(output.getByRole('button', { name: '转到报错行 L5', exact: true })).toBeVisible()
+      await expect(editor.locator('.cm-script-runtime-error')).toHaveText('dplyr::select(frame, soil_moistur)')
+    }
     await pane.screenshot({ path: info.outputPath(language + '-runtime-field-hints.png'), animations: 'disabled' })
     await replaceEditorSource(editor, 'print(measuremnt)\n')
     await expect(field).toHaveCount(0)

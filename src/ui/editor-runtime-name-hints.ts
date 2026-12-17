@@ -1,6 +1,6 @@
 import { pythonLanguage } from '@codemirror/lang-python'
 import { stripAnsi } from './ansi.js'
-import { rMissingObject, type ScriptRuntimeIssue } from './editor-runtime-diagnostic.js'
+import { rMissingColumns, rMissingObject, type ScriptRuntimeIssue } from './editor-runtime-diagnostic.js'
 import type { EditorKernelLanguage, EditorKernelObject } from './editor-kernel-objects.js'
 
 export type RuntimeNameQuery =
@@ -60,8 +60,6 @@ function pythonReceivers(source: string, field: string, attribute: boolean): Set
   return symbols
 }
 
-const rColumn = /Column [\x60‘'"]([^\x60’'"\r\n]+)[\x60’'"] (?:doesn['’]t exist|does not exist|not found)/gi
-
 const rIdentifier = '(?:\x60[^\x60\r\n]+\x60|[\\p{L}.][\\p{L}\\p{N}_.]*)'
 const dplyrCall = '(?:dplyr\\s*::\\s*)?(?:select|rename|relocate|pull|mutate|transmute|filter|summarise|summarize|arrange|group_by|distinct)\\s*\\('
 const rDirect = new RegExp('(?:^|[^\\p{L}\\p{N}_.:])' + dplyrCall +
@@ -100,7 +98,7 @@ export function runtimeNameQuery(language: EditorKernelLanguage, source: string,
     if (symbol && symbol.length <= 256) return { ...missing, symbol }
   } else {
     const trace = stripAnsi((message + '\n' + error.traceback.join('\n')).slice(0, 16_384))
-    const columns = new Set([...trace.matchAll(rColumn)].map(match => match[1]!))
+    const columns = rMissingColumns(trace)
     if (columns.size) {
       if (columns.size !== 1 || source.length > 65_536) return
       const name = columns.values().next().value
