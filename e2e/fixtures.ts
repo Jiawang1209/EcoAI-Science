@@ -48,13 +48,19 @@ export { CANNED_REPLY }
 export async function 展开过程(owner: Locator, processIndex = 0, timeout = 30_000): Promise<void> {
   const process = owner.locator('.response-process').nth(processIndex)
   await expect(process).toBeVisible({timeout})
-  const whole = process.locator('.response-process-head')
-  if (await whole.count() && await whole.getAttribute('aria-expanded') === 'false') await whole.click()
-  await expect(process.locator('.response-phase-head').first()).toBeVisible({timeout})
-  for (const phase of await process.locator('.response-phase-head').all()) {
-    if (await phase.getAttribute('aria-expanded') === 'false') await phase.click()
-    await expect(phase).toHaveAttribute('aria-expanded','true')
-  }
+  // 运行中的阶段可能在点击前结束并折进执行过程。每次都从同一轮重新定位，
+  // 只展开仍然折叠的部分，并确认工具所属的阶段确实已显示。
+  await expect(async () => {
+    const whole = process.locator('.response-process-head[aria-expanded="false"]')
+    if (await whole.count()) await whole.click({timeout: 1000})
+    const phases = process.locator('.response-phase-head')
+    expect(await phases.first().isVisible()).toBe(true)
+    for (const phase of await phases.all()) {
+      if (await phase.getAttribute('aria-expanded', {timeout: 1000}) === 'false') await phase.click({timeout: 1000})
+      expect(await phase.getAttribute('aria-expanded', {timeout: 1000})).toBe('true')
+    }
+    expect(await phases.first().isVisible()).toBe(true)
+  }).toPass({timeout, intervals: [50, 100, 200]})
 }
 
 /**

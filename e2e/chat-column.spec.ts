@@ -19,7 +19,7 @@
  * 断言的是「边缘对齐」而不是「宽度等于 784」：**数可以再调**
  * （作者随时可能改窗口宽度或那个上限），而三者对齐是这条设计意图本身。
  */
-import { test, expect, 开一段临时会话, 等进了对话 } from "./fixtures.js"
+import { test, expect, 展开过程, 开一段临时会话, 等进了对话 } from "./fixtures.js"
 
 for (const width of [900, 1080]) for (const theme of ['light', 'dark']) test(`正文、气泡、输入卡在同一条左右缘上（${width}px ${theme}）`, async ({ dawn }, info) => {
   const { page, app } = dawn
@@ -153,7 +153,7 @@ test.describe("命令行的宽度", () => {
         // 刻意给一条很长的命令：短的话铺不满，什么都验不出来
         args: {
           command:
-            "find . -type f -name '*.csv' -not -path './node_modules/*' -exec wc -l {} \; | sort -rn | head -20",
+            "find . -type f -name '*.csv' -not -path './node_modules/*' -exec wc -l {} \\; | sort -rn | head -20",
         },
       },
     },
@@ -165,10 +165,10 @@ test.describe("命令行的宽度", () => {
     await 等进了对话(page)
 
     const 过程 = page.locator(".response-process").first()
-    const 过程开关 = 过程.locator(".response-process-head")
-    if (await 过程开关.getAttribute("aria-expanded") === "false") await 过程开关.click()
+    await expect(过程).toHaveAttribute("data-complete", "true")
+    await 展开过程(page.locator("main.main"))
     const 工具行 = 过程.locator(".tool").first()
-    await 工具行.waitFor({ timeout: 60_000 })
+    await expect(工具行).toHaveAttribute("data-status", "ok")
 
     const 内容层 = (await page.locator(".turns-inner").boundingBox())!
     const 命令 = (await 工具行.boundingBox())!
@@ -184,11 +184,13 @@ test.describe("命令行的宽度", () => {
     const 发言 = (await page.locator(".turn").first().boundingBox())!
     const 过程边界 = (await 过程.boundingBox())!
     expect(Math.round(过程边界.x)).toBe(Math.round(发言.x))
-    const 缩进 = await 过程.locator(".response-process-body").evaluate(el => {
-      const s = getComputedStyle(el)
-      return { margin: parseFloat(s.marginLeft), border: parseFloat(s.borderLeftWidth), padding: parseFloat(s.paddingLeft) }
+    const 列表 = 过程.locator(".response-process-list")
+    const 缩进 = await 列表.evaluate(el => {
+      const style = getComputedStyle(el)
+      return { left: parseFloat(style.paddingLeft), right: parseFloat(style.paddingRight),
+        overflow: el.scrollWidth - el.clientWidth }
     })
-    expect(缩进).toEqual({ margin: 12, border: 1, padding: 16 })
-    expect(Math.round(命令.x)).toBe(Math.round(过程边界.x) + 12 + 1 + 16)
+    expect(缩进).toEqual({ left: 8, right: 8, overflow: 0 })
+    expect(Math.round(命令.x)).toBe(Math.round(过程边界.x) + 缩进.left)
   })
 })
