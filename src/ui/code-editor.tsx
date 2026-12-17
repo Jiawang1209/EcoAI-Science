@@ -11,6 +11,7 @@ import { ScriptExecutionHistory } from './code-run-comparison.js'
 import { EditorExperimentRecords } from './editor-experiment-records.js'
 import { EditorDiskVersion } from './editor-disk-version.js'
 import { EditorScriptTabs } from './editor-script-tabs.js'
+import { EditorFormatPreview, type PreviewEditorFormat } from './editor-format-preview.js'
 import { displayScriptGuides } from './editor-display-guides.js'
 import type { ScriptCommand } from './editor-script-commands.js'
 import { EditorProjectScripts, EditorScriptOutline, type FindProjectScripts } from './editor-script-navigation.js'
@@ -136,7 +137,11 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
   return <div className="code-editor-code" ref={host} style={{ '--editor-font-offset': editorZoom + 'px' } as CSSProperties} />
 }
 
-export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, findProjectScripts, findScriptContent }: {
+type ScriptTool =
+  | { id: string; kind: 'commands' | 'outline' | 'project' }
+  | { id: string; kind: 'format'; source: CodeDocument }
+
+export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, previewFormat, findProjectScripts, findScriptContent }: {
   store: CodeEditorStore
   scopeKey: string
   cells: readonly Cell[]
@@ -145,6 +150,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   analyzeCode?: AnalyzeEditorDraft | undefined
   debugCode?: DebugEditorScript | undefined
   previewRename?: PreviewEditorRename | undefined
+  previewFormat?: PreviewEditorFormat | undefined
   findProjectScripts?: FindProjectScripts | undefined
   findScriptContent?: FindProjectScriptContent | undefined
   loadExecutionEnvironment?: LoadExecutionEnvironment | undefined
@@ -161,7 +167,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   const currentScope = useRef(scopeKey); currentScope.current = scopeKey
   const editor = useRef<EditorView | null>(null)
   const compareDisk = useRef<() => void>(null)
-  const [tool, setTool] = useState<{ id: string; kind: 'commands' | 'outline' | 'project' }>()
+  const [tool, setTool] = useState<ScriptTool>()
   const [openRecoveryFor, setOpenRecoveryFor] = useState<string>()
   const [debugFor, setDebugFor] = useState<string>()
   const [analysisFor, setAnalysisFor] = useState<string>()
@@ -194,7 +200,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   if (!doc) return <div className="code-editor-panel"><header className="code-editor-header"><span>{t("代码编辑")}</span><Button variant="ghost" size="icon" aria-label={t("收起代码编辑区")} onClick={onClose}><关闭图标 /></Button></header><EmptyState title={t("从当前对话或脚本预览打开代码")} /></div>
   const focusEditor = () => { if (currentId.current === doc.id) editor.current?.focus() }
   const closeTool = () => { setTool(undefined); focusEditor() }
-  const openTool = (kind: NonNullable<typeof tool>['kind']) => setTool({ id: doc.id, kind })
+  const openTool = (kind: Exclude<ScriptTool['kind'], 'format'>) => setTool({ id: doc.id, kind })
   const currentTool = tool?.id === doc.id ? tool.kind : undefined
   const path = doc.draftPath ?? scriptDraftName('', doc.language)
   const canRecover = supportsDraftRecovery(doc.scope)
@@ -319,6 +325,9 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   ]
   if (language) commands.unshift({ id: 'outline', label: t('代码大纲'), run: () => openTool('outline') })
   commands.unshift({ id: 'project', label: t('项目速查'), run: () => openTool('project') })
+  if (previewFormat && !runReason && !doc.scope.owner.connectionId && doc.text.trim() && !doc.saving && !doc.running) {
+    commands.push({ id: 'format', label: t('本机格式化预览'), run: () => setTool({ id: doc.id, kind: 'format', source: doc }) })
+  }
   if (canRecover) commands.push({ id: 'recovery', label: t('草稿版本'), run: () => setOpenRecoveryFor(doc.id) })
   if (doc.path && !doc.saving && !doc.running) commands.push({ id: 'disk', label: t('对比磁盘版本'), run: () => compareDisk.current?.() })
   const problem = localError ?? doc.error
@@ -361,6 +370,21 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
           setAnalysisJump({ documentId: id, scope: scopeKey, point: { line: hit.line, column: hit.column, label: '' } })
         }
       }} /> : null}
+    {previewFormat && tool?.kind === 'format' && tool.id === doc.id ?
+      <EditorFormatPreview source={tool.source} current={doc} preview={previewFormat} close={closeTool}
+        apply={(before, after) => {
+          const view = editor.current
+          const latest = store.current(scopeKey)
+          if (!view || view.composing || currentScope.current !== scopeKey || latest?.id !== before.id ||
+            latest.version !== before.version || latest.path !== before.path || latest.scope.key !== before.scope.key ||
+            latest.saving || latest.running || latest.text !== before.text || view.state.sliceDoc() !== before.text) {
+            throw new Error(t('草稿已变化，请重新生成格式化预览'))
+          }
+          view.dispatch({
+            changes: { from: 0, to: view.state.doc.length, insert: after },
+            annotations: isolateHistory.of('full'), userEvent: 'input.format',
+          })
+        }} /> : null}
     <div className="code-editor-location"><span>{doc.scope.label}</span><span title={doc.path}>{doc.path ?? t("来自当前对话")}</span><span>{doc.language === 'python' ? t("Python · 4 空格") : doc.language === 'R' ? t("R · 2 空格") : doc.language}</span></div>
     {scriptContext}
     {!doc.path ? <label className="code-editor-save-path">

@@ -617,7 +617,8 @@
 /** 8.69: distinguish reported diagnostics from unavailable language server diagnostics. */
 /** 8.70: preview symbol renames across Python workspace drafts. */
 /** 8.71: read-only workspace script content search. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.71"
+/** 8.72: preview Python and R formatting with configured local tools. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.72"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 

@@ -102,6 +102,7 @@ import { nextPrompt } from "../suggestions/next-prompt.js"
 import { 增强 } from "../enhance/enhance.js"
 import { 搜文件名 } from "../files/search.js"
 import { searchLocalScriptContent } from "../files/script-content-search.js"
+import { formatEditorScript, ScriptFormatError } from "../files/code-format.js"
 import { 转录成markdown, 导出文件名 } from "../session/export.js"
 import { cells as 转录里的cells } from "../protocol/notebook-cells.js"
 import { cells成ipynb, cells成markdown, 笔记本文件名 } from "../session/export-notebook.js"
@@ -5525,6 +5526,27 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
 
     searchScriptContent: async ({ sessionId, projectId, query, excludePaths }) =>
       searchLocalScriptContent(browserWorkspace({ sessionId, projectId }), query, excludePaths),
+
+    previewScriptFormat: async request => {
+      browserWorkspace({ sessionId: request.sessionId })
+      if (registry.agents[sessions.get(request.sessionId)?.agentId ?? ""]?.kind !== "native") {
+        throw fault("invalid_request", "本机格式化需要本地内置会话")
+      }
+      const interpreter = settings?.interpreters()[request.language === "R" ? "r" : "python"]
+      try {
+        return await formatEditorScript(request.language, request.text, interpreter)
+      } catch (error) {
+        if (!(error instanceof ScriptFormatError)) throw error
+        switch (error.reason) {
+          case "missing": throw fault("invalid_request", "找不到 {0} 格式化器，请检查本机解释器环境", error.formatter)
+          case "timeout": throw fault("invalid_request", "{0} 格式化超时", error.formatter)
+          case "size": throw fault("invalid_request", "脚本或格式化结果超过预览上限")
+          case "failed": throw error.detail
+            ? fault("invalid_request", "{0} 无法格式化草稿：{1}", error.formatter, error.detail)
+            : fault("invalid_request", "{0} 未能格式化草稿", error.formatter)
+        }
+      }
+    },
 
     previewCodeRename: async request => {
       const workspace = browserWorkspace({ sessionId: request.sessionId })
