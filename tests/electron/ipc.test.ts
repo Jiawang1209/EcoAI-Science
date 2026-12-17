@@ -145,6 +145,8 @@ function backend(): WorkbenchBackend {
     previewScriptFormat: async ({ text }) => ({ formatter: "Ruff", text }),
     suggestInlineCode: async () => ({ text: "" }),
     cancelInlineCodeSuggestion: async () => ({ ok: true }),
+    suggestSelectionRewrite: async () => ({ text: "" }),
+    selectionRewriteProgress: async () => ({ text: "" }),
     previewCodeRename: async () => ({ changes: [] }),
     analyzeCode: async () => ({ engine:'fixture', signature:'', documentation:'', completions:[], issues:[], definitions:[], references:[] }),
     readCodeDocument: async () => ({path:'/work/test.py',text:'',version:'0'.repeat(64)}),

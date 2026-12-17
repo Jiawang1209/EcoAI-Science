@@ -10077,6 +10077,32 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .code-editor-code .cm-completionMatchedText { color: var(--dawn-accent); text-decoration: none; font-weight: var(--dawn-weight-semibold); }
 .code-editor-code .cm-completionDetail { color: var(--dawn-text-3); }
 .code-editor-code .cm-inline-ai-suggestion { color: var(--dawn-text-3); font-style: italic; user-select: none; }
+.code-selection-rewrite {
+  position: fixed;
+  z-index: var(--z-modal-popover);
+  box-sizing: border-box;
+  overflow: auto;
+  padding: var(--dawn-space-3);
+  border: var(--dawn-hairline) solid var(--dawn-stroke-float);
+  border-radius: var(--dawn-radius-md);
+  background: var(--dawn-surface-panel);
+  color: var(--dawn-text-1);
+  box-shadow: var(--dawn-shadow-float);
+  font-size: var(--dawn-fs-meta);
+}
+.code-selection-rewrite form { display: grid; gap: var(--dawn-space-2); }
+.code-selection-rewrite p { margin: 0; }
+.code-selection-rewrite > :is(p, pre) { margin-top: var(--dawn-space-2); }
+.code-selection-rewrite-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--dawn-space-2); }
+.code-selection-rewrite pre {
+  max-height: 11rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: var(--dawn-space-2);
+  background: var(--dawn-surface-input);
+  font: var(--dawn-fs-sub)/1.5 var(--dawn-font-mono);
+}
 .code-editor-wrap[aria-pressed="true"] { color: var(--dawn-accent); background: var(--dawn-accent-soft); }
 
 /* F08 reviewed AI changes and continuous script context. */

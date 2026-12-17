@@ -2,6 +2,7 @@ import { codeAnalysisOperations } from './code-analysis.js'
 import { scriptContentOperations } from './script-content-search.js'
 import { scriptFormatOperations } from './code-format.js'
 import { inlineCodeOperations } from './code-inline.js'
+import { selectionRewriteOperations } from './selection-rewrite.js'
 import { codeRenameOperations } from './code-rename.js'
 import { codeDebugOperations } from './code-debug.js'
 import { ProjectResearchRulesSchema } from './project-research-context.js'
@@ -297,6 +298,7 @@ export const OPERATIONS = {
   ...scriptContentOperations,
   ...scriptFormatOperations,
   ...inlineCodeOperations,
+  ...selectionRewriteOperations,
   ...codeDebugOperations,
   ...fileBrowserOperations,
   ...localToolOperations,

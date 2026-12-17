@@ -619,7 +619,8 @@
 /** 8.71: read-only workspace script content search. */
 /** 8.72: preview Python and R formatting with configured local tools. */
 /** 8.73: inline suggestions from the current native session model. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.73"
+/** 8.74: stream a native model rewrite of the active script selection. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.74"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 

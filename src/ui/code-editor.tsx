@@ -12,6 +12,8 @@ import { EditorExperimentRecords } from './editor-experiment-records.js'
 import { EditorDiskVersion } from './editor-disk-version.js'
 import { EditorScriptTabs } from './editor-script-tabs.js'
 import { EditorFormatPreview, type PreviewEditorFormat } from './editor-format-preview.js'
+import { EditorSelectionRewrite, type SelectionRewritePort } from './editor-selection-rewrite.js'
+import { rewriteSourceCurrent, selectionRewriteSource, type SelectionRewriteSource } from './editor-selection-rewrite-model.js'
 import { editorInlineCompletion, requestInlineCompletion, type InlineCompletionPort, type InlineCompletionStatus } from './editor-inline-completion.js'
 import { displayScriptGuides } from './editor-display-guides.js'
 import type { ScriptCommand } from './editor-script-commands.js'
@@ -152,8 +154,9 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
 type ScriptTool =
   | { id: string; kind: 'commands' | 'outline' | 'project' | 'inline' }
   | { id: string; kind: 'format'; source: CodeDocument }
+  | { id: string; kind: 'selection-rewrite'; source: SelectionRewriteSource }
 
-export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, previewFormat, findProjectScripts, findScriptContent, inlineCompletion }: {
+export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, previewFormat, findProjectScripts, findScriptContent, inlineCompletion, selectionRewrite }: {
   store: CodeEditorStore
   scopeKey: string
   cells: readonly Cell[]
@@ -164,6 +167,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   previewRename?: PreviewEditorRename | undefined
   previewFormat?: PreviewEditorFormat | undefined
   inlineCompletion?: InlineCompletionPort | undefined
+  selectionRewrite?: SelectionRewritePort | undefined
   findProjectScripts?: FindProjectScripts | undefined
   findScriptContent?: FindProjectScriptContent | undefined
   loadExecutionEnvironment?: LoadExecutionEnvironment | undefined
@@ -215,7 +219,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   if (!doc) return <div className="code-editor-panel"><header className="code-editor-header"><span>{t("代码编辑")}</span><Button variant="ghost" size="icon" aria-label={t("收起代码编辑区")} onClick={onClose}><关闭图标 /></Button></header><EmptyState title={t("从当前对话或脚本预览打开代码")} /></div>
   const focusEditor = () => { if (currentId.current === doc.id) editor.current?.focus() }
   const closeTool = () => { setTool(undefined); focusEditor() }
-  const openTool = (kind: Exclude<ScriptTool['kind'], 'format'>) => setTool({ id: doc.id, kind })
+  const openTool = (kind: Exclude<ScriptTool['kind'], 'format' | 'selection-rewrite'>) => setTool({ id: doc.id, kind })
   const currentTool = tool?.id === doc.id ? tool.kind : undefined
   const path = doc.draftPath ?? scriptDraftName('', doc.language)
   const canRecover = supportsDraftRecovery(doc.scope)
@@ -225,6 +229,17 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   const runReason = doc.scope.kind !== 'native' || !doc.scope.sessionId ? t("当前会话不支持共享内核运行，可编辑和保存脚本") : !language ? t("选区运行支持 Python 和 R，其他脚本可编辑保存") : undefined
   const debugAvailable = debugCode && language === "python" && !runReason && !doc.scope.owner.connectionId
   const inline = !runReason ? inlineCompletion : undefined
+  const rewrite = !runReason ? selectionRewrite : undefined
+  const canRewrite = rewrite && selected && !doc.running && !doc.saving
+  const openRewrite = () => {
+    const view = editor.current
+    if (!view || view.composing || !canRewrite) return
+    try {
+      setTool({ id: doc.id, kind: 'selection-rewrite', source: selectionRewriteSource(view.state, doc) })
+      setLocalError(undefined)
+      setNotice(undefined)
+    } catch (error) { setLocalError(error instanceof Error ? error.message : String(error)) }
+  }
   const inlineStatus = inlineResult?.id === doc.id ? inlineResult.status : undefined
   const jumpToAnalysis = async (point: CodeAnalysisPoint) => {
     const id = point.path ? await store.openFile(doc.scope, point.path) : doc.id
@@ -346,6 +361,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     commands.push({ id: 'format', label: t('本机格式化预览'), run: () => setTool({ id: doc.id, kind: 'format', source: doc }) })
   }
   if (inline) commands.push({ id: 'inline', label: t('AI 行内补全'), run: () => openTool('inline') })
+  if (canRewrite) commands.push({ id: 'selection-rewrite', label: t('AI 选区改写'), run: openRewrite })
   if (canRecover) commands.push({ id: 'recovery', label: t('草稿版本'), run: () => setOpenRecoveryFor(doc.id) })
   if (doc.path && !doc.saving && !doc.running) commands.push({ id: 'disk', label: t('对比磁盘版本'), run: () => compareDisk.current?.() })
   const problem = localError ?? doc.error
@@ -403,6 +419,37 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     {inline && inlineStatus?.kind === 'suggestion' ? <p role="status" className="sr-only">
       {tf('行内建议：{0}。按 Tab 接受，按 Esc 取消。', inlineStatus.text)}
     </p> : null}
+    {rewrite && tool?.kind === 'selection-rewrite' && tool.id === doc.id ?
+      <EditorSelectionRewrite source={tool.source} draft={doc} editor={editor} port={rewrite}
+        close={() => {
+          setTool(undefined)
+          requestAnimationFrame(() => { if (currentScope.current === scopeKey) focusEditor() })
+        }}
+        adopt={(candidate, runSelection) => {
+          const view = editor.current
+          const latest = store.current(scopeKey)
+          const { source } = tool
+          if (!view || !latest || view.composing || currentScope.current !== scopeKey ||
+              !rewriteSourceCurrent(source, view.state, latest)) throw new Error(t('选区或草稿已变化，请重新请求改写'))
+          const text = view.state.toText(candidate.replacement)
+          const change = view.state.update({
+            changes: { from: source.from, to: source.to, insert: text },
+            selection: EditorSelection.cursor(source.from + text.length),
+            annotations: isolateHistory.of('full'), userEvent: 'input.aiEdit',
+          })
+          view.dispatch(change)
+          if (store.current(scopeKey)?.text !== change.state.sliceDoc()) throw new Error(t('编辑器未应用这次选区改写'))
+          if (runSelection) {
+            const from = source.from, to = from + text.length
+            void store.run(doc.id, { from, to, text: candidate.replacement,
+              fromLine: view.state.doc.lineAt(from).number, toLine: view.state.doc.lineAt(Math.max(from, to - 1)).number,
+            }).catch(error => {
+              if (currentScope.current === scopeKey && currentId.current === doc.id) {
+                setLocalError(error instanceof Error ? error.message : String(error))
+              }
+            })
+          } else setNotice(t('选区改写已应用到草稿，可撤销'))
+        }} /> : null}
     {previewFormat && tool?.kind === 'format' && tool.id === doc.id ?
       <EditorFormatPreview source={tool.source} current={doc} preview={previewFormat} close={closeTool}
         apply={(before, after) => {
@@ -445,7 +492,11 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
         setInlineResult(status ? { id: doc.id, status } : undefined)
       }}
       onCommands={() => openTool('commands')} onSearchProject={() => openTool('project')} onSave={() => void save()} onRun={() => void run()} />
-    {selected && onAsk ? <div className="code-editor-selection"><span>{tf("已选 {0} 个字符", doc.selection!.text.length)}</span><Button variant="ghost" size="sm" onClick={ask}>{t("带入对话")}</Button></div> : null}
+    {selected && (onAsk || rewrite) ? <div className="code-editor-selection">
+      <span>{tf("已选 {0} 个字符", doc.selection!.text.length)}</span>
+      {onAsk ? <Button variant="ghost" size="sm" onClick={ask}>{t("带入对话")}</Button> : null}
+      {rewrite ? <Button variant="ghost" size="sm" disabled={!canRewrite} onClick={openRewrite}>{t('AI 选区改写')}</Button> : null}
+    </div> : null}
     <footer className="code-editor-footer">
       <span>{doc.text === doc.savedText ? t("已保存") : t("未保存修改")}</span>
       <Button variant="ghost" size="sm" aria-label={t("跳转到行")} onClick={() => editor.current && gotoLine(editor.current)}>

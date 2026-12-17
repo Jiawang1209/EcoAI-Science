@@ -3681,7 +3681,7 @@ ${描述}`
   async 问一句(
     目标: { sessionId: SessionId } | { provider: string; model: string },
     /** `temperature: null` = 不带这个参数、用服务商自己的默认（验 key 用；有的模型只收一个值，2026-09-28）；不给 = 0.3 */
-    req: { system?: string; user: string; maxTokens: number; temperature?: number | null; signal?: AbortSignal },
+    req: { system?: string; user: string; maxTokens: number; temperature?: number | null; signal?: AbortSignal; onText?: (delta: string) => void },
   ): Promise<{ text: string; model: string }> {
     const runtime = await this.runtime()
     const model =
@@ -3694,18 +3694,22 @@ ${描述}`
             return m
           })()
         : await this.resolveModel(目标.provider, 目标.model)
-    const msg = await runtime.completeSimple(
-      model,
-      {
-        ...(req.system ? { systemPrompt: req.system } : {}),
-        messages: [{ role: "user", content: req.user, timestamp: Date.now() }],
-      },
-      {
-        maxTokens: req.maxTokens,
-        ...(req.temperature === null ? {} : { temperature: req.temperature ?? 0.3 }),
-        ...(req.signal ? { signal: req.signal } : {}),
-      },
-    )
+    const context = {
+      ...(req.system ? { systemPrompt: req.system } : {}),
+      messages: [{ role: "user" as const, content: req.user, timestamp: Date.now() }],
+    }
+    const options = {
+      maxTokens: req.maxTokens,
+      ...(req.temperature === null ? {} : { temperature: req.temperature ?? 0.3 }),
+      ...(req.signal ? { signal: req.signal } : {}),
+    }
+    const onText = req.onText
+    const response = onText ? runtime.streamSimple(model, context, options) : runtime.completeSimple(model, context, options)
+    if (onText && "result" in response) {
+      for await (const event of response) if (event.type === "text_delta") onText(event.delta)
+    }
+    const msg = "result" in response ? await response.result() : await response
+    if (onText && msg.stopReason === "length") throw Object.assign(new Error("Model output limit reached"), { name: "ModelOutputLimitError" })
     if (msg.stopReason === "error") throw new Error(msg.errorMessage ?? "模型报错但没说原因")
     if (msg.stopReason === "aborted") throw Object.assign(new Error("已取消"), { name: "AbortError" })
     const text = msg.content
