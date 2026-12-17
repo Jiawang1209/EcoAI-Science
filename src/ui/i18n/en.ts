@@ -110,6 +110,7 @@ export const EN: Readonly<Record<string, string>> = {
   "调试器无法打开工作区脚本": "Could not open the workspace script in the debugger",
   "解释器分析": "Interpreter analysis",
   "语言服务器分析": "Analyze with language server",
+  "未收到语言服务器诊断，可使用解释器分析检查语法": "No language server diagnostics received. Use interpreter analysis to check syntax.",
   "语言服务器未报告问题": "The language server reported no issues",
   "找不到语言服务器，请检查 Pyright 或 R languageserver 的安装": "Language server unavailable. Check the Pyright or R languageserver installation.",
   "语言服务器分析超时": "Language server analysis timed out",

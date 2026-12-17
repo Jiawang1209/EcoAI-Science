@@ -8,6 +8,7 @@ import { FramedProcessExit, startFramedProcess } from './framed-process.js'
 
 type Packet = Record<string, unknown>
 const requestTimeout = 15_000
+const diagnosticTimeout = { python: 2_500, R: 8_000 }
 const record = z.record(z.string(), z.unknown())
 const range = z.object({ start: z.object({ line: z.int().nonnegative().max(Number.MAX_SAFE_INTEGER - 1), character: z.int().nonnegative() }) })
 const location = z.union([
@@ -192,7 +193,7 @@ export async function analyzeWithLanguageServer(
     if (!diagnostics && !failure) {
       // Push diagnostics can arrive shortly after the position queries complete.
       let timer: ReturnType<typeof setTimeout> | undefined
-      await Promise.race([diagnosticReady, new Promise<void>(resolve => { timer = setTimeout(resolve, 1_200) })])
+      await Promise.race([diagnosticReady, new Promise<void>(resolve => { timer = setTimeout(resolve, diagnosticTimeout[input.language]) })])
       clearTimeout(timer)
     }
     if (failure) throw failure
@@ -206,6 +207,7 @@ export async function analyzeWithLanguageServer(
       documentation: hoverText(record.safeParse(hover).data?.contents).slice(0, 1500),
       signature: typeof signatureLabel === 'string' ? signatureLabel.slice(0, 512) : '',
       completions: [...new Set(labels.filter((label): label is string => typeof label === 'string' && label.length > 0 && label.length <= 128))],
+      diagnosticsReported: diagnostics !== undefined,
       issues: (diagnostics ?? []).slice(0, 100).flatMap(item => {
         const parsed = diagnostic.safeParse(item)
         return parsed.success ? [position(parsed.data.range.start, parsed.data.message)] : []

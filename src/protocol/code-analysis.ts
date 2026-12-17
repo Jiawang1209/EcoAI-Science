@@ -23,6 +23,7 @@ export const CodeAnalysisResult = z.object({
   signature: z.string().max(512),
   documentation: z.string().max(1500),
   completions: z.array(z.string().min(1).max(128)).max(100),
+  diagnosticsReported: z.boolean().optional(),
   issues: z.array(analysisPoint).max(100),
   definitions: z.array(analysisPoint).max(100),
   references: z.array(analysisPoint).max(200),

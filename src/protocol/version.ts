@@ -614,7 +614,8 @@
 /** 8.66: analyze editor drafts through the local configured interpreter. */
 /** 8.67: control a separate local Python debug session for a saved workspace script. */
 /** 8.68: allow explicit language server analysis of editor drafts. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.68"
+/** 8.69: distinguish reported diagnostics from unavailable language server diagnostics. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.69"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 

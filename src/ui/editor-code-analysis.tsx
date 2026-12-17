@@ -87,7 +87,8 @@ export function EditorCodeAnalysis({ doc, cursor, analyze, jump, complete }: {
       {renderPositions(t('解析诊断'), data.issues)}
       {renderPositions(t('符号定义'), data.definitions)}
       {renderPositions(t('符号引用'), data.references)}
-      {!data.issues.length ? <p className="hint">{result?.languageServer ? t('语言服务器未报告问题') : t('草稿通过语法解析')}</p> : null}
+      {data.diagnosticsReported === false ? <p className="hint">{t('未收到语言服务器诊断，可使用解释器分析检查语法')}</p> :
+        !data.issues.length ? <p className="hint">{result?.languageServer ? t('语言服务器未报告问题') : t('草稿通过语法解析')}</p> : null}
     </>}
   </section>
 }
