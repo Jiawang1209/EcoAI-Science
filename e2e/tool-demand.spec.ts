@@ -61,7 +61,7 @@ test.describe('工具目录覆盖',()=>{
       ['查文献','openalex_search','crossref_search'],
       ['查 GEO、SRA、UniProt','geo_search','sra_search','uniprot_search'],
       ['打开浏览器','browser_open'],
-      ['检查终端','terminal_list'],
+      ['用终端运行 Python 命令','terminal_list','terminal_execute'],
       ['派子智能体','subagent','start_subagent'],
       ['组织团队协作','team_status','bot_list'],
       ['启动科研流程和科研批次','start_science_batch','start_science_pipeline'],
@@ -79,6 +79,9 @@ test.describe('工具目录覆盖',()=>{
       const body=(requests[i] as {body:Body}).body
       const sent=names(body)
       expect(sent).toEqual(expect.arrayContaining([...required,'load_tools']))
+      if (required.some(name => name === 'terminal_execute')) {
+        for (const alternate of ['bash', 'powershell', 'run_code']) expect(sent).not.toContain(alternate)
+      }
       expect(sent.length).toBeLessThan(20)
       for(const name of sent) if(name!=='load_tools') inventory.add(name)
       report.push({text,tools:sent,bytes:Buffer.byteLength(JSON.stringify(body.tools))})

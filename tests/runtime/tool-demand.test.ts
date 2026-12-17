@@ -1,5 +1,6 @@
 import {getCurrentTools,normalizeContext,Type,type Message} from '@earendil-works/pi-ai'
 import {expect,it} from 'vitest'
+import {内核请求标记} from '../../src/kernel/shortcuts.js'
 import {terminalRequestMessage} from '../../src/terminal/request.js'
 import {projectTools,createLoadTools,goalToolReminder} from '../../src/runtime/tool-demand.js'
 
@@ -46,13 +47,31 @@ it('omits alternate execution tools and groups for a selected terminal', () => {
   expect(exposed.at(-1)?.description).not.toMatch(/\bshell\b|\banalysis\b/)
 })
 
+it('prefers the terminal for a terminal request and the explicit kernel for a kernel shortcut', () => {
+  const terminal = request(user('用终端运行 Python 做统计'))
+  expect(terminal).toContain('terminal_execute')
+  expect(terminal).not.toContain('bash')
+  expect(terminal).not.toContain('run_code')
+  const kernel = request(user('用 Python 分析终端日志\n' + 内核请求标记(['python'])))
+  expect(kernel).toContain('run_code')
+  expect(kernel).not.toContain('bash')
+  expect(kernel).not.toContain('terminal_execute')
+  expect(request(user('用终端执行命令'), user('用 bash 执行命令'))).toContain('bash')
+})
+
+it('does not drop shell commands when terminal tools are unavailable', () => {
+  const ctx = normalizeContext({ tools: tools.filter(t => !t.name.startsWith('terminal_')),
+    messages: [user('用终端执行命令')] })
+  expect(getCurrentTools(projectTools(ctx).messages).map(t => t.name)).toContain('bash')
+})
+
 it.each([
   ['读取数据做回归分析','read run_code'],
   ['帮我找几篇文献，导出为 PPT','openalex_search crossref_search pptx_create'],
   ['在 GEO 查一个数据集','geo_search'],
   ['用浏览器打开网页','browser_click browser_open'],
   ['把 Word 表格转成 Excel','docx_read xlsx_read'],
-  ['用终端执行命令','bash terminal_execute'],
+  ['用终端执行命令','terminal_execute'],
   ['让子智能体做文献检索','list_subagents subagent openalex_search crossref_search'],
   ['检查当前派单工具说明，简单确认收到。','list_subagents subagent'],
   ['创建团队并启动科研批次','team_create start_science_batch'],

@@ -70,10 +70,18 @@ function select(messages:Message[], available:Tool[]) {
     if (m.role==='user') {
       const query = displayTerminalRequest(skillUserRequest(m.content))
         .split('[以下是随消息附上的')[0]!.replace(/```[^]*?(?:```|$)/g,'')
-      for (const [key,,hint] of groups) if (hint.test(query)) wanted.add(key)
+      const hints = new Set<string>()
+      for (const [key,,hint] of groups) if (hint.test(query)) hints.add(key)
       for (const word of query.match(/[a-zA-Z][a-zA-Z0-9_-]*/g) ?? []) {
-        if (byName.has(word)) wanted.add(byName.get(word)!)
+        if (byName.has(word)) hints.add(byName.get(word)!)
       }
+      // Keep this preference local to the message. Queued instructions and explicit
+      // tool loads may independently require a shell or the notebook.
+      if (hints.has('terminal') && byName.has('terminal_execute')) {
+        hints.delete('shell')
+        hints.delete('analysis')
+      }
+      for (const hint of hints) wanted.add(hint)
       if (Array.isArray(m.content) && m.content.some(part=>part.type==='image')) wanted.add('files')
     }
     if (m.role!=='toolResult') continue
@@ -107,7 +115,10 @@ export function withTools(context:TranscriptContext, tools:Tool[]) {
 }
 
 export function toolsForRequest(messages: readonly unknown[], names: string[]) {
-  if (!terminalRequestTarget(messages) || 本轮内核语言(messages)) return names
+  if (本轮内核语言(messages)) {
+    return names.filter(name => name !== 'bash' && name !== 'powershell' && name !== 'terminal_execute' && name !== 'terminal_key')
+  }
+  if (!terminalRequestTarget(messages)) return names
   return names.filter(name => name !== 'bash' && name !== 'powershell' && name !== 'run_code')
 }
 
