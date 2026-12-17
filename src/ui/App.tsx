@@ -1191,10 +1191,11 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     () => 笔记本cells.findLast(cell => cell.languageKnown && cell.language === 变量语言 && cell.status !== "running")?.id,
     [笔记本cells, 变量语言],
   )
-  const 取变量表 = useCallback((name: string, rowOffset: number, columnOffset: number) => {
+  const 取变量表 = useCallback((name: string, rowOffset: number, columnOffset: number, includeSpatial?: true) => {
     if (!sessionId) return Promise.reject(new Error("Missing session"))
     return client.get<VariableSample>("sampleVariable", {
       sessionId, name, rowOffset, columnOffset,
+      ...(includeSpatial ? { includeSpatial } : {}),
       ...(变量语言 ? { language: 变量语言 } : {}),
       ...(变量内核实例 ? { kernelInstanceId: 变量内核实例 } : {}),
     })

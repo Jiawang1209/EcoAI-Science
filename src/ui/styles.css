@@ -2230,6 +2230,18 @@ textarea[data-moving-text] { cursor: move; }
 .var-toolbar .control { flex: 1; min-width: 0; }
 .var > .btn { margin-inline-start: var(--dawn-space-2); }
 .variable-sample { display: grid; gap: var(--dawn-space-2); min-width: 0; }
+.variable-spatial-preview { margin: 0; min-width: 0; }
+.variable-spatial-preview > svg {
+  display: block;
+  width: 100%;
+  max-height: 19rem;
+  color: var(--dawn-accent);
+  background: var(--dawn-surface-input);
+  border: var(--dawn-hairline) solid var(--dawn-stroke-3);
+  border-radius: var(--dawn-radius-sm);
+}
+.variable-raster-preview > svg { color: var(--dawn-text-1); }
+.variable-spatial-preview figcaption { display: grid; gap: var(--dawn-space-1); margin-top: var(--dawn-space-1); font-size: var(--dawn-fs-meta); color: var(--dawn-text-3); overflow-wrap: anywhere; }
 .variable-sample p { margin: 0; }
 .variable-sample strong { overflow-wrap: anywhere; }
 .variable-sample-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--dawn-space-2); }

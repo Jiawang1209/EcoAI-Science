@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseTableSample, tableExpression } from '../../src/kernel/variable-sample.js'
-import { VariableSampleRequestSchema } from '../../src/protocol/variable-sample.js'
+import { VariableSampleRequestSchema, VariableSampleSchema } from '../../src/protocol/variable-sample.js'
 
 const sample = { total: 2, width: 1, columns: ['水分'], types: ['character'], rows: [['第一行'], [null]] }
 
@@ -16,6 +16,25 @@ describe('kernel table samples', () => {
       expect(parseTableSample('python', Buffer.from(JSON.stringify(value)).toString('base64'))).toBeUndefined()
     }
     expect(parseTableSample('R', '[1] ""')).toBeUndefined()
+  })
+
+  it('accepts bounded, ordered feature extents and preserves missing features', () => {
+    const valid = { ...sample, spatial: { kind: 'extent', crs: 'EPSG:4326', boxes: [[-2, 1, 6, 4], null] } }
+    expect(parseTableSample('python', Buffer.from(JSON.stringify(valid)).toString('base64'))).toEqual(valid)
+    expect(VariableSampleSchema.safeParse({ ...valid, spatial: { ...valid.spatial, boxes: [[1, 0, 0, 1]] } }).success).toBe(false)
+    expect(VariableSampleSchema.safeParse({ ...valid, spatial: { ...valid.spatial, boxes: [[0, 0, Infinity, 1]] } }).success).toBe(false)
+    expect(VariableSampleSchema.safeParse({ ...valid, spatial: { ...valid.spatial, boxes: Array(3).fill(null) } }).success).toBe(false)
+  })
+
+  it('limits first-band samples and leaves old callers free of spatial metadata', () => {
+    const raster = { ...sample, total: 100, spatial: { kind: 'raster', crs: '' }, rows: Array(32).fill(['7']) }
+    expect(VariableSampleSchema.safeParse(raster).success).toBe(true)
+    expect(VariableSampleSchema.safeParse({ ...raster, rows: Array(33).fill(['7']) }).success).toBe(false)
+    const request = { sessionId: 's', name: 'data', rowOffset: 0, columnOffset: 0 }
+    expect(VariableSampleRequestSchema.safeParse({ ...request, includeSpatial: true }).success).toBe(true)
+    expect(VariableSampleRequestSchema.safeParse({ ...request, includeSpatial: 'true' }).success).toBe(false)
+    expect(tableExpression('python', request)).not.toContain('geometry.iloc')
+    expect(tableExpression('R', request)).not.toContain('terra::extract')
   })
 
   it('keeps names as data in both kernels and bounds window coordinates', () => {

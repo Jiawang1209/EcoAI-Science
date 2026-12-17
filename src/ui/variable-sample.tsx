@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { VARIABLE_SAMPLE_COLUMNS, VARIABLE_SAMPLE_MAX_OFFSET, VARIABLE_SAMPLE_ROWS, type VariableSample } from '../protocol/variable-sample.js'
 import { Button } from './primitives.js'
+import { VariableSpatialPreview, type SpatialVariableSample } from './variable-spatial-preview.js'
 import { t, tf } from './i18n/index.js'
 
 const PAGE_SIZE = 20
 
-export type LoadVariableSample = (name: string, rowOffset: number, columnOffset: number) => Promise<VariableSample>
+export type LoadVariableSample = (name: string, rowOffset: number, columnOffset: number, includeSpatial?: true) => Promise<VariableSample>
 type Sort = { column: number; descending: boolean }
 type Position = { row: number; column: number; page: number }
 
@@ -17,23 +18,41 @@ function numberValue(value: string): number {
   return Number(value)
 }
 
-export function VariableTableSample({ name, load, back }: { name: string; load: LoadVariableSample; back: () => void }) {
+export function VariableTableSample({ name, spatial, load, back }: {
+  name: string; spatial: boolean; load: LoadVariableSample; back: () => void
+}) {
   const [position, setPosition] = useState<Position>({ row: 0, column: 0, page: 0 })
   const { row, column, page } = position
   const [result, setResult] = useState<{ row: number; column: number; sample?: VariableSample }>()
+  const [preview, setPreview] = useState<SpatialVariableSample>()
+  const [attributes, setAttributes] = useState(false)
+  const backButton = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLElement>(null)
+  const hasPreview = Boolean(preview)
+  useEffect(() => {
+    if (!hasPreview) return
+    backButton.current?.focus({ preventScroll: true })
+    panel.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [hasPreview])
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<Sort>()
   useEffect(() => {
     let active = true
-    load(name, row, column).then(
-      sample => { if (active) setResult({ row, column, sample }) },
+    const includeSpatial = spatial && row === 0 && column === 0 ? true : undefined
+    load(name, row, column, includeSpatial).then(
+      sample => {
+        if (!active) return
+        setResult({ row, column, sample })
+        if (includeSpatial) setPreview(sample.spatial ? { ...sample, spatial: sample.spatial } : undefined)
+      },
       () => { if (active) setResult({ row, column }) },
     )
     return () => { active = false }
-  }, [load, name, row, column])
+  }, [load, name, row, column, spatial])
 
   const current = result?.row === row && result.column === column ? result : undefined
   const sample = current?.sample
+  const showPlot = preview && (preview.spatial.kind === 'raster' || !attributes)
   const needle = query.trim().toLocaleLowerCase()
   const local = Boolean(needle || sort)
   const rows = (sample?.rows ?? []).map((cells, index) => ({ cells, number: row + index + 1 }))
@@ -63,14 +82,19 @@ export function VariableTableSample({ name, load, back }: { name: string; load: 
   }
 
   return (
-    <section className="variable-sample" aria-label={tf('预览数据：{0}', name)}>
+    <section ref={panel} className="variable-sample" aria-label={tf('预览数据：{0}', name)}>
       <div className="variable-sample-controls">
-        <Button size="sm" onClick={back}>{t('返回变量列表')}</Button>
+        <Button ref={backButton} size="sm" onClick={back}>{t('返回变量列表')}</Button>
         <strong>{name}</strong>
       </div>
-      {!current ? <p role="status">{t('正在读取数据预览')}</p> : null}
-      {current && !sample ? <p role="status">{t('无法预览这个变量，请确认对象仍在当前内核中')}</p> : null}
-      {sample ? <>
+      {preview?.spatial.kind === 'extent' ? <div className="variable-sample-controls" role="group" aria-label={t('数据预览视图')}>
+        <Button size="sm" aria-pressed={!attributes} onClick={() => setAttributes(false)}>{t('空间预览')}</Button>
+        <Button size="sm" aria-pressed={attributes} onClick={() => setAttributes(true)}>{t('属性数据')}</Button>
+      </div> : null}
+      {showPlot ? <VariableSpatialPreview sample={preview} /> : null}
+      {!showPlot && !current ? <p role="status">{t('正在读取数据预览')}</p> : null}
+      {!showPlot && current && !sample ? <p role="status">{t('无法预览这个变量，请确认对象仍在当前内核中')}</p> : null}
+      {!showPlot && sample ? <>
         <p className="sub" aria-live="polite">{tf('共 {0} 行、{1} 列 · 当前样本 {2} 行、{3} 列', sample.total, sample.width, sample.rows.length, sample.columns.length)}</p>
         {sample.rows.length > 0 && sample.columns.length > 0 ? <>
           <input

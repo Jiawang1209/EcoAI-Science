@@ -594,7 +594,9 @@ function 说内存(kib: number): string {
   return gib >= 1 ? `${gib.toFixed(1)} GiB` : `${Math.round(kib / 1024)} MiB`
 }
 
-const tabularType = /^(DataFrame|GeoDataFrame|Series|ndarray|data\.frame|data\.table|tbl_df|tbl|matrix)$/i
+const tabularType = /^(DataFrame|Series|ndarray|data\.frame|data\.table|tbl_df|tbl|matrix)$/i
+const spatialType = /^(GeoDataFrame|sf|SpatRaster|DatasetReader|WarpedVRT)$/i
+type VariableSelection = { name: string; spatial: boolean }
 
 const VARIABLE_PAGE_SIZE = 50
 
@@ -607,7 +609,7 @@ export function VariablesPanel({
   activeLanguage?: 语言 | undefined
   onLanguageChange?: (language: 语言) => void
 }) {
-  const [selection, setSelection] = useState<string>()
+  const [selection, setSelection] = useState<VariableSelection>()
   return (
     <Panel title={t("变量")}>
       {languages.length > 1 && onLanguageChange ? (
@@ -625,7 +627,7 @@ export function VariablesPanel({
         <VariableInventory state={state} onPreview={loadSample ? setSelection : undefined} />
       </div>
       {selection && loadSample ? (
-        <VariableTableSample name={selection} load={loadSample} back={() => setSelection(undefined)} />
+        <VariableTableSample name={selection.name} spatial={selection.spatial} load={loadSample} back={() => setSelection(undefined)} />
       ) : null}
     </Panel>
   )
@@ -635,7 +637,7 @@ function VariableInventory({
   state, onPreview,
 }: {
   state: VariablesState
-  onPreview: ((name: string) => void) | undefined
+  onPreview: ((selection: VariableSelection) => void) | undefined
 }) {
   const [query, setQuery] = useState("")
   const [page, setPage] = useState(0)
@@ -671,8 +673,9 @@ function VariableInventory({
                 {v.type}
                 {v.dimensions ? ` · ${v.dimensions}` : ""}
               </span>
-              {onPreview && tabularType.test(v.type) && v.name.length <= 256 ? (
-                <Button size="xs" aria-label={tf("预览数据：{0}", v.name)} onClick={() => onPreview(v.name)}>
+              {onPreview && (tabularType.test(v.type) || spatialType.test(v.type)) && v.name.length <= 256 ? (
+                <Button size="xs" aria-label={tf("预览数据：{0}", v.name)}
+                  onClick={() => onPreview({ name: v.name, spatial: spatialType.test(v.type) })}>
                   {t("预览数据")}
                 </Button>
               ) : null}
