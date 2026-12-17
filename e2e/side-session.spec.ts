@@ -75,8 +75,11 @@ test.describe("侧边对话 · native", () => {
     })
 
     await test.step("坞里问进度：调到 read_main_session，结果里是主对话此刻的", async () => {
+      const processes = 坞(page).locator(".response-process")
+      const index = await processes.count()
       await 说(坞(page), "主对话跑到哪了")
-      await 展开过程(坞(page))
+      await expect(processes.nth(index)).toHaveAttribute("data-complete", "true")
+      await 展开过程(坞(page), index)
       const 工具 = 坞(page).locator(".tool").filter({ hasText: "read_main_session" })
       await expect(工具).toHaveCount(1, { timeout: 30_000 })
       await expect(工具).toHaveAttribute("data-status", "ok", { timeout: 30_000 })
@@ -374,6 +377,7 @@ test.describe("侧边对话 · 团队 chip", () => {
     await 在项目里开会话(page)
     await 坞里另开一段(page)
     await 说(坞(page), "/team 审一遍这个仓库")
+    await expect(坞(page).locator(".response-process").first()).toHaveAttribute("data-complete", "true", {timeout: 60_000})
     await 展开过程(坞(page), 0, 60_000)
     await expect(坞(page).locator(".tool").filter({ hasText: "team_create" }).first()).toHaveAttribute("data-status", "ok", {
       timeout: 60_000,
