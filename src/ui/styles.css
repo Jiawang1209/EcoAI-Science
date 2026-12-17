@@ -10701,3 +10701,21 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .code-script-command-options .btn { justify-content: flex-start; white-space: normal; overflow-wrap: anywhere; }
 .code-script-command-options [aria-selected="true"] { background: var(--dawn-accent-soft); }
 .code-script-commands p { margin: 0; }
+
+.code-editor-code .cm-script-indent-two { --script-indent-width: 2ch; }
+.code-editor-code .cm-script-indent-four { --script-indent-width: 4ch; }
+.code-editor-code :is(.cm-script-indent-two, .cm-script-indent-four) {
+  background-image: linear-gradient(to right, var(--dawn-stroke-2) var(--dawn-hairline), transparent var(--dawn-hairline));
+  background-size: var(--script-indent-width) 100%;
+}
+.code-editor-code .cm-script-bracket-0 { color: var(--dawn-code-type); }
+.code-editor-code .cm-script-bracket-1 { color: var(--dawn-code-function); }
+.code-editor-code .cm-script-bracket-2 { color: var(--dawn-code-keyword); }
+.code-editor-code .cm-script-changed { box-shadow: inset 2px 0 var(--dawn-accent); }
+.code-editor-code .cm-script-scope {
+  position: absolute; inset-block-start: var(--dawn-space-2); inset-inline-end: var(--dawn-space-3);
+  max-width: 60%; padding: var(--dawn-space-1) var(--dawn-space-2); pointer-events: none; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; border: var(--dawn-hairline) solid var(--dawn-stroke-2);
+  border-radius: var(--dawn-radius-sm); background: var(--dawn-surface-panel); color: var(--dawn-text-2);
+  font: var(--dawn-fs-meta)/1.4 var(--dawn-font-mono);
+}

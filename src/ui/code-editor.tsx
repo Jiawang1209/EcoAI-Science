@@ -11,6 +11,7 @@ import { ScriptExecutionHistory } from './code-run-comparison.js'
 import { EditorExperimentRecords } from './editor-experiment-records.js'
 import { EditorDiskVersion } from './editor-disk-version.js'
 import { EditorScriptTabs } from './editor-script-tabs.js'
+import { displayScriptGuides } from './editor-display-guides.js'
 import type { ScriptCommand } from './editor-script-commands.js'
 import { EditorProjectScripts, EditorScriptOutline, type FindProjectScripts } from './editor-script-navigation.js'
 import { scriptOutline } from './script-outline.js'
@@ -57,6 +58,7 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
   ]
   const host = useRef<HTMLDivElement>(null)
   const wrapping = useRef(new Compartment())
+  const guides = useRef(new Compartment())
   const callbacks = useRef({ onSave, onRun, onCommands, onSearchProject }); callbacks.current = { onSave, onRun, onCommands, onSearchProject }
   useEffect(() => {
     if (!host.current) return
@@ -67,6 +69,7 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
       ...(selection ? { selection: EditorSelection.range(selection.from, selection.to) } : {}),
       extensions: [
         wrapping.current.of(wordWrap ? EditorView.lineWrapping : []),
+        guides.current.of([]),
         EditorState.lineSeparator.of(document.text.includes('\r\n') ? '\r\n' : '\n'),
         indentUnit.of(document.language === 'R' ? '  ' : '    '),
         EditorState.tabSize.of(document.language === 'R' ? 2 : 4),
@@ -122,6 +125,12 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
   useEffect(() => {
     editor.current?.dispatch({effects: accessibility.current.reconfigure(editorLabels())})
   }, [locale, editor])
+  useEffect(() => {
+    const language = document.language
+    editor.current?.dispatch({ effects: guides.current.reconfigure(
+      language === 'python' || language === 'R' ? displayScriptGuides(document.savedText, language) : [],
+    ) })
+  }, [document.id, document.language, document.reloadRevision, document.savedText, editor])
   useEffect(() => { editor.current?.requestMeasure() }, [editor, editorZoom])
   return <div className="code-editor-code" ref={host} style={{ '--editor-font-offset': editorZoom + 'px' } as CSSProperties} />
 }
