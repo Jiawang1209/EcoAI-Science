@@ -23,7 +23,9 @@ import { findEditorScriptContent, scriptHitStillMatches, type FindProjectScriptC
 import { scriptOutline } from './script-outline.js'
 import { isKernelPlotOutput } from './kernel-plot-model.js'
 import { normalizeFilePath } from './file-navigation.js'
-import { CodeEditorDiff } from "./code-editor-diff.js"
+import { CodeEditorDiff, DraftChangeReview } from "./code-editor-diff.js"
+import { scriptEditDiff, type ScriptDiffLine } from './code-editor-ai.js'
+import { suggestImports, type ImportSuggestion } from './code-import-suggestions.js'
 import { CodeDraftRecoveryPanel, recoveredDraftName, scriptDraftName } from './code-draft-recovery-panel.js'
 import { supportsDraftRecovery } from './code-draft-recovery.js'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
@@ -184,6 +186,7 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
 type ScriptTool =
   | { id: string; kind: 'commands' | 'outline' | 'project' | 'inline' | 'project-rewrite' }
   | { id: string; kind: 'format'; source: CodeDocument }
+  | { id: string; kind: 'imports'; source: CodeDocument; change: ImportSuggestion; lines: ScriptDiffLine[] }
   | { id: string; kind: 'selection-rewrite'; source: SelectionRewriteSource }
 
 export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, previewFormat, findProjectScripts, findScriptContent, inlineCompletion, selectionRewrite, projectRewrite }: {
@@ -264,7 +267,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   if (!doc) return <div className="code-editor-panel"><header className="code-editor-header"><span>{t("代码编辑")}</span><Button variant="ghost" size="icon" aria-label={t("收起代码编辑区")} onClick={onClose}><关闭图标 /></Button></header><EmptyState title={t("从当前对话或脚本预览打开代码")} /></div>
   const focusEditor = () => { if (currentId.current === doc.id) editor.current?.focus() }
   const closeTool = () => { setTool(undefined); focusEditor() }
-  const openTool = (kind: Exclude<ScriptTool['kind'], 'format' | 'selection-rewrite'>, id = doc.id) => setTool({ id, kind })
+  const openTool = (kind: Exclude<ScriptTool['kind'], 'format' | 'imports' | 'selection-rewrite'>, id = doc.id) => setTool({ id, kind })
   const currentTool = tool?.id === doc.id ? tool.kind : undefined
   const path = doc.draftPath ?? scriptDraftName('', doc.language)
   const canRecover = supportsDraftRecovery(doc.scope)
@@ -412,6 +415,18 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     { id: 'output', label: t('运行结果'), run: () => store.toggleOutput(doc.id) },
   ]
   if (language) commands.unshift({ id: 'outline', label: t('代码大纲'), run: () => openTool('outline') })
+  if (language && !doc.running && !doc.saving) commands.push({ id: 'imports', label: t('导入建议'), run: () => {
+    const view = editor.current
+    if (!view || view.composing || view.state.readOnly || view.state.sliceDoc() !== doc.text) return
+    setNotice(undefined)
+    setLocalError(undefined)
+    try {
+      const change = suggestImports(view.state, language)
+      if (!change) { setNotice(t('没有可建议的常用导入')); return }
+      const after = view.state.update({ changes: change }).state.sliceDoc()
+      setTool({ id: doc.id, kind: 'imports', source: doc, change, lines: scriptEditDiff(doc.text, after) })
+    } catch (error) { setLocalError(error instanceof Error ? error.message : String(error)) }
+  } })
   commands.unshift({ id: 'project', label: t('项目速查'), run: () => openTool('project') })
   if (previewFormat && !runReason && !doc.scope.owner.connectionId && doc.text.trim() && !doc.saving && !doc.running) {
     commands.push({ id: 'format', label: t('本机格式化预览'), run: () => setTool({ id: doc.id, kind: 'format', source: doc }) })
@@ -520,6 +535,19 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
               }
             })
           } else setNotice(t('选区改写已应用到草稿，可撤销'))
+        }} /> : null}
+    {tool?.kind === 'imports' && tool.id === doc.id ?
+      <DraftChangeReview title={t('导入建议')} lines={tool.lines} confirmLabel={t('将导入添加到草稿')} close={closeTool}
+        adopt={() => {
+          const view = editor.current
+          const latest = store.current(scopeKey)
+          const { source, change } = tool
+          if (!view || view.composing || view.state.readOnly || currentScope.current !== scopeKey ||
+              latest?.id !== source.id || latest.saving || latest.running || latest.path !== source.path ||
+              latest.draftPath !== source.draftPath || latest.version !== source.version ||
+              latest.reloadRevision !== source.reloadRevision || latest.text !== source.text ||
+              view.state.sliceDoc() !== source.text) throw new Error(t('草稿已变化，请重新生成导入建议'))
+          view.dispatch({ changes: change, annotations: isolateHistory.of('full'), userEvent: 'input.imports' })
         }} /> : null}
     {previewFormat && tool?.kind === 'format' && tool.id === doc.id ?
       <EditorFormatPreview source={tool.source} current={doc} preview={previewFormat} close={closeTool}

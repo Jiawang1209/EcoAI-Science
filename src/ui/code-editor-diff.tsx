@@ -73,6 +73,35 @@ export function DiffLines({ lines, decision }: {
   </>
 }
 
+export function DraftChangeReview({ title, detail, lines, confirmLabel, adopt, close }: {
+  title: string; detail?: string; lines: ScriptDiffLine[]; confirmLabel: string; adopt: () => void; close: () => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [problem, setProblem] = useState('')
+  useEffect(() => {
+    const opener = document.activeElement
+    const modal = dialog.current!
+    modal.showModal()
+    return () => {
+      modal.close()
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
+    }
+  }, [])
+  return createPortal(<dialog ref={dialog} className="code-editor-diff" aria-label={title}
+    onCancel={event => { event.preventDefault(); close() }}>
+    <header>
+      <strong>{title}{detail ? ' · ' + detail : null}</strong>
+      <Button size="sm" variant="ghost" onClick={close}>{t('取消')}</Button>
+    </header>
+    <DiffLines lines={lines} />
+    {problem ? <p role="alert" className="field-error">{problem}</p> : null}
+    <footer><Button size="sm" variant="primary" onClick={() => {
+      try { adopt(); close() } catch (error) { setProblem(error instanceof Error ? error.message : String(error)) }
+    }}>{confirmLabel}</Button></footer>
+  </dialog>, document.body)
+}
+
+
 /** Review changes to an existing draft; this surface never saves or executes code. */
 export function CodeEditorDiff({ request, code, onApply, onClose, problem, targetLabel }: {
   request: ScriptEditRequest
