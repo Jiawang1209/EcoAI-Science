@@ -8,7 +8,7 @@ import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutt
 import { defaultKeymap, history, historyField, historyKeymap, indentWithTab, isolateHistory } from '@codemirror/commands'
 import { bracketMatching, foldGutter, foldKeymap, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language'
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
-import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
+import { gotoLine, highlightSelectionMatches, openSearchPanel, searchKeymap } from '@codemirror/search'
 import { codeHighlighting, codeLanguage, tidyCodeIndentation, exactWholeDocumentInput } from './code-editor-extensions.js'
 import { codeCompletion } from './code-editor-completion.js'
 import { Button, EmptyState } from './primitives.js'
@@ -29,7 +29,14 @@ function CodeInput({ document, store, wordWrap, onSave, onRun, editor }: {
 }) {
   const locale = useStore($lang)
   const accessibility = useRef(new Compartment())
-  const attributes = () => EditorView.contentAttributes.of({role: "textbox", "aria-label": t("脚本代码编辑器"), "aria-multiline": "true", spellcheck: "false"})
+  const editorLabels = () => [
+    EditorView.contentAttributes.of({role: "textbox", "aria-label": t("脚本代码编辑器"), "aria-multiline": "true", spellcheck: "false"}),
+    EditorState.phrases.of($lang.get() === 'zh' ? {
+      Find: '查找', Replace: '替换为', next: '下一个', previous: '上一个', all: '全选',
+      'match case': '区分大小写', regexp: '正则', 'by word': '全词',
+      replace: '替换', 'replace all': '全部替换', close: '关闭', 'Go to line': '跳转到行', go: '跳转',
+    } : {}),
+  ]
   const host = useRef<HTMLDivElement>(null)
   const wrapping = useRef(new Compartment())
   const callbacks = useRef({ onSave, onRun }); callbacks.current = { onSave, onRun }
@@ -49,7 +56,7 @@ function CodeInput({ document, store, wordWrap, onSave, onRun, editor }: {
         lineNumbers(), history(), drawSelection(), highlightActiveLine(), highlightActiveLineGutter(),
         bracketMatching(), closeBrackets(), foldGutter(), indentOnInput(), highlightSelectionMatches(),
         syntaxHighlighting(codeHighlighting), language, codeCompletion(document.language),
-        accessibility.current.of(attributes()),
+        accessibility.current.of(editorLabels()),
         keymap.of([
           { key: 'Mod-s', run: () => { if (!view.composing) callbacks.current.onSave(); return true } },
           { key: 'Mod-Enter', run: () => { if (!view.composing) callbacks.current.onRun(); return true } },
@@ -60,7 +67,7 @@ function CodeInput({ document, store, wordWrap, onSave, onRun, editor }: {
           if (update.docChanged) store.edit(document.id, update.state.sliceDoc())
           if (update.docChanged || update.selectionSet) {
             const { from, to } = update.state.selection.main
-            store.setSelection(document.id, { from, to, text: update.state.sliceDoc(from, to), fromLine: update.state.doc.lineAt(from).number, toLine: update.state.doc.lineAt(to).number })
+            store.setSelection(document.id, { from, to, text: update.state.sliceDoc(from, to), fromLine: update.state.doc.lineAt(from).number, toLine: update.state.doc.lineAt(Math.max(from, to - 1)).number })
           }
         }),
       ],
@@ -85,7 +92,7 @@ function CodeInput({ document, store, wordWrap, onSave, onRun, editor }: {
     editor.current?.dispatch({ effects: wrapping.current.reconfigure(wordWrap ? EditorView.lineWrapping : []) })
   }, [wordWrap, editor])
   useEffect(() => {
-    editor.current?.dispatch({effects: accessibility.current.reconfigure(attributes())})
+    editor.current?.dispatch({effects: accessibility.current.reconfigure(editorLabels())})
   }, [locale, editor])
   return <div className="code-editor-code" ref={host} />
 }
@@ -184,7 +191,14 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     {visibleProblem ? <div className="code-editor-note"><p className="field-error" role="alert">{visibleProblem}</p>{doc.path ? <Button size="sm" variant="ghost" onClick={() => void store.reload(doc.id).then(() => { if (currentId.current === doc.id) { setLocalError(undefined); setNotice(undefined) } }).catch(error => { if (currentId.current === doc.id) setLocalError(String(error)) })}>{t("放弃草稿并重读")}</Button> : null}</div> : null}
     <CodeInput document={doc} store={store} wordWrap={wordWrap} editor={editor} onSave={() => void save()} onRun={() => void run()} />
     {selected && onAsk ? <div className="code-editor-selection"><span>{tf("已选 {0} 个字符", doc.selection!.text.length)}</span><Button variant="ghost" size="sm" onClick={ask}>{t("带入对话")}</Button></div> : null}
-    <footer className="code-editor-footer"><span>{doc.text === doc.savedText ? t("已保存") : t("未保存修改")}</span><Button size="sm" variant="ghost" aria-expanded={doc.outputOpen} onClick={() => store.toggleOutput(doc.id)}>{t("运行结果")}</Button></footer>
+    <footer className="code-editor-footer">
+      <span>{doc.text === doc.savedText ? t("已保存") : t("未保存修改")}</span>
+      <Button variant="ghost" size="sm" aria-label={t("跳转到行")} onClick={() => editor.current && gotoLine(editor.current)}>
+        L{doc.selection?.fromLine ?? 1}{selected && doc.selection?.toLine !== doc.selection?.fromLine ? '–' + doc.selection?.toLine : ''}
+      </Button>
+      <Button variant="ghost" size="sm" onClick={() => editor.current && openSearchPanel(editor.current)}>{t("查找替换")}</Button>
+      <Button size="sm" variant="ghost" aria-expanded={doc.outputOpen} onClick={() => store.toggleOutput(doc.id)}>{t("运行结果")}</Button>
+    </footer>
     {notice ? <p className="code-editor-note" role="status">{notice}</p> : null}
     {editPreview && editPreview.request.scopeKey === scopeKey && editPreview.request.documentId === doc.id ? <CodeEditorDiff key={editPreview.request.id} request={editPreview.request} code={editPreview.code} targetLabel={doc.path ?? editPreview.request.label} onApply={applyAI} onClose={() => store.closeEditReview()} problem={store.editProblem(editPreview.request.id, scopeKey) ?? editApplyError} /> : null}
     {doc.lastRun && doc.lastRun.snapshot !== doc.text ? <p className="code-editor-note code-editor-stale" role="status">{t("代码已修改，结果待更新")}</p> : null}

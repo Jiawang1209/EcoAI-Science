@@ -328,6 +328,8 @@ export const EN: Readonly<Record<string, string>> = {
   "折叠未改行": "Fold unchanged lines",
   "显示完整代码": "Show entire code",
   "已折叠 {0} 行未改代码": "{0} unchanged lines hidden",
+  "查找替换": "Find and replace",
+  "跳转到行": "Go to line",
   "脚本保存路径": "Script destination",
   "放弃草稿并重读": "Discard draft and reload",
   "已选 {0} 个字符": "{0} characters selected",

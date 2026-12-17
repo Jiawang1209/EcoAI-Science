@@ -9950,7 +9950,23 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .code-editor-code .cm-panels, .code-editor-code .cm-tooltip { background: var(--dawn-surface-elevated); color: var(--dawn-text-1); border-color: var(--dawn-stroke-2); }
 .code-editor-code .cm-textfield { background: var(--dawn-surface-input); color: var(--dawn-text-1); border-color: var(--dawn-stroke-2); }
 .code-editor-selection { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--dawn-space-2); padding: var(--dawn-space-1) var(--dawn-space-3); color: var(--dawn-accent); background: var(--dawn-accent-soft); font-size: var(--dawn-fs-meta); }
-.code-editor-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--dawn-space-2); padding: var(--dawn-space-1) var(--dawn-space-3); border-top: var(--dawn-hairline) solid var(--dawn-stroke-3); font-size: var(--dawn-fs-meta); color: var(--dawn-text-3); }
+.code-editor-code .cm-editor .cm-panels {
+  flex-shrink: 0;
+  background: var(--dawn-surface-panel);
+  color: var(--dawn-text-1);
+  max-height: 78%;
+  overflow: auto;
+}
+.code-editor-code .cm-panel.cm-search { padding-right: var(--dawn-space-6); font-size: var(--dawn-fs-sub); }
+.code-editor-code .cm-panel .cm-textfield, .code-editor-code .cm-panel .cm-button {
+  background: var(--dawn-surface-input);
+  color: var(--dawn-text-1);
+  border: var(--dawn-hairline) solid var(--dawn-stroke-2);
+  border-radius: var(--dawn-radius-sm);
+  max-width: 100%;
+}
+.code-editor-code .cm-panel button[name="close"] { color: var(--dawn-text-1); }
+.code-editor-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--dawn-space-2); padding: var(--dawn-space-1) var(--dawn-space-3); border-top: var(--dawn-hairline) solid var(--dawn-stroke-3); font-size: var(--dawn-fs-meta); color: var(--dawn-text-3); }
 .code-editor-note { margin: 0; padding: var(--dawn-space-2) var(--dawn-space-3); font-size: var(--dawn-fs-meta); overflow-wrap: anywhere; }
 .code-editor-output { flex: 0 1 auto; max-height: 40%; overflow: auto; padding: var(--dawn-space-3); border-top: var(--dawn-hairline) solid var(--dawn-stroke-3); }
 .code-editor-output > header { display: flex; align-items: center; justify-content: space-between; gap: var(--dawn-space-2); color: var(--dawn-text-3); font-size: var(--dawn-fs-meta); }
