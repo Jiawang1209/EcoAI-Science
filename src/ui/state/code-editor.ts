@@ -24,6 +24,12 @@ export interface EditorExecution {
   code: string
   selection?: { from: number; line: number }
 }
+export type EditorTabLayout = {
+  pinned: readonly string[]
+  hidden: readonly string[]
+  order: readonly string[]
+}
+export const EMPTY_EDITOR_TAB_LAYOUT: EditorTabLayout = { pinned: [], hidden: [], order: [] }
 export interface CodeDocument {
   id: string
   scope: EditorScope
@@ -66,6 +72,7 @@ export function editorDocumentPath(scope: EditorScope, path: string): string {
 export function createCodeEditorStore(services: EditorServices) {
   const $documents = atom<Readonly<Record<string, CodeDocument>>>({})
   const $active = atom<Readonly<Record<string, string>>>({})
+  const $tabLayouts = atom<Readonly<Record<string, EditorTabLayout>>>({})
   // One display preference per application window, shared across script documents.
   const $wordWrap = atom(true)
   const $linkedScripts = atom<Readonly<Record<string, { documentId: string; label: string }>>>({})
@@ -108,7 +115,7 @@ export function createCodeEditorStore(services: EditorServices) {
     return { document, label: document.path ?? binding.label }
   }
   return {
-    $documents, $active, $wordWrap, $executions, $linkedScripts, $editRequests, $appliedEdits, $editPreview, $editStatus,
+    $documents, $active, $tabLayouts, $wordWrap, $executions, $linkedScripts, $editRequests, $appliedEdits, $editPreview, $editStatus,
     linkScript(id: string, label: string) {
       const doc = get(id)
       if (doc.scope.kind !== 'native' || !doc.scope.sessionId) throw new Error(t("当前会话不支持关联脚本"))
@@ -215,6 +222,17 @@ export function createCodeEditorStore(services: EditorServices) {
       if (drafts.length) $documents.set({ ...$documents.get(), ...Object.fromEntries(drafts.map(doc => [doc.id, doc])) })
     },
     current(scope: string) { const id = $active.get()[scope]; return id ? $documents.get()[id] : undefined },
+    updateTabLayout(scope: string, update: (current: EditorTabLayout) => EditorTabLayout) {
+      const layouts = $tabLayouts.get()
+      const current = layouts[scope] ?? EMPTY_EDITOR_TAB_LAYOUT
+      const layout = update(current)
+      if (layout !== current) $tabLayouts.set({ ...layouts, [scope]: layout })
+    },
+    activateDocument(scope: string, id: string) {
+      if ($documents.get()[id]?.scope.key !== scope) return
+      ticket(scope)
+      select(scope, id)
+    },
     openSource(scope: EditorScope, source: string, text: string, language: string) {
       ticket(scope.key)
       const id = JSON.stringify([scope.key, 'source', source])

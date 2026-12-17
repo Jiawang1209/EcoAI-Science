@@ -193,3 +193,20 @@ it('uses an explicitly reviewed disk version only while both the draft and disk 
   expect(store.current(scope.key)).toMatchObject({ text: disk.text, savedText: disk.text, version: disk.version })
   expect(api.save).not.toHaveBeenCalled()
 })
+
+it('activates only same-scope drafts and keeps a delayed disk read from changing the selected tab', async () => {
+  const api = services()
+  const store = createCodeEditorStore(api)
+  const first = store.openSource(scope, 'guide', 'draft one', 'python')
+  const second = store.openSource(scope, 'analysis', 'draft two', 'python')
+  const other = store.openSource({ ...scope, key: 'other-session' }, 'script', 'other scope', 'python')
+  const pending = deferred<{ path: string; text: string; version: string }>()
+  api.read = vi.fn(() => pending.promise)
+  const opening = store.openFile(scope, 'another.py')
+  store.activateDocument(scope.key, first)
+  store.activateDocument(scope.key, other)
+  pending.resolve({ path: '/work/another.py', version: 'v1', text: 'disk' })
+  await opening
+  expect(store.current(scope.key)).toMatchObject({ id: first, text: 'draft one' })
+  expect(store.$documents.get()[second]?.text).toBe('draft two')
+})

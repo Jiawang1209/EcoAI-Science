@@ -10,6 +10,7 @@ import type { LoadExecutionEnvironment } from './execution-reproduction-pack.js'
 import { ScriptExecutionHistory } from './code-run-comparison.js'
 import { EditorExperimentRecords } from './editor-experiment-records.js'
 import { EditorDiskVersion } from './editor-disk-version.js'
+import { EditorScriptTabs } from './editor-script-tabs.js'
 import { isKernelPlotOutput } from './kernel-plot-model.js'
 import { normalizeFilePath } from './file-navigation.js'
 import { CodeEditorDiff } from "./code-editor-diff.js"
@@ -276,6 +277,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
         <Button size="icon" variant="ghost" aria-label={t("收起代码编辑区")} onClick={onClose}><关闭图标 /></Button>
       </div>
     </header>
+    <EditorScriptTabs key={scopeKey} doc={doc} store={store} />
     <div className="code-editor-location"><span>{doc.scope.label}</span><span title={doc.path}>{doc.path ?? t("来自当前对话")}</span><span>{doc.language === 'python' ? t("Python · 4 空格") : doc.language === 'R' ? t("R · 2 空格") : doc.language}</span></div>
     {scriptContext}
     {!doc.path ? <label className="code-editor-save-path">
