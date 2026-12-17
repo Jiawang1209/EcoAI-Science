@@ -40,6 +40,7 @@ import { gotoLine, highlightSelectionMatches, openSearchPanel, searchKeymap, sel
 import { codeHighlighting, codeLanguage, tidyCodeIndentation, exactWholeDocumentInput } from './code-editor-extensions.js'
 import { codeCompletion } from './code-editor-completion.js'
 import { editorScriptDiagnostics } from './editor-script-diagnostics.js'
+import { editorScriptSignature } from './editor-script-signature.js'
 import { Button, EmptyState } from './primitives.js'
 import { 关闭图标 } from './icons.js'
 import { KernelOutputRow } from './views.js'
@@ -112,7 +113,8 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
         }),
         lineNumbers(), history(), drawSelection(), highlightActiveLine(), highlightActiveLineGutter(),
         bracketMatching(), closeBrackets(), foldGutter(), indentOnInput(), highlightSelectionMatches(),
-        syntaxHighlighting(codeHighlighting), language, codeCompletion(document.language), editorScriptDiagnostics(document.language),
+        syntaxHighlighting(codeHighlighting), language, codeCompletion(document.language),
+        editorScriptDiagnostics(document.language), editorScriptSignature(document.language),
         accessibility.current.of(editorLabels()),
         keymap.of([
           { key: 'Mod-d', preventDefault: true, stopPropagation: true, run: view => !view.composing && selectNextOccurrence(view) },

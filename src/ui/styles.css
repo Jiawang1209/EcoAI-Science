@@ -10079,6 +10079,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .code-editor-code .cm-selectionMatch { background: var(--dawn-accent-soft); }
 .code-editor-code .cm-foldPlaceholder { background: var(--dawn-control-rest); color: var(--dawn-text-2); border-color: var(--dawn-stroke-2); }
 .code-editor-code .cm-tooltip-autocomplete { border: var(--dawn-hairline) solid var(--dawn-stroke-float); border-radius: var(--dawn-radius-sm); box-shadow: var(--dawn-shadow-float); font: var(--dawn-fs-sub)/1.7 var(--dawn-font-mono); }
+.code-editor-code .cm-script-signature {
+  max-width: min(36rem, calc(100vw - 2rem)); padding: var(--dawn-space-1) var(--dawn-space-2);
+  border-radius: var(--dawn-radius-sm); box-shadow: var(--dawn-shadow-float);
+  font: var(--dawn-fs-sub)/1.6 var(--dawn-font-mono); white-space: pre-wrap; overflow-wrap: anywhere;
+}
 .code-editor-code .cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--dawn-accent-soft); color: var(--dawn-text-1); }
 .code-editor-code .cm-completionMatchedText { color: var(--dawn-accent); text-decoration: none; font-weight: var(--dawn-weight-semibold); }
 .code-editor-code .cm-completionDetail { color: var(--dawn-text-3); }
