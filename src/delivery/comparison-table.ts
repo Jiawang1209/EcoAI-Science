@@ -2,9 +2,9 @@ import { UserFacingError } from "../errors.js";
 import { 认分隔符 } from "../files/table.js";
 
 /** Comparison reads original fields; preview placeholders and permissive quoting cannot establish equality. */
-export function readComparisonTable(input: string, maxRows: number) {
+export function readComparisonTable(input: string, maxRows: number, selectedDelimiter?: ReturnType<typeof 认分隔符>) {
   const text = input.replace(/^\uFEFF/, "");
-  const delimiter = 认分隔符(text);
+  const delimiter = selectedDelimiter ?? 认分隔符(text);
   const records: string[][] = [];
   let row: string[] = [], field = "";
   let state: "start" | "plain" | "quoted" | "closed" = "start";

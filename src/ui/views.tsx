@@ -1,5 +1,5 @@
-import { ExecutionReproductionDialog, type LoadExecutionEnvironment } from './execution-reproduction-dialog.js'
-import { canPackExecution, type ExecutionCell } from './execution-reproduction-pack.js'
+import { ExecutionReproductionDialog } from './execution-reproduction-dialog.js'
+import { canPackExecution, type ExecutionCell, type LoadExecutionEnvironment } from './execution-reproduction-pack.js'
 import type { Cell } from '../protocol/notebook-cells.js'
 import type { ProjectResearchRule } from '../protocol/project-research-context.js'
 import { 安全文件名 as 可令牌名, 待存附件, 换写附件引用 } from '../files/attachment-names.js'

@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest'
-import { executionsForScript, previousMatchingRun } from '../../src/ui/code-run-comparison.js'
+import { executionsForScript, previousMatchingRun } from '../../src/ui/script-execution-history.js'
 import type { Cell } from '../../src/protocol/notebook-cells.js'
 import type { EditorExecution } from '../../src/ui/state/code-editor.js'
 
 const run = (cellId: string, change: Partial<EditorExecution> = {}): EditorExecution =>
-  ({ cellId, documentId: 'script', language: 'python', at: 1, elapsedMs: 33, ...change })
+  ({ cellId, documentId: 'script', language: 'python', at: 1, elapsedMs: 33, snapshot: 'print(1)', code: 'print(1)', ...change })
 
 const cell = (id: string, change: Partial<Cell> = {}): Cell =>
   ({ id, n: 1, who: 'you', language: 'python', languageKnown: true, code: 'print(1)', status: 'ok', outputs: [], ...change })

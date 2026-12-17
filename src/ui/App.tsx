@@ -3940,6 +3940,13 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     run: (scope, language, code) => client.get('runInKernel', { sessionId: scope.sessionId!, language, code }),
   }), [client])
   useEffect(() => watchDraftRecovery(codeEditor, fail), [codeEditor])
+  const loadExecutionEnvironment = useCallback(async (language: "R" | "python", instanceId: string) => {
+    if (!sessionId) return undefined
+    const result = await client.get<ResponseOf<"getEnvironment">>("getEnvironment", {
+      sessionId, kernel: { language, instanceId },
+    })
+    return result.captured && result.kind === "kernel" ? result : undefined
+  }, [client, sessionId])
   const editorScope: EditorScope | undefined = browserOwner ? {
     key: JSON.stringify([sessionId, projectId, 文件所在?.connectionId, 文件所在?.cwd, 当前工作区路径 ?? currentWorkspace]),
     owner: browserOwner, sessionId, kind: session?.kind,
@@ -6265,12 +6272,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 headerHasTabs={Boolean(会话页签)}
                 {...(session.kind === "native" ? {
                   executionCells: 笔记本cells,
-                  loadExecutionEnvironment: async (language, instanceId) => {
-                    const result = await client.get<ResponseOf<"getEnvironment">>("getEnvironment", {
-                      sessionId: session.sessionId, kernel: { language, instanceId },
-                    })
-                    return result.captured && result.kind === "kernel" ? result : undefined
-                  },
+                  loadExecutionEnvironment,
                 } : {})}
                 key={session.sessionId}
                 session={session}
@@ -6546,6 +6548,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
             {rightDockTenant === "code" ? (
               <Suspense fallback={<Loader label={t("正在打开代码编辑器")} />}>
               <CodeEditorPanel store={codeEditor} scopeKey={editorScope?.key ?? ''} cells={笔记本cells} onClose={closeCodeEditor}
+                loadExecutionEnvironment={session?.kind === "native" ? loadExecutionEnvironment : undefined}
                 scriptContext={session?.kind === "native" && editorScope ? <LinkedScript store={codeEditor} scopeKey={editorScope.key} onOpen={showCodeEditor} onEnd={closeCodeEditor} /> : undefined}
                 onAsk={text => {
                   if (!sessionId || editorScopeRef.current?.key !== editorScope?.key) return

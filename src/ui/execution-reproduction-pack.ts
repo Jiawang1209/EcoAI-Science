@@ -1,11 +1,15 @@
+import { readComparisonTable } from '../delivery/comparison-table.js'
+import { numericText } from '../delivery/numbers.js'
+import { 认分隔符 } from '../files/table.js'
 import type { ResponseOf } from '../protocol/index.js'
 import type { Cell } from '../protocol/notebook-cells.js'
 import { isKernelPlotOutput, kernelPlotFilename } from './kernel-plot-model.js'
 import { t } from './i18n/index.js'
+import { archiveLink, checkedArchivePaths, createResearchArchive, type ResearchArchive } from './research-archive-writer.js'
 
 export type ExecutionCell = Cell & { language: 'python' | 'R' }
 export type ExecutionEnvironment = Extract<ResponseOf<'getEnvironment'>, { kind: 'kernel' }>
-const limit = 64 * 1024 * 1024
+export type LoadExecutionEnvironment = (language: ExecutionCell['language'], instanceId: string) => Promise<ExecutionEnvironment | undefined>
 
 export function canPackExecution(cell: Cell): cell is ExecutionCell {
   return Boolean(cell.languageKnown && cell.language && !cell.orphan && !cell.interrupted &&
@@ -13,111 +17,106 @@ export function canPackExecution(cell: Cell): cell is ExecutionCell {
     cell.outputs.length && cell.outputs.every(output => output.kernelInstanceId === cell.outputs[0]?.kernelInstanceId))
 }
 
-function inputPaths(inputs: readonly File[]): string[] {
-  if (inputs.length > 100) throw new Error(t('复现包最多包含 100 个所选输入'))
-  const keys = new Set<string>()
-  return inputs.map(file => {
-    const name = file.name.normalize('NFC')
-    const key = name.toLowerCase()
-    if (!name || name.length > 240 || /[<>:"/\\|?*\u0000-\u001f]/.test(name) ||
-      /^[.]|[. ]$/.test(name) || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(name) || keys.has(key)) {
-      throw new Error(t('输入文件名重复或无法安全解压'))
+/** Keep speculative or formula-like tabular evidence inside the inert JSON record. */
+export function archiveTableExtension(text: string, expected?: ',' | '\t'): 'csv' | 'tsv' | undefined {
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text)) return undefined
+  const delimiter = expected ?? 认分隔符(text)
+  if (delimiter === ';') return undefined
+  try {
+    const { columns, rows } = readComparisonTable(text, 20_000, delimiter)
+    if (columns.length < 2 || !rows.length || rows.some(row => row.length !== columns.length)) return undefined
+    if ([columns, ...rows].some(row => row.some(field => field.split(/[;\t]/).some(segment => {
+      const value = segment.normalize('NFKC').trim()
+      return /^[=+@-]/.test(value) && !numericText.test(value)
+    })))) return undefined
+    return delimiter === '\t' ? 'tsv' : 'csv'
+  } catch {
+    return undefined
+  }
+}
+
+export function recordExecution(archive: ResearchArchive, cell: Cell, directory = '') {
+  const plots: string[] = []
+  const tables: string[] = []
+  const table = (text: string, extension: 'csv' | 'tsv' | 'json' | undefined) => {
+    if (!extension) return undefined
+    const path = directory + 'tables/output-' + (tables.length + 1) + '.' + extension
+    archive.text(path, text)
+    tables.push(path)
+    return path
+  }
+  const outputs = cell.outputs.map(item => {
+    const output = item.output
+    if (output.kind === 'stream') {
+      const path = output.stream === 'stdout' && !output.truncated ? table(output.text, archiveTableExtension(output.text)) : undefined
+      return { stream: output.stream, text: output.text, truncated: output.truncated, path }
     }
-    keys.add(key)
-    return 'inputs/' + name
+    if (output.kind === 'error') return { error: output.ename, message: output.evalue, traceback: output.traceback }
+    if (isKernelPlotOutput(item)) {
+      const media = item.output
+      const path = directory + 'plots/' + kernelPlotFilename(media.mediaType, String(plots.length + 1))
+      if (media.mediaType === 'image/svg+xml') archive.text(path, media.data)
+      else archive.base64(path, media.data)
+      plots.push(path)
+      return { mediaType: media.mediaType, path, truncated: media.truncated }
+    }
+    if (!output.tooLarge) {
+      const { mediaType, data: text, truncated } = output
+      if (!truncated && mediaType === 'application/json') return { mediaType, path: table(text, 'json') }
+      if (['text/plain', 'text/markdown', 'text/csv', 'text/tab-separated-values'].includes(mediaType)) {
+        const expected = mediaType === 'text/csv' ? ',' : mediaType === 'text/tab-separated-values' ? '\t' : undefined
+        const path = !truncated && mediaType !== 'text/markdown' ? table(text, archiveTableExtension(text, expected)) : undefined
+        return { mediaType, text, truncated, path }
+      }
+    }
+    return { mediaType: output.mediaType, omitted: true, bytes: output.bytes }
   })
+  const output = directory + 'record.json'
+  archive.text(output, JSON.stringify({ outputs }, null, 2))
+  return { output, plots, tables, outputs }
+}
+
+export function writeExecutionEnvironment(archive: ResearchArchive, path: string, environment: ExecutionEnvironment) {
+  archive.text(path, JSON.stringify({
+    fingerprint: environment.id, language: environment.language, version: environment.version, platform: environment.platform,
+    packages: environment.packages, packagesTotal: environment.packagesTotal,
+  }, null, 2))
 }
 
 export async function packExecution(cell: Cell, inputs: readonly File[], environment?: ExecutionEnvironment): Promise<Uint8Array<ArrayBuffer>> {
   if (!canPackExecution(cell)) throw new Error(t('执行记录不完整，无法导出'))
-  const paths = inputPaths(inputs)
-  const bytesOf = new TextEncoder()
-  let used = inputs.reduce((bytes, file) => bytes + file.size, 0)
-  const reserve = (bytes: number) => {
-    used += bytes
-    if (used > limit) throw new Error(t('复现包上限为 64 MiB'))
-  }
-  reserve(0)
-  const { default: JSZip } = await import('jszip')
-  const archive = new JSZip()
-  const addText = (name: string, value: string) => {
-    reserve(bytesOf.encode(value).byteLength)
-    archive.file(name, value)
-  }
+  if (inputs.some(file => file.name.includes('/'))) throw new Error(t('输入文件名重复或无法安全解压'))
+  const paths = checkedArchivePaths(inputs.map(file => file.name))
+  const attachments = inputs.map((file, index) => ({ file, path: 'inputs/' + paths[index]! }))
+  const archive = await createResearchArchive(attachments)
   const script = cell.language === 'R' ? 'script.R' : 'script.py'
-  addText(script, cell.code)
-  const plots: string[] = []
-  const tables: string[] = []
-  const outputs = cell.outputs.map(item => {
-    const output = item.output
-    if (output.kind === 'stream') return { stream: output.stream, text: output.text, truncated: output.truncated }
-    if (output.kind === 'error') return { error: output.ename, message: output.evalue, traceback: output.traceback }
-    if (isKernelPlotOutput(item)) {
-      const media = item.output
-      const path = 'plots/' + kernelPlotFilename(media.mediaType, String(plots.length + 1))
-      if (media.mediaType === 'image/svg+xml') addText(path, media.data)
-      else {
-        reserve(media.data.length)
-        archive.file(path, media.data, { base64: true })
-      }
-      plots.push(path)
-      return { mediaType: media.mediaType, path, truncated: media.truncated }
-    }
-    if (!output.tooLarge && !output.truncated &&
-      ['text/csv', 'text/tab-separated-values', 'application/json'].includes(output.mediaType)) {
-      const extension = output.mediaType === 'text/csv' ? 'csv' : output.mediaType === 'application/json' ? 'json' : 'tsv'
-      const path = 'tables/output-' + (tables.length + 1) + '.' + extension
-      addText(path, output.data)
-      tables.push(path)
-      return { mediaType: output.mediaType, path }
-    }
-    if (!output.tooLarge && (output.mediaType === 'text/plain' || output.mediaType === 'text/markdown')) {
-      return { mediaType: output.mediaType, text: output.data, truncated: output.truncated }
-    }
-    return { mediaType: output.mediaType, omitted: true, bytes: output.bytes }
-  })
-  const output = 'record.json'
-  addText(output, JSON.stringify({ outputs }, null, 2))
+  archive.text(script, cell.code)
+  const { output, plots, tables } = recordExecution(archive, cell)
   const frozen = environment?.language === cell.language ? environment : undefined
   const environmentPath = frozen ? 'environment.json' : null
-  if (frozen) addText('environment.json', JSON.stringify({
-    fingerprint: frozen.id, language: frozen.language, version: frozen.version, platform: frozen.platform,
-    packages: frozen.packages, packagesTotal: frozen.packagesTotal,
-  }, null, 2))
-  for (const [index, file] of inputs.entries()) archive.file(paths[index]!, await file.arrayBuffer())
+  if (frozen && environmentPath) writeExecutionEnvironment(archive, environmentPath, frozen)
   const report = 'report.html'
-  const reportFiles = [script, output, ...plots, ...tables, ...paths, ...(environmentPath ? [environmentPath] : [])]
-  const reportLinks = reportFiles.map(path => {
-    const url = path.split('/').map(encodeURIComponent).join('/')
-    const label = path.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-    return '<li><a href="' + url + '">' + label + '</a></li>'
-  }).join('\n')
-  addText(report, [
+  const inputFiles = attachments.map(item => item.path)
+  const reportFiles = [script, output, ...plots, ...tables, ...inputFiles, ...(environmentPath ? [environmentPath] : [])]
+  const reportLinks = reportFiles.map(path => '<li>' + archiveLink(path) + '</li>').join('\n')
+  archive.text(report, [
     '<!doctype html><html lang="en"><meta charset="utf-8"><title>EcoAI execution record</title>',
     '<main><h1>EcoAI execution record</h1>',
     '<p>Execution ' + cell.n + ' · ' + cell.language + ' · ' + cell.status + '</p>',
     '<p>The execution has not been independently rerun. Inputs were selected at export.</p>',
     '<h2>Archive files</h2><ul>' + reportLinks + '</ul></main></html>',
   ].join('\n'))
-  addText('manifest.json', JSON.stringify({
+  archive.text('manifest.json', JSON.stringify({
     format: 1, language: cell.language, status: cell.status, recordedAt: cell.startedAt ?? null,
-    cell: cell.n, actor: cell.who, script, output, report, plots, tables, environment: environmentPath, inputs: paths,
+    cell: cell.n, actor: cell.who, script, output, report, plots, tables, environment: environmentPath, inputs: inputFiles,
     independentVerification: 'not_run', inputProvenance: 'user_selected_at_export',
   }, null, 2))
-  addText('README.md', [
+  archive.text('README.md', [
     '# EcoAI execution record', '',
     'Open report.html for the file index, or read manifest.json for the machine-readable record.',
     'Verify the extracted files with sha256sum -c SHA256SUMS or shasum -a 256 -c SHA256SUMS.',
     'Inputs are user-selected export-time copies. The original input contents and in-memory state have not been verified.',
     'The execution has not been independently rerun.',
   ].join('\n') + '\n')
-  const checksums: string[] = []
-  for (const path of Object.keys(archive.files).sort()) {
-    const entry = archive.file(path)
-    if (!entry) continue
-    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await entry.async('arraybuffer')))
-    checksums.push(Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('') + '  ' + path)
-  }
-  addText('SHA256SUMS', checksums.join('\n') + '\n')
-  return new Uint8Array(await archive.generateAsync({ type: 'arraybuffer' }))
+  return archive.finish()
 }

@@ -3,9 +3,8 @@ import { createPortal } from 'react-dom'
 import { Button } from './primitives.js'
 import { 关闭图标 } from './icons.js'
 import { t, tf } from './i18n/index.js'
-import { packExecution, type ExecutionCell, type ExecutionEnvironment } from './execution-reproduction-pack.js'
-
-export type LoadExecutionEnvironment = (language: ExecutionCell['language'], instanceId: string) => Promise<ExecutionEnvironment | undefined>
+import { packExecution, type ExecutionCell, type LoadExecutionEnvironment } from './execution-reproduction-pack.js'
+import { downloadResearchArchive } from './research-archive-writer.js'
 
 export function ExecutionReproductionDialog({ cell, loadEnvironment, onClose }: {
   cell: ExecutionCell
@@ -43,12 +42,7 @@ export function ExecutionReproductionDialog({ cell, loadEnvironment, onClose }: 
       if (controller.signal.aborted) return
       const bytes = await packExecution(cell, inputs, environment)
       if (controller.signal.aborted) return
-      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }))
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `ecoai-execution-${cell.n}.zip`
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(url), 10_000)
+      downloadResearchArchive(bytes, 'ecoai-execution-' + cell.n + '.zip')
       setMessage(environment ? t('已生成复现 ZIP') : t('已生成复现 ZIP，原内核环境快照不可用'))
     } catch (issue) {
       if (!controller.signal.aborted) setError(issue instanceof Error ? issue.message : String(issue))

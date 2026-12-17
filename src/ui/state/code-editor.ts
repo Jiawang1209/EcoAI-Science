@@ -19,6 +19,8 @@ export interface EditorExecution {
   language: 'python' | 'R'
   at: number
   elapsedMs: number
+  snapshot: string
+  code: string
   selection?: { from: number; line: number }
 }
 export interface CodeDocument {
@@ -69,7 +71,7 @@ export function createCodeEditorStore(services: EditorServices) {
   const $editRequests = atom<readonly ScriptEditRequest[]>([])
   const $appliedEdits = atom<readonly ScriptEditRequest[]>([])
   const $editPreview = atom<{ request: ScriptEditRequest; code: string } | undefined>()
-  // Store transcript references. Code, output and figures remain owned by their cells.
+  // Retain bounded editor snapshots and match their outputs through the transcript cells.
   const $executions = atom<readonly EditorExecution[]>([])
   const $editStatus = computed([$editRequests, $appliedEdits], (pending, applied) => ({ pending, applied }))
   const requests = new Map<string, number>()
@@ -241,7 +243,7 @@ export function createCodeEditorStore(services: EditorServices) {
         patch(id, { running: false, lastRun: { ...lastRun, cellId: result.cellId } })
         const execution: EditorExecution = {
           documentId: id, cellId: result.cellId, language: before.language, at,
-          elapsedMs: Math.round(performance.now() - start),
+          elapsedMs: Math.round(performance.now() - start), snapshot: before.text, code,
           ...(selected ? { selection: { from: selection!.from, line: selection!.fromLine ?? 1 } } : {}),
         }
         $executions.set([execution, ...$executions.get()].slice(0, 30))

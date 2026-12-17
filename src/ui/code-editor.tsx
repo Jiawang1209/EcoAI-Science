@@ -1,4 +1,6 @@
 import { KernelPlotGallery } from './kernel-plot-gallery.js'
+import { ScriptResearchArchiveActions } from './script-research-archive-actions.js'
+import type { LoadExecutionEnvironment } from './execution-reproduction-pack.js'
 import { ScriptExecutionHistory } from './code-run-comparison.js'
 import { isKernelPlotOutput } from './kernel-plot-model.js'
 import { CodeEditorDiff } from "./code-editor-diff.js"
@@ -100,12 +102,13 @@ function CodeInput({ document, store, wordWrap, onSave, onRun, editor }: {
   return <div className="code-editor-code" ref={host} />
 }
 
-export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext }: {
+export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext, loadExecutionEnvironment }: {
   store: CodeEditorStore
   scopeKey: string
   cells: readonly Cell[]
   onClose: () => void
   scriptContext?: ReactNode
+  loadExecutionEnvironment?: LoadExecutionEnvironment | undefined
   onAsk?: ((text: string) => void) | undefined
   onInterrupt?: ((language: 'python' | 'R') => Promise<unknown>) | undefined
 }) {
@@ -205,6 +208,8 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
       {canRecover ? <Button size="sm" variant="ghost" aria-expanded={recoveryOpen} onClick={() => setOpenRecoveryFor(recoveryOpen ? undefined : doc.id)}>{t("草稿版本")}</Button> : null}
       <Button size="sm" variant="ghost" aria-expanded={doc.outputOpen} onClick={() => store.toggleOutput(doc.id)}>{t("运行结果")}</Button>
     </footer>
+    {loadExecutionEnvironment && !runReason ? <ScriptResearchArchiveActions key={doc.id} doc={doc} store={store}
+      cells={cells} loadEnvironment={loadExecutionEnvironment} /> : null}
     {recoveryOpen ? <CodeDraftRecoveryPanel key={doc.id} doc={doc} onRestore={draft => {
       const id = store.openSource(doc.scope, crypto.randomUUID(), draft.text, draft.language)
       store.setDraftPath(id, recoveredDraftName(draft))
