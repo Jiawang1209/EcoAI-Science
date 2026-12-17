@@ -187,6 +187,7 @@ function backend(over: Partial<WorkbenchBackend> = {}): WorkbenchBackend {
     runInKernel: async () => ({ cellId: "cell-1" }),
     interruptKernel: async () => ({}),
     fakeSshControl: async () => ({ count: 0 }),
+    analyzeCode: async () => ({ engine:'fixture', signature:'', documentation:'', completions:[], issues:[], definitions:[], references:[] }),
     readCodeDocument: async () => ({path:'/work/test.py',text:'',version:'0'.repeat(64)}),
     saveCodeDocument: async () => ({path:'/work/test.py',version:'0'.repeat(64),bytes:0}),
     getInterpreters: async () => ({}),

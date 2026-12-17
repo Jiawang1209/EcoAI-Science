@@ -6549,6 +6549,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
               <Suspense fallback={<Loader label={t("正在打开代码编辑器")} />}>
               <CodeEditorPanel store={codeEditor} scopeKey={editorScope?.key ?? ''} cells={笔记本cells} onClose={closeCodeEditor}
                 loadExecutionEnvironment={session?.kind === "native" ? loadExecutionEnvironment : undefined}
+                analyzeCode={session?.kind === "native" && !session.remote ? request => client.get("analyzeCode", request) : undefined}
                 scriptContext={session?.kind === "native" && editorScope ? <LinkedScript store={codeEditor} scopeKey={editorScope.key} onOpen={showCodeEditor} onEnd={closeCodeEditor} /> : undefined}
                 onAsk={text => {
                   if (!sessionId || editorScopeRef.current?.key !== editorScope?.key) return

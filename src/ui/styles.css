@@ -10646,3 +10646,16 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .pdf-translation-panel:has(.pdf-translated-page) { flex: 1; max-width: none; min-height: 0; border: 0; }
 
 .code-block-run-error { color: var(--dawn-danger); font-size: var(--dawn-fs-meta); overflow-wrap: anywhere; }
+
+.editor-analysis-panel {
+  display: grid;
+  gap: var(--dawn-space-2);
+  max-height: 42vh;
+  overflow: auto;
+  padding: var(--dawn-space-3);
+  border-top: var(--dawn-hairline) solid var(--dawn-stroke-2);
+}
+.editor-analysis-panel header { display: flex; align-items: center; flex-wrap: wrap; gap: var(--dawn-space-2); }
+.editor-analysis-panel p, .editor-analysis-panel pre, .editor-analysis-locations { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.editor-analysis-locations { padding: 0; list-style: none; }
+.editor-analysis-locations button { height: auto; text-align: start; white-space: normal; }

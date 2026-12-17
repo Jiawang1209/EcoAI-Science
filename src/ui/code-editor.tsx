@@ -1,3 +1,5 @@
+import { EditorCodeAnalysis, type AnalyzeEditorDraft } from './editor-code-analysis.js'
+import type { CodeAnalysisPoint } from '../protocol/code-analysis.js'
 import { createPortal } from 'react-dom'
 import { ConfirmDialog, type ConfirmRequest } from './confirm.js'
 import { KernelPlotGallery } from './kernel-plot-gallery.js'
@@ -105,12 +107,13 @@ function CodeInput({ document, store, wordWrap, onSave, onRun, editor }: {
   return <div className="code-editor-code" ref={host} />
 }
 
-export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext, loadExecutionEnvironment }: {
+export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode }: {
   store: CodeEditorStore
   scopeKey: string
   cells: readonly Cell[]
   onClose: () => void
   scriptContext?: ReactNode
+  analyzeCode?: AnalyzeEditorDraft | undefined
   loadExecutionEnvironment?: LoadExecutionEnvironment | undefined
   onAsk?: ((text: string) => void) | undefined
   onInterrupt?: ((language: 'python' | 'R') => Promise<unknown>) | undefined
@@ -121,8 +124,11 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   const editPreview = useStore(store.$editPreview)
   const doc = docs[active[scopeKey] ?? '']
   const currentId = useRef(doc?.id); currentId.current = doc?.id
+  const currentScope = useRef(scopeKey); currentScope.current = scopeKey
   const editor = useRef<EditorView | null>(null)
   const [openRecoveryFor, setOpenRecoveryFor] = useState<string>()
+  const [analysisFor, setAnalysisFor] = useState<string>()
+  const [analysisJump, setAnalysisJump] = useState<{ documentId: string; scope: string; point: CodeAnalysisPoint }>()
   const [dataWriteback, setDataWriteback] = useState<{ id: string; request: ConfirmRequest }>()
   const [notice, setNotice] = useState<string>()
   const [localError, setLocalError] = useState<string>()
@@ -134,6 +140,15 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   useEffect(() => {
     setNotice(undefined); setLocalError(undefined); setDataWriteback(undefined)
   }, [doc?.id])
+  useEffect(() => {
+    if (!analysisJump || analysisJump.documentId !== doc?.id || analysisJump.scope !== scopeKey) return
+    const view = editor.current
+    setAnalysisJump(undefined)
+    if (!view) return
+    const line = view.state.doc.line(Math.min(analysisJump.point.line, view.state.doc.lines))
+    view.dispatch({ selection: EditorSelection.cursor(Math.min(line.to, line.from + analysisJump.point.column)), scrollIntoView: true })
+    view.focus()
+  }, [analysisJump, doc?.id, scopeKey])
   if (!doc) return <div className="code-editor-panel"><header className="code-editor-header"><span>{t("代码编辑")}</span><Button variant="ghost" size="icon" aria-label={t("收起代码编辑区")} onClick={onClose}><关闭图标 /></Button></header><EmptyState title={t("从当前对话或脚本预览打开代码")} /></div>
   const path = doc.draftPath ?? scriptDraftName('', doc.language)
   const canRecover = supportsDraftRecovery(doc.scope)
@@ -141,6 +156,19 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   const selected = Boolean(doc.selection && doc.selection.to > doc.selection.from)
   const language = doc.language === 'python' || doc.language === 'R' ? doc.language : undefined
   const runReason = doc.scope.kind !== 'native' || !doc.scope.sessionId ? t("当前会话不支持共享内核运行，可编辑和保存脚本") : !language ? t("选区运行支持 Python 和 R，其他脚本可编辑保存") : undefined
+  const jumpToAnalysis = async (point: CodeAnalysisPoint) => {
+    const id = point.path ? await store.openFile(doc.scope, point.path) : doc.id
+    if (currentScope.current === scopeKey && store.current(scopeKey)?.id === id) {
+      setAnalysisJump({ documentId: id, scope: scopeKey, point })
+    }
+  }
+  const analysisCursor = () => {
+    const view = editor.current
+    if (!view) return { line: 1, column: 0 }
+    const anchor = view.state.selection.main.head
+    const line = view.state.doc.lineAt(anchor)
+    return { line: line.number, column: anchor - line.from }
+  }
   const cell = doc.lastRun?.cellId ? cells.find(c => c.id === doc.lastRun!.cellId) : undefined
   const write = async () => {
     setLocalError(undefined); setNotice(undefined)
@@ -238,12 +266,18 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
         L{doc.selection?.fromLine ?? 1}{selected && doc.selection?.toLine !== doc.selection?.fromLine ? '–' + doc.selection?.toLine : ''}
       </Button>
       <Button variant="ghost" size="sm" onClick={() => editor.current && openSearchPanel(editor.current)}>{t("查找替换")}</Button>
+      {analyzeCode && !runReason && !doc.scope.owner.connectionId ? <Button variant="ghost" size="sm"
+        aria-expanded={analysisFor === doc.id} onClick={() => setAnalysisFor(current => current === doc.id ? undefined : doc.id)}>
+        {t("解释器分析")}
+      </Button> : null}
       {canRecover ? <Button size="sm" variant="ghost" aria-expanded={recoveryOpen} onClick={() => setOpenRecoveryFor(recoveryOpen ? undefined : doc.id)}>{t("草稿版本")}</Button> : null}
       <Button size="sm" variant="ghost" aria-expanded={doc.outputOpen} onClick={() => store.toggleOutput(doc.id)}>{t("运行结果")}</Button>
     </footer>
-    {loadExecutionEnvironment && !runReason ? <ScriptResearchArchiveActions key={doc.id} doc={doc} store={store}
+    {analyzeCode && !runReason && analysisFor === doc.id && !doc.scope.owner.connectionId ?
+      <EditorCodeAnalysis key={'analysis:' + doc.id} doc={doc} analyze={analyzeCode} cursor={analysisCursor} jump={jumpToAnalysis} /> : null}
+    {loadExecutionEnvironment && !runReason ? <ScriptResearchArchiveActions key={'archive:' + doc.id} doc={doc} store={store}
       cells={cells} loadEnvironment={loadExecutionEnvironment} /> : null}
-    {recoveryOpen ? <CodeDraftRecoveryPanel key={doc.id} doc={doc} onRestore={draft => {
+    {recoveryOpen ? <CodeDraftRecoveryPanel key={'recovery:' + doc.id} doc={doc} onRestore={draft => {
       const id = store.openSource(doc.scope, crypto.randomUUID(), draft.text, draft.language)
       store.setDraftPath(id, recoveredDraftName(draft))
       setOpenRecoveryFor(undefined)

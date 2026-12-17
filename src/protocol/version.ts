@@ -611,7 +611,8 @@
 /** 8.63: variable inspection receipts and guarded kernel execution. */
 /** 8.64: optional workspace research context on ordinary native chat requests. */
 /** 8.65: look up a frozen environment for an exact recorded notebook kernel. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.65"
+/** 8.66: analyze editor drafts through the local configured interpreter. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.66"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 

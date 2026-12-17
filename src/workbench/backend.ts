@@ -1,3 +1,4 @@
+import { analyzeEditorCode } from '../files/code-analysis.js'
 import { attachProjectResearchRules, isOrdinaryResearchMessage } from '../protocol/project-research-context.js'
 import { writeUniqueExport } from '../session/export-file.js'
 import { isTerminalReply } from '../terminal/replies.js'
@@ -5483,6 +5484,18 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
     },
 
     /** 读一个文件供预览。**只读**，且路径守卫在 `files/access.ts` 里 */
+    analyzeCode: async request => {
+      const workspace = browserWorkspace({ sessionId: request.sessionId })
+      const configured = settings?.interpreters()[request.language === "R" ? "r" : "python"]
+      const executable = configured || (request.language === "R" ? "R" : "python3")
+      try {
+        return await analyzeEditorCode(workspace, request, executable)
+      } catch (error) {
+        if (error instanceof UserFacingError) throw error
+        throw new UserFacingError("解释器分析未能读取当前工作区")
+      }
+    },
+
     readCodeDocument: async ({ projectId, sessionId, connectionId, path }) => {
       const workspace = connectionId ? undefined : browserWorkspace({ projectId, sessionId })
       const executor = connectionId ? 连着的(connectionId) : undefined
