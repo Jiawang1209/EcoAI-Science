@@ -13,7 +13,7 @@ import { SelectionQuoteCards } from './selection-quote-cards.js'
 import { type SelectionQuote } from '../protocol/selection-quotes.js'
 import { referencedScriptRequestId } from './code-editor-ai.js'
 import {formatConversationSelectionQuotes} from './selection-quote-prompt.js'
-import { $selectionQuotes, $selectionQuoteJump, selectionQuoteSourceHandled, acknowledgeSelectionQuoteSource, addSelectionQuote, removeSelectionQuote, takeSelectionQuotes, restoreSelectionQuotes, finishSelectionQuotes, isKernelPlotQuote, type ComposerQuote } from './state/selection-quotes.js'
+import { $selectionQuotes, $selectionQuoteJump, selectionQuoteSourceHandled, acknowledgeSelectionQuoteSource, addSelectionQuote, removeSelectionQuote, takeSelectionQuotes, restoreSelectionQuotes, finishSelectionQuotes, isKernelPlotQuote, type ComposerQuote, type KernelPlotQuote } from './state/selection-quotes.js'
 import { splitLinkedScriptPrompt } from "./code-editor-ai.js"
 import {useComposerAttachments} from './use-composer-attachments.js'
 import { ProjectInfo } from './project-info.js'
@@ -3882,6 +3882,7 @@ export function ConversationView({
   onSend: send,
   onSelectionSideAsk,
   prepareMessage,
+  resolveRecentFigure,
   projectRulesFor,
   executionCells,
   loadExecutionEnvironment,
@@ -4072,7 +4073,9 @@ export function ConversationView({
   onOpenRoute?: (() => void) | undefined
   allowBotDispatch?: boolean | undefined
   /** Snapshot linked editor context before clear/echo/queue; a thrown error preserves input. */
-  prepareMessage?: ((text: string, quotes?: readonly ComposerQuote[], original?: string) => string) | undefined
+  prepareMessage?: ((text: string, quotes?: readonly ComposerQuote[], original?: string) =>
+    string | { text: string; plot: KernelPlotQuote }) | undefined
+  resolveRecentFigure?: ((text: string) => KernelPlotQuote | undefined) | undefined
   executionCells?: readonly Cell[] | undefined
   loadExecutionEnvironment?: LoadExecutionEnvironment | undefined
   onOpenExecutionSource?: ((cell: ExecutionCell) => void) | undefined
@@ -4632,21 +4635,27 @@ export function ConversationView({
     },
     onResend: (text, original) => {
       const instruction = splitLinkedScriptPrompt(text)?.instruction ?? text
+      let plot: KernelPlotQuote | undefined
       const restore = (error: unknown) => {
+        if (plot) restoreSelectionQuotes(session.sessionId, [plot])
         退回输入框(session.sessionId, [{ text: instruction }])
         设发送出错(error instanceof Error ? error.message : String(error))
       }
       let prepared: string
       try {
-        prepared = prepareMessage && !instruction.trimStart().startsWith("/")
+        const result = prepareMessage && !instruction.trimStart().startsWith("/")
           ? original && referencedScriptRequestId(original) ? prepareMessage(instruction, undefined, original) : prepareMessage(instruction)
           : instruction
+        prepared = typeof result === 'string' ? result : result.text
+        plot = typeof result === 'string' ? undefined : result.plot
       }
       catch (error) { restore(error); return }
       // A historical edit is a new manual request: use the current draft for both echo and send.
       const 撤 = busy && onAbort ? undefined : onEcho?.(剥掉粘贴标记(prepared))
       const rules = projectRulesFor?.(prepared)
-      void (async () => rules ? onSend(prepared, undefined, undefined, rules) : onSend(prepared))()
+      const image = plot?.image
+      void (async () => image ? onSend(prepared, [{ from: "bytes", ...image }]) :
+        rules ? onSend(prepared, undefined, undefined, rules) : onSend(prepared))()
         .catch((error: unknown) => { 撤?.(); restore(error) })
       设位置(-1)
     },
@@ -5414,10 +5423,15 @@ export function ConversationView({
            * 而不是内部那个布尔值：内核会话的 `busy` 恒为真却从不显示「停止」，
            * 上一版只写 `busy` 当场误伤了它，两条内核 e2e 全红。
            */
+          let recentFigure: KernelPlotQuote | undefined
           if (prepareMessage && !原话.startsWith("/")) {
             try {
-              const quotes = $selectionQuotes.get()[session.sessionId]
-              text = quotes?.length ? prepareMessage(text, quotes) : prepareMessage(text)
+              const staged = $selectionQuotes.get()[session.sessionId] ?? []
+              recentFigure = staged.length >= 5 || staged.some(quote => quote.source.kind === 'script' || isKernelPlotQuote(quote))
+                ? undefined : resolveRecentFigure?.(text)
+              const quotes = recentFigure ? [...staged, recentFigure] : staged
+              const prepared = quotes.length ? prepareMessage(text, quotes) : prepareMessage(text)
+              text = typeof prepared === 'string' ? prepared : prepared.text
             }
             catch (error) {
               设发送出错(error instanceof Error ? error.message : String(error))
@@ -5438,9 +5452,10 @@ export function ConversationView({
            * 但**清了就必须接得住失败**——否则字和图一起消失，
            * 而屏幕上什么都没有，那正是作者看见的「没有任何反应」。
            */
-          const 这次的引用 = takeSelectionQuotes(session.sessionId)
+          const stagedQuotes = takeSelectionQuotes(session.sessionId)
+          const 这次的引用 = recentFigure ? [...stagedQuotes, recentFigure] : stagedQuotes
           // An edit envelope already carries the selected code alongside the full snapshot.
-          const 发送引用 = referencedScriptRequestId(text) ? 这次的引用.filter(quote => quote.source.kind !== 'script') : 这次的引用
+          const 发送引用 = referencedScriptRequestId(text) ? 这次的引用.filter(quote => quote.source.kind !== 'script' && !isKernelPlotQuote(quote)) : 这次的引用
           const 这次的图 = 待发图
           const 图形引用附件 = 这次的引用.flatMap(quote => isKernelPlotQuote(quote) && quote.image ?
             [{ from: "bytes" as const, ...quote.image }] : [])
@@ -5517,7 +5532,7 @@ export function ConversationView({
                 : allowGoal && !先开方案 && !scriptEnvelope && !这次的引用.length
                   ? onSend(终文, undefined, undefined, undefined, "composer")
                   : onSend(终文)
-          })().then(() => finishSelectionQuotes(session.sessionId, 这次的引用)).catch((e: unknown) => {
+          })().then(() => finishSelectionQuotes(session.sessionId, stagedQuotes)).catch((e: unknown) => {
             restoreSelectionQuotes(session.sessionId, 这次的引用)
             撤回显?.()
             if (pendingSendWait.current === thisSendWait) {

@@ -397,6 +397,8 @@ export interface DawnOptions {
   toolCall?: MockToolCallSpec | readonly MockToolCallSpec[]
   /** Only isolated visual fixtures override the final model response. */
   reply?: string
+  /** A deterministic response for selected prompts, including prompts carrying images. */
+  replyForPrompt?: (text: string) => string | undefined
   /**
    * **不给基底 `models.json`**（2026-08-11）。
    *
@@ -672,6 +674,10 @@ export const test = base.extend<{ dawnOptions: DawnOptions; dawn: DawnFixture }>
       ...(dawnOptions.scienceBatch?{scenario:scienceBatchScenario(typeof dawnOptions.scienceBatch==='string'?dawnOptions.scienceBatch:'pass',{botExecutors:dawnOptions.scienceBatchBotExecutors})}:{}),
       ...(composedPipeline?{scenario:composedPipeline}:{}),
       ...(dawnOptions.pdfReadingSources ? {scenario:pdfReadingScenario()} : {}),
+      ...(dawnOptions.replyForPrompt ? {scenario:{toolCall: () => undefined, reply:(body: 请求体) => {
+        const text = 最后一句用户话(body)
+        return text === undefined ? undefined : dawnOptions.replyForPrompt?.(text)
+      }}} : {}),
       ...(dawnOptions.reply !== undefined ? { reply: dawnOptions.reply } : {}),
       ...(dawnOptions.thinking ? { thinking: dawnOptions.thinking } : {}),
       ...(dawnOptions.thinkingBeforeTools ? { thinkingBeforeTools: true } : {}),

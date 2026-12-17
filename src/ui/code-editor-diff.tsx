@@ -102,11 +102,12 @@ export function DraftChangeReview({ title, detail, lines, confirmLabel, adopt, c
 }
 
 
-/** Review changes to an existing draft; this surface never saves or executes code. */
-export function CodeEditorDiff({ request, code, onApply, onClose, problem, targetLabel }: {
+/** Review changes to an existing draft and offer replay for eligible figure edits. */
+export function CodeEditorDiff({ request, code, onApply, onClose, problem, targetLabel, canRedraw }: {
   request: ScriptEditRequest
   code: string
-  onApply: (mode: 'document' | 'selection') => void
+  onApply: (mode: 'document' | 'selection', redraw?: boolean) => void
+  canRedraw?: boolean | undefined
   onClose: () => void
   problem?: string | undefined
   targetLabel?: string | undefined
@@ -180,7 +181,8 @@ export function CodeEditorDiff({ request, code, onApply, onClose, problem, targe
     <p className="hint">{t("确认差异后，修改将进入原脚本草稿；保存和运行仍由你操作。")}</p>
     <footer>
       <Button variant="ghost" size="sm" onClick={onClose}>{t("暂不应用")}</Button>
-      <Button variant="primary" size="sm" disabled={unavailable} onClick={() => { if (!unavailable) onApply(mode) }}>{t("应用到原脚本")}</Button>
+      <Button variant={canRedraw ? "secondary" : "primary"} size="sm" disabled={unavailable} onClick={() => { if (!unavailable) onApply(mode) }}>{t("应用到原脚本")}</Button>
+      {canRedraw ? <Button variant="primary" size="sm" disabled={unavailable} onClick={() => onApply(mode, true)}>{t("应用并重绘")}</Button> : null}
     </footer>
   </dialog>, document.body)
 }

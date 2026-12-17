@@ -24,6 +24,8 @@ import { scriptOutline } from './script-outline.js'
 import { scriptExecutionRange, type ScriptRunMode } from './script-execution-range.js'
 import { isKernelPlotOutput } from './kernel-plot-model.js'
 import { normalizeFilePath } from './file-navigation.js'
+import { canReplayPlot } from "./plot-redraw.js"
+import type { ScriptEditRequest } from "./code-editor-ai.js"
 import { CodeEditorDiff, DraftChangeReview } from "./code-editor-diff.js"
 import { scriptEditDiff, type ScriptDiffLine } from './code-editor-ai.js'
 import { suggestImports, type ImportSuggestion } from './code-import-suggestions.js'
@@ -283,7 +285,7 @@ type ScriptTool =
   | { id: string; kind: 'imports'; source: CodeDocument; change: ImportSuggestion; lines: ScriptDiffLine[] }
   | { id: string; kind: 'selection-rewrite'; source: SelectionRewriteSource }
 
-export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuoteCode, canAttachScript, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, previewFormat, findProjectScripts, findScriptContent, inlineCompletion, selectionRewrite, projectRewrite, kernelObjects }: {
+export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuoteCode, onRedrawPlot, canAttachScript, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, previewFormat, findProjectScripts, findScriptContent, inlineCompletion, selectionRewrite, projectRewrite, kernelObjects }: {
   store: CodeEditorStore
   scopeKey: string
   cells: readonly Cell[]
@@ -302,6 +304,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
   loadExecutionEnvironment?: LoadExecutionEnvironment | undefined
   onAsk?: ((text: string) => void) | undefined
   onQuoteCode?: ((quote: EditorCodeQuote) => void) | undefined
+  onRedrawPlot?: ((request: ScriptEditRequest, code: string, applied: string) => Promise<void>) | undefined
   canAttachScript?: (() => boolean) | undefined
   onInterrupt?: ((language: 'python' | 'R') => Promise<unknown>) | undefined
 }) {
@@ -586,10 +589,11 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
     }
   }
   const askAboutSelection = onQuoteCode ? quoteCode : onAsk ? () => ask() : undefined
-  const applyAI = (mode: 'document' | 'selection') => {
+  const applyAI = (mode: 'document' | 'selection', redraw = false) => {
     if (!editPreview) return
+    const { request, code } = editPreview
     try {
-      store.applyEdit(editPreview.request.id, scopeKey, editPreview.code, mode, (before, after) => {
+      store.applyEdit(request.id, scopeKey, code, mode, (before, after) => {
         const view = editor.current
         if (!view || view.composing || view.state.sliceDoc() !== before) throw new Error(t("编辑器内容已变化，请重新带入对话"))
         let index = 0
@@ -603,6 +607,17 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
       setLocalError(undefined)
       setEditApplyError(undefined)
       setNotice(t("AI 修改已应用到原脚本草稿，可撤销；保存和运行仍由你操作"))
+      const applied = store.$documents.get()[request.documentId]?.text
+      if (redraw && onRedrawPlot && applied !== undefined) {
+        setNotice(t("已应用修改，正在重绘原图"))
+        void onRedrawPlot(request, code, applied).then(() => {
+          if (currentId.current === request.documentId) setNotice(t("已通过原内核重绘，可在图形历史中查看"))
+        }, error => {
+          if (currentId.current !== request.documentId) return
+          setNotice(undefined)
+          setLocalError(error instanceof Error ? error.message : String(error))
+        })
+      }
       queueMicrotask(() => editor.current?.focus())
     } catch (error) { setEditApplyError(error instanceof Error ? error.message : String(error)) }
   }
@@ -921,7 +936,8 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
       setOpenRecoveryFor(undefined)
     }} /> : null}
     {notice ? <p className="code-editor-note" role="status">{notice}</p> : null}
-    {editPreview && editPreview.request.scopeKey === scopeKey && editPreview.request.documentId === doc.id ? <CodeEditorDiff key={editPreview.request.id} request={editPreview.request} code={editPreview.code} targetLabel={doc.path ?? editPreview.request.label} onApply={applyAI} onClose={() => store.closeEditReview()} problem={store.editProblem(editPreview.request.id, scopeKey) ?? editApplyError} /> : null}
+    {editPreview && editPreview.request.scopeKey === scopeKey && editPreview.request.documentId === doc.id ? <CodeEditorDiff key={editPreview.request.id} request={editPreview.request} code={editPreview.code} targetLabel={doc.path ?? editPreview.request.label} onApply={applyAI}
+      canRedraw={!!onRedrawPlot && canReplayPlot(editPreview.request, editPreview.code)} onClose={() => store.closeEditReview()} problem={store.editProblem(editPreview.request.id, scopeKey) ?? editApplyError} /> : null}
     {dataWriteback?.id === doc.id ? createPortal(
       <ConfirmDialog request={dataWriteback.request} onCancel={() => setDataWriteback(undefined)} />, document.body,
     ) : null}

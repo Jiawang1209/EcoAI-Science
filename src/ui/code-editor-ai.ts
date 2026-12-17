@@ -3,12 +3,14 @@ export { splitLinkedScriptPrompt } from '../protocol/script-context.js'
 import { diffLines } from 'diff'
 import type { TranscriptItem } from '../protocol/index.js'
 import type { CodeDocument, CodeSelection } from './state/code-editor.js'
-import type {EditorCodeQuote} from './state/selection-quotes.js'
+import type { EditorCodeQuote, KernelPlotQuote } from './state/selection-quotes.js'
+import type { PlotRedrawSource } from './plot-redraw.js'
 import { t, tf } from './i18n/index.js'
 
 export interface ScriptEditRequest {
   source?: 'linked' | 'insert' | 'reference'
-  referenceQuote?: EditorCodeQuote
+  referenceQuote?: EditorCodeQuote | KernelPlotQuote
+  redraw?: PlotRedrawSource
   id: string
   documentId: string
   scopeKey: string

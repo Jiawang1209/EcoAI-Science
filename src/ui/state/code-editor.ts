@@ -2,10 +2,12 @@ import type { CodeRenameChange } from '../../protocol/code-rename.js'
 import type { Cell } from '../../protocol/notebook-cells.js'
 import type { KernelVariableContext } from '../../protocol/kernel-variable-context.js'
 import { atom, computed } from 'nanostores'
-import { t } from '../i18n/index.js'
+import { t, tf } from '../i18n/index.js'
 import { isAbsoluteFilePath } from '../file-navigation.js'
 import { scriptRuntimeIssue } from '../editor-runtime-diagnostic.js'
-import type {EditorCodeQuote} from './selection-quotes.js'
+import type { EditorCodeQuote, KernelPlotQuote } from './selection-quotes.js'
+import { plotRedrawSource, plotStyleSignature } from '../plot-redraw.js'
+import { isKernelPlotOutput } from '../kernel-plot-model.js'
 import { createLinkedScriptEditRequest, createScriptEditRequest, createScriptInsertRequest, protectScriptEditPrompt, referencedSelection, scriptEditResult, splitLinkedScriptPrompt, type ScriptEditRequest } from '../code-editor-ai.js'
 
 export type CodeOwner = { projectId?: string; sessionId?: string; connectionId?: string }
@@ -202,6 +204,28 @@ export function createCodeEditorStore(services: EditorServices) {
       const selection = referencedSelection(doc, quote.source.from, quote.source.to, quote.text)
       const request = { ...createScriptEditRequest({ ...doc, selection }, doc.path ?? quote.source.label, crypto.randomUUID(), true),
         referenceQuote: quote }
+      const prepared = protectScriptEditPrompt(request, instruction + '\n\n' + request.prompt)
+      $editRequests.set([...$editRequests.get().slice(-31), request])
+      return prepared
+    },
+    preparePlotEdit(scope: EditorScope, cell: Cell, quote: KernelPlotQuote, instruction: string) {
+      if (quote.source.sessionId !== scope.sessionId || quote.source.cellId !== cell.id ||
+          !cell.languageKnown || cell.interrupted || cell.status !== 'ok' ||
+          !cell.outputs.some(output => output.id === quote.source.outputId && isKernelPlotOutput(output))) return
+      const execution = executionFor(scope, cell)
+      const doc = execution && $documents.get()[execution.documentId]
+      if (!doc || doc.scope.key !== scope.key || doc.scope.sessionId !== scope.sessionId ||
+          doc.text !== execution.snapshot || doc.language !== cell.language || doc.running || doc.saving) return
+      const from = execution.selection?.from ?? 0
+      const selection = referencedSelection(doc, from, from + cell.code.replace(/\r\n/g, '\n').length, cell.code)
+      const redraw = plotStyleSignature(cell.code, doc.language) ? plotRedrawSource(cell, quote.source.outputId) : undefined
+      const draft = createScriptEditRequest({ ...doc, selection }, doc.path ?? quote.source.label, crypto.randomUUID(), true)
+      const request: ScriptEditRequest = {
+        ...draft,
+        prompt: tf("只修改引用的图形（{0}），保留原始数据和处理步骤。请给出修改建议，等待审阅确认。", quote.source.label) + '\n\n' + draft.prompt,
+        referenceQuote: quote,
+        ...(redraw ? { redraw } : {}),
+      }
       const prepared = protectScriptEditPrompt(request, instruction + '\n\n' + request.prompt)
       $editRequests.set([...$editRequests.get().slice(-31), request])
       return prepared

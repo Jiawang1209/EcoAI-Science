@@ -1,5 +1,8 @@
 import { isProjectScript } from '../protocol/script-content-search.js'
 import { 待存附件, 换写附件引用 } from '../files/attachment-names.js'
+import { collectKernelPlots, isKernelPlotOutput } from './kernel-plot-model.js'
+import { waitForFinishedCell } from './kernel-cell-result.js'
+import { appliedPlotSelection, hasCurrentRedrawSource, mentionsRecentPlot, requestsPlotEdit } from './plot-redraw.js'
 import { createKernelPlotQuote, findReferencedPlot, KernelPlotReferenceContext, type PlotOutput } from './kernel-plot-reference.js'
 import {focusQuotedComposer} from './focus-quoted-composer.js'
 import {formatConversationSelectionQuotes} from './selection-quote-prompt.js'
@@ -9,7 +12,7 @@ import { absoluteFilePath, isAbsoluteFilePath, relativeFilePath, normalizeFilePa
 import {$collaborationReturn,takeCollaborationReturn,clearCollaborationReturn,pruneCollaborationReturn} from './state/collaboration-return.js'
 import {restoreCollaborationView} from './state/collaboration-view.js'
 import {createAutoArrangementRequester,stopAutoArrangement} from './auto-arrangement-request.js'
-import { hasScriptEditContext, referencedSelection, referencedScriptRequestId, requestsScriptChange, scriptEditForReply, scriptEditReplyHasContext } from './code-editor-ai.js'
+import { hasScriptEditContext, referencedSelection, referencedScriptRequestId, requestsScriptChange, scriptEditForReply, scriptEditReplyHasContext, type ScriptEditRequest } from './code-editor-ai.js'
 import { followEditorScript, LinkedScript, openEditorFile } from './linked-script.js'
 import { CodeEditingContext, useStableCodeEditing } from './code-editing-context.js'
 import type { ChatResultRepairPort } from './chat-result-repair.js'
@@ -23,7 +26,7 @@ import { Topbar } from './topbar.js'
 import { selectionNavigation } from './selection-navigation.js'
 import type { VariableSample } from '../protocol/variable-sample.js'
 import type { SelectionQuote } from '../protocol/selection-quotes.js'
-import { $selectionQuoteJump, addSelectionQuote, stageSelectionQuestion, isKernelPlotQuote, type EditorCodeQuote } from './state/selection-quotes.js'
+import { $selectionQuoteJump, addSelectionQuote, stageSelectionQuestion, isKernelPlotQuote, type EditorCodeQuote, type KernelPlotQuote } from './state/selection-quotes.js'
 import { resolveWorkbenchLayout, readWorkbenchProportions, saveWorkbenchProportions } from './workbench-layout.js'
 import { ProjectDialog } from './project-dialog.js'
 import { AppHome, HomeButton } from './app-home.js'
@@ -4008,17 +4011,72 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     return researchExecutionHints($笔记本cells.get(), labels)
   }
 
-  const restoreCodeQuoteDrafts = (id: string, withdrawn: readonly 撤回的话[]) => {
-    for (const input of withdrawn) {
+  const restoreReferenceDrafts = (id: string, withdrawn: readonly 撤回的话[]) => {
+    const drafts = withdrawn.map(input => {
       const referenceId = referencedScriptRequestId(input.text)
-      if (!referenceId) continue
+      if (!referenceId) return input
       const quote = codeEditor.$editRequests.get().find(request => request.id === referenceId)?.referenceQuote
-      if (quote?.source.sessionId === id) {
-        try { addSelectionQuote(id, quote) }
-        catch (error) { note(error instanceof Error ? error.message : String(error)) }
-      } else note(t("代码引用已失效，请重新从原稿添加"))
+      if (quote?.source.sessionId !== id) {
+        note(t("引用已失效，请重新从来源添加"))
+        return input
+      }
+      try { addSelectionQuote(id, quote) }
+      catch (error) { note(error instanceof Error ? error.message : String(error)); return input }
+      const image = isKernelPlotQuote(quote) ? quote.image : undefined
+      if (!image || !input.images) return input
+      const index = input.images.findLastIndex(candidate => candidate.from === 'bytes' &&
+        candidate.data === image.data && candidate.mimeType === image.mimeType)
+      return index < 0 ? input : { ...input, images: input.images.filter((_, i) => i !== index) }
+    })
+    退回输入框(id, drafts)
+  }
+  const recentFigure = (text: string): KernelPlotQuote | undefined => {
+    if (!sessionId || !editorScope || $activeSessionId.get() !== sessionId ||
+        editorScopeRef.current?.key !== editorScope.key || !mentionsRecentPlot(text)) return
+    const cell = $笔记本cells.get().at(-1)
+    const doc = codeEditor.linkedScript(editorScope.key)?.document
+    if (!cell || cell.status !== 'ok' || cell.interrupted || !cell.languageKnown || !doc?.lastRun ||
+        doc.lastRun.cellId !== cell.id || doc.lastRun.code !== cell.code || doc.text !== doc.lastRun.snapshot ||
+        doc.language !== cell.language) return
+    const plots = collectKernelPlots([cell])
+    return plots.length === 1 ? createKernelPlotQuote(sessionId, plots[0]!) : undefined
+  }
+  const prepareFigureMessage = (scope: EditorScope, text: string, figures: readonly KernelPlotQuote[]) => {
+    if (hasScriptEditContext(text)) throw Error(t("输入框已有脚本请求，请先发送或清空"))
+    if (!requestsPlotEdit(text)) return text.trim() ? text : t("请解释引用的图形")
+    if (figures.length !== 1) throw Error(t("请只保留一个要修改的图形引用"))
+    const quote = figures[0]!
+    const cell = $笔记本cells.get().find(item => item.id === quote.source.cellId)
+    const edit = cell && codeEditor.preparePlotEdit(scope, cell, quote, text)
+    return edit ?? text + '\n\n' + t("原执行草稿已变化或无法定位。请根据引用给出建议，保留现有脚本与内核状态。")
+  }
+  const redrawFigure = async (request: ScriptEditRequest, code: string, applied: string) => {
+    const source = request.redraw
+    const id = request.sessionId
+    const language = request.language
+    const unavailable = () => Error(t("修改已应用，但原内核或绘图来源已变化，请在编辑器手动运行"))
+    if (!source || !id || (language !== 'R' && language !== 'python')) throw unavailable()
+    const currentTarget = () => {
+      const doc = codeEditor.current(request.scopeKey)
+      if ($activeSessionId.get() !== id || editorScopeRef.current?.key !== request.scopeKey || doc?.id !== request.documentId ||
+          doc.text !== applied || doc.saving || doc.running ||
+          !hasCurrentRedrawSource(source, language, $笔记本cells.get(), $kernels.get())) return
+      return appliedPlotSelection(doc, request, code)
     }
-    退回输入框(id, withdrawn)
+    if (!currentTarget()) throw unavailable()
+    const reply = await client.get<ResponseOf<'listVariables'>>('listVariables', {
+      sessionId: id, language, includeVariableContext: true, candidates: 'names',
+    })
+    const selection = currentTarget()
+    const guard = reply.supported ? reply.variableContext : undefined
+    if (!guard || !selection) throw unavailable()
+    const cellId = await codeEditor.run(request.documentId, selection, guard)
+    if (!cellId) throw unavailable()
+    const outcome = await waitForFinishedCell(() => $activeSessionId.get() === id ? $笔记本cells.get() : [], cellId)
+    if (!outcome || outcome.status !== 'ok' || outcome.interrupted ||
+        !outcome.outputs.some(output => isKernelPlotOutput(output) && output.kernelInstanceId === source.kernelInstanceId)) {
+      throw Error(t("修改已应用，本次重绘未生成图形，请查看执行结果"))
+    }
   }
   const editorReturnTenant = useRef<import('./state/right-dock.js').坞房客>('files')
   const showCodeEditor = () => {
@@ -5062,7 +5120,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
             : () => {
                 client
                   .get<{ withdrawn?: 撤回的话[] }>("abortSession", { sessionId: s.sessionId })
-                  .then((r) => restoreCodeQuoteDrafts(s.sessionId, r.withdrawn ?? []))
+                  .then((r) => restoreReferenceDrafts(s.sessionId, r.withdrawn ?? []))
                   .catch(fail)
               }
           : undefined,
@@ -5098,7 +5156,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         client
           .get<{ withdrawn?: 撤回的话[] }>("editQueue", { sessionId: s.sessionId, id, action })
           .then((r) => {
-            if (r.withdrawn?.length) restoreCodeQuoteDrafts(s.sessionId, r.withdrawn)
+            if (r.withdrawn?.length) restoreReferenceDrafts(s.sessionId, r.withdrawn)
           }),
       /**
        * **到坞里问**（调整方向，2026-09-25，spec §2）：只有主区那段有——坞里那段本来就在坞里。
@@ -6387,6 +6445,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 on跳完={跳完}
                 /* 发送、中止、权限卡、换模型……这一段自己的那套回调，与坞格共用一份（`对话回调`） */
                 {...对话回调(session, 主槽)}
+                resolveRecentFigure={session.kind === "native" && editorScope ? recentFigure : undefined}
                 prepareMessage={session.kind === "native" && editorScope ? (text, quotes, original) => {
                   if (parseBotCommand(text)) return text
                   if (editorScopeRef.current?.key !== editorScope.key) throw new Error(t("会话工作区已变化，请在当前会话重新发送"))
@@ -6395,15 +6454,22 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                     const previous = [...codeEditor.$editRequests.get(), ...codeEditor.$appliedEdits.get()]
                       .find(request => request.id === referenceId && request.scopeKey === editorScope.key)
                     const quote = previous?.referenceQuote
-                    if (!quote) throw new Error(t("代码引用已失效，请重新从原稿添加"))
+                    if (!quote) throw new Error(t("引用已失效，请重新从来源添加"))
+                    if (isKernelPlotQuote(quote)) {
+                      const prepared = prepareFigureMessage(editorScope, text, [quote])
+                      return { plot: quote, text: referencedScriptRequestId(prepared) ? prepared : formatConversationSelectionQuotes([quote], prepared) }
+                    }
                     return requestsScriptChange(text) ? codeEditor.prepareReferencedEdit(editorScope.key, quote, text)
                       : formatConversationSelectionQuotes([quote], text)
                   }
                   const codeQuotes = (quotes ?? []).filter((quote): quote is EditorCodeQuote => quote.source.kind === 'script')
-                  if (!codeQuotes.length && quotes?.some(isKernelPlotQuote)) {
-                    if (hasScriptEditContext(text)) throw new Error(t("输入框已有脚本请求，请先发送或清空"))
-                    return text.trim() ? text : t("请解释引用的图形")
+                  const figures = (quotes ?? []).filter(isKernelPlotQuote)
+                  if (figures.length) {
+                    if (codeQuotes.length && requestsPlotEdit(text)) throw Error(t("请只保留一个要修改的图形或代码引用"))
+                    return prepareFigureMessage(editorScope, text, figures)
                   }
+                  // An ambiguous "last figure" must never attach an unrelated open file.
+                  if (!codeQuotes.length && mentionsRecentPlot(text)) return text
                   if (!codeQuotes.length) return codeEditor.prepareLinkedEdit(editorScope.key, text)
                   if (hasScriptEditContext(text)) throw new Error(t("输入框已有脚本请求，请先发送或清空"))
                   if (!requestsScriptChange(text)) return text.trim() ? text : t("请解释引用的代码")
@@ -6721,6 +6787,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                   const current = draftOf(sessionId)
                   setDraft(sessionId, current ? `${current}\n\n${text}` : text)
                 }}
+                onRedrawPlot={session?.kind === "native" && !session.remote ? redrawFigure : undefined}
                 onQuoteCode={session?.kind === "native" && editorScope ? quote => {
                   if ($activeSessionId.get() !== quote.source.sessionId || editorScopeRef.current?.key !== editorScope.key) {
                     throw new Error(t("代码引用的原会话已变化"))

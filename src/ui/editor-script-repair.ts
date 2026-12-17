@@ -4,6 +4,7 @@ import type { EditorView } from '@codemirror/view'
 import type { Cell } from '../protocol/notebook-cells.js'
 import { SELECTION_INSTRUCTION_LENGTH, type SelectionRewriteRequest } from '../protocol/selection-rewrite.js'
 import { stripAnsi } from './ansi.js'
+import { waitForFinishedCell } from './kernel-cell-result.js'
 import type { SelectionRewritePort } from './editor-selection-rewrite.js'
 import { rewriteCandidate, selectionRewriteSource } from './editor-selection-rewrite-model.js'
 import { t } from './i18n/index.js'
@@ -37,17 +38,6 @@ export function isRepairableScript(code: string, language: 'python' | 'R') {
 function executionSelection(state: EditorState, from: number, to: number): CodeSelection {
   return { from, to, text: state.sliceDoc(from, to), fromLine: state.doc.lineAt(from).number,
     toLine: state.doc.lineAt(Math.max(from, to - 1)).number }
-}
-
-async function waitForRepairCell(cells: () => readonly Cell[], id: string, signal: AbortSignal) {
-  const deadline = Date.now() + 15_000
-  while (!signal.aborted && Date.now() < deadline) {
-    const cell = cells().find(item => item.id === id && item.status !== 'running')
-    if (cell) return cell
-    await new Promise<void>(resolve => setTimeout(resolve, 75))
-  }
-  signal.throwIfAborted()
-  throw new Error(t('未取得执行结果，自动调试已停止'))
 }
 
 export function repairInstruction(cell: Cell, arithmeticOnly = true) {
@@ -102,7 +92,8 @@ export async function runScriptRepair({ draft, view, store, current, cells, port
     priorCell = id
     liveDraft()
     progress({ attempt, phase: 'waiting' })
-    const cell = await waitForRepairCell(cells, id, signal)
+    const cell = await waitForFinishedCell(cells, id, signal)
+    if (!cell) throw new Error(t('未取得执行结果，自动调试已停止'))
     const latest = liveDraft()
     if (cell.who !== 'you' || cell.language !== language || cell.code !== range.text) {
       throw new Error(t('未取得执行结果，自动调试已停止'))
