@@ -1,3 +1,4 @@
+import { withoutNotebookContext } from "../../src/protocol/script-context.js"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import Database from "better-sqlite3"
 import { execFileSync } from "node:child_process"
@@ -644,7 +645,10 @@ describe("真实后端 · 经服务端端到端", () => {
     expect(items.find((i) => i.id === cellId)).toMatchObject({ runId: run!.runId })
     await ctx.server.handle("acquireLease", { sessionId: sid, holder: "user" })
     await ctx.backend.writeToSession({ sessionId: sid, data: "继续", as: "user" })
-    expect(ctx.runtime.written.at(-1)).toMatch(/^\[用户在 Python 内核里跑了\][\s\S]*x = 42[\s\S]*hi[\s\S]*继续$/)
+    const sent = ctx.runtime.written.at(-1)!
+    const context = "[用户在 Python 内核里跑了]\n```python\nx = 42\n```\n输出：hi"
+    expect(sent).toBe(`<!-- dawn-notebook-context:${context.length} -->\n${context}\n\n继续`)
+    expect(withoutNotebookContext(sent)).toBe("继续")
     // 转录里仍只是你那句话，不带前缀
     expect(ctx.events.subscribe(sid).items.at(-1)).toMatchObject({ type: "turn", who: "user", text: "继续" })
     await ctx.backend.writeToSession({ sessionId: sid, data: "再来", as: "user" })
@@ -659,7 +663,8 @@ describe("真实后端 · 经服务端端到端", () => {
     await ctx.server.handle("acquireLease", { sessionId: sid, holder: "user" })
     await ctx.backend.writeToSession({ sessionId: sid, data: "继续", as: "user" })
     const 送 = ctx.runtime.written.at(-1)!
-    expect(送.startsWith("（更早的 3 条已省略）")).toBe(true)
+    expect(送).toMatch(/^<!-- dawn-notebook-context:\d+ -->\n（更早的 3 条已省略）\n\n/)
+    expect(withoutNotebookContext(送)).toBe("继续")
     expect(送).not.toContain("cell_3\n")
     expect(送).toContain("cell_4\n")
     expect(送).toContain("cell_23\n")
@@ -671,7 +676,8 @@ describe("真实后端 · 经服务端端到端", () => {
     await ctx.backend.runInKernel({ sessionId: sid, language: "python", code: "after" })
     await ctx.backend.writeToSession({ sessionId: sid, data: "再来", as: "user" })
     const 送2 = ctx.runtime.written.at(-1)!
-    expect(送2.startsWith("（更早的 1 条已省略）")).toBe(true)
+    expect(送2).toMatch(/^<!-- dawn-notebook-context:\d+ -->\n（更早的 1 条已省略）\n\n/)
+    expect(withoutNotebookContext(送2)).toBe("再来")
     expect(送2).not.toContain("big\n")
     expect(送2).toContain("after\n")
   })

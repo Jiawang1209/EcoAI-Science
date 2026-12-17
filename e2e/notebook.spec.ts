@@ -98,7 +98,8 @@ test.describe("笔记本 · 真内核链路", () => {
 
     // ⑤ 再对模型说一句——请求体里那条 user message 带前缀，转录里只显示「继续」
     const 之前 = dawn.requests.length
-    const 期待wire = "[用户在 Python 内核里跑了]\n```python\nprint(x * 2)\n```\n输出：84\n\n继续"
+    const 笔记本上下文 = "[用户在 Python 内核里跑了]\n```python\nprint(x * 2)\n```\n输出：84"
+    const 期待wire = `<!-- dawn-notebook-context:${笔记本上下文.length} -->\n${笔记本上下文}\n\n继续`
     await expectContinuedNativeReply(dawn, owner, "继续", async () => {
       await 输入.fill("继续")
       await page.getByRole("button", { name: "发送", exact: true }).click()
@@ -112,7 +113,7 @@ test.describe("笔记本 · 真内核链路", () => {
     }) as { body?: { messages?: Array<{ role?: string; content?: unknown }> } }
     const 最后user = [...(最后请求.body?.messages ?? [])].reverse().find((m) => m.role === "user")
     const 模型看的 = 文本(最后user?.content)
-    expect(模型看的.startsWith("[用户在 Python 内核里跑了]"), `模型看的：${模型看的}`).toBe(true)
+    expect(模型看的).toBe(期待wire)
     expect(模型看的).toContain("print(x * 2)")
     expect(模型看的).toContain("继续")
 
