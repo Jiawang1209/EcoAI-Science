@@ -6864,7 +6864,12 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 onAsk={text => {
                   if (!sessionId || editorScopeRef.current?.key !== editorScope?.key) return
                   const current = draftOf(sessionId)
-                  setDraft(sessionId, current ? `${current}\n\n${text}` : text)
+                  const next = `${current}\n\n${text}`
+                  setDraft(sessionId, next)
+                  focusQuotedComposer('main.main textarea.composer-field', sessionId,
+                    () => $activeSessionId.get() === sessionId && editorScopeRef.current?.key === editorScope?.key &&
+                      draftOf(sessionId) === next,
+                    current.replace(/\r\n?/g, '\n').length)
                 }}
                 onRedrawPlot={session?.kind === "native" && !session.remote ? redrawFigure : undefined}
                 onQuoteCode={session?.kind === "native" && editorScope ? quote => {

@@ -17,3 +17,20 @@ it('never focuses a different conversation that occupies the same panel',()=>{
  const input=document.querySelector('textarea')!;input.disabled=false
  focusQuotedComposer('aside.right-dock textarea','another',()=>true);for(let n=0;n<31;n++)frame();expect(document.activeElement).not.toBe(input)
 })
+
+it('places typing before script context without taking over a newer selection', async () => {
+ const input=document.querySelector('textarea')!
+ vi.spyOn(input,'getClientRects').mockReturnValue([{}] as unknown as DOMRectList)
+ input.disabled=false
+ input.value='修改\n\nscript'
+ focusQuotedComposer('textarea','target',()=>true,2)
+ await Promise.resolve()
+ expect(document.activeElement).toBe(input)
+ expect([input.selectionStart,input.selectionEnd]).toEqual([2,2])
+ input.blur()
+ focusQuotedComposer('textarea','target',()=>true,0)
+ input.focus()
+ input.setSelectionRange(4,7)
+ await Promise.resolve()
+ expect([input.selectionStart,input.selectionEnd]).toEqual([4,7])
+})
