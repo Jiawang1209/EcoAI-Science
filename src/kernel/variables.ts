@@ -87,7 +87,7 @@ const PYTHON_PROBE = `(lambda b, ns, items: (
   b.exec(${JSON.stringify(pythonSummary)}, ns),
   __import__('base64').b64encode(__import__('json').dumps([
     ns['summarize'](key, value) for key, value in items
-    if not key.startswith('_') and key not in ('In','Out','exit','quit','get_ipython')
+    if b.type(key) is b.str and not key.startswith('_') and key not in ('In','Out','exit','quit','get_ipython')
     and not b.callable(value) and b.type(value) is not __import__('types').ModuleType
   ]).encode('utf-8')).decode('ascii')
 )[1])(__import__('builtins'), {}, __import__('builtins').list(__import__('builtins').globals().items()))`.replace(/\n\s*/g, ' ')
@@ -205,8 +205,8 @@ const pythonObjectProbe = (hex: string, includeMembers: boolean) => `__import__(
        previewTruncated=b.len(preview)>${PREVIEW_MAX}${includeMembers ? ', members=members' : ''})
   for b in [__import__('builtins')]
   for key in [b.bytes.fromhex('${hex}').decode('utf-8')]
-  if key in globals() and not key.startswith('_') and key not in ('In','Out','exit','quit','get_ipython')
-  for value in [globals()[key]]
+  if key in b.globals() and not key.startswith('_') and key not in ('In','Out','exit','quit','get_ipython')
+  for value in [b.globals()[key]]
   for typ in [b.type(value)]
   for label in [b.type.__getattribute__(typ,'__name__')]
   for modules in [__import__('sys').modules]
@@ -238,7 +238,7 @@ const pythonObjectProbe = (hex: string, includeMembers: boolean) => `__import__(
 const PYTHON_OBJECT_NAMES = `__import__('base64').b64encode(__import__('json').dumps([
   b.dict(name=key,type=b.type.__getattribute__(b.type(b.globals()[key]),'__name__'),preview='',previewTruncated=False)
   for b in [__import__('builtins')]
-  for keys in [(k for k in b.globals() if not k.startswith('_') and k not in ('In','Out','exit','quit','get_ipython'))]
+  for keys in [(k for k in b.globals() if b.type(k) is b.str and not k.startswith('_') and k not in ('In','Out','exit','quit','get_ipython'))]
   for key in __import__('itertools').islice(keys,400)
 ]).encode('utf-8')).decode('ascii')`.replace(/\n\s*/g, ' ')
 
@@ -250,7 +250,7 @@ const PYTHON_INVENTORY = `__import__('base64').b64encode(__import__('json').dump
   for b in [__import__('builtins')]
   for modules in [__import__('sys').modules]
   for key,value in b.list(b.globals().items())
-  if not key.startswith('_') and key not in ('In','Out','exit','quit','get_ipython')
+  if b.type(key) is b.str and not key.startswith('_') and key not in ('In','Out','exit','quit','get_ipython')
      and b.len(key) <= 128 and not b.callable(value) and b.type(value) is not __import__('types').ModuleType
   for typ in [b.type(value)]
   for table in [b.any(typ is b.vars(modules[lib]).get(cls) for lib,cls in

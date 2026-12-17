@@ -108,6 +108,22 @@ healthy = 42`)
     expect(v).toContainEqual(expect.objectContaining({ name: "broken", type: "Unprintable", preview: "" }))
   }, 90_000)
 
+  it("批量导入非字符串键、覆盖 globals 后，仍能列出并悬停查看正常变量", async () => {
+    const v = await vars(`import builtins as _builtins
+_builtins.globals().update({0: "column", "column_value": 42, "globals": 3})`)
+    try {
+      const names = parseVariables(await ch.probe(probeExpressionFor("python", undefined, "names")!))
+      const inventory = parseVariables(await ch.probe(probeExpressionFor("python", undefined, "inventory")!))
+      const hover = parseVariables(await ch.probe(probeExpressionFor("python", "column_value")!))
+      for (const items of [v, names, inventory, hover]) {
+        expect.soft(items).toContainEqual(expect.objectContaining({ name: "column_value", type: "int" }))
+      }
+      expect(hover?.[0]?.preview).toBe("42")
+    } finally {
+      await vars("del _builtins.globals()[0], globals, column_value, _builtins")
+    }
+  }, 90_000)
+
   it("**认不出的语言如实回 undefined** —— 空数组会被读成「没有变量」", () => {
     // R 从 2026-08-10 起支持了（走十六进制那条），所以这里换成别的语言
     expect(probeExpressionFor("julia")).toBeUndefined()
