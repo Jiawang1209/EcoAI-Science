@@ -19,7 +19,7 @@ import { normalizeFilePath } from './file-navigation.js'
 import { CodeEditorDiff } from "./code-editor-diff.js"
 import { CodeDraftRecoveryPanel, recoveredDraftName, scriptDraftName } from './code-draft-recovery-panel.js'
 import { supportsDraftRecovery } from './code-draft-recovery.js'
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { useStore } from '@nanostores/react'
 import { Compartment, EditorSelection, EditorState } from '@codemirror/state'
 import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
@@ -42,8 +42,8 @@ const draftHistories = new WeakMap<CodeEditorStore, Map<string, {text:string; re
 
 const storageExhausted = msgid("磁盘空间或配额不足，未保存。请释放空间后重试，当前草稿仍在编辑器中。")
 
-function CodeInput({ document, store, wordWrap, onSave, onRun, onCommands, onSearchProject, editor }: {
-  document: CodeDocument; store: CodeEditorStore; wordWrap: boolean; onSave: () => void; onRun: () => void; onCommands: () => void; onSearchProject?: (() => void) | undefined; editor: RefObject<EditorView | null>
+function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCommands, onSearchProject, editor }: {
+  document: CodeDocument; store: CodeEditorStore; wordWrap: boolean; editorZoom: number; onSave: () => void; onRun: () => void; onCommands: () => void; onSearchProject?: (() => void) | undefined; editor: RefObject<EditorView | null>
 }) {
   const locale = useStore($lang)
   const accessibility = useRef(new Compartment())
@@ -122,7 +122,8 @@ function CodeInput({ document, store, wordWrap, onSave, onRun, onCommands, onSea
   useEffect(() => {
     editor.current?.dispatch({effects: accessibility.current.reconfigure(editorLabels())})
   }, [locale, editor])
-  return <div className="code-editor-code" ref={host} />
+  useEffect(() => { editor.current?.requestMeasure() }, [editor, editorZoom])
+  return <div className="code-editor-code" ref={host} style={{ '--editor-font-offset': editorZoom + 'px' } as CSSProperties} />
 }
 
 export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, findProjectScripts }: {
@@ -142,6 +143,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   useStore($lang)
   const docs = useStore(store.$documents), active = useStore(store.$active)
   const wordWrap = useStore(store.$wordWrap)
+  const editorZoom = useStore(store.$editorZoom)
   const editPreview = useStore(store.$editPreview)
   const doc = docs[active[scopeKey] ?? '']
   const currentId = useRef(doc?.id); currentId.current = doc?.id
@@ -294,6 +296,9 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     setAnalysisJump({ documentId: doc.id, scope: scopeKey, point: { line, column: 0, label: '' } })
   }
   const commands: ScriptCommand[] = [
+    { id: 'zoom-in', label: t('放大编辑字体'), run: () => store.adjustEditorZoom('increase') },
+    { id: 'zoom-out', label: t('缩小编辑字体'), run: () => store.adjustEditorZoom('decrease') },
+    { id: 'zoom-reset', label: t('还原编辑字号'), run: () => store.adjustEditorZoom('reset') },
     { id: 'go-to-line', label: t('跳转到行'), run: () => { if (editor.current) gotoLine(editor.current) } },
     { id: 'find', label: t('查找替换'), run: () => { if (editor.current) openSearchPanel(editor.current) } },
     { id: 'fold', label: t('折起全部代码块'), run: () => { if (editor.current) foldAll(editor.current) } },
@@ -352,7 +357,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
         })
         setLocalError(undefined)
       })} /> : null}
-    <CodeInput document={doc} store={store} wordWrap={wordWrap} editor={editor}
+    <CodeInput document={doc} store={store} wordWrap={wordWrap} editorZoom={editorZoom} editor={editor}
       onCommands={() => openTool('commands')} onSearchProject={findProjectScripts ? () => openTool('project') : undefined} onSave={() => void save()} onRun={() => void run()} />
     {selected && onAsk ? <div className="code-editor-selection"><span>{tf("已选 {0} 个字符", doc.selection!.text.length)}</span><Button variant="ghost" size="sm" onClick={ask}>{t("带入对话")}</Button></div> : null}
     <footer className="code-editor-footer">

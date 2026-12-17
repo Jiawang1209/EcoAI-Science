@@ -210,3 +210,16 @@ it('activates only same-scope drafts and keeps a delayed disk read from changing
   expect(store.current(scope.key)).toMatchObject({ id: first, text: 'draft one' })
   expect(store.$documents.get()[second]?.text).toBe('draft two')
 })
+
+it('bounds editor zoom and leaves the current document snapshot untouched', () => {
+  const store = createCodeEditorStore(services())
+  const id = store.openSource(scope, 'zoom-draft', 'print(1)', 'python')
+  const before = store.$documents.get()[id]
+  for (let step = 0; step < 20; step++) store.adjustEditorZoom('increase')
+  expect(store.$editorZoom.get()).toBe(10)
+  for (let step = 0; step < 20; step++) store.adjustEditorZoom('decrease')
+  expect(store.$editorZoom.get()).toBe(-3)
+  store.adjustEditorZoom('reset')
+  expect(store.$editorZoom.get()).toBe(0)
+  expect(store.$documents.get()[id]).toBe(before)
+})

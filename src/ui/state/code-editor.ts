@@ -76,6 +76,7 @@ export function createCodeEditorStore(services: EditorServices) {
   const $tabLayouts = atom<Readonly<Record<string, EditorTabLayout>>>({})
   // One display preference per application window, shared across script documents.
   const $wordWrap = atom(true)
+  const $editorZoom = atom(0)
   const $linkedScripts = atom<Readonly<Record<string, { documentId: string; label: string }>>>({})
   const $editRequests = atom<readonly ScriptEditRequest[]>([])
   const $appliedEdits = atom<readonly ScriptEditRequest[]>([])
@@ -116,7 +117,7 @@ export function createCodeEditorStore(services: EditorServices) {
     return { document, label: document.path ?? binding.label }
   }
   return {
-    $documents, $active, $tabLayouts, $wordWrap, $executions, $linkedScripts, $editRequests, $appliedEdits, $editPreview, $editStatus,
+    $documents, $active, $tabLayouts, $wordWrap, $editorZoom, $executions, $linkedScripts, $editRequests, $appliedEdits, $editPreview, $editStatus,
     linkScript(id: string, label: string) {
       const doc = get(id)
       if (doc.scope.kind !== 'native' || !doc.scope.sessionId) throw new Error(t("当前会话不支持关联脚本"))
@@ -223,6 +224,10 @@ export function createCodeEditorStore(services: EditorServices) {
       if (drafts.length) $documents.set({ ...$documents.get(), ...Object.fromEntries(drafts.map(doc => [doc.id, doc])) })
     },
     current(scope: string) { const id = $active.get()[scope]; return id ? $documents.get()[id] : undefined },
+    adjustEditorZoom(change: 'increase' | 'decrease' | 'reset') {
+      const zoom = $editorZoom.get()
+      $editorZoom.set(change === 'reset' ? 0 : Math.max(-3, Math.min(10, zoom + (change === 'increase' ? 1 : -1))))
+    },
     updateTabLayout(scope: string, update: (current: EditorTabLayout) => EditorTabLayout) {
       const layouts = $tabLayouts.get()
       const current = layouts[scope] ?? EMPTY_EDITOR_TAB_LAYOUT
