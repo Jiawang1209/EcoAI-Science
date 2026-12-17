@@ -13,6 +13,14 @@ export interface EditorScope {
   cwd?: string | undefined
 }
 export interface CodeSelection { from: number; to: number; text: string; fromLine?: number; toLine?: number }
+export interface EditorExecution {
+  documentId: string
+  cellId: string
+  language: 'python' | 'R'
+  at: number
+  elapsedMs: number
+  selection?: { from: number; line: number }
+}
 export interface CodeDocument {
   id: string
   scope: EditorScope
@@ -61,6 +69,8 @@ export function createCodeEditorStore(services: EditorServices) {
   const $editRequests = atom<readonly ScriptEditRequest[]>([])
   const $appliedEdits = atom<readonly ScriptEditRequest[]>([])
   const $editPreview = atom<{ request: ScriptEditRequest; code: string } | undefined>()
+  // Store transcript references. Code, output and figures remain owned by their cells.
+  const $executions = atom<readonly EditorExecution[]>([])
   const $editStatus = computed([$editRequests, $appliedEdits], (pending, applied) => ({ pending, applied }))
   const requests = new Map<string, number>()
   const ticket = (scope: string) => { const n = (requests.get(scope) ?? 0) + 1; requests.set(scope, n); return n }
@@ -95,7 +105,7 @@ export function createCodeEditorStore(services: EditorServices) {
     return { document, label: document.path ?? binding.label }
   }
   return {
-    $documents, $active, $wordWrap, $linkedScripts, $editRequests, $appliedEdits, $editPreview, $editStatus,
+    $documents, $active, $wordWrap, $executions, $linkedScripts, $editRequests, $appliedEdits, $editPreview, $editStatus,
     linkScript(id: string, label: string) {
       const doc = get(id)
       if (doc.scope.kind !== 'native' || !doc.scope.sessionId) throw new Error(t("当前会话不支持关联脚本"))
@@ -223,10 +233,18 @@ export function createCodeEditorStore(services: EditorServices) {
       const code = selected ? selection!.text : before.text
       if (!code.trim()) throw new Error(t("没有可运行的代码"))
       const lastRun: NonNullable<CodeDocument['lastRun']> = { snapshot: before.text, code, selection: selected, language: before.language }
+      const at = Date.now()
+      const start = performance.now()
       patch(id, { running: true, error: undefined, lastRun, outputOpen: true })
       try {
         const result = await services.run(before.scope, before.language, code)
         patch(id, { running: false, lastRun: { ...lastRun, cellId: result.cellId } })
+        const execution: EditorExecution = {
+          documentId: id, cellId: result.cellId, language: before.language, at,
+          elapsedMs: Math.round(performance.now() - start),
+          ...(selected ? { selection: { from: selection!.from, line: selection!.fromLine ?? 1 } } : {}),
+        }
+        $executions.set([execution, ...$executions.get()].slice(0, 30))
       } catch (error) {
         patch(id, { running: false, error: message(error), lastRun: { ...lastRun, error: message(error) } })
         throw error

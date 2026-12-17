@@ -1,4 +1,5 @@
 import { KernelPlotGallery } from './kernel-plot-gallery.js'
+import { ScriptExecutionHistory } from './code-run-comparison.js'
 import { isKernelPlotOutput } from './kernel-plot-model.js'
 import { CodeEditorDiff } from "./code-editor-diff.js"
 import { CodeDraftRecoveryPanel, recoveredDraftName, scriptDraftName } from './code-draft-recovery-panel.js'
@@ -215,6 +216,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     {doc.outputOpen ? <section className="code-editor-output" aria-label={t("运行结果")}>
       <header>{doc.running && doc.lastRun && onInterrupt ? <Button size="sm" onClick={() => void onInterrupt(doc.lastRun!.language).catch(error => { if (currentId.current === doc.id) setLocalError(String(error)) })}>{t("中断")}</Button> : null}</header>
       {doc.running ? <p role="status">{t("正在当前会话内核中执行…")}</p> : null}
+      <ScriptExecutionHistory key={doc.id} store={store} documentId={doc.id} cells={cells} />
       {!doc.lastRun ? <p className="hint">{t("运行后在这里查看输出")}</p> : null}
       <KernelPlotGallery key={scopeKey} cells={cells} />
       {cell?.outputs.filter(output => !isKernelPlotOutput(output)).map(output => <KernelOutputRow key={output.id} item={output} interrupted={cell.interrupted === true} />)}
