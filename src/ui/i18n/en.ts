@@ -3568,6 +3568,7 @@ export const EN: Readonly<Record<string, string>> = {
   "放大图形": "Enlarge figure",
   "已发起图片导出": "Image export requested",
   "图形预览": "Figure preview",
+  "图形缩放比例": "Figure zoom",
   "复制图片": "Copy image",
   "图片已复制": "Image copied.",
   "复制失败，请导出图片": "Could not copy the image. Try exporting it.",

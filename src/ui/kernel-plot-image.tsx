@@ -34,7 +34,10 @@ export function KernelPlotImage({ mediaType, data, imageId, outputId = imageId, 
 }) {
   useStore($lang)
   const [expanded, setExpanded] = useState(false)
-  const [originalSize, setOriginalSize] = useState(false)
+  const [zoom, setZoom] = useState<number>()
+  const originalSize = zoom !== undefined
+  const drag = useRef<{ pointerId: number; left: number; top: number } | undefined>(undefined)
+  const [nearViewport, setNearViewport] = useState(false)
   const addToChat = useContext(KernelPlotReferenceContext)
   const [referenceError, setReferenceError] = useState<string>()
   const [feedback, setFeedback] = useState<'exported' | 'copied' | 'copy-failed'>()
@@ -43,13 +46,27 @@ export function KernelPlotImage({ mediaType, data, imageId, outputId = imageId, 
   activeImage.current = { imageId, data, mediaType }
   const trigger = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
-  const source = useMemo(() => kernelPlotSource(mediaType, data), [mediaType, data])
+  // Decoding large embedded images can be expensive even with native lazy loading.
+  const deferred = data.length > 512 * 1024 && typeof IntersectionObserver !== 'undefined'
+  useEffect(() => {
+    const button = trigger.current
+    if (!button || !deferred || nearViewport) return
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return
+      setNearViewport(true)
+      observer.disconnect()
+    }, { rootMargin: '600px' })
+    observer.observe(button)
+    return () => observer.disconnect()
+  }, [deferred, nearViewport])
+  const ready = !deferred || nearViewport || expanded
+  const source = useMemo(() => ready ? kernelPlotSource(mediaType, data) : undefined, [mediaType, data, ready])
   useEffect(() => { setFeedback(undefined); setReferenceError(undefined) }, [imageId, data, mediaType])
   useEffect(() => { if (expanded) dialog.current?.showModal() }, [expanded])
   const close = () => { dialog.current?.close(); setExpanded(false); trigger.current?.focus() }
   const exportImage = () => {
     const anchor = document.createElement('a')
-    anchor.href = source
+    anchor.href = source ?? kernelPlotSource(mediaType, data)
     anchor.download = kernelPlotFilename(mediaType, imageId)
     document.body.append(anchor)
     try { anchor.click(); setFeedback('exported') } finally { anchor.remove() }
@@ -65,7 +82,7 @@ export function KernelPlotImage({ mediaType, data, imageId, outputId = imageId, 
     try {
       if (!navigator.clipboard?.write || typeof ClipboardItem !== 'function') throw new Error('Clipboard unavailable')
       // Start the clipboard write in the click handler even if decoding is asynchronous.
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': clipboardPng(source) })])
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': clipboardPng(source ?? kernelPlotSource(mediaType, data)) })])
       announce('copied')
     } catch {
       announce('copy-failed')
@@ -91,22 +108,47 @@ export function KernelPlotImage({ mediaType, data, imageId, outputId = imageId, 
   return <div className="kernel-plot-image" data-output-id={outputId}>
     <div className="kernel-plot-actions">{navigation}{referenceButton()}{copyButton()}{exportButton()}</div>
     {!expanded ? referenceNotice() : null}
-    <Button ref={trigger} variant="ghost" size="inline" className="kernel-plot-trigger" aria-label={t("放大图形")} onClick={() => { setOriginalSize(false); setExpanded(true) }}>
-      <img className="kout-img" src={source} alt={t("内核输出的图")} />
+    <Button ref={trigger} variant="ghost" size="inline" className="kernel-plot-trigger" aria-label={t("放大图形")} onClick={() => { setZoom(undefined); setExpanded(true) }}>
+      <img className="kout-img" decoding="async" src={source} alt={t("内核输出的图")} />
     </Button>
     {!expanded ? imageNotice() : null}
     {expanded ? createPortal(<dialog ref={dialog} className="kernel-plot-dialog" aria-label={t("图形预览")} onCancel={event => { event.preventDefault(); close() }} onClick={event => { if (event.target === event.currentTarget) close() }}>
       <header>
         <span>{caption ?? t("图形预览")}</span>
         <div className="kernel-plot-actions">
-          <Button variant="ghost" size="sm" onClick={() => setOriginalSize(value => !value)}>{originalSize ? t("适应窗口") : t("实际尺寸")}</Button>
+          {originalSize ? (
+            <label className="kernel-plot-scale">
+              <input className="control" type="range" min={25} max={400} step={25} value={zoom}
+                aria-label={t("图形缩放比例")} aria-valuetext={zoom + '%'}
+                onChange={event => setZoom(event.currentTarget.valueAsNumber)} />
+              <span>{zoom}%</span>
+            </label>
+          ) : null}
+          <Button variant="ghost" size="sm" onClick={() => setZoom(originalSize ? undefined : 100)}>{originalSize ? t("适应窗口") : t("实际尺寸")}</Button>
           {referenceButton()}
           {copyButton()}
           {exportButton()}
           <Button variant="ghost" size="icon" aria-label={t("关闭图形预览")} onClick={close}><关闭图标 /></Button>
         </div>
       </header>
-      <div className={`kernel-plot-stage${originalSize ? ' kernel-plot-original' : ''}`}><img src={source} alt={t("内核输出的图")} /></div>
+      <div key={imageId} className={`kernel-plot-stage${originalSize ? ' kernel-plot-original' : ''}`}
+        onPointerDown={event => {
+          if (!originalSize || event.button !== 0 || !event.isPrimary || !(event.target instanceof HTMLImageElement)) return
+          const stage = event.currentTarget
+          if (stage.scrollWidth <= stage.clientWidth && stage.scrollHeight <= stage.clientHeight) return
+          drag.current = { pointerId: event.pointerId, left: event.clientX + stage.scrollLeft, top: event.clientY + stage.scrollTop }
+          stage.setPointerCapture(event.pointerId)
+          event.preventDefault()
+        }}
+        onPointerMove={event => {
+          const start = drag.current
+          if (!originalSize || start?.pointerId !== event.pointerId) return
+          event.currentTarget.scrollLeft = start.left - event.clientX
+          event.currentTarget.scrollTop = start.top - event.clientY
+        }}
+        onLostPointerCapture={() => { drag.current = undefined }}>
+        <img decoding="async" src={source} alt={t("内核输出的图")} draggable={false} style={originalSize ? { zoom: zoom / 100 } : undefined} />
+      </div>
       {referenceNotice()}
       {navigation ? <div className="kernel-plot-navigation">{navigation}</div> : null}
       {imageNotice()}

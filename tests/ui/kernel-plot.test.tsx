@@ -46,7 +46,14 @@ describe('kernel image inspection', () => {
     let dialog = screen.getByRole('dialog', { name: /^图形预览$/ })
     expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalledOnce()
     fireEvent.click(within(dialog).getByRole('button', { name: /^实际尺寸$/ }))
-    expect(within(dialog).getByRole('button', { name: /^适应窗口$/ })).toBeTruthy()
+    const fit = within(dialog).getByRole('button', { name: /^适应窗口$/ })
+    const slider = within(dialog).getByRole('slider', { name: /^图形缩放比例$/ })
+    expect(slider.getAttribute('aria-valuetext')).toBe('100%')
+    fireEvent.change(slider, { target: { value: '200' } })
+    expect(within(dialog).getByRole('img').style.zoom).toBe('2')
+    fireEvent.click(fit)
+    expect(within(dialog).queryByRole('slider')).toBeNull()
+    expect(within(dialog).getByRole('img').style.zoom).toBe('')
     fireEvent(dialog, new Event('cancel', { cancelable: true }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(document.activeElement).toBe(trigger)
@@ -234,4 +241,32 @@ it('shares the original image viewer inside the Notebook while retaining its tex
  const src=within(screen.getByRole('dialog')).getByRole('img').getAttribute('src')!
  expect(decodeURIComponent(src.slice(src.indexOf(',')+1))).toBe(svg)
  expect(onRun).not.toHaveBeenCalled()
+})
+
+it('waits to decode a large thumbnail while retaining immediate original export', () => {
+  let enterViewport!: () => void
+  const disconnect = vi.fn()
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(notify: (entries: { isIntersecting: boolean }[]) => void) {
+      enterViewport = () => notify([{ isIntersecting: true }])
+    }
+    observe() {}
+    disconnect = disconnect
+  })
+  try {
+    const bytes = png.repeat(18_000)
+    const node = render(<KernelOutputRow item={rich('large', 'image/png', bytes)} />)
+    const thumbnail = screen.getByRole('img')
+    expect(thumbnail.hasAttribute('src')).toBe(false)
+    const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    fireEvent.click(screen.getByRole('button', { name: /^导出图片$/ }))
+    expect((download.mock.instances[0]! as HTMLAnchorElement).href).toBe('data:image/png;base64,' + bytes)
+    expect(thumbnail.hasAttribute('src')).toBe(false)
+    act(enterViewport)
+    expect(thumbnail.getAttribute('src')).toBe('data:image/png;base64,' + bytes)
+    node.unmount()
+    expect(disconnect).toHaveBeenCalled()
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })
