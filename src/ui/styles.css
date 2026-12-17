@@ -10024,6 +10024,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .code-editor-code .cm-scroller { overflow: auto; font: calc(var(--dawn-fs-sub) + var(--editor-font-offset))/1.8 var(--dawn-font-mono); }
 .code-editor-code .cm-content { padding-block: var(--dawn-space-3); caret-color: var(--dawn-text-1); }
 .code-editor-code .cm-line { padding-inline: var(--dawn-space-3); }
+.code-editor-code .cm-script-diagnostic { box-shadow: inset 3px 0 var(--dawn-warning); }
+.code-editor-code .cm-script-diagnostic[data-diagnostic="syntax"] { box-shadow: inset 3px 0 var(--dawn-danger); }
 .code-editor-code .cm-gutters { border: 0; background: var(--dawn-surface-panel); color: var(--dawn-text-3); }
 .code-editor-code .cm-activeLine, .code-editor-code .cm-activeLineGutter { background: var(--dawn-row-hover); }
 .code-editor-code .cm-selectionBackground, .code-editor-code .cm-focused .cm-selectionBackground { background: var(--dawn-accent-soft) !important; }

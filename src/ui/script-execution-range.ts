@@ -46,8 +46,8 @@ function pythonStatement(state: EditorState, tree: Tree, head: number): Range {
   return { from: node.from, to: node.to }
 }
 
-/** Scan balanced R statements without treating comments or literals as syntax. */
-function rStatements(state: EditorState): Range[] {
+/** Find complete R statements and the first position whose structure is uncertain. */
+export function scanRStatements(state: EditorState): { ranges: readonly Range[]; uncertainAt?: number } {
   const text = state.doc.toString()
   const result: Range[] = []
   const groups: { end: string; head: boolean }[] = []
@@ -61,7 +61,9 @@ function rStatements(state: EditorState): Range[] {
   let rawEnd = ''
   let quote = ''
   let end = 0, i = 0
-  const complete = () => !groups.length && !quote && !rawEnd && !bodyPending && !heads.has(last) && !/[+*/^=<>~|&$:@!%,-]$/.test(last)
+  let uncertainAt: number | undefined
+  const complete = () => !groups.length && !quote && !rawEnd && !bodyPending && !heads.has(last) &&
+    last !== '\\' && !/[+*/^=<>~|&$:@!%,-]$/.test(last)
   const finish = () => {
     if (start >= 0 && end > start) result.push({ from: start, to: end })
     start = -1; end = 0; last = ''; bodyPending = false
@@ -84,7 +86,7 @@ function rStatements(state: EditorState): Range[] {
     }
     if (char === '\n' || char === ';') {
       if (complete() && (char === ';' || !/^\s*(?:#[^\n]*\n\s*)*else\b/.test(text.slice(i + 1, i + 500)))) finish()
-      else if (char === ';' && !groups.length) break
+      else if (char === ';' && !groups.length) { uncertainAt = i; break }
       i++
       continue
     }
@@ -111,6 +113,14 @@ function rStatements(state: EditorState): Range[] {
       i++
       continue
     }
+    if (char === '%') {
+      // R infix operators can contain characters that would normally open a comment or group.
+      const close = text.indexOf('%', i + 1)
+      if (close < 0 || text.slice(i + 1, close).includes('\n')) { uncertainAt = i; break }
+      last = '%'
+      end = i = close + 1
+      continue
+    }
     identifier.lastIndex = i
     const word = identifier.exec(text)?.[0]
     if (word) {
@@ -123,14 +133,15 @@ function rStatements(state: EditorState): Range[] {
     if (open >= 0) groups.push({ end: closers[open]!, head: pendingHead && char === '(' })
     if (closers.includes(char)) {
       const group = groups.pop()
-      if (!group || group.end !== char) break
+      if (!group || group.end !== char) { uncertainAt = i; break }
       if (group.head) bodyPending = true
     }
     last = char
     end = ++i
   }
   if (i === text.length && complete()) finish()
-  return result
+  uncertainAt ??= start >= 0 ? start : undefined
+  return uncertainAt === undefined ? { ranges: result } : { ranges: result, uncertainAt }
 }
 
 export function scriptExecutionRange(state: EditorState, language: 'python' | 'R', mode: Exclude<ScriptRunMode, 'all'>): { range: LocatedSelection; next?: number } {
@@ -148,7 +159,7 @@ export function scriptExecutionRange(state: EditorState, language: 'python' | 'R
     let candidate: Range | undefined
     if (language === 'python') candidate = pythonStatement(state, tree, position)
     else {
-      const ranges = rStatements(state)
+      const { ranges } = scanRStatements(state)
       candidate = ranges.find(item => item.from <= position && position <= item.to)
         ?? ranges.findLast(item => item.to <= position && item.to >= line.from &&
           /^\s*(?:#.*)?$/.test(state.doc.sliceString(item.to, line.to)))
@@ -161,7 +172,7 @@ export function scriptExecutionRange(state: EditorState, language: 'python' | 'R
     const fn = scriptOutline(state, language)?.filter(item => item.kind === 'function' && item.line <= line.number && item.end >= line.number).at(-1)
     if (fn) return { range: codeRange(state, { from: state.doc.line(fn.line).from, to: state.doc.line(fn.end).to }) }
     if (language === 'R') {
-      const statement = rStatements(state).find(item => item.from <= main.head && main.head <= item.to)
+      const statement = scanRStatements(state).ranges.find(item => item.from <= main.head && main.head <= item.to)
       if (statement && /^(?:[\p{L}_.][\p{L}\d_.]*\s*(?:<-|=)\s*)?(?:function\s*|\\)\(/u.test(state.sliceDoc(statement.from, statement.to))) {
         return { range: codeRange(state, statement) }
       }
