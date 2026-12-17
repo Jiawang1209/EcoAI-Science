@@ -13,7 +13,7 @@ import { SelectionQuoteCards } from './selection-quote-cards.js'
 import { type SelectionQuote } from '../protocol/selection-quotes.js'
 import { referencedScriptRequestId } from './code-editor-ai.js'
 import {formatConversationSelectionQuotes} from './selection-quote-prompt.js'
-import { $selectionQuotes, $selectionQuoteJump, selectionQuoteSourceHandled, acknowledgeSelectionQuoteSource, addSelectionQuote, removeSelectionQuote, takeSelectionQuotes, restoreSelectionQuotes, finishSelectionQuotes, type ComposerQuote } from './state/selection-quotes.js'
+import { $selectionQuotes, $selectionQuoteJump, selectionQuoteSourceHandled, acknowledgeSelectionQuoteSource, addSelectionQuote, removeSelectionQuote, takeSelectionQuotes, restoreSelectionQuotes, finishSelectionQuotes, isKernelPlotQuote, type ComposerQuote } from './state/selection-quotes.js'
 import { splitLinkedScriptPrompt } from "./code-editor-ai.js"
 import {useComposerAttachments} from './use-composer-attachments.js'
 import { ProjectInfo } from './project-info.js'
@@ -5442,6 +5442,8 @@ export function ConversationView({
           // An edit envelope already carries the selected code alongside the full snapshot.
           const 发送引用 = referencedScriptRequestId(text) ? 这次的引用.filter(quote => quote.source.kind !== 'script') : 这次的引用
           const 这次的图 = 待发图
+          const 图形引用附件 = 这次的引用.flatMap(quote => isKernelPlotQuote(quote) && quote.image ?
+            [{ from: "bytes" as const, ...quote.image }] : [])
           const 这次的文件 = 待发文件
           设待发图([])
           设待发文件([])
@@ -5507,8 +5509,9 @@ export function ConversationView({
             }
             if (scriptEnvelope) 终文 += scriptEnvelope
             终文 = formatConversationSelectionQuotes(发送引用, 终文)
-            return 这次的图.length > 0
-              ? onSend(终文, 这次的图.map(报给协议), ...(送法 ? [送法] : []))
+            const images = [...这次的图.map(报给协议), ...图形引用附件]
+            return images.length > 0
+              ? onSend(终文, images, ...(送法 ? [送法] : []))
               : 送法
                 ? onSend(终文, undefined, 送法)
                 : allowGoal && !先开方案 && !scriptEnvelope && !这次的引用.length

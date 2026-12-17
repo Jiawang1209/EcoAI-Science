@@ -1,5 +1,6 @@
 import { isProjectScript } from '../protocol/script-content-search.js'
 import { 待存附件, 换写附件引用 } from '../files/attachment-names.js'
+import { createKernelPlotQuote, findReferencedPlot, KernelPlotReferenceContext, type PlotOutput } from './kernel-plot-reference.js'
 import {focusQuotedComposer} from './focus-quoted-composer.js'
 import {formatConversationSelectionQuotes} from './selection-quote-prompt.js'
 import {PdfReadingProvider,requestPdfJump} from './pdf-reading-context.js'
@@ -22,7 +23,7 @@ import { Topbar } from './topbar.js'
 import { selectionNavigation } from './selection-navigation.js'
 import type { VariableSample } from '../protocol/variable-sample.js'
 import type { SelectionQuote } from '../protocol/selection-quotes.js'
-import { $selectionQuoteJump, addSelectionQuote, stageSelectionQuestion, type EditorCodeQuote } from './state/selection-quotes.js'
+import { $selectionQuoteJump, addSelectionQuote, stageSelectionQuestion, isKernelPlotQuote, type EditorCodeQuote } from './state/selection-quotes.js'
 import { resolveWorkbenchLayout, readWorkbenchProportions, saveWorkbenchProportions } from './workbench-layout.js'
 import { ProjectDialog } from './project-dialog.js'
 import { AppHome, HomeButton } from './app-home.js'
@@ -4731,6 +4732,14 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     addSelectionQuote(target, quote)
     requestAnimationFrame(() => { if ($activeSessionId.get() === target && !$dockOpen.get()) document.querySelector<HTMLTextAreaElement>('main.main textarea.composer-field')?.focus() })
   }
+  const referencePlot = useCallback((output: PlotOutput) => {
+    if (!sessionId || $activeSessionId.get() !== sessionId) throw Error(t("图形引用的原会话已变化"))
+    const plot = findReferencedPlot($笔记本cells.get(), output)
+    if (!plot) throw Error(t("无法定位引用的图形"))
+    addSelectionQuote(sessionId, createKernelPlotQuote(sessionId, plot))
+    focusQuotedComposer('main.main textarea.composer-field', sessionId, () => $activeSessionId.get() === sessionId)
+  }, [sessionId])
+  const attachKernelPlot = session?.kind === 'native' ? referencePlot : undefined
   const selectionQuoteJump = useStore($selectionQuoteJump)
   useEffect(() => {
     const quote = selectionQuoteJump?.quote
@@ -4757,6 +4766,17 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         codeEditor.activateDocument(doc.scope.key, doc.id)
         codeEditor.requestLocation(doc.id, source.line, source.column)
         showCodeEditor()
+      })
+    } else if (source.kind === "plot") {
+      navigation.commit(() => {
+        const exists = $笔记本cells.get().find(cell => cell.id === source.cellId)?.outputs.some(output => output.id === source.outputId)
+        if ($activeSessionId.get() !== source.sessionId || !exists) {
+          note(t("无法定位引用的图形"))
+          return
+        }
+        坞上位()
+        setRightDockTenant('notebook')
+        setRightDockOpen(true)
       })
     } else if (source.kind === "pdf" && source.pdf) {
       requestPdfJump(source.pdf)
@@ -6335,6 +6355,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 }}/>
               <CollaborationSummary key={session.sessionId} client={client} sessionId={session.sessionId} onOpen={()=>{看团队(session.sessionId);坞上位();setRightDockTenant("team");setRightDockOpen(true)}}/>
               <CodeEditingContext.Provider value={codeEditing}>
+              <KernelPlotReferenceContext.Provider value={attachKernelPlot}>
               <ConversationView
                 headerTarget={conversationHeaderTarget}
                 headerHasTabs={Boolean(会话页签)}
@@ -6379,6 +6400,10 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                       : formatConversationSelectionQuotes([quote], text)
                   }
                   const codeQuotes = (quotes ?? []).filter((quote): quote is EditorCodeQuote => quote.source.kind === 'script')
+                  if (!codeQuotes.length && quotes?.some(isKernelPlotQuote)) {
+                    if (hasScriptEditContext(text)) throw new Error(t("输入框已有脚本请求，请先发送或清空"))
+                    return text.trim() ? text : t("请解释引用的图形")
+                  }
                   if (!codeQuotes.length) return codeEditor.prepareLinkedEdit(editorScope.key, text)
                   if (hasScriptEditContext(text)) throw new Error(t("输入框已有脚本请求，请先发送或清空"))
                   if (!requestsScriptChange(text)) return text.trim() ? text : t("请解释引用的代码")
@@ -6429,6 +6454,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 kernelInstanceId={kernelInstanceId}
                 currentKernels={对话内核}
               />
+              </KernelPlotReferenceContext.Provider>
               </CodeEditingContext.Provider>
             </>
           ) : !目录到手 || !凭证到手 ? (
@@ -6649,6 +6675,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           >
             {rightDockTenant === "code" ? (
               <Suspense fallback={<Loader label={t("正在打开代码编辑器")} />}>
+              <KernelPlotReferenceContext.Provider value={attachKernelPlot}>
               <CodeEditorPanel store={codeEditor} scopeKey={editorScope?.key ?? ''} cells={笔记本cells} onClose={closeCodeEditor}
                 loadExecutionEnvironment={session?.kind === "native" ? loadExecutionEnvironment : undefined}
                 kernelObjects={sessionId && session?.kind === "native" && !session.remote ? {
@@ -6704,6 +6731,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 } : undefined}
                 onInterrupt={language => sessionId ? client.get('interruptKernel', { sessionId, language }) : Promise.reject(new Error(t("没有会话，跑不了")))}
               />
+              </KernelPlotReferenceContext.Provider>
               </Suspense>
             ) : rightDockTenant === "review" ? (
               <>
@@ -6951,8 +6979,10 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 * **笔记本那一格**（plan 2026-08-26-笔记本 Task 8）：cell 从转录里筛，内核状态读 `$kernels`；
                 * 按会话 key 重挂，草稿与语言不跨会话。`onRun` 失败**记完再抛**——面板据此留住草稿并出声。
                 */
+              <KernelPlotReferenceContext.Provider value={attachKernelPlot}>
               <NotebookPanel
                 key={sessionId}
+                sessionId={sessionId}
                 sessionKind={session?.kind}
                 remoteLabel={session?.remote?.label}
                 {...(session?.remote
@@ -7006,6 +7036,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                   return client.get<{ path: string; cells: number }>("exportNotebook", { sessionId, format })
                 }}
               />
+              </KernelPlotReferenceContext.Provider>
             ) : rightDockTenant === "chat" ? (
               /**
                 * **坞里的对话**（侧边对话，2026-09-24，spec §2）。与主区同时跑的第二段；

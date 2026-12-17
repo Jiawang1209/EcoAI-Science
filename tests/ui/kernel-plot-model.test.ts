@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { collectKernelPlots, isKernelPlotOutput, kernelPlotSource, kernelPlotFilename } from '../../src/ui/kernel-plot-model.js'
+import { createKernelPlotQuote, findReferencedPlot } from '../../src/ui/kernel-plot-reference.js'
 import type { Cell } from '../../src/protocol/notebook-cells.js'
 
 function output(id: string, mediaType: string, data: string, extra = {}): Cell['outputs'][number] {
@@ -17,6 +18,7 @@ describe('plot history derived from transcript cells', () => {
     expect(plots.map(p => [p.cellId, p.outputId, p.n, p.language, p.code])).toEqual([
       ['one', 'same', 1, 'R', 'plot(1)'], ['one', 'svg', 1, 'R', 'plot(1)'], ['two', 'same', 2, 'R', 'plot(2)'],
     ])
+    expect(plots.map(p => p.figureNumber)).toEqual([1, 2, 1])
     expect(new Set(plots.map(p => p.id)).size).toBe(3)
     expect(collectKernelPlots([first, second]).map(p => p.id)).toEqual(plots.map(p => p.id))
     expect(plots[0]?.data).toBe(first.outputs[0]!.output.kind === 'display' ? first.outputs[0]!.output.data : '')
@@ -38,6 +40,25 @@ describe('plot history derived from transcript cells', () => {
     const item = cell('unknown', 1, [output('image', 'image/png', 'YWJj')])
     item.languageKnown = false
     expect(collectKernelPlots([item])[0]?.language).toBeUndefined()
+  })
+
+  it('binds figures to their exact output and keeps image bytes out of the quoted text', () => {
+    const first = cell('one', 1, [output('same', 'image/png', 'YWJj')])
+    const second = cell('two', 2, [output('same', 'image/jpeg', '/9j/AA=='), output('svg', 'image/svg+xml', '<svg/>')])
+    const [png, jpeg, svg] = collectKernelPlots([first, second])
+    const raster = { outputId: 'same', mediaType: 'image/png' as const, data: 'YWJj' }
+    expect(findReferencedPlot([first, second], raster)).toBeUndefined()
+    expect(findReferencedPlot([first, second], { ...raster, cellId: 'one', data: 'YWFh' })).toBeUndefined()
+    expect(findReferencedPlot([first, second], { ...raster, cellId: 'one' })).toEqual(png)
+    const quote = createKernelPlotQuote('session', jpeg!)
+    expect(quote.source).toMatchObject({ sessionId: 'session', cellId: 'two', outputId: 'same' })
+    expect(quote.image).toEqual({ mimeType: 'image/jpeg', data: '/9j/AA==' })
+    expect(quote.text).toContain('plot(2)')
+    expect(quote.text).not.toContain('/9j/AA==')
+    const vector = createKernelPlotQuote('session', svg!)
+    expect(vector.image).toBeUndefined()
+    expect(vector.text).not.toContain('<svg/>')
+    expect(vector.text).toContain('plot(2)')
   })
 
   it('uses unmodified raster base64 and UTF-8 SVG text with safe generated filenames', () => {

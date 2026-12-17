@@ -1,5 +1,5 @@
 import {beforeEach,expect,it} from 'vitest'
-import {$selectionQuotes,addSelectionQuote,stageSelectionQuestion,removeSelectionQuote,takeSelectionQuotes,restoreSelectionQuotes,finishSelectionQuotes,resetSelectionQuotes} from '../../../src/ui/state/selection-quotes.js'
+import {$selectionQuotes,addSelectionQuote,stageSelectionQuestion,removeSelectionQuote,takeSelectionQuotes,restoreSelectionQuotes,finishSelectionQuotes,resetSelectionQuotes,type KernelPlotQuote} from '../../../src/ui/state/selection-quotes.js'
 import {$drafts,draftOf,setDraft} from '../../../src/ui/state/view.js'
 import type {SelectionQuote} from '../../../src/protocol/selection-quotes.js'
 const quote=(n:number):SelectionQuote=>({id:`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`,text:`片段 ${n}`,source:{kind:'conversation',sessionId:'a',itemId:'reply',label:'模型回复'}})
@@ -48,4 +48,21 @@ it('keeps crop images and questions together and rejects invalid or full attachm
  $退回的图.set({b:Array.from({length:5},()=>({from:'bytes' as const,...image}))})
  expect(()=>stageSelectionQuestion('b',quote(3),'full',image)).toThrow();expect($selectionQuotes.get().b).toBeUndefined();expect(draftOf('b')).toBe('')
  $退回的图.set({})
+})
+
+it('keeps the selected figure with its owning conversation through a failed send',()=>{
+ const plot:KernelPlotQuote={
+  id:quote(1).id,text:'plot(result)',source:{kind:'plot',label:'Figure',sessionId:'a',cellId:'run',outputId:'plot'},
+  image:{mimeType:'image/png',data:'YWJj'},
+ }
+ setDraft('a','existing')
+ expect(()=>addSelectionQuote('b',plot)).toThrow()
+ expect($selectionQuotes.get().b).toBeUndefined()
+ addSelectionQuote('a',plot)
+ const sent=takeSelectionQuotes('a')
+ addSelectionQuote('a',{...plot,id:quote(2).id})
+ expect($selectionQuotes.get().a).toEqual([])
+ restoreSelectionQuotes('a',sent)
+ expect($selectionQuotes.get().a).toEqual([plot])
+ expect(draftOf('a')).toBe('existing')
 })

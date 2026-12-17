@@ -26,7 +26,7 @@ export function KernelPlotGallery({ cells }: { cells: readonly Cell[] }) {
   </>
   return <section className="kernel-plot-gallery" aria-label={t("会话图形历史")}>
     <header><span>{caption}</span><Button size="sm" variant="ghost" aria-expanded={historyOpen} onClick={() => setHistoryOpen(value => !value)}>{t("图形列表")}</Button></header>
-    <KernelPlotImage mediaType={plot.mediaType} data={plot.data} imageId={plot.id} caption={caption} navigation={navigation} />
+    <KernelPlotImage mediaType={plot.mediaType} data={plot.data} imageId={plot.id} outputId={plot.outputId} cellId={plot.cellId} caption={caption} navigation={navigation} />
     {historyOpen ? <select className="control" aria-label={t("选择历史图形")} value={plot.id} onChange={event => select(plots.findIndex(plot => plot.id === event.target.value))}>
       {plots.map((plot, index) => <option key={plot.id} value={plot.id}>{tf("图形 {0} · 执行 {1} · {2}", index + 1, plot.n, plot.language ?? t("语言未记录"))}</option>)}
     </select> : null}

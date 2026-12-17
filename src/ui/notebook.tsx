@@ -6,12 +6,14 @@
  * 这里只剩坐在它上面的面板（`NotebookPanel`，Task 7）；`cells` / `Cell` 从这里 re-export，调用点不动。
  */
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react"
-import { StickToBottom } from "use-stick-to-bottom"
+import { useStore } from "@nanostores/react"
+import { StickToBottom, type StickToBottomContext } from "use-stick-to-bottom"
 import { 回到底部 } from "./back-to-bottom.js"
 import type { KernelState } from "../protocol/index.js"
 import { Button, EmptyState, 导出提示, type 导出提示态 } from "./primitives.js"
 import { InterpreterPicker } from "./interpreter-picker.js"
 import { KernelOutputRow } from "./views.js"
+import { $selectionQuoteJump, acknowledgeSelectionQuoteSource, isKernelPlotQuote, selectionQuoteSourceHandled } from "./state/selection-quotes.js"
 import { t, tf } from "./i18n/index.js"
 /**
  * 探测结果的形状**只有一份**，住在首启向导里（它先有的）。这里是 `import type`——
@@ -72,6 +74,7 @@ export function NotebookPanel({
   onInterrupt,
   onOpenVariables,
   onExport,
+  sessionId,
 }: {
   sessionKind: string | undefined
   /**
@@ -85,6 +88,7 @@ export function NotebookPanel({
   onPickRemoteInterpreter?: ((language: 语言, path: string) => void) | undefined
   kernels: readonly KernelState[] | undefined
   cells: readonly Cell[]
+  sessionId?: string | undefined
   running: boolean
   error: string | undefined
   onRun: (language: 语言, code: string, inputPaths?: string[]) => Promise<void>
@@ -93,6 +97,29 @@ export function NotebookPanel({
   /** 导出 .ipynb / .md（2026-08-27）。不给就没有那两颗按钮 */
   onExport?: ((format: "ipynb" | "md") => Promise<{ path: string; cells: number }>) | undefined
 }) {
+  const root = useRef<HTMLDivElement>(null)
+  const notebookScroll = useRef<StickToBottomContext>(null)
+  const sourceJump = useStore($selectionQuoteJump)
+  useEffect(() => {
+    const quote = sourceJump?.quote
+    if (!quote || !isKernelPlotQuote(quote) || quote.source.sessionId !== sessionId || selectionQuoteSourceHandled(sourceJump)) return
+    const cell = root.current?.querySelector<HTMLElement>(`[data-cell-id="${CSS.escape(quote.source.cellId)}"]`)
+    const plot = cell?.querySelector<HTMLElement>(`.kernel-plot-image[data-output-id="${CSS.escape(quote.source.outputId)}"]`)
+    if (!plot) return
+    const frame = requestAnimationFrame(() => {
+      notebookScroll.current?.stopScroll()
+      plot.scrollIntoView?.({ block: 'center', inline: 'nearest' })
+      plot.querySelector<HTMLButtonElement>('.kernel-plot-trigger')?.focus({ preventScroll: true })
+      plot.dataset.searchHit = 'true'
+      acknowledgeSelectionQuoteSource(sourceJump)
+    })
+    const timeout = setTimeout(() => { delete plot.dataset.searchHit }, 2400)
+    return () => {
+      cancelAnimationFrame(frame)
+      clearTimeout(timeout)
+      delete plot.dataset.searchHit
+    }
+  }, [sourceJump, sessionId])
   /** 语言缺省跟最近一个**语言已知**的 cell；没有就 Python。只在挂上时算一次 */
   const [language, setLanguage] = useState<语言>(() => {
     const 最近 = [...cells].reverse().find((c) => c.languageKnown && c.language !== undefined)
@@ -280,7 +307,7 @@ export function NotebookPanel({
   }
 
   return (
-    <div className="nb">
+    <div className="nb" ref={root}>
       <div className="nb-head">
         {kernels?.map((k) => (
           <span key={k.language} className={`nb-pill nb-pill-${k.state}`}>
@@ -334,11 +361,11 @@ export function NotebookPanel({
       ) : null}
 
       {/* 贴底滚动与对话区同一个库：贴在底部时才跟随新 cell，用户上翻了就撒手（spec §5） */}
-      <StickToBottom className="nb-cells" resize="smooth" initial="smooth">
+      <StickToBottom className="nb-cells" resize="smooth" initial="smooth" contextRef={notebookScroll}>
         <StickToBottom.Content className="nb-cells-inner">
         {cells.map((c) => (
           // 被中断的那格不挂 `nb-cell-error`（2026-09-25 复审 I-2）：红槽说「它错了」，而它是被停下的
-          <div key={c.id} className={`nb-cell nb-cell-${c.interrupted ? "interrupted" : c.status}`}>
+          <div key={c.id} data-cell-id={c.id} className={`nb-cell nb-cell-${c.interrupted ? "interrupted" : c.status}`}>
             <span className="nb-gutter">{`[${c.n}]`}</span>
             <div className="nb-body">
               <div className="nb-meta">

@@ -17,7 +17,24 @@ const editorCodeQuote = SelectionQuoteSchema.extend({
   }).strict().refine(source => source.to > source.from),
 })
 export type EditorCodeQuote = z.infer<typeof editorCodeQuote>
-export type ComposerQuote = SelectionQuote | EditorCodeQuote
+const kernelPlotQuote = SelectionQuoteSchema.extend({
+  source: z.object({
+    kind: z.literal('plot'),
+    label: z.string().min(1).max(200),
+    sessionId: z.string().min(1),
+    cellId: z.string().min(1),
+    outputId: z.string().min(1),
+  }).strict(),
+  image: z.object({
+    mimeType: z.enum(['image/png', 'image/jpeg']),
+    data: z.string().max(4 * 1024 * 1024).regex(/^[A-Za-z0-9+/]+=*$/),
+  }).strict().optional(),
+})
+export type KernelPlotQuote = z.infer<typeof kernelPlotQuote>
+export type ComposerQuote = SelectionQuote | EditorCodeQuote | KernelPlotQuote
+export function isKernelPlotQuote(quote: ComposerQuote): quote is KernelPlotQuote {
+  return quote.source.kind === 'plot'
+}
 export const $selectionQuotes=atom<Readonly<Record<string,readonly ComposerQuote[]>>>({})
 type SelectionQuoteJump={quote:ComposerQuote;sequence:number}
 export const $selectionQuoteJump=atom<SelectionQuoteJump|undefined>(undefined)
@@ -29,7 +46,9 @@ const reserved=new Map<string,ComposerQuote[]>()
 const same=(a:ComposerQuote,b:ComposerQuote)=>a.text===b.text&&JSON.stringify(a.source)===JSON.stringify(b.source)
 export function addSelectionQuote(sessionId:string,quote:ComposerQuote){
   if(quote.text.length>20000)throw Error(t("选中文字超过 20000 字符，请缩小范围"))
-  const value = quote.source.kind === 'script' ? editorCodeQuote.parse(quote) : SelectionQuoteSchema.parse(quote)
+  const schema = quote.source.kind === 'script' ? editorCodeQuote : quote.source.kind === 'plot' ? kernelPlotQuote : SelectionQuoteSchema
+  const value = schema.parse(quote)
+  if (isKernelPlotQuote(value) && value.source.sessionId !== sessionId) throw Error(t("图形引用的原会话已变化"))
   const current=$selectionQuotes.get()[sessionId]??[],sending=reserved.get(sessionId)??[]
   if([...current,...sending].some(x=>same(x,value)))return
   if(current.length+sending.length>=5)throw Error(t("最多保留 5 条引用，请先移除或发送"))

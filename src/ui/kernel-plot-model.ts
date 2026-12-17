@@ -7,6 +7,7 @@ export interface KernelPlot {
   cellId: string
   outputId: string
   n: number
+  figureNumber: number
   language: 'python' | 'R' | undefined
   code: string
   mediaType: KernelPlotMediaType
@@ -26,9 +27,9 @@ export function isKernelPlotOutput(item: KernelOutput): item is KernelOutput & {
 
 /** Derived references to the existing transcript, never a second image cache. */
 export function collectKernelPlots(cells: readonly Cell[]): KernelPlot[] {
-  return cells.flatMap(cell => cell.outputs.filter(isKernelPlotOutput).map(item => ({
+  return cells.flatMap(cell => cell.outputs.filter(isKernelPlotOutput).map((item, index) => ({
     id: JSON.stringify([cell.id, item.id]), cellId: cell.id, outputId: item.id,
-    n: cell.n, language: item.language ?? (cell.languageKnown ? cell.language : undefined), code: cell.code,
+    n: cell.n, figureNumber: index + 1, language: item.language ?? (cell.languageKnown ? cell.language : undefined), code: cell.code,
     mediaType: item.output.mediaType, data: item.output.data,
   })))
 }

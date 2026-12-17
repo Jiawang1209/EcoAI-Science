@@ -288,4 +288,48 @@ print("PYTHON_PLOT_TEXT_RETAINED")`
  await page.screenshot({path:info.outputPath('python-plot-english-narrow.png')})
  await page.keyboard.press('Escape')
  await expect(english.getByRole('button',{name:'Enlarge figure',exact:true})).toBeFocused()
+
+ await page.setViewportSize({width:1300,height:850})
+ const composer=page.locator('.conversation .composer')
+ const draft=composer.locator('textarea.composer-field')
+ const cards=composer.getByLabel('Pending quotes',{exact:true})
+ const before=dawn.chatRequests.length
+ await draft.fill('Explain this scientific figure')
+ await english.getByRole('button',{name:'Add to chat',exact:true}).click()
+ await expect(cards).toContainText('Run 1 · Figure 2')
+ await expect(cards).toContainText('Execution context only. No image attached.')
+ await expect(draft).toHaveValue('Explain this scientific figure')
+ expect(dawn.chatRequests).toHaveLength(before)
+ await cards.getByRole('button',{name:'Remove quote 1',exact:true}).click()
+ await expect(cards).toHaveCount(0)
+
+ await english.getByRole('button',{name:'Previous figure',exact:true}).click()
+ await english.getByRole('button',{name:'Enlarge figure',exact:true}).click()
+ await dialog.getByRole('button',{name:'Add to chat',exact:true}).click()
+ await expect(dialog).toHaveCount(0)
+ await expect(draft).toBeFocused()
+ await expect(cards.getByRole('img',{name:'Run 1 · Figure 1'})).toHaveAttribute('src',pngSrc)
+ await cards.getByRole('button',{name:'View quote source 1',exact:true}).click()
+ const firstOutput=page.locator('.nb-cell .kernel-plot-image').first()
+ await expect(firstOutput.getByRole('button',{name:'Enlarge figure',exact:true})).toBeFocused()
+ await expect(firstOutput.locator('img')).toHaveAttribute('src',pngSrc)
+ await firstOutput.getByRole('button',{name:'Add to chat',exact:true}).click()
+ await expect(cards.getByRole('img')).toHaveCount(1)
+ await expect(draft).toHaveValue('Explain this scientific figure')
+ expect(dawn.chatRequests).toHaveLength(before)
+ await page.screenshot({path:info.outputPath('figure-reference-source.png')})
+ await draft.press('Enter')
+ await expect.poll(()=>dawn.chatRequests.length).toBe(before+1)
+ const request=dawn.chatRequests.at(-1) as {body:{messages:{role:string;content:unknown}[]}}
+ const content=request.body.messages.findLast(message=>message.role==='user')?.content
+ expect(content).toEqual(expect.arrayContaining([
+   expect.objectContaining({type:'text',text:expect.stringContaining('Explain this scientific figure')}),
+   expect.objectContaining({type:'image_url',image_url:expect.objectContaining({url:pngSrc})}),
+ ]))
+ const parts=content as {type:string;text?:string}[]
+ expect(parts.filter(part=>part.type==='image_url')).toHaveLength(1)
+ expect(parts.find(part=>part.type==='text')?.text).toContain('Run 1 · Figure 1')
+ expect(parts.find(part=>part.type==='text')?.text).toContain('PYTHON_PLOT_TEXT_RETAINED')
+ expect(parts.find(part=>part.type==='text')?.text).not.toContain('dawn-script-edit')
+ await expect(cards).toHaveCount(0)
 })
