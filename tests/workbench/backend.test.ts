@@ -764,6 +764,11 @@ describe("真实后端 · 经服务端端到端", () => {
     await ctx.backend.runInKernel({ sessionId: sid, language: "R", code: "1" })
     ctx.fakeKernels.变量答复 = { supported: true, variables: [{ name: "df", type: "data.frame", summary: "3×2" }] }
     expect(await ctx.backend.listVariables({ sessionId: sid })).toMatchObject({ supported: true, variables: [{ name: "df" }] })
+    const model = { name: "fit", type: "LinearRegression", preview: "LinearRegression()", previewTruncated: false, previewKind: "model" }
+    ctx.fakeKernels.变量答复 = { supported: true, variables: [model] }
+    const legacy = await ctx.backend.listVariables({ sessionId: sid })
+    expect(legacy).toEqual({ supported: true, variables: [{ name: "fit", type: "LinearRegression", preview: "LinearRegression()", previewTruncated: false }] })
+    expect(await ctx.backend.listVariables({ sessionId: sid, includePreviewKinds: true })).toEqual({ supported: true, variables: [model] })
     // 指名一台没起过的：不是「没内核」，是「这台没起」
     expect(await ctx.backend.listVariables({ sessionId: sid, language: "python" })).toMatchObject({ supported: false, reason: /python/i })
   })

@@ -35,6 +35,11 @@ export function tableExpression(language: 'python' | 'R', { name, rowOffset, col
       value if library in ('pandas','geopandas') and kind in ('DataFrame','GeoDataFrame') else None]
     for array in [(value[:,None] if value.ndim==1 else value if value.ndim==2 else None)
       if library=='numpy' and kind=='ndarray' else None]
+    for entries in [value if type(value) in (dict,list,tuple) else
+      vars(value) if library=='sklearn' and hasattr(value,'__dict__') else None]
+    for entry_value in [lambda x: __import__('json').dumps(x.tolist())[:120]
+      if type(x).__module__.split('.')[0]=='numpy' and type(x).__name__=='ndarray' and
+        x.ndim<=2 and x.size<=6 and x.dtype.kind in ('b','i','u','f') else x]
     for total,width,columns,types,rows in (
       [(value.height,value.width,[str(i+1) for i in range(grid.shape[1])],[str(grid.dtype)[:60]]*grid.shape[1],
         [[x if type(x) in (int,float) and __import__('math').isfinite(x) else None for x in row] for row in grid.tolist()])
@@ -45,7 +50,13 @@ export function tableExpression(language: 'python' | 'R', { name, rowOffset, col
       if frame is not None else
       [(array.shape[0],array.shape[1],[str(i) for i in range(${columnOffset},min(array.shape[1],${columnEnd}))],
         [str(array.dtype)[:60]]*max(0,min(array.shape[1]-${columnOffset},${VARIABLE_SAMPLE_COLUMNS})),
-        array[${rowOffset}:${rowEnd},${columnOffset}:${columnEnd}].tolist())] if array is not None else []
+        array[${rowOffset}:${rowEnd},${columnOffset}:${columnEnd}].tolist())] if array is not None else
+      [(len(entries),3,['Key','Type','Value'][${columnOffset}:${columnEnd}],
+        ['','',''][${columnOffset}:${columnEnd}],
+        [(key_value,type(x).__name__,entry_value(x))[${columnOffset}:${columnEnd}]
+          for key_value,x in __import__('itertools').islice(
+            entries.items() if type(entries) is dict else enumerate(entries),${rowOffset},${rowEnd})])]
+      if entries is not None else []
     )
   ]),None),ensure_ascii=False).encode()).decode()`.replace(/\n\s*/g,' ')
 
@@ -89,10 +100,41 @@ export function tableExpression(language: 'python' | 'R', { name, rowOffset, col
     }
     spatial <- NULL
     ${rSpatial}
+    total <- NULL
+    rowWindow <- function(n) ${rowOffset} + seq_len(max(0,min(${VARIABLE_SAMPLE_ROWS},n-${rowOffset})))
+    if (inherits(value,"lm")) {
+      coefficients <- value[["coefficients"]]
+      if (is.matrix(coefficients)) {
+        terms <- rownames(coefficients)
+        responses <- colnames(coefficients)
+        total <- length(coefficients)
+        ix <- rowWindow(total)
+        term <- (ix-1) %% nrow(coefficients) + 1
+        response <- (ix-1) %/% nrow(coefficients) + 1
+        value <- data.frame(Term=if(is.null(terms)) term else terms[term],
+          Response=if(is.null(responses)) response else responses[response],Estimate=unname(coefficients[ix]))
+      } else {
+        total <- length(coefficients)
+        ix <- rowWindow(total)
+        terms <- names(coefficients)
+        value <- data.frame(Term=if(is.null(terms)) ix else terms[ix],Estimate=unname(coefficients[ix]))
+      }
+    } else if (is.list(value) && !is.data.frame(value)) {
+      total <- length(value)
+      ix <- rowWindow(total)
+      keys <- names(value)
+      columns <- lapply(ix,function(i)value[[i]])
+      value <- data.frame(Key=if(is.null(keys)) ix else keys[ix],
+        Type=vapply(columns,function(x)class(x)[1],character(1)),
+        Value=vapply(columns,function(x){
+          if(is.atomic(x) && !is.object(x) && length(x)==1) substr(as.character(x),1,120)
+          else paste0("<",class(x)[1],">")
+        },character(1)))
+    }
     if (!is.data.frame(value) && !is.matrix(value)) return("")
-    total <- nrow(value)
+    ri <- if (is.null(total)) rowWindow(nrow(value)) else seq_len(nrow(value))
+    if (is.null(total)) total <- nrow(value)
     width <- ncol(value)
-    ri <- ${rowOffset} + seq_len(max(0,min(${VARIABLE_SAMPLE_ROWS},total-${rowOffset})))
     ci <- ${columnOffset} + seq_len(max(0,min(${VARIABLE_SAMPLE_COLUMNS},width-${columnOffset})))
     if (is.matrix(value)) {
       labels <- if (is.null(colnames(value))) as.character(ci) else colnames(value)[ci]

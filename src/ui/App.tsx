@@ -1210,7 +1210,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     if (!在看概览 || !sessionId) return
     let active = true
     client
-      .get<Exclude<VariablesState, undefined>>("listVariables", { sessionId, ...(变量语言 ? { language: 变量语言 } : {}) })
+      .get<Exclude<VariablesState, undefined>>("listVariables", { sessionId, includePreviewKinds: true, ...(变量语言 ? { language: 变量语言 } : {}) })
       .then(state => { if (active) setVariables({ scope: 变量范围, state }) })
       .catch(error => { if (active) fail(error) })
     return () => { active = false }

@@ -4657,10 +4657,18 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
      * 后者是「问了，确实一个都没有」。混成一个空列表，
      * 用户会以为自己的变量丢了。
      */
-    listVariables: async ({ sessionId, language }) => {
-      type 变量答复 = { supported: false; reason: string } | { supported: true; variables: unknown[] } | undefined
-      const v = (await sessions.variables(sessionId)) as 变量答复
-      if (v) return v as never
+    listVariables: async ({ sessionId, language, includePreviewKinds }) => {
+      type 变量答复 = ResponseOf<"listVariables">
+      const format = (state: 变量答复) => includePreviewKinds || !state.supported ? state : {
+        ...state,
+        variables: state.variables.map(summary => {
+          if (!summary.previewKind) return summary
+          const { previewKind: _, ...legacy } = summary
+          return legacy
+        }),
+      }
+      const v = (await sessions.variables(sessionId)) as 变量答复 | undefined
+      if (v) return format(v)
       /**
        * 不是内核会话——那看它是不是**挂了内核的普通对话**（笔记本，2026-08-26）。
        * `language` 缺省取第一台（协议里写明的约定，不是随便选一台）；指名了一台没起过的，
@@ -4672,8 +4680,8 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
         if (!列.includes(lang)) {
           return { supported: false as const, reason: `这段对话没起过 ${lang} 内核，看不到它的变量` }
         }
-        const kv = (await opts.kernels!.变量(sessionId, lang)) as 变量答复
-        if (kv) return kv as never
+        const kv = (await opts.kernels!.变量(sessionId, lang)) as 变量答复 | undefined
+        if (kv) return format(kv)
         return { supported: false as const, reason: `${lang} 内核的运行时不支持列变量` }
       }
       // 不是内核会话，也没挂过内核，或会话不在。**如实说，不返回空列表**

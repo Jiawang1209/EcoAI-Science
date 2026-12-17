@@ -331,6 +331,7 @@ export interface VariableRow {
   name: string
   type: string
   dimensions?: string
+  previewKind?: "model" | undefined
   preview: string
   previewTruncated: boolean
 }
@@ -594,7 +595,7 @@ function 说内存(kib: number): string {
   return gib >= 1 ? `${gib.toFixed(1)} GiB` : `${Math.round(kib / 1024)} MiB`
 }
 
-const tabularType = /^(DataFrame|Series|ndarray|data\.frame|data\.table|tbl_df|tbl|matrix)$/i
+const tabularType = /^(DataFrame|Series|ndarray|data\.frame|data\.table|tbl_df|tbl|matrix|dict|tuple|list|lm|glm|mlm)$/i
 const spatialType = /^(GeoDataFrame|sf|SpatRaster|DatasetReader|WarpedVRT)$/i
 type VariableSelection = { name: string; spatial: boolean }
 
@@ -673,7 +674,7 @@ function VariableInventory({
                 {v.type}
                 {v.dimensions ? ` · ${v.dimensions}` : ""}
               </span>
-              {onPreview && (tabularType.test(v.type) || spatialType.test(v.type)) && v.name.length <= 256 ? (
+              {onPreview && (v.previewKind === "model" || tabularType.test(v.type) || spatialType.test(v.type)) && v.name.length <= 256 ? (
                 <Button size="xs" aria-label={tf("预览数据：{0}", v.name)}
                   onClick={() => onPreview({ name: v.name, spatial: spatialType.test(v.type) })}>
                   {t("预览数据")}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseTableSample, tableExpression } from '../../src/kernel/variable-sample.js'
+import { parseVariables } from '../../src/kernel/variables.js'
 import { VariableSampleRequestSchema, VariableSampleSchema } from '../../src/protocol/variable-sample.js'
 
 const sample = { total: 2, width: 1, columns: ['水分'], types: ['character'], rows: [['第一行'], [null]] }
@@ -16,6 +17,16 @@ describe('kernel table samples', () => {
       expect(parseTableSample('python', Buffer.from(JSON.stringify(value)).toString('base64'))).toBeUndefined()
     }
     expect(parseTableSample('R', '[1] ""')).toBeUndefined()
+  })
+
+  it('retains the known model marker while rejecting unrecognized markers', () => {
+    const rows = [
+      { name: 'a', type: 'LinearRegression', previewKind: 'model' },
+      { name: 'b', type: 'dict', previewKind: 'other' },
+    ]
+    const parsed = parseVariables(Buffer.from(JSON.stringify(rows)).toString('base64'))
+    expect(parsed?.[0]).toHaveProperty('previewKind', 'model')
+    expect(parsed?.[1]).not.toHaveProperty('previewKind')
   })
 
   it('accepts bounded, ordered feature extents and preserves missing features', () => {

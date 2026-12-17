@@ -31,6 +31,7 @@ export interface VariableSummary {
   name: string
   /** 类型名。**内核自己说的**，不是我们猜的 */
   type: string
+  previewKind?: "model"
   /** 维度／长度。拿不到就没有这个字段——**缺就是缺** */
   dimensions?: string
   preview: string
@@ -58,6 +59,7 @@ const PYTHON_PROBE = `__import__('base64').b64encode(__import__('json').dumps([
   {
     'name': _k,
     'type': type(_v).__name__,
+    'previewKind': 'model' if type(_v).__module__.split('.')[0]=='sklearn' and hasattr(_v,'__dict__') else None,
     'dimensions': (str(getattr(_v, 'shape', None)) if hasattr(_v, 'shape')
                    else (str(len(_v)) if hasattr(_v, '__len__') else None)),
     'preview': repr(_v)[:${PREVIEW_MAX}],
@@ -200,6 +202,7 @@ export function parseVariables(raw: string | undefined): VariableSummary[] | und
     out.push({
       name: r.name,
       type: typeof r.type === "string" ? r.type : "（内核没说类型）",
+      ...(r.previewKind === "model" ? { previewKind: "model" as const } : {}),
       // **null 就是「拿不到」**，不给这个字段，而不是给一个 "null"
       ...(typeof r.dimensions === "string" ? { dimensions: r.dimensions } : {}),
       preview: typeof r.preview === "string" ? r.preview : "",

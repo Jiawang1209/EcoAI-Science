@@ -2274,6 +2274,7 @@ export const OPERATIONS = {
          * 后端缺省取第一台**——不是「随便选一台」，是「没说就按约定的规则来」。
          */
         language: z.enum(["python", "R"]).optional(),
+        includePreviewKinds: z.literal(true).optional(),
       })
       .strict(),
     response: z.discriminatedUnion("supported", [
@@ -2286,6 +2287,7 @@ export const OPERATIONS = {
               .object({
                 name: z.string(),
                 type: z.string(),
+                previewKind: z.literal("model").optional(),
                 /** 维度／长度。**拿不到就没有这个字段** */
                 dimensions: z.string().optional(),
                 preview: z.string(),
