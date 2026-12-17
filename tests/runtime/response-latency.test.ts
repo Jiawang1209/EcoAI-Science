@@ -1,0 +1,77 @@
+import {describe, expect, it} from 'vitest'
+import {getBuiltinModel} from '@earendil-works/pi-ai/providers/all'
+import {streamSimple} from '@earendil-works/pi-ai/compat'
+import {normalizeContext, getCurrentTools, Type} from '@earendil-works/pi-ai'
+import {quickRequest, isQuickChat} from '../../src/runtime/response-latency.js'
+import {terminalRequestMessage} from '../../src/terminal/request.js'
+
+const flash = getBuiltinModel('deepseek', 'deepseek-flash')!
+const example = normalizeContext({systemPrompt:'rules', tools:[{name:'demo',description:'demo',parameters:Type.Object({})}],
+  messages:[{role:'user',content:[{type:'text',text:'你好'}],timestamp:0}]})
+
+describe('按模型能力选择快速回答', () => {
+  it('区分隐藏的模型切换提示和连续用户指令，保留原始提示', () => {
+    const change = {role:'custom' as const, customType:'dawn-model-change', display:false, timestamp:1, content:'[system] model changed'}
+    const encoded = {role:'user' as const, content:[{type:'text' as const, text:change.content}], timestamp:1}
+    const system = {role:'system' as const, content:'rules', timestamp:2}
+    const user = {role:'user' as const, content:'你好', timestamp:3}
+    const context = normalizeContext({messages:[system,encoded,user]})
+    const result = quickRequest(flash, context, {}, [change,system,user])
+    expect(result?.context.messages.at(-2)).toEqual(encoded)
+    expect(quickRequest(flash, context, {}, [encoded,system,user])).toBeUndefined()
+    expect(quickRequest(flash, context, {}, [{...change,customType:'other'},system,user])).toBeUndefined()
+    const queued = normalizeContext({messages:[system,user,encoded,user]})
+    expect(quickRequest(flash, queued, {}, [user,change,system,user])).toBeUndefined()
+  })
+  it('指定终端的操作即使正文是问候也保留控制工具', () => {
+    const context = normalizeContext({
+      tools:['bash','run_code','terminal_list','terminal_execute','load_tools'].map(name=>({name,description:name,parameters:Type.Object({})})),
+      messages:[{role:'user',content:terminalRequestMessage('你好','selected-terminal'),timestamp:1}],
+    })
+    expect(quickRequest(flash,context)).toBeUndefined()
+    expect(getCurrentTools(context.messages).map(t=>t.name)).toContain('terminal_execute')
+  })
+  const cases = [
+    [flash, undefined, {thinking:{type:'disabled'}}],
+    [getBuiltinModel('deepseek','deepseek-v4-pro'), undefined, {thinking:{type:'disabled'}}],
+    [getBuiltinModel('openai','o3-mini'), 'low', {reasoning:{effort:'low'}}],
+    [getBuiltinModel('anthropic','claude-sonnet-4-6'), undefined, {thinking:{type:'disabled'}}],
+    [getBuiltinModel('google','gemini-3.1-pro-preview'), 'low', {config:{thinkingConfig:{thinkingLevel:'LOW'}}}],
+    [getBuiltinModel('kimi-coding','kimi-for-coding'), 'low', {output_config:{effort:'low'}}],
+    [getBuiltinModel('groq','llama-3.1-8b-instant'), undefined, {}],
+  ] as const
+  for (const [model, effort,expected] of cases) it(model.id+' 在 SDK 编码后只发支持的档位',async()=>{
+    const request = quickRequest(model,example,{reasoning:'high',maxTokens:512})!
+    expect(request.options.reasoning).toBe(effort)
+    expect(request.options.maxTokens).toBe(512)
+    expect(getCurrentTools(request.context.messages)).toEqual([])
+    let wire:unknown
+    // No provider request. Stop each real adapter at its payload callback.
+    const stream=streamSimple({...model,baseUrl:'http://127.0.0.1:1'},request.context,{
+      ...request.options,apiKey:'stub',onPayload:p=>{wire=p;throw Error('captured')},
+    })
+    expect((await stream.result()).errorMessage).toContain('captured')
+    expect(wire).toMatchObject(expected)
+    expect(JSON.stringify(wire)).not.toContain('demo')
+    expect(JSON.stringify(wire)).toContain('rules')
+    expect(JSON.stringify(wire)).toContain('你好')
+  })
+  it.each(['你好！','谢谢你','Hi','你是谁？','你觉得这样合理吗？','是的，所以我设置这个白名单限制，你觉得可以吗？'])('普通对话 %s', text => {
+    expect(isQuickChat(text)).toBe(true)
+  })
+  it.each(['好','继续','是的，执行吧','画图','做回归分析，你觉得可以吗？','这个统计模型合理吗？','请查文献，你觉得怎么样？',
+    '先检查文件再告诉我这样可以吗？','你觉得删除目录可以吗？','你觉得这段代码可以吗？','/help','你觉得这样可以吗？\n请开始',
+    '帮我设置白名单，你觉得可以吗？','解释一下这个结果','明天的天气怎么样？','你好，读取数据','请认真思考，你觉得这样可以吗？'])('保留完整请求 %s', text => {
+    expect(isQuickChat(text)).toBe(false)
+  })
+  it('只改变待发送的这一次请求，保留系统约束、上下文与之后的工具调用', () => {
+    const quick = quickRequest(flash,example,{reasoning:'high'})!
+    expect(quick.context.messages.at(-1)).toBe(example.messages.at(-1))
+    expect(getCurrentTools(example.messages)).toHaveLength(1)
+    const user = example.messages.at(-1)!
+    for (const messages of [[user,user], [{role:'toolResult' as const,toolName:'read',toolCallId:'t',content:[],isError:false,timestamp:1}],
+      [{role:'user' as const,timestamp:1,content:[{type:'text' as const,text:'你好'},{type:'image' as const,mimeType:'image/png',data:'x'}]}]]) {
+      expect(quickRequest(flash,normalizeContext({messages}))).toBeUndefined()
+    }
+  })
+})

@@ -504,6 +504,7 @@ export interface DawnOptions {
    * 只有这么造，「附了图、按下发送、当场失败」那条路才复现得出来。
    */
   modelsWithoutImages?: boolean
+  builtinFlash?: boolean
   /**
    * 假模型在吐第一个字之前先停多久（2026-08-13）。
    *
@@ -749,6 +750,8 @@ export const test = base.extend<{ dawnOptions: DawnOptions; dawn: DawnFixture }>
        *
        * `groq` 说的是 OpenAI 兼容协议，`/v1` 是它的正确写法，所以两家分开给地址。
        */
+      // Preserve SDK model capabilities while overriding transport and auth.
+      if (dawnOptions.builtinFlash) delete 目录.providers.deepseek.models
       const 无v1 = server.url.replace(/\/v1$/, "")
       for (const [id, 模型, 地址] of [["kimi-coding", "kimi-mock", 无v1], ["groq", "groq-mock", server.url]] as const) {
         目录.providers[id] = mockModelsJson(地址, id, [模型]).providers[id]!
