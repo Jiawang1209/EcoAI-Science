@@ -238,6 +238,29 @@ export function createCodeEditorStore(services: EditorServices) {
     },
     edit(id: string, text: string) { patch(id, { text }) },
     setDraftPath(id: string, draftPath: string) { patch(id, { draftPath }) },
+    readDisk(id: string) {
+      const doc = get(id)
+      if (!doc.path) throw new Error(t("请先填写脚本保存路径"))
+      return services.read(doc.scope, doc.path)
+    },
+    async adoptDiskVersion(
+      draft: CodeDocument,
+      disk: { path: string; version: string },
+      commit: (before: string, after: string) => void,
+    ) {
+      const conflict = () => new Error(t("草稿或磁盘版本已变化，请重新对比"))
+      const matches = () => {
+        const doc = get(draft.id)
+        return $active.get()[draft.scope.key] === draft.id && doc.path === draft.path &&
+          doc.text === draft.text && doc.version === draft.version && !doc.saving && !doc.running
+      }
+      if (!draft.path || !matches()) throw conflict()
+      const fresh = await services.read(draft.scope, draft.path)
+      if (!matches() || fresh.path !== disk.path || fresh.version !== disk.version) throw conflict()
+      commit(draft.text, fresh.text)
+      if (get(draft.id).text !== fresh.text) throw conflict()
+      patch(draft.id, { path: fresh.path, version: fresh.version, savedText: fresh.text, error: undefined })
+    },
     async reload(id: string) {
       const before = get(id)
       if (!before.path) throw new Error(t("请先填写脚本保存路径"))

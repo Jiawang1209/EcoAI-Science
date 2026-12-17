@@ -9,6 +9,7 @@ import { ScriptResearchArchiveActions } from './script-research-archive-actions.
 import type { LoadExecutionEnvironment } from './execution-reproduction-pack.js'
 import { ScriptExecutionHistory } from './code-run-comparison.js'
 import { EditorExperimentRecords } from './editor-experiment-records.js'
+import { EditorDiskVersion } from './editor-disk-version.js'
 import { isKernelPlotOutput } from './kernel-plot-model.js'
 import { normalizeFilePath } from './file-navigation.js'
 import { CodeEditorDiff } from "./code-editor-diff.js"
@@ -283,6 +284,18 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     </label> : null}
     {runReason ? <p className="code-editor-note">{runReason}</p> : null}
     {visibleProblem ? <div className="code-editor-note"><p className="field-error" role="alert">{visibleProblem}</p>{doc.path ? <Button size="sm" variant="ghost" onClick={() => void store.reload(doc.id).then(() => { if (currentId.current === doc.id) { setLocalError(undefined); setNotice(undefined) } }).catch(error => { if (currentId.current === doc.id) setLocalError(String(error)) })}>{t("放弃草稿并重读")}</Button> : null}</div> : null}
+    {doc.path ? <EditorDiskVersion key={'disk:' + doc.id} doc={doc} read={() => store.readDisk(doc.id)} focusEditor={() => { if (currentId.current === doc.id) editor.current?.focus() }}
+      adopt={({ draft, disk }) => store.adoptDiskVersion(draft, disk, (before, after) => {
+        const view = editor.current
+        if (!view || view.composing || currentId.current !== draft.id || currentScope.current !== scopeKey || view.state.sliceDoc() !== before) {
+          throw new Error(t("草稿或磁盘版本已变化，请重新对比"))
+        }
+        if (before !== after) view.dispatch({
+          changes: { from: 0, to: view.state.doc.length, insert: after },
+          annotations: isolateHistory.of('full'), userEvent: 'input.diskVersion',
+        })
+        setLocalError(undefined)
+      })} /> : null}
     <CodeInput document={doc} store={store} wordWrap={wordWrap} editor={editor} onSave={() => void save()} onRun={() => void run()} />
     {selected && onAsk ? <div className="code-editor-selection"><span>{tf("已选 {0} 个字符", doc.selection!.text.length)}</span><Button variant="ghost" size="sm" onClick={ask}>{t("带入对话")}</Button></div> : null}
     <footer className="code-editor-footer">

@@ -166,3 +166,30 @@ it('rechecks related drafts after disk reads and applies a workspace rename with
   expect(store.$documents.get()[helperId]).toMatchObject({ text: changes[1]!.after, savedText: helper.text, version: helper.version })
   expect(api.save).not.toHaveBeenCalled()
 })
+
+it('uses an explicitly reviewed disk version only while both the draft and disk still match', async () => {
+  const api = services()
+  const store = createCodeEditorStore(api)
+  const id = await store.openFile(scope, '/work/a.py')
+  store.edit(id, 'unsaved draft')
+  const draft = store.current(scope.key)!
+  const disk = { path: '/work/a.py', text: 'external source', version: 'v2' }
+  const commit = vi.fn((_before: string, after: string) => store.edit(id, after))
+  api.read = vi.fn(async () => ({ ...disk, version: 'v3' }))
+  await expect(store.adoptDiskVersion(draft, disk, commit)).rejects.toThrow('请重新对比')
+  expect(commit).not.toHaveBeenCalled()
+
+  const pending = deferred<typeof disk>()
+  api.read = vi.fn(() => pending.promise)
+  const adopting = store.adoptDiskVersion(draft, disk, commit)
+  store.edit(id, 'more recent draft')
+  pending.resolve(disk)
+  await expect(adopting).rejects.toThrow('请重新对比')
+  expect(commit).not.toHaveBeenCalled()
+  expect(store.current(scope.key)?.text).toBe('more recent draft')
+
+  await store.adoptDiskVersion(store.current(scope.key)!, disk, commit)
+  expect(commit).toHaveBeenCalledWith('more recent draft', disk.text)
+  expect(store.current(scope.key)).toMatchObject({ text: disk.text, savedText: disk.text, version: disk.version })
+  expect(api.save).not.toHaveBeenCalled()
+})
