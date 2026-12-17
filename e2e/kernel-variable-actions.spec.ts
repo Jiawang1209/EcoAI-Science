@@ -76,6 +76,7 @@ for (const language of ['python', 'R'] as const) {
       { sessionId, language, code: 'print("STALE_SENTINEL")', variableGuard: guard })
     expect(stale.ok).toBe(false)
 
+    await expect(row('score')).toContainText('97')
     await open('score')
     await item('移出内核…').click()
     const removal = page.getByRole('dialog', { name: '移出内核变量', exact: true })
