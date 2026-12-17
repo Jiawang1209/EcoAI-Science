@@ -50,6 +50,8 @@ export interface CodeDocument {
   lastEditLine?: number | undefined
   lastRun?: { snapshot: string; code: string; selection: boolean; language: 'python' | 'R'; cellId?: string; error?: string } | undefined
 }
+export interface ProjectDraftChange { id: string; before: string; after: string }
+
 export interface EditorServices {
   read: (scope: EditorScope, path: string) => Promise<{ path: string; text: string; version: string }>
   save: (scope: EditorScope, path: string, text: string, expectedVersion: string | null) => Promise<{ path: string; version: string; bytes: number }>
@@ -192,6 +194,29 @@ export function createCodeEditorStore(services: EditorServices) {
       $appliedEdits.set([...$appliedEdits.get().slice(-31), request])
       $editRequests.set($editRequests.get().filter(r => r.id !== requestId))
       $editPreview.set(undefined)
+    },
+    applyProjectRewrite(scope: string, sources: readonly CodeDocument[], changes: readonly ProjectDraftChange[]) {
+      const current = $documents.get()
+      const stale = () => new Error(t("项目草稿已变化，请重新生成多脚本改写"))
+      const selected = new Map<string, CodeDocument>()
+      for (const source of sources) {
+        const draft = current[source.id]
+        if (!draft || selected.has(source.id) || draft.scope.key !== scope ||
+            draft.scope.sessionId !== source.scope.sessionId || draft.path !== source.path ||
+            draft.draftPath !== source.draftPath || draft.version !== source.version ||
+            draft.reloadRevision !== source.reloadRevision || draft.text !== source.text ||
+            draft.running || draft.saving) throw stale()
+        selected.set(draft.id, draft)
+      }
+      const next = { ...current }
+      const ids = new Set<string>()
+      for (const change of changes) {
+        const draft = selected.get(change.id)
+        if (!draft || ids.has(change.id) || change.before !== draft.text) throw stale()
+        ids.add(change.id)
+        if (change.after !== change.before) next[draft.id] = { ...draft, text: change.after, selection: undefined }
+      }
+      $documents.set(next)
     },
     async applyWorkspaceRename(source: CodeDocument, changes: readonly CodeRenameChange[], commitActive: (change?: CodeRenameChange) => void) {
       const scope = source.scope

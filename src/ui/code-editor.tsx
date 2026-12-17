@@ -13,6 +13,7 @@ import { EditorDiskVersion } from './editor-disk-version.js'
 import { EditorScriptTabs, scriptTabName } from './editor-script-tabs.js'
 import { EditorFormatPreview, type PreviewEditorFormat } from './editor-format-preview.js'
 import { EditorSelectionRewrite, type SelectionRewritePort } from './editor-selection-rewrite.js'
+import { EditorProjectRewrite, type ProjectRewritePort } from './editor-project-rewrite.js'
 import { rewriteSourceCurrent, selectionRewriteSource, type SelectionRewriteSource } from './editor-selection-rewrite-model.js'
 import { editorInlineCompletion, requestInlineCompletion, type InlineCompletionPort, type InlineCompletionStatus } from './editor-inline-completion.js'
 import { displayScriptGuides } from './editor-display-guides.js'
@@ -45,7 +46,7 @@ import type { CodeDocument, CodeEditorStore } from './state/code-editor.js'
 // Keep only history data while this window owns the store, never old views or
 // keymap callbacks. Explicit reloads and changed text invalidate the snapshot.
 const draftHistories = new WeakMap<CodeEditorStore, Map<string, {
-  text: string; reloadRevision: number | undefined; history: unknown; scroll: StateEffect<unknown>
+  text: string; reloadRevision: number | undefined; history: unknown; scroll: StateEffect<unknown>; selection: EditorSelection
 }>>()
 
 const storageExhausted = msgid("磁盘空间或配额不足，未保存。请释放空间后重试，当前草稿仍在编辑器中。")
@@ -76,10 +77,15 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
   useLayoutEffect(() => {
     if (!host.current) return
     const language = codeLanguage(document.language)
-    const selection = document.selection
+    const retained = draftHistories.get(store)?.get(document.id)
+    const restore = retained && retained.reloadRevision === document.reloadRevision ? retained : undefined
+    const savedSelection = document.selection
+    const text = restore?.text ?? document.text
+    const selection = restore && text !== document.text ? restore.selection
+      : savedSelection && EditorSelection.range(savedSelection.from, savedSelection.to)
     const configuration = {
-      doc: document.text,
-      ...(selection ? { selection: EditorSelection.range(selection.from, selection.to) } : {}),
+      doc: text,
+      ...(selection ? { selection } : {}),
       extensions: [
         wrapping.current.of(wordWrap ? EditorView.lineWrapping : []),
         guides.current.of([]),
@@ -125,8 +131,6 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
       ],
     }
     const initial = EditorState.create(configuration)
-    const retained = draftHistories.get(store)?.get(document.id)
-    const restore = retained?.text === document.text && retained.reloadRevision === document.reloadRevision ? retained : undefined
     const state = restore
       ? EditorState.fromJSON({ ...initial.toJSON(), history: restore.history }, configuration, { history: historyField })
       : initial
@@ -138,6 +142,7 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
       histories.set(document.id, {
         text: view.state.sliceDoc(), reloadRevision: document.reloadRevision,
         history: view.state.toJSON({ history: historyField }).history, scroll: view.scrollSnapshot(),
+        selection: view.state.selection,
       })
       editor.current = null; view.destroy()
     }
@@ -177,11 +182,11 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
 }
 
 type ScriptTool =
-  | { id: string; kind: 'commands' | 'outline' | 'project' | 'inline' }
+  | { id: string; kind: 'commands' | 'outline' | 'project' | 'inline' | 'project-rewrite' }
   | { id: string; kind: 'format'; source: CodeDocument }
   | { id: string; kind: 'selection-rewrite'; source: SelectionRewriteSource }
 
-export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, previewFormat, findProjectScripts, findScriptContent, inlineCompletion, selectionRewrite }: {
+export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, previewFormat, findProjectScripts, findScriptContent, inlineCompletion, selectionRewrite, projectRewrite }: {
   store: CodeEditorStore
   scopeKey: string
   cells: readonly Cell[]
@@ -193,6 +198,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   previewFormat?: PreviewEditorFormat | undefined
   inlineCompletion?: InlineCompletionPort | undefined
   selectionRewrite?: SelectionRewritePort | undefined
+  projectRewrite?: ProjectRewritePort | undefined
   findProjectScripts?: FindProjectScripts | undefined
   findScriptContent?: FindProjectScriptContent | undefined
   loadExecutionEnvironment?: LoadExecutionEnvironment | undefined
@@ -269,6 +275,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   const debugAvailable = debugCode && language === "python" && !runReason && !doc.scope.owner.connectionId
   const inline = !runReason ? inlineCompletion : undefined
   const rewrite = !runReason ? selectionRewrite : undefined
+  const project = doc.scope.kind === 'native' && doc.scope.sessionId ? projectRewrite : undefined
   const canRewrite = rewrite && selected && !doc.running && !doc.saving
   const openRewrite = () => {
     const view = editor.current
@@ -411,6 +418,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   }
   if (inline) commands.push({ id: 'inline', label: t('AI 行内补全'), run: () => openTool('inline') })
   if (canRewrite) commands.push({ id: 'selection-rewrite', label: t('AI 选区改写'), run: openRewrite })
+  if (project) commands.push({ id: 'project-rewrite', label: t('AI 多脚本改写'), run: () => openTool('project-rewrite') })
   if (canRecover) commands.push({ id: 'recovery', label: t('草稿版本'), run: () => setOpenRecoveryFor(doc.id) })
   if (doc.path && !doc.saving && !doc.running) commands.push({ id: 'disk', label: t('对比磁盘版本'), run: () => compareDisk.current?.() })
   const problem = localError ?? doc.error
@@ -469,6 +477,19 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     {inline && inlineStatus?.kind === 'suggestion' ? <p role="status" className="sr-only">
       {tf('行内建议：{0}。按 Tab 接受，按 Esc 取消。', inlineStatus.text)}
     </p> : null}
+    {project && currentTool === 'project-rewrite' ? <EditorProjectRewrite draft={doc} port={project}
+      documents={Object.values(docs).filter(item => item.scope.key === scopeKey && !layout?.hidden.includes(item.id))}
+      adopt={(sources, changes) => {
+        if (currentScope.current !== scopeKey || store.current(scopeKey)?.id !== doc.id) {
+          throw new Error(t('项目草稿已变化，请重新生成多脚本改写'))
+        }
+        store.applyProjectRewrite(scopeKey, sources, changes)
+        setNotice(tf('已将改写应用到 {0} 份草稿', changes.length))
+      }}
+      close={() => {
+        setTool(undefined)
+        requestAnimationFrame(() => { if (currentScope.current === scopeKey) focusEditor() })
+      }} /> : null}
     {rewrite && tool?.kind === 'selection-rewrite' && tool.id === doc.id ?
       <EditorSelectionRewrite source={tool.source} draft={doc} editor={editor} port={rewrite}
         close={() => {

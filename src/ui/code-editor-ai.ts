@@ -26,6 +26,11 @@ export interface ScriptDiffLine {
 }
 
 const MAX_CONTEXT_BYTES = 128 * 1024
+export function scriptDiffBlockStarts(lines: readonly ScriptDiffLine[]): number[] {
+  return lines.flatMap((line, index) =>
+    line.kind !== 'context' && (index === 0 || lines[index - 1]?.kind === 'context') ? [index] : [])
+}
+
 const MAX_SCRIPT_BYTES = 1024 * 1024
 const MAX_DIFF_LINES = 20_000
 const encoder = new TextEncoder()

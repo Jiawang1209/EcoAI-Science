@@ -1,21 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { scriptEditDiff, scriptEditResult, type ScriptEditRequest, type ScriptDiffLine } from './code-editor-ai.js'
+import { scriptDiffBlockStarts, scriptEditDiff, scriptEditResult, type ScriptEditRequest, type ScriptDiffLine } from './code-editor-ai.js'
 import { Button } from './primitives.js'
 import { 关闭图标 } from './icons.js'
 import { t, tf } from './i18n/index.js'
 
 /** Keep three lines around each change. Hidden rows are never removed from the candidate. */
-export function DiffLines({ lines }: { lines: ScriptDiffLine[] }) {
+export function DiffLines({ lines, decision }: {
+  lines: ScriptDiffLine[]
+  decision?: { omitted: number[]; disabled?: boolean; update: (values: number[]) => void }
+}) {
   const [full, setFull] = useState(false)
   const [current, setCurrent] = useState(0)
   const container = useRef<HTMLDivElement>(null)
   const { blocks, rows } = useMemo(() => {
-    const blocks: number[] = []
+    const blocks = scriptDiffBlockStarts(lines)
     const rows: (number | { hidden: number })[] = []
     for (let i = 0; i < lines.length;) {
       if (lines[i]!.kind !== 'context') {
-        if (!i || lines[i - 1]!.kind === 'context') blocks.push(i)
         rows.push(i++)
         continue
       }
@@ -36,21 +38,31 @@ export function DiffLines({ lines }: { lines: ScriptDiffLine[] }) {
   useEffect(() => {
     container.current?.querySelector<HTMLElement>(`[data-row="${blocks[position]}"]`)?.scrollIntoView?.({ block: 'center' })
   }, [position, blocks])
+  const omitted = new Set<number>()
+  for (const start of decision?.omitted ?? []) {
+    for (let index = start; index < lines.length && lines[index]?.kind !== 'context'; index++) omitted.add(index)
+  }
   const toggle = full || rows.length < lines.length
   return <>
-    {toggle || blocks.length > 1 ? <div className="code-editor-diff-nav">
+    {toggle || blocks.length > 1 || (decision && blocks.length > 0) ? <div className="code-editor-diff-nav">
       {blocks.length > 1 ? <>
         <Button size="sm" variant="ghost" disabled={position === 0} onClick={() => setCurrent(position - 1)}>{t("前一处变更")}</Button>
         <span aria-live="polite">{position + 1} / {blocks.length}</span>
         <Button size="sm" variant="ghost" disabled={position + 1 === blocks.length} onClick={() => setCurrent(position + 1)}>{t("后一处变更")}</Button>
       </> : null}
+      {decision && blocks.length > 0 ? <label className="code-project-hunk">
+        <input type="checkbox" disabled={decision.disabled === true} checked={!decision.omitted.includes(blocks[position]!)}
+          onChange={event => decision.update(event.target.checked
+            ? decision.omitted.filter(block => block !== blocks[position]) : [...decision.omitted, blocks[position]!])} />
+        {tf("采用第 {0} 处变更（共 {1} 处）", position + 1, blocks.length)}
+      </label> : null}
       {toggle ? <Button size="sm" variant="ghost" onClick={() => setFull(!full)}>{full ? t("折叠未改行") : t("显示完整代码")}</Button> : null}
     </div> : null}
     <div ref={container} className="code-editor-diff-lines" tabIndex={0}>
       {rows.map((row, index) => {
         if (typeof row !== 'number') return <div key={'gap-' + index} className="code-editor-diff-gap">{tf("已折叠 {0} 行未改代码", row.hidden)}</div>
         const line = lines[row]!
-        return <div key={row} data-row={row} className="code-editor-diff-line" data-kind={line.kind} data-current={row === blocks[position] || undefined}>
+        return <div key={row} data-row={row} data-omitted={omitted.has(row) || undefined} className="code-editor-diff-line" data-kind={line.kind} data-current={row === blocks[position] || undefined}>
           <span className="code-editor-diff-number">{line.oldLine ?? ''}</span>
           <span className="code-editor-diff-number">{line.newLine ?? ''}</span>
           <span className="code-editor-diff-sign">{line.kind === 'add' ? '+' : line.kind === 'del' ? '−' : ' '}</span>

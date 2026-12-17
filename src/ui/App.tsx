@@ -6571,6 +6571,10 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                   suggest: request => client.get("suggestSelectionRewrite", request),
                   progress: request => client.get("selectionRewriteProgress", request),
                 } : undefined}
+                projectRewrite={session?.kind === "native" ? {
+                  suggest: request => client.get("suggestProjectRewrite", request),
+                  progress: request => client.get("projectRewriteProgress", request),
+                } : undefined}
                 scriptContext={session?.kind === "native" && editorScope ? <LinkedScript store={codeEditor} scopeKey={editorScope.key} onOpen={showCodeEditor} onEnd={closeCodeEditor} /> : undefined}
                 onAsk={text => {
                   if (!sessionId || editorScopeRef.current?.key !== editorScope?.key) return
