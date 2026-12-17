@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import type { CodeDocument, CodeEditorStore } from './state/code-editor.js'
 import { scriptEditDiff } from './code-editor-ai.js'
@@ -61,10 +61,11 @@ function DiskComparison({ comparison, adopt, close, focusEditor }: {
   </dialog>, document.body)
 }
 
-export function EditorDiskVersion({ doc, read, adopt, focusEditor }: {
+export function EditorDiskVersion({ doc, read, adopt, focusEditor, compareRef }: {
   doc: CodeDocument
   read: () => Promise<DiskVersion>
   adopt: (comparison: Comparison) => Promise<void>
+  compareRef?: Ref<() => void>
   focusEditor: () => void
 }) {
   const current = useRef(doc)
@@ -115,6 +116,7 @@ export function EditorDiskVersion({ doc, read, adopt, focusEditor }: {
     } catch (error) { setProblem(error instanceof Error ? error.message : String(error)) }
     finally { setReading(false) }
   }
+  useImperativeHandle(compareRef, () => () => { if (!reading && !doc.saving && !doc.running) void compare() })
   const status = notice?.version === doc.version ? notice?.status : undefined
   if (!status && doc.text === doc.savedText && !comparison && !problem) return null
   return <div className="code-editor-note">

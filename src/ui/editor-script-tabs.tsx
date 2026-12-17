@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '@nanostores/react'
 import { EMPTY_EDITOR_TAB_LAYOUT, type CodeDocument, type CodeEditorStore } from './state/code-editor.js'
+import { EditorScriptCommands, type ScriptCommand } from './editor-script-commands.js'
 import { Button } from './primitives.js'
 import { t, tf } from './i18n/index.js'
 
 const tabName = (doc: CodeDocument, index: number) =>
   (doc.path ?? doc.draftPath)?.split(/[\\/]/).at(-1) || tf('未命名脚本 {0}', index + 1)
 
-export function EditorScriptTabs({ doc, store }: { doc: CodeDocument; store: CodeEditorStore }) {
+export function EditorScriptTabs({ doc, store, commands, commandsOpen, openCommands, closeCommands }: {
+  doc: CodeDocument; store: CodeEditorStore
+  commands: readonly ScriptCommand[]; commandsOpen: boolean
+  openCommands: () => void; closeCommands: () => void
+}) {
   const scope = doc.scope.key
   const docs = useStore(store.$documents)
   const { pinned, hidden, order } = useStore(store.$tabLayouts)[scope] ?? EMPTY_EDITOR_TAB_LAYOUT
@@ -48,7 +53,23 @@ export function EditorScriptTabs({ doc, store }: { doc: CodeDocument; store: Cod
     store.updateTabLayout(scope, layout => ({ ...layout, hidden: [...layout.hidden, doc.id] }))
   }
 
-  return <section className="code-script-tabs" aria-label={t('脚本标签')}>
+  const create = () => {
+    store.openSource(doc.scope, crypto.randomUUID(), '', doc.language)
+    setManage(false)
+  }
+  const pin = () => store.updateTabLayout(scope, layout => ({
+    ...layout, pinned: isPinned ? layout.pinned.filter(id => id !== doc.id) : [...layout.pinned, doc.id],
+  }))
+  const canHide = tabs.length > 1 && !isPinned && !doc.running && !doc.saving
+  const pinLabel = isPinned ? t('解除标签固定') : t('固定当前标签')
+  const layoutCommands: ScriptCommand[] = [
+    { id: 'new-draft', label: t('另建脚本草稿'), run: create },
+    { id: 'pin-tab', label: pinLabel, run: pin },
+    ...(canHide ? [{ id: 'hide-tab', label: t('收起当前标签'), run: hide }] : []),
+    ...reopen.map(id => ({ id, label: tf('重开标签 {0}', names.get(id) ?? ''), run: () => activate(id) })),
+  ]
+
+  return <><section className="code-script-tabs" aria-label={t('脚本标签')}>
     {tabs.length > 1 ? <div className="code-script-tab-list" ref={rail}>
       {tabs.map(candidate => <Button key={candidate.id} size="sm" variant="ghost" className="code-script-tab"
         aria-pressed={candidate.id === doc.id} data-tooltip={candidate.path} draggable
@@ -76,27 +97,24 @@ export function EditorScriptTabs({ doc, store }: { doc: CodeDocument; store: Cod
         {candidate.text !== candidate.savedText ? <span className="code-script-tab-mark" aria-label={t('未保存修改')}>•</span> : null}
       </Button>)}
     </div> : null}
+    <Button size="sm" variant="ghost" aria-expanded={commandsOpen} aria-keyshortcuts="Meta+Shift+P Control+Shift+P"
+      onClick={commandsOpen ? closeCommands : openCommands}>{t('脚本命令')}</Button>
     <Button size="sm" variant="ghost" aria-expanded={manage} onClick={() => setManage(value => !value)}>{t('管理脚本标签')}</Button>
     {manage ? <div className="code-script-tab-actions">
-      <Button size="sm" variant="ghost" onClick={() => {
-        store.openSource(doc.scope, crypto.randomUUID(), '', doc.language)
-        setManage(false)
-      }}>{t('另建脚本草稿')}</Button>
-      <Button size="sm" variant="ghost" onClick={() => store.updateTabLayout(scope, layout => ({
-        ...layout, pinned: isPinned ? layout.pinned.filter(id => id !== doc.id) : [...layout.pinned, doc.id],
-      }))}>
-        {isPinned ? t('解除标签固定') : t('固定当前标签')}
-      </Button>
+      <Button size="sm" variant="ghost" onClick={create}>{t('另建脚本草稿')}</Button>
+      <Button size="sm" variant="ghost" onClick={pin}>{pinLabel}</Button>
       {tabs.length > 1 ? <>
         <Button size="sm" variant="ghost" disabled={!canMove(doc.id, tabs[current - 1]?.id)}
           onClick={() => move(doc.id, tabs[current - 1]?.id)}>{t('向前移动当前标签')}</Button>
         <Button size="sm" variant="ghost" disabled={!canMove(doc.id, tabs[current + 1]?.id)}
           onClick={() => move(doc.id, tabs[current + 1]?.id)}>{t('向后移动当前标签')}</Button>
-        <Button size="sm" variant="ghost" disabled={isPinned || doc.running || doc.saving} onClick={hide}>{t('收起当前标签')}</Button>
+        <Button size="sm" variant="ghost" disabled={!canHide} onClick={hide}>{t('收起当前标签')}</Button>
       </> : null}
       {reopen.map(id => <Button size="sm" variant="ghost" key={id} onClick={() => activate(id)}>
         {tf('重开标签 {0}', names.get(id) ?? '')}
       </Button>)}
     </div> : null}
   </section>
+    {commandsOpen ? <EditorScriptCommands commands={[...commands, ...layoutCommands]} close={closeCommands} /> : null}
+  </>
 }

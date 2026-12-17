@@ -10690,3 +10690,15 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .code-script-tab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .code-script-tab-mark { color: var(--dawn-text-2); }
 .code-script-tab-actions { display: flex; flex-basis: 100%; flex-wrap: wrap; gap: var(--dawn-space-1); }
+
+.code-script-commands {
+  display: grid; gap: var(--dawn-space-2); padding: var(--dawn-space-2) var(--dawn-space-3);
+  max-height: min(42vh, 18rem); overflow: auto; border-bottom: var(--dawn-hairline) solid var(--dawn-stroke-2);
+}
+.code-script-command-query { display: flex; align-items: center; gap: var(--dawn-space-2); }
+.code-script-command-query > .control { min-width: 0; flex: 1; }
+.code-script-command-query > strong { flex: 1; }
+.code-script-command-options { display: grid; align-content: start; gap: var(--dawn-space-1); }
+.code-script-command-options .btn { justify-content: flex-start; white-space: normal; overflow-wrap: anywhere; }
+.code-script-command-options [aria-selected="true"] { background: var(--dawn-accent-soft); }
+.code-script-commands p { margin: 0; }

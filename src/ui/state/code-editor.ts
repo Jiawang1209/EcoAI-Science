@@ -45,6 +45,7 @@ export interface CodeDocument {
   error?: string | undefined
   outputOpen: boolean
   reloadRevision?: number
+  lastEditLine?: number | undefined
   lastRun?: { snapshot: string; code: string; selection: boolean; language: 'python' | 'R'; cellId?: string; error?: string } | undefined
 }
 export interface EditorServices {
@@ -249,12 +250,14 @@ export function createCodeEditorStore(services: EditorServices) {
       if (requests.get(scope.key) !== request) return id
       // Never replace dirty or in-flight drafts when a file is opened again.
       if (!existing || (initial.get(id) === existing && !existing.saving && !existing.running && existing.text === existing.savedText)) {
-        put({ id, scope, path: loaded.path, text: loaded.text, savedText: loaded.text, version: loaded.version, language: pathLanguage(loaded.path), saving: false, running: false, outputOpen: existing?.outputOpen ?? false, lastRun: existing?.lastRun, reloadRevision: existing ? (existing.reloadRevision ?? 0) + 1 : 0 })
+        put({ id, scope, path: loaded.path, text: loaded.text, savedText: loaded.text, version: loaded.version, language: pathLanguage(loaded.path), saving: false, running: false, outputOpen: existing?.outputOpen ?? false, lastRun: existing?.lastRun, lastEditLine: existing?.lastEditLine, reloadRevision: existing ? (existing.reloadRevision ?? 0) + 1 : 0 })
       }
       if (requests.get(scope.key) === request) select(scope.key, id)
       return id
     },
-    edit(id: string, text: string) { patch(id, { text }) },
+    edit(id: string, text: string, lastEditLine?: number) {
+      patch(id, { text, ...(lastEditLine !== undefined ? { lastEditLine } : {}) })
+    },
     setDraftPath(id: string, draftPath: string) { patch(id, { draftPath }) },
     readDisk(id: string) {
       const doc = get(id)

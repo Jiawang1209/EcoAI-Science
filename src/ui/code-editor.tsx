@@ -11,17 +11,20 @@ import { ScriptExecutionHistory } from './code-run-comparison.js'
 import { EditorExperimentRecords } from './editor-experiment-records.js'
 import { EditorDiskVersion } from './editor-disk-version.js'
 import { EditorScriptTabs } from './editor-script-tabs.js'
+import type { ScriptCommand } from './editor-script-commands.js'
+import { EditorProjectScripts, EditorScriptOutline, type FindProjectScripts } from './editor-script-navigation.js'
+import { scriptOutline } from './script-outline.js'
 import { isKernelPlotOutput } from './kernel-plot-model.js'
 import { normalizeFilePath } from './file-navigation.js'
 import { CodeEditorDiff } from "./code-editor-diff.js"
 import { CodeDraftRecoveryPanel, recoveredDraftName, scriptDraftName } from './code-draft-recovery-panel.js'
 import { supportsDraftRecovery } from './code-draft-recovery.js'
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useStore } from '@nanostores/react'
 import { Compartment, EditorSelection, EditorState } from '@codemirror/state'
 import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
 import { defaultKeymap, history, historyField, historyKeymap, indentWithTab, isolateHistory } from '@codemirror/commands'
-import { bracketMatching, foldGutter, foldKeymap, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language'
+import { bracketMatching, foldAll, foldGutter, foldKeymap, unfoldAll, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language'
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
 import { gotoLine, highlightSelectionMatches, openSearchPanel, searchKeymap } from '@codemirror/search'
 import { codeHighlighting, codeLanguage, tidyCodeIndentation, exactWholeDocumentInput } from './code-editor-extensions.js'
@@ -39,8 +42,8 @@ const draftHistories = new WeakMap<CodeEditorStore, Map<string, {text:string; re
 
 const storageExhausted = msgid("磁盘空间或配额不足，未保存。请释放空间后重试，当前草稿仍在编辑器中。")
 
-function CodeInput({ document, store, wordWrap, onSave, onRun, editor }: {
-  document: CodeDocument; store: CodeEditorStore; wordWrap: boolean; onSave: () => void; onRun: () => void; editor: RefObject<EditorView | null>
+function CodeInput({ document, store, wordWrap, onSave, onRun, onCommands, onSearchProject, editor }: {
+  document: CodeDocument; store: CodeEditorStore; wordWrap: boolean; onSave: () => void; onRun: () => void; onCommands: () => void; onSearchProject?: (() => void) | undefined; editor: RefObject<EditorView | null>
 }) {
   const locale = useStore($lang)
   const accessibility = useRef(new Compartment())
@@ -54,7 +57,7 @@ function CodeInput({ document, store, wordWrap, onSave, onRun, editor }: {
   ]
   const host = useRef<HTMLDivElement>(null)
   const wrapping = useRef(new Compartment())
-  const callbacks = useRef({ onSave, onRun }); callbacks.current = { onSave, onRun }
+  const callbacks = useRef({ onSave, onRun, onCommands, onSearchProject }); callbacks.current = { onSave, onRun, onCommands, onSearchProject }
   useEffect(() => {
     if (!host.current) return
     const language = codeLanguage(document.language)
@@ -75,11 +78,21 @@ function CodeInput({ document, store, wordWrap, onSave, onRun, editor }: {
         keymap.of([
           { key: 'Mod-s', run: () => { if (!view.composing) callbacks.current.onSave(); return true } },
           { key: 'Mod-Enter', run: () => { if (!view.composing) callbacks.current.onRun(); return true } },
+          { key: 'Mod-Shift-p', run: () => { if (!view.composing) callbacks.current.onCommands(); return true } },
+          { key: 'Mod-p', stopPropagation: true, run: () => {
+            if (!callbacks.current.onSearchProject || view.composing) return false
+            callbacks.current.onSearchProject()
+            return true
+          } },
           { key: 'Mod-Shift-f', run: view => document.language === 'python' || document.language === 'R' ? tidyCodeIndentation(view) : false },
           indentWithTab, ...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, ...searchKeymap, ...foldKeymap,
         ]),
         EditorView.updateListener.of(update => {
-          if (update.docChanged) store.edit(document.id, update.state.sliceDoc())
+          if (update.docChanged) {
+            let lastEditLine = 1
+            update.changes.iterChangedRanges((_from, _to, from) => { lastEditLine = update.state.doc.lineAt(from).number })
+            store.edit(document.id, update.state.sliceDoc(), lastEditLine)
+          }
           if (update.docChanged || update.selectionSet) {
             const { from, to } = update.state.selection.main
             store.setSelection(document.id, { from, to, text: update.state.sliceDoc(from, to), fromLine: update.state.doc.lineAt(from).number, toLine: update.state.doc.lineAt(Math.max(from, to - 1)).number })
@@ -112,7 +125,7 @@ function CodeInput({ document, store, wordWrap, onSave, onRun, editor }: {
   return <div className="code-editor-code" ref={host} />
 }
 
-export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename }: {
+export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, findProjectScripts }: {
   store: CodeEditorStore
   scopeKey: string
   cells: readonly Cell[]
@@ -121,6 +134,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   analyzeCode?: AnalyzeEditorDraft | undefined
   debugCode?: DebugEditorScript | undefined
   previewRename?: PreviewEditorRename | undefined
+  findProjectScripts?: FindProjectScripts | undefined
   loadExecutionEnvironment?: LoadExecutionEnvironment | undefined
   onAsk?: ((text: string) => void) | undefined
   onInterrupt?: ((language: 'python' | 'R') => Promise<unknown>) | undefined
@@ -133,6 +147,8 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   const currentId = useRef(doc?.id); currentId.current = doc?.id
   const currentScope = useRef(scopeKey); currentScope.current = scopeKey
   const editor = useRef<EditorView | null>(null)
+  const compareDisk = useRef<() => void>(null)
+  const [tool, setTool] = useState<{ id: string; kind: 'commands' | 'outline' | 'project' }>()
   const [openRecoveryFor, setOpenRecoveryFor] = useState<string>()
   const [debugFor, setDebugFor] = useState<string>()
   const [analysisFor, setAnalysisFor] = useState<string>()
@@ -146,7 +162,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     if (editPreview && (editPreview.request.scopeKey !== scopeKey || editPreview.request.documentId !== doc?.id)) store.closeEditReview()
   }, [scopeKey, doc?.id, editPreview?.request.id, store])
   useEffect(() => {
-    setNotice(undefined); setLocalError(undefined); setDataWriteback(undefined)
+    setNotice(undefined); setLocalError(undefined); setDataWriteback(undefined); setTool(undefined)
   }, [doc?.id])
   useEffect(() => {
     if (!analysisJump || analysisJump.documentId !== doc?.id || analysisJump.scope !== scopeKey) return
@@ -157,7 +173,16 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     view.dispatch({ selection: EditorSelection.cursor(Math.min(line.to, line.from + analysisJump.point.column)), scrollIntoView: true })
     view.focus()
   }, [analysisJump, doc?.id, scopeKey])
+  const symbols = useMemo(() => {
+    if (!doc || tool?.kind !== 'outline' || tool.id !== doc.id || !editor.current ||
+      (doc.language !== 'python' && doc.language !== 'R')) return undefined
+    return scriptOutline(editor.current.state, doc.language)
+  }, [tool, doc?.id, doc?.text, doc?.language])
   if (!doc) return <div className="code-editor-panel"><header className="code-editor-header"><span>{t("代码编辑")}</span><Button variant="ghost" size="icon" aria-label={t("收起代码编辑区")} onClick={onClose}><关闭图标 /></Button></header><EmptyState title={t("从当前对话或脚本预览打开代码")} /></div>
+  const focusEditor = () => { if (currentId.current === doc.id) editor.current?.focus() }
+  const closeTool = () => { setTool(undefined); focusEditor() }
+  const openTool = (kind: NonNullable<typeof tool>['kind']) => setTool({ id: doc.id, kind })
+  const currentTool = tool?.id === doc.id ? tool.kind : undefined
   const path = doc.draftPath ?? scriptDraftName('', doc.language)
   const canRecover = supportsDraftRecovery(doc.scope)
   const recoveryOpen = canRecover && openRecoveryFor === doc.id
@@ -264,6 +289,22 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
       queueMicrotask(() => editor.current?.focus())
     } catch (error) { setEditApplyError(error instanceof Error ? error.message : String(error)) }
   }
+  const jumpLine = (line: number) => {
+    setTool(undefined)
+    setAnalysisJump({ documentId: doc.id, scope: scopeKey, point: { line, column: 0, label: '' } })
+  }
+  const commands: ScriptCommand[] = [
+    { id: 'go-to-line', label: t('跳转到行'), run: () => { if (editor.current) gotoLine(editor.current) } },
+    { id: 'find', label: t('查找替换'), run: () => { if (editor.current) openSearchPanel(editor.current) } },
+    { id: 'fold', label: t('折起全部代码块'), run: () => { if (editor.current) foldAll(editor.current) } },
+    { id: 'unfold', label: t('展开全部代码块'), run: () => { if (editor.current) unfoldAll(editor.current) } },
+    { id: 'last-edit', label: t('上次编辑行'), run: () => jumpLine(doc.lastEditLine ?? 1) },
+    { id: 'output', label: t('运行结果'), run: () => store.toggleOutput(doc.id) },
+  ]
+  if (language) commands.unshift({ id: 'outline', label: t('代码大纲'), run: () => openTool('outline') })
+  if (findProjectScripts) commands.unshift({ id: 'project', label: t('项目速查'), run: () => openTool('project') })
+  if (canRecover) commands.push({ id: 'recovery', label: t('草稿版本'), run: () => setOpenRecoveryFor(doc.id) })
+  if (doc.path && !doc.saving && !doc.running) commands.push({ id: 'disk', label: t('对比磁盘版本'), run: () => compareDisk.current?.() })
   const problem = localError ?? doc.error
   const visibleProblem = problem === storageExhausted ? t(storageExhausted) : problem
   return <section className="code-editor-panel" aria-label={t("代码编辑区")}>
@@ -277,7 +318,20 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
         <Button size="icon" variant="ghost" aria-label={t("收起代码编辑区")} onClick={onClose}><关闭图标 /></Button>
       </div>
     </header>
-    <EditorScriptTabs key={scopeKey} doc={doc} store={store} />
+    <EditorScriptTabs key={scopeKey} doc={doc} store={store} commands={commands} commandsOpen={currentTool === 'commands'}
+      openCommands={() => openTool('commands')} closeCommands={closeTool} />
+    {currentTool === 'outline' ? symbols ? <EditorScriptOutline symbols={symbols} close={closeTool} jump={jumpLine} /> :
+      <div className="code-editor-note">
+        <p role="status">{t('当前脚本过长或仍在解析，暂时无法生成大纲')}</p>
+        <Button size="sm" variant="ghost" onClick={closeTool}>{t('取消')}</Button>
+      </div> : null}
+    {currentTool === 'project' && findProjectScripts ? <EditorProjectScripts find={findProjectScripts} close={closeTool} open={async path => {
+      const id = await store.openFile(doc.scope, path)
+      if (currentScope.current === scopeKey && store.current(scopeKey)?.id === id) {
+        setTool(undefined)
+        setAnalysisJump({ documentId: id, scope: scopeKey, point: { line: 1, column: 0, label: '' } })
+      }
+    }} /> : null}
     <div className="code-editor-location"><span>{doc.scope.label}</span><span title={doc.path}>{doc.path ?? t("来自当前对话")}</span><span>{doc.language === 'python' ? t("Python · 4 空格") : doc.language === 'R' ? t("R · 2 空格") : doc.language}</span></div>
     {scriptContext}
     {!doc.path ? <label className="code-editor-save-path">
@@ -286,7 +340,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     </label> : null}
     {runReason ? <p className="code-editor-note">{runReason}</p> : null}
     {visibleProblem ? <div className="code-editor-note"><p className="field-error" role="alert">{visibleProblem}</p>{doc.path ? <Button size="sm" variant="ghost" onClick={() => void store.reload(doc.id).then(() => { if (currentId.current === doc.id) { setLocalError(undefined); setNotice(undefined) } }).catch(error => { if (currentId.current === doc.id) setLocalError(String(error)) })}>{t("放弃草稿并重读")}</Button> : null}</div> : null}
-    {doc.path ? <EditorDiskVersion key={'disk:' + doc.id} doc={doc} read={() => store.readDisk(doc.id)} focusEditor={() => { if (currentId.current === doc.id) editor.current?.focus() }}
+    {doc.path ? <EditorDiskVersion key={'disk:' + doc.id} doc={doc} compareRef={compareDisk} read={() => store.readDisk(doc.id)} focusEditor={() => { if (currentId.current === doc.id) editor.current?.focus() }}
       adopt={({ draft, disk }) => store.adoptDiskVersion(draft, disk, (before, after) => {
         const view = editor.current
         if (!view || view.composing || currentId.current !== draft.id || currentScope.current !== scopeKey || view.state.sliceDoc() !== before) {
@@ -298,7 +352,8 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
         })
         setLocalError(undefined)
       })} /> : null}
-    <CodeInput document={doc} store={store} wordWrap={wordWrap} editor={editor} onSave={() => void save()} onRun={() => void run()} />
+    <CodeInput document={doc} store={store} wordWrap={wordWrap} editor={editor}
+      onCommands={() => openTool('commands')} onSearchProject={findProjectScripts ? () => openTool('project') : undefined} onSave={() => void save()} onRun={() => void run()} />
     {selected && onAsk ? <div className="code-editor-selection"><span>{tf("已选 {0} 个字符", doc.selection!.text.length)}</span><Button variant="ghost" size="sm" onClick={ask}>{t("带入对话")}</Button></div> : null}
     <footer className="code-editor-footer">
       <span>{doc.text === doc.savedText ? t("已保存") : t("未保存修改")}</span>

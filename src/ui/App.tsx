@@ -6549,6 +6549,11 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
               <Suspense fallback={<Loader label={t("正在打开代码编辑器")} />}>
               <CodeEditorPanel store={codeEditor} scopeKey={editorScope?.key ?? ''} cells={笔记本cells} onClose={closeCodeEditor}
                 loadExecutionEnvironment={session?.kind === "native" ? loadExecutionEnvironment : undefined}
+                findProjectScripts={editorScope ? async query => {
+                  const found = await searchFiles(query, editorScope.cwd ?? "")
+                  return { paths: found.matches.filter(file => file.kind === 'file' && /\.(?:py[iw]?|r)$/i.test(file.path)).map(file => file.path),
+                    incomplete: Boolean(found.truncated || found.unreadable) }
+                } : undefined}
                 analyzeCode={session?.kind === "native" && !session.remote ? request => client.get("analyzeCode", request) : undefined}
                 debugCode={session?.kind === "native" && !session.remote ? request => client.get("debugCode", request) : undefined}
                 previewRename={session?.kind === "native" && !session.remote ? request => client.get("previewCodeRename", request) : undefined}
