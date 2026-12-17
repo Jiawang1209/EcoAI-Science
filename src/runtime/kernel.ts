@@ -39,6 +39,8 @@ import { 五条隧道 } from "../remote/tunnel.js"
 import { 起心跳, 开心跳口, type 心跳 } from "../kernel/heartbeat.js"
 import type { KernelConnectionInfo } from "../kernel/types.js"
 import { parseVariablesFor, probeExpressionFor, type VariableSummary } from "../kernel/variables.js"
+import { parseTableSample, tableExpression } from "../kernel/variable-sample.js"
+import type { VariableSampleRequest } from "../protocol/variable-sample.js"
 import {
   environmentProbeFor,
   parseEnvironmentFor,
@@ -871,6 +873,18 @@ export class KernelRuntime implements AgentRuntime {
       return { supported: false, reason: "问了内核，但没拿到能解析的回答" }
     }
     return { supported: true, variables: parsed }
+  }
+
+  async sampleVariable(sessionId: SessionId, request: VariableSampleRequest) {
+    const live = this.sessions.get(sessionId)
+    if (!live || this.分离的.has(sessionId)) return undefined
+    const { language, channel } = live
+    if (language !== "python" && language !== "R") return undefined
+    if (request.language && request.language !== language) return undefined
+    if (request.kernelInstanceId && request.kernelInstanceId !== channel.kernelInstanceId) return undefined
+    const sample = parseTableSample(language, await channel.probe(tableExpression(language, request)))
+    if (this.sessions.get(sessionId) === live && !this.分离的.has(sessionId)) return sample
+    return undefined
   }
 
   /** 内核实例身份。重启即变——上层落库时要用同一个值 */

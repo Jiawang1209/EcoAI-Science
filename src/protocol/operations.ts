@@ -1,3 +1,4 @@
+import { VariableSampleRequestSchema, VariableSampleSchema } from './variable-sample.js'
 import {pdfRangeOperations} from './pdf-range.js'
 import {advancedLibraryOperations} from './literature-library.js'
 import {pdfOcrOperations} from './pdf-ocr.js'
@@ -2296,6 +2297,12 @@ export const OPERATIONS = {
         })
         .strict(),
     ]),
+    mutating: false,
+  },
+
+  sampleVariable: {
+    request: VariableSampleRequestSchema,
+    response: VariableSampleSchema,
     mutating: false,
   },
 

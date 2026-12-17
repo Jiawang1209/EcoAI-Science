@@ -4680,6 +4680,16 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
       return { supported: false as const, reason: "这个会话没有内核，看不到变量" }
     },
 
+    sampleVariable: async ({ sessionId, ...request }) => {
+      const attached = opts.kernels?.列(sessionId) ?? []
+      const language = request.language ?? attached[0]
+      const sample = attached.length && language
+        ? await opts.kernels?.sampleVariable(sessionId, language, request)
+        : await sessions.sampleVariable(sessionId, request)
+      if (!sample) throw fault("not_found", "无法预览这个变量，请确认对象仍在当前内核中")
+      return sample
+    },
+
     /**
      * 你在笔记本里跑一段（笔记本，2026-08-26）。
      *

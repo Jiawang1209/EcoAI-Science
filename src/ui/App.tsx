@@ -12,6 +12,7 @@ import { CodeEditingContext, useStableCodeEditing } from './code-editing-context
 import { createCodeEditorStore, editorDocumentPath, type EditorScope } from './state/code-editor.js'
 import { Topbar } from './topbar.js'
 import { selectionNavigation } from './selection-navigation.js'
+import type { VariableSample } from '../protocol/variable-sample.js'
 import type { SelectionQuote } from '../protocol/selection-quotes.js'
 import { $selectionQuoteJump, addSelectionQuote, stageSelectionQuestion } from './state/selection-quotes.js'
 import { resolveWorkbenchLayout, readWorkbenchProportions, saveWorkbenchProportions } from './workbench-layout.js'
@@ -1163,14 +1164,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     refreshInterpreters()
   }, [设置在场, refreshKernels, refreshInterpreters])
 
-  /**
-   * 这个会话现在有哪些变量（②-A · K5 · S14）。
-   *
-   * **进概览时问一次，换会话时重问**——不做轮询：
-   * 每次问都是一次内核往返，轮询会让一个空着的面板持续骚扰内核。
-   * 想看最新的，切走再切回来（与产出栏同一个手势）。
-   */
-  const [variables, setVariables] = useState<VariablesState>(undefined)
+  const [variables, setVariables] = useState<{ scope: string; state: VariablesState }>()
   const 在看概览 = rightDockOpen && rightDockTenant === "overview"
 
   /**
@@ -1179,30 +1173,40 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
    */
   const 笔记本cells = useStore($笔记本cells)
   useEffect(() => { setCellCount(笔记本cells.length) }, [笔记本cells])
-  /** 最近一个语言已知的 cell 的语言：概览格问变量时顺手带上，让它问对话里正在用的那个内核 */
-  const 最近cell语言 = useMemo(
-    () => [...笔记本cells].reverse().find((c) => c.languageKnown && c.language !== undefined)?.language,
+  const 最近已知cell = useMemo(
+    () => 笔记本cells.findLast((cell) => cell.languageKnown && cell.language !== undefined),
     [笔记本cells],
   )
   const 对话内核 = useStore($kernels)
+  const 变量语言 = 最近已知cell?.language ?? 对话内核?.[0]?.language
+  const 变量内核 = 对话内核?.find(kernel => kernel.language === 变量语言)
+  const 变量内核实例 = 变量内核?.kernelInstanceId ?? kernelInstanceId
+  const 变量范围 = JSON.stringify([sessionId, 变量语言, 变量内核实例, 变量内核?.state === "exited" || 变量内核?.state === "detached"])
+  const 变量更新 = 最近已知cell?.status !== "running" ? 最近已知cell?.id : undefined
+  const 取变量表 = useCallback((name: string, rowOffset: number, columnOffset: number) => {
+    if (!sessionId) return Promise.reject(new Error("Missing session"))
+    return client.get<VariableSample>("sampleVariable", {
+      sessionId, name, rowOffset, columnOffset,
+      ...(变量语言 ? { language: 变量语言 } : {}),
+      ...(变量内核实例 ? { kernelInstanceId: 变量内核实例 } : {}),
+    })
+  }, [client, sessionId, 变量语言, 变量内核实例])
   const [笔记本在跑, 设笔记本在跑] = useState(false)
   /** 中断失败之类**不经 `onRun`** 的错走这条；`onRun` 自己抛的错由面板记着（它要留住草稿），这里不重复记 */
   const [笔记本错, 设笔记本错] = useState<string | undefined>(undefined)
   useEffect(() => { 设笔记本在跑(false); 设笔记本错(undefined) }, [sessionId])
 
+  // Only query while the overview is visible. Ignore a reply from a previous session or kernel.
   useEffect(() => {
-    if (!在看概览 || !sessionId) {
-      setVariables(undefined)
-      return
-    }
-    // 陈旧守卫(I4):快切两会话时,A 的变量回来晚了不许覆盖 B 的面板。切 sessionId → effect 重跑 → cleanup 作废上一发
-    let 作废 = false
+    if (!在看概览 || !sessionId) return
+    let active = true
     client
-      .get<Exclude<VariablesState, undefined>>("listVariables", { sessionId, ...(最近cell语言 ? { language: 最近cell语言 } : {}) })
-      .then((v) => { if (!作废) setVariables(v) })
-      .catch(fail)
-    return () => { 作废 = true }
-  }, [client, 在看概览, sessionId, 最近cell语言])
+      .get<Exclude<VariablesState, undefined>>("listVariables", { sessionId, ...(变量语言 ? { language: 变量语言 } : {}) })
+      .then(state => { if (active) setVariables({ scope: 变量范围, state }) })
+      .catch(error => { if (active) fail(error) })
+    return () => { active = false }
+  }, [client, 在看概览, sessionId, 变量语言, 变量范围, 变量更新])
+
 
   /**
    * 环境快照（S17）。与变量同一个手势：**开着面板时取一次**。
@@ -6519,7 +6523,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                   {/* 上下文用量：已用来自 pi 的 getContextUsage（真回复的用量 + 之后新加的估一截，估了写「约」）；下表按字节，不拿字节去凑 token（2026-09-27 更正：此前这里说「尚未采集」，08-10 就接上了） */}
                   <ContextPanel usage={contextUsage} />
                   {/* 变量：**三态在界面上分得开**——不支持要说原因，空是真的空 */}
-                  <VariablesPanel state={variables} />
+                  <VariablesPanel key={变量范围} state={variables?.scope === 变量范围 ? variables.state : undefined} loadSample={取变量表} />
                   {/* 环境：**准入时刻冻结的那一份**，不是现在重新探的 */}
                   <EnvironmentPanel state={environment} />
                   <RunsPanel runs={runs} />

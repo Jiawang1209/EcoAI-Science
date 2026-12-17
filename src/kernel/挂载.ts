@@ -1,3 +1,4 @@
+import type { VariableSample, VariableSampleRequest } from "../protocol/variable-sample.js"
 /**
  * 给一段对话挂内核（②「内核接进普通对话」，2026-08-14）。
  *
@@ -259,6 +260,14 @@ export class 对话内核 {
       return await (rt.variables as (id: SessionId) => Promise<unknown>)(一.内核会话)
     }
     return undefined
+  }
+
+  async sampleVariable(dialog: SessionId, language: 内核语言, request: VariableSampleRequest) {
+    const id = this.内核会话id(dialog, language)
+    const rt = this.opts.runtime as {
+      sampleVariable?: (id: SessionId, request: VariableSampleRequest) => Promise<VariableSample | undefined>
+    }
+    return id ? rt.sampleVariable?.(id, request) : undefined
   }
 
   /**

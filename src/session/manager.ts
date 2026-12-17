@@ -1,3 +1,4 @@
+import type { VariableSample, VariableSampleRequest } from "../protocol/variable-sample.js"
 /**
  * 会话生命周期管理（Task 1.6）。
  *
@@ -881,6 +882,13 @@ export class SessionManager {
   async variables(sessionId: SessionId) {
     const rt = this.bound.get(sessionId) as { variables?: (id: SessionId) => Promise<unknown> } | undefined
     return rt?.variables ? await rt.variables(sessionId) : undefined
+  }
+
+  async sampleVariable(sessionId: SessionId, request: VariableSampleRequest) {
+    const rt = this.bound.get(sessionId) as {
+      sampleVariable?: (id: SessionId, request: VariableSampleRequest) => Promise<VariableSample | undefined>
+    } | undefined
+    return rt?.sampleVariable?.(sessionId, request)
   }
 
   /**

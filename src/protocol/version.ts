@@ -605,7 +605,8 @@
 /** 8.57: library open accepts an optional caller-owned cancellable job identity. */
 /** 8.58: host-observed response timing and pre-tool progress markers. */
 /** 8.59: stable reply boundaries for native conversation forks. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.59"
+/** 8.60: read-only paged table samples from the session kernel. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.60"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 

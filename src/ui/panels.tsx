@@ -8,6 +8,8 @@
  * **本文件只 import `src/protocol`**，不碰 runtime / session / store——
  * 该约束由 Task 2.13 的扫描测试强制。
  */
+import { useState } from "react"
+import { VariableTableSample, type LoadVariableSample } from "./variable-sample.js"
 import { formatTokens } from "./format.js"
 import type {
   Cost,
@@ -591,7 +593,17 @@ function 说内存(kib: number): string {
   return gib >= 1 ? `${gib.toFixed(1)} GiB` : `${Math.round(kib / 1024)} MiB`
 }
 
-export function VariablesPanel({ state }: { state: VariablesState }) {
+const tabularType = /^(DataFrame|GeoDataFrame|Series|ndarray|data\.frame|data\.table|tbl_df|tbl|matrix)$/i
+
+export function VariablesPanel({ state, loadSample }: { state: VariablesState; loadSample?: LoadVariableSample }) {
+  const [selection, setSelection] = useState<string>()
+  if (selection && loadSample) {
+    return (
+      <Panel title={t("变量")}>
+        <VariableTableSample name={selection} load={loadSample} back={() => setSelection(undefined)} />
+      </Panel>
+    )
+  }
   if (!state) {
     return (
       <Panel title={t("变量")}>
@@ -625,6 +637,11 @@ export function VariablesPanel({ state }: { state: VariablesState }) {
               {v.type}
               {v.dimensions ? ` · ${v.dimensions}` : ""}
             </span>
+            {loadSample && tabularType.test(v.type) && v.name.length <= 256 ? (
+              <Button size="xs" aria-label={tf("预览数据：{0}", v.name)} onClick={() => setSelection(v.name)}>
+                {t("预览数据")}
+              </Button>
+            ) : null}
             <p className="var-preview">
               {v.preview}
               {/* **截断要显式标注**——砍过的预览和完整的看起来一模一样 */}
