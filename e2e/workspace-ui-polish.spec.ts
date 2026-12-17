@@ -103,9 +103,15 @@ test(`长待发正文省略，宽窄面板四个图标按钮可见且不溢出�
     if (width === 280) expect(preview.actionsBelow).toBe(true)
     await strip.screenshot({ path: info.outputPath(`queued-${lang}-${width}.png`) })
   }
+  const transcript = page.locator("main .conversation .thread-scroll")
+  const tooltip = page.getByRole("tooltip")
   for (const button of await row.getByRole("button").all()) {
     await button.hover()
-    await expect(page.getByRole("tooltip")).toHaveText((await button.getAttribute("aria-label"))!, { timeout: 2500 })
+    await transcript.dispatchEvent("scroll")
+    const label = (await button.getAttribute("aria-label"))!
+    await expect(tooltip).toHaveText(label, { timeout: 2500 })
+    await transcript.dispatchEvent("scroll")
+    await expect(tooltip).toHaveText(label)
   }
   await row.getByRole("button", { name: /^(取回|Take back)$/, exact: true }).click()
   await expect(page.locator(".queued-one")).toHaveCount(0)

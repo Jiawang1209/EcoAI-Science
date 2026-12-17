@@ -13,34 +13,47 @@ export function Topbar({ children, active = true }: { children: ReactNode; activ
 export function ButtonHintLayer({ root, active = true }: { root: RefObject<HTMLElement | null>; active?: boolean }) {
   const tip = useRef<HTMLSpanElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const anchor = useRef<HTMLButtonElement | undefined>(undefined)
   const id = useId()
   const [owner, setOwner] = useState<HTMLButtonElement>()
   const [position, setPosition] = useState({ left: 8, top: 0 })
   const cancel = useCallback(() => { clearTimeout(timer.current); timer.current = undefined }, [])
-  const hide = useCallback(() => { cancel(); setOwner(undefined) }, [cancel])
+  const hide = useCallback(() => {
+    cancel()
+    anchor.current = undefined
+    setOwner(undefined)
+  }, [cancel])
   const target = useCallback((node: EventTarget | null) => {
     const button = node instanceof Element ? node.closest<HTMLButtonElement>('button[data-tooltip]') : null
     return button && root.current?.contains(button) && !button.disabled && button.getAttribute('data-tooltip')?.trim() ? button : undefined
   }, [root])
   const show = useCallback((button: HTMLButtonElement) => {
     cancel()
-    if (active && button.isConnected && !button.disabled) setOwner(button)
-  }, [active, cancel])
+    if (!active || !button.isConnected || target(button) !== button) { hide(); return }
+    anchor.current = button
+    setOwner(button)
+  }, [active, cancel, hide, target])
   useEffect(() => {
     const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') hide() }
+    const scroll = (event: Event) => {
+      // Streaming replies scroll the transcript while the queue controls stay in place.
+      const button = anchor.current
+      if (button && (event.target === document || (event.target instanceof Node && event.target.contains(button)))) hide()
+    }
     document.addEventListener('keydown', escape)
-    document.addEventListener('scroll', hide, true)
+    document.addEventListener('scroll', scroll, true)
     window.addEventListener('resize', hide)
     return () => {
       cancel()
       document.removeEventListener('keydown', escape)
-      document.removeEventListener('scroll', hide, true)
+      document.removeEventListener('scroll', scroll, true)
       window.removeEventListener('resize', hide)
     }
   }, [cancel, hide])
   useEffect(() => { if (!active) hide() }, [active, hide])
   useLayoutEffect(() => {
-    if (!owner || !active || !tip.current) return
+    const container = root.current
+    if (!owner || !active || !tip.current || !container) return
     const button = owner.getBoundingClientRect(), box = tip.current.getBoundingClientRect()
     setPosition({
       left: Math.max(8, Math.min(button.left + button.width / 2 - box.width / 2, window.innerWidth - box.width - 8)),
@@ -48,12 +61,19 @@ export function ButtonHintLayer({ root, active = true }: { root: RefObject<HTMLE
     })
     const descriptions = owner.getAttribute('aria-describedby')?.split(/\s+/).filter(Boolean) ?? []
     owner.setAttribute('aria-describedby', [...descriptions, id].join(' '))
+    // A message can leave the queue before the pointer leaves its button.
+    const label = owner.getAttribute('data-tooltip')
+    const observer = new MutationObserver(() => {
+      if (target(owner) !== owner || owner.getAttribute('data-tooltip') !== label) hide()
+    })
+    observer.observe(container, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'data-tooltip'] })
     return () => {
+      observer.disconnect()
       const remaining = owner.getAttribute('aria-describedby')?.split(/\s+/).filter(value => value && value !== id) ?? []
       if (remaining.length) owner.setAttribute('aria-describedby', remaining.join(' '))
       else owner.removeAttribute('aria-describedby')
     }
-  }, [owner, active, id])
+  }, [owner, active, id, root, target, hide])
   // Native delegation also sees controls rendered here through a React portal.
   useEffect(() => {
     const header = root.current
@@ -63,7 +83,10 @@ export function ButtonHintLayer({ root, active = true }: { root: RefObject<HTMLE
       const button = target(event.target)
       if (button && button === target(event.relatedTarget)) return
       hide()
-      if (button) timer.current = setTimeout(() => show(button), 250)
+      if (button) {
+        anchor.current = button
+        timer.current = setTimeout(() => show(button), 250)
+      }
     }
     const out = (event: PointerEvent) => { if (target(event.target) !== target(event.relatedTarget)) hide() }
     const focus = (event: FocusEvent) => { const button = target(event.target); if (button) show(button); else hide() }

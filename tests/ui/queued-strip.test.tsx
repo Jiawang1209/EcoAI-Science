@@ -1,8 +1,10 @@
 /**
  * 待发条（调整方向，2026-09-25）：每条三颗常驻按钮；坞里那段不给「到坞里问」。
  */
+import { useRef } from 'react'
+import { ButtonHintLayer } from '../../src/ui/topbar.js'
 import { describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { 待发条 } from "../../src/ui/queued-strip.js"
 
 const 两条 = [
@@ -41,6 +43,23 @@ describe("待发条", () => {
         expect(document.getElementById(指!)?.textContent).toBe(q.text)
       }
     }
+  })
+
+  it("模型取走当前条目时清理提示，保留另一条消息的描述", async () => {
+    const props = { onEdit: async () => {}, onError: () => {} }
+    function Conversation({ items }: { items: typeof 两条 }) {
+      const root = useRef<HTMLDivElement>(null)
+      return <div ref={root}><ButtonHintLayer root={root} /><待发条 items={items} {...props} /></div>
+    }
+    const { rerender } = render(<Conversation items={两条} />)
+    const [first, second] = screen.getAllByRole('button', { name: '取回' })
+    fireEvent.focus(first!)
+    expect(screen.getByRole('tooltip').textContent).toBe('取回')
+    const description = second!.getAttribute('aria-describedby')
+    rerender(<Conversation items={[两条[1]!]} />)
+    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
+    expect(second!.getAttribute('aria-describedby')).toBe(description)
+    expect(document.getElementById(description!)?.textContent).toBe(两条[1]!.text)
   })
 
   it("坞里那段（不给 onToDock）：没有「到坞里问」", () => {
