@@ -2958,10 +2958,13 @@ export class NativeRuntime implements AgentRuntime {
         this.emitUsageIfNew(sessionId)
         // pi persists the exact assistant message object on message_end, before turn_end.
         // A tool result or a synthetic end event must never reuse a previous answer's ID.
-        const leaf = this.sessions.get(sessionId)?.sessionManager.getLeafEntry()
-        const answer = leaf?.type === "message" && leaf.message.role === "assistant" &&
-          leaf.message === e.message && !leaf.message.content.some(block => block.type === "toolCall")
-        this.emit({ kind: "turn_end", sessionId, ...(answer ? { branchEntryId: leaf.id } : {}) })
+        const reply = e.message
+        const leaf = reply?.role === "assistant" ? this.sessions.get(sessionId)?.sessionManager.getLeafEntry() : undefined
+        const answer = leaf?.type === "message" && leaf.message.role === "assistant" && leaf.message === reply &&
+          !leaf.message.content.some(block => block.type === "toolCall") &&
+          leaf.message.content.some(block => block.type === "text" && block.text.trim())
+        const branchEntryId = answer ? leaf.id : undefined
+        this.emit({ kind: "turn_end", sessionId, ...(branchEntryId ? { branchEntryId } : {}) })
         return
       }
       case "error":
