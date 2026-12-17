@@ -4745,7 +4745,7 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
      * 后者是「问了，确实一个都没有」。混成一个空列表，
      * 用户会以为自己的变量丢了。
      */
-    listVariables: async ({ sessionId, language, includePreviewKinds, includeVariableContext }) => {
+    listVariables: async ({ sessionId, language, includePreviewKinds, includeVariableContext, symbol }) => {
       type 变量答复 = ResponseOf<"listVariables">
       const format = (state: 变量答复) => includePreviewKinds || !state.supported ? state : {
         ...state,
@@ -4754,6 +4754,19 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
           const { previewKind: _, ...legacy } = summary
           return legacy
         }),
+      }
+      if (symbol !== undefined) {
+        const kernels = opts.kernels
+        const context = language && kernels?.变量上下文(sessionId, language)
+        if (!kernels || !language || !context) return { supported: false, reason: "当前会话的指定内核未就绪" }
+        const reply = (await kernels.变量(sessionId, language, symbol)) as 变量答复 | undefined
+        if (!reply || !kernels.核对变量上下文(sessionId, language, context)) {
+          return { supported: false, reason: "内核变量已变化，请刷新后重试" }
+        }
+        if (!reply.supported) return reply
+        return format({ ...reply, variables: reply.variables.filter(variable => variable.name === symbol),
+          ...(includeVariableContext ? { variableContext: context } : {}),
+        })
       }
       const v = (await sessions.variables(sessionId)) as 变量答复 | undefined
       if (v) return format(v)

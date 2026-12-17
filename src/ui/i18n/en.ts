@@ -253,6 +253,8 @@ export const EN: Readonly<Record<string, string>> = {
   "可能存在语法错误或未闭合表达式": "Possible syntax error or unclosed expression",
   "当前稿未找到定义，请确认内核中已有此名称": "No definition in this draft. Check whether the name exists in the kernel.",
   "函数参数": "Function parameters",
+  "内核对象预览": "Kernel object preview",
+  "内核对象 · {0}": "Kernel object · {0}",
   "无法确认完整表达式，请手动选择要运行的代码": "A complete expression could not be identified. Select the code to run.",
   "请把光标放在完整函数内，或手动选择代码": "Place the cursor inside a complete function or select the code.",
   "请先用 # %% 分隔代码段": "Separate sections with # %% first.",

@@ -2295,6 +2295,8 @@ export const OPERATIONS = {
         language: z.enum(["python", "R"]).optional(),
         includePreviewKinds: z.literal(true).optional(),
         includeVariableContext: z.literal(true).optional(),
+        /** Exact object key from a script in the shared kernel. */
+        symbol: z.string().min(1).max(256).refine(name => !/[\x00-\x1f\x7f]/.test(name)).optional(),
       })
       .strict(),
     response: z.discriminatedUnion("supported", [

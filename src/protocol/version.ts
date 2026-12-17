@@ -621,7 +621,8 @@
 /** 8.73: inline suggestions from the current native session model. */
 /** 8.74: stream a native model rewrite of the active script selection. */
 /** 8.75: review and apply one model proposal across selected script drafts. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.75"
+/** 8.76: look up one named object in an idle shared kernel for script previews. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.76"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 

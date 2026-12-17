@@ -153,11 +153,71 @@ export function parseRVariables(raw: string | undefined): VariableSummary[] | un
  * **别的语言如实回 `undefined`**，界面据此说「这个内核暂不支持」——
  * **不返回空列表**：那会被读成「没有变量」。
  */
-export function probeExpressionFor(language: string | undefined): string | undefined {
+export function probeExpressionFor(language: string | undefined, symbol?: string): string | undefined {
+  if (symbol !== undefined) {
+    const hex = Buffer.from(symbol, 'utf8').toString('hex')
+    if (language === 'python') return pythonObjectProbe(hex)
+    if (language === 'R') return rObjectProbe(hex)
+    return undefined
+  }
   if (language === "python") return PYTHON_PROBE
   if (language === "R") return R_PROBE
   return undefined
 }
+
+// Hover looks up an exact key in the shared namespace. It never evaluates draft text
+// or uses a custom object's repr, __dir__, or property getters to build a preview.
+const pythonObjectProbe = (hex: string) => `__import__('base64').b64encode(__import__('json').dumps([
+  b.dict(name=key, type=label, dimensions=dimensions, preview=preview[:${PREVIEW_MAX}],
+       previewTruncated=b.len(preview)>${PREVIEW_MAX})
+  for b in [__import__('builtins')]
+  for key in [b.bytes.fromhex('${hex}').decode('utf-8')]
+  if key in globals() and not key.startswith('_') and key not in ('In','Out','exit','quit','get_ipython')
+  for value in [globals()[key]]
+  for typ in [b.type(value)]
+  for label in [b.type.__getattribute__(typ,'__name__')]
+  for modules in [__import__('sys').modules]
+  for frame in [b.any(typ is b.vars(modules[lib]).get(cls) for lib,cls in
+    (('pandas','DataFrame'),('geopandas','GeoDataFrame'),('pandas','Series')) if lib in modules)]
+  for array in ['numpy' in modules and typ is b.vars(modules['numpy']).get('ndarray')]
+  for dimensions in [' × '.join(b.map(b.str,value.shape)) if frame or array else
+    b.str(b.len(value)) if b.any(typ is cls for cls in (b.list,b.tuple,b.dict,b.set,b.str)) else None]
+  for preview in [
+    ', '.join(n[:36] for n in value.columns[:8] if b.type(n) is b.str) if frame and b.hasattr(value,'columns') else
+    b.str(value.dtype) if array or frame else
+    ', '.join(k[:36] for k in __import__('itertools').islice(value,8) if b.type(k) is b.str) if typ is b.dict else
+    ', '.join((b.str(v)[:36] if b.any(b.type(v) is cls for cls in (b.float,b.str,b.bool)) or
+      b.type(v) is b.int and v.bit_length()<1024 else b.type.__getattribute__(b.type(v),'__name__')) for v in value[:6])
+      if typ is b.list or typ is b.tuple else
+    value[:${PREVIEW_MAX + 1}] if typ is b.str else
+    b.str(value) if typ is b.float or typ is b.bool or value is None or typ is b.int and value.bit_length()<1024 else
+    '('+', '.join(value.__code__.co_varnames[:value.__code__.co_argcount])+')'
+      if typ is __import__('types').FunctionType else label
+  ]
+]).encode('utf-8')).decode('ascii')`.replace(/\n\s*/g, ' ')
+
+const rObjectProbe = (hex: string) => `base::local({
+  key <- rawToChar(as.raw(c(${hex.match(/../g)?.map(byte => '0x' + byte).join(',') ?? ''})))
+  Encoding(key) <- "UTF-8"
+  target <- globalenv()
+  if (!nzchar(key) || !exists(key, target, inherits = FALSE) || bindingIsActive(key, target)) "" else {
+    value <- get(key, target, inherits = FALSE)
+    dimensions <- attr(value, "dim", exact = TRUE)
+    fields <- attr(value, "names", exact = TRUE)
+    if (is.null(dimensions)) {
+      dimensions <- if (inherits(value, "data.frame")) c(.row_names_info(value, 2L), length(fields)) else
+        if (!isS4(value)) length(unclass(value)) else integer()
+    }
+    preview <- if (is.function(value)) paste(deparse(args(value), nlines = 1L), collapse = " ") else
+      if (length(fields)) paste(substr(utils::head(fields, 8L), 1L, 36L), collapse = ", ") else
+      if (is.atomic(value) && !is.object(value)) paste(substr(utils::head(value, 6L), 1L, ${PREVIEW_MAX + 1}L), collapse = ", ") else
+      class(value)[1L]
+    preview <- gsub("[[:cntrl:]]", " ", preview)
+    record <- paste(key, class(value)[1L], paste(dimensions, collapse = "x"),
+                    substr(preview, 1L, ${PREVIEW_MAX}L), nchar(preview) > ${PREVIEW_MAX}L, sep = "\\037")
+    paste(sprintf("%02x", as.integer(charToRaw(enc2utf8(record)))), collapse = "")
+  }
+}, envir = base::new.env(parent = base::baseenv()))`
 
 /** 按语言挑解析器。**两种编码，两个解析器**——各自都简单，合成一个反而绕 */
 export function parseVariablesFor(

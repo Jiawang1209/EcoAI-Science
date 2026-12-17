@@ -10084,6 +10084,15 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
   border-radius: var(--dawn-radius-sm); box-shadow: var(--dawn-shadow-float);
   font: var(--dawn-fs-sub)/1.6 var(--dawn-font-mono); white-space: pre-wrap; overflow-wrap: anywhere;
 }
+.code-editor-code .cm-tooltip-hover:has(.cm-kernel-object-preview) {
+  max-width: min(30rem, calc(100vw - 2rem)); padding: var(--dawn-space-2) var(--dawn-space-3);
+  border: var(--dawn-hairline) solid var(--dawn-stroke-float);
+  border-radius: var(--dawn-radius-sm); box-shadow: var(--dawn-shadow-float);
+  font-size: var(--dawn-fs-sub); overflow-wrap: anywhere;
+}
+.code-editor-code .cm-kernel-object-preview strong,
+.code-editor-code .cm-kernel-object-preview code { display: block; }
+.code-editor-code .cm-kernel-object-preview code { white-space: pre-wrap; }
 .code-editor-code .cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--dawn-accent-soft); color: var(--dawn-text-1); }
 .code-editor-code .cm-completionMatchedText { color: var(--dawn-accent); text-decoration: none; font-weight: var(--dawn-weight-semibold); }
 .code-editor-code .cm-completionDetail { color: var(--dawn-text-3); }

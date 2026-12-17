@@ -57,6 +57,7 @@ function 假对话内核(转发: (对话: string, 语言: "python" | "R", 事件
     /** 给了就把下一轮 `执行` 挂在这个 promise 上——让用例在「跑到一半」时按中断 */
     下一轮等: undefined as Promise<void> | undefined,
     变量答复: undefined as unknown,
+    变量修订: 0,
     有(对话: string, 语言: "python" | "R") { return 台.has(键(对话, 语言)) },
     列(对话: string): ("python" | "R")[] {
       return (["python", "R"] as const).filter((l) => 台.has(键(对话, l)))
@@ -89,7 +90,14 @@ function 假对话内核(转发: (对话: string, 语言: "python" | "R", 事件
       if (!this.有(对话, 语言)) throw new Error(`没有这台内核：${语言}`)
       this.中断过.push([对话, 语言])
     },
-    async 变量(对话: string, 语言: "python" | "R") {
+    变量上下文(对话: string, 语言: "python" | "R") {
+      return this.有(对话, 语言) ? { instance: 键(对话, 语言), revision: this.变量修订 } : undefined
+    },
+    核对变量上下文(对话: string, 语言: "python" | "R", previous: { instance: string; revision: number }) {
+      const current = this.变量上下文(对话, 语言)
+      return current?.instance === previous.instance && current.revision === previous.revision
+    },
+    async 变量(对话: string, 语言: "python" | "R", _symbol?: string) {
       return this.有(对话, 语言) ? this.变量答复 : undefined
     },
   }
@@ -771,6 +779,26 @@ describe("真实后端 · 经服务端端到端", () => {
     expect(await ctx.backend.listVariables({ sessionId: sid, includePreviewKinds: true })).toEqual({ supported: true, variables: [model] })
     // 指名一台没起过的：不是「没内核」，是「这台没起」
     expect(await ctx.backend.listVariables({ sessionId: sid, language: "python" })).toMatchObject({ supported: false, reason: /python/i })
+  })
+
+  it("looks up only the requested object and discards the reply after a kernel revision change", async () => {
+    const sid = await 开一段(repo)
+    ctx.events.subscribe(sid)
+    const request = { sessionId: sid, language: "R" as const, symbol: "样点" }
+    const object = { name: "样点", type: "data.frame", preview: "season", previewTruncated: false }
+    const variables = vi.spyOn(ctx.fakeKernels, "变量")
+    expect(await ctx.backend.listVariables(request)).toMatchObject({ supported: false })
+    expect(variables).not.toHaveBeenCalled()
+    ctx.fakeKernels.下一轮输出 = [{ kind: "status", state: "idle" }]
+    await ctx.backend.runInKernel({ sessionId: sid, language: "R", code: "1" })
+    ctx.fakeKernels.变量答复 = { supported: true, variables: [object, { ...object, name: "other" }] }
+    expect(await ctx.backend.listVariables(request)).toEqual({ supported: true, variables: [object] })
+    expect(variables).toHaveBeenLastCalledWith(sid, "R", "样点")
+    variables.mockImplementationOnce(async () => {
+      ctx.fakeKernels.变量修订++
+      return { supported: true, variables: [object] }
+    })
+    expect(await ctx.backend.listVariables(request)).toMatchObject({ supported: false })
   })
 
   it("pty 会话 runInKernel → invalid_request「这种会话没有内核」", async () => {

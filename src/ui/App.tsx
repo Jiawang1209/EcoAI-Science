@@ -3940,6 +3940,16 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     save: (scope, path, text, expectedVersion) => client.get('saveCodeDocument', { ...scope.owner, path: editorDocumentPath(scope, path), text, expectedVersion }),
     run: (scope, language, code) => client.get('runInKernel', { sessionId: scope.sessionId!, language, code }),
   }), [client])
+  const editorKernelRevisions = useMemo(() => {
+    const revisions: Partial<Record<"python" | "R", string>> = {}
+    for (const kernel of 对话内核 ?? []) {
+      const lastRun = 笔记本cells.findLast(cell => cell.languageKnown && cell.language === kernel.language)
+      if (kernel.state === "idle" && lastRun?.status !== "running") {
+        revisions[kernel.language] = JSON.stringify([sessionId, kernel.kernelInstanceId, lastRun?.id])
+      }
+    }
+    return revisions
+  }, [sessionId, 对话内核, 笔记本cells])
   useEffect(() => watchDraftRecovery(codeEditor, fail), [codeEditor])
   const loadExecutionEnvironment = useCallback(async (language: "R" | "python", instanceId: string) => {
     if (!sessionId) return undefined
@@ -6550,6 +6560,13 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
               <Suspense fallback={<Loader label={t("正在打开代码编辑器")} />}>
               <CodeEditorPanel store={codeEditor} scopeKey={editorScope?.key ?? ''} cells={笔记本cells} onClose={closeCodeEditor}
                 loadExecutionEnvironment={session?.kind === "native" ? loadExecutionEnvironment : undefined}
+                kernelObjects={sessionId && session?.kind === "native" && !session.remote ? {
+                  revisions: editorKernelRevisions,
+                  load: async (language, symbol) => {
+                    const response = await client.get<ResponseOf<"listVariables">>("listVariables", { sessionId, language, symbol })
+                    return response.supported ? response.variables[0] : undefined
+                  },
+                } : undefined}
                 findScriptContent={editorScope && !editorScope.owner.connectionId ? (query, excludePaths) => {
                   const { sessionId, projectId } = editorScope.owner
                   return client.get<import("../protocol/script-content-search.js").ScriptContentResult>("searchScriptContent", { sessionId, projectId, query, excludePaths })

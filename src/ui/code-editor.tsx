@@ -32,7 +32,7 @@ import { supportsDraftRecovery } from './code-draft-recovery.js'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { useStore } from '@nanostores/react'
 import { Compartment, EditorSelection, EditorState, type StateEffect } from '@codemirror/state'
-import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
+import { EditorView, closeHoverTooltips, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
 import { defaultKeymap, history, historyField, historyKeymap, indentWithTab, isolateHistory } from '@codemirror/commands'
 import { bracketMatching, foldAll, foldGutter, foldKeymap, unfoldAll, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language'
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
@@ -41,6 +41,7 @@ import { codeHighlighting, codeLanguage, tidyCodeIndentation, exactWholeDocument
 import { codeCompletion } from './code-editor-completion.js'
 import { editorScriptDiagnostics } from './editor-script-diagnostics.js'
 import { editorScriptSignature } from './editor-script-signature.js'
+import { editorKernelObjectHover, type EditorKernelObject, type EditorKernelObjectPort } from './editor-kernel-objects.js'
 import { Button, EmptyState } from './primitives.js'
 import { 关闭图标 } from './icons.js'
 import { KernelOutputRow } from './views.js'
@@ -56,12 +57,14 @@ const draftHistories = new WeakMap<CodeEditorStore, Map<string, {
 
 const storageExhausted = msgid("磁盘空间或配额不足，未保存。请释放空间后重试，当前草稿仍在编辑器中。")
 
-function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCommands, onSearchProject, editor, inline, autoInline, reportInline, label }: {
+function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCommands, onSearchProject, editor, inline, autoInline, reportInline, label, kernelRevision, loadObject }: {
   document: CodeDocument; store: CodeEditorStore; wordWrap: boolean; editorZoom: number; onSave: () => void; onRun: (mode?: ScriptRunMode) => void; onCommands: () => void; onSearchProject?: (() => void) | undefined; editor: RefObject<EditorView | null>
   label?: string | undefined
   inline?: InlineCompletionPort | undefined
   autoInline: boolean
   reportInline: (status?: InlineCompletionStatus) => void
+  kernelRevision?: string | undefined
+  loadObject?: ((name: string) => Promise<EditorKernelObject | undefined>) | undefined
 }) {
   const locale = useStore($lang)
   const accessibility = useRef(new Compartment())
@@ -79,6 +82,8 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
   const callbacks = useRef({ onSave, onRun, onCommands, onSearchProject }); callbacks.current = { onSave, onRun, onCommands, onSearchProject }
   const inlineConfig = useRef({ inline, autoInline, reportInline })
   inlineConfig.current = { inline, autoInline, reportInline }
+  const objectQuery = useRef({ revision: kernelRevision, load: loadObject })
+  objectQuery.current = { revision: kernelRevision, load: loadObject }
   useLayoutEffect(() => {
     if (!host.current) return
     const language = codeLanguage(document.language)
@@ -115,6 +120,7 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
         bracketMatching(), closeBrackets(), foldGutter(), indentOnInput(), highlightSelectionMatches(),
         syntaxHighlighting(codeHighlighting), language, codeCompletion(document.language),
         editorScriptDiagnostics(document.language), editorScriptSignature(document.language),
+        editorKernelObjectHover(document.language, () => objectQuery.current),
         accessibility.current.of(editorLabels()),
         keymap.of([
           { key: 'Mod-d', preventDefault: true, stopPropagation: true, run: view => !view.composing && selectNextOccurrence(view) },
@@ -197,6 +203,9 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
   useEffect(() => {
     editor.current?.dispatch({ effects: wrapping.current.reconfigure(wordWrap ? EditorView.lineWrapping : []) })
   }, [wordWrap, editor])
+  useLayoutEffect(() => {
+    editor.current?.dispatch({ effects: closeHoverTooltips })
+  }, [editor, kernelRevision])
   useEffect(() => {
     editor.current?.dispatch({effects: accessibility.current.reconfigure(editorLabels())})
   }, [locale, editor, label])
@@ -216,7 +225,7 @@ type ScriptTool =
   | { id: string; kind: 'imports'; source: CodeDocument; change: ImportSuggestion; lines: ScriptDiffLine[] }
   | { id: string; kind: 'selection-rewrite'; source: SelectionRewriteSource }
 
-export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, previewFormat, findProjectScripts, findScriptContent, inlineCompletion, selectionRewrite, projectRewrite }: {
+export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, previewFormat, findProjectScripts, findScriptContent, inlineCompletion, selectionRewrite, projectRewrite, kernelObjects }: {
   store: CodeEditorStore
   scopeKey: string
   cells: readonly Cell[]
@@ -229,6 +238,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   inlineCompletion?: InlineCompletionPort | undefined
   selectionRewrite?: SelectionRewritePort | undefined
   projectRewrite?: ProjectRewritePort | undefined
+  kernelObjects?: EditorKernelObjectPort | undefined
   findProjectScripts?: FindProjectScripts | undefined
   findScriptContent?: FindProjectScriptContent | undefined
   loadExecutionEnvironment?: LoadExecutionEnvironment | undefined
@@ -645,11 +655,15 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     <div className="code-editor-panes" data-split={split ? true : undefined}>
       {(split ?? [doc.id]).map((id, index) => {
         const draft = docs[id]!
+        const kernelLanguage = draft.language === 'R' || draft.language === 'python' ? draft.language : undefined
+        const kernelPort = draft.scope.kind === 'native' && !draft.scope.owner.connectionId && !draft.running ? kernelObjects : undefined
         const activate = () => { if (store.current(scopeKey)?.id !== id) store.activateDocument(scopeKey, id) }
         return <div className="code-editor-pane" key={id} data-active={id === doc.id} onFocusCapture={activate}>
           <CodeInput document={draft} store={store} wordWrap={wordWrap} editorZoom={editorZoom} editor={viewFor(id)}
             label={split ? (index ? t('右栏') : t('左栏')) + ' · ' +
               scriptTabName(draft, scopeDocuments.indexOf(draft)) : undefined}
+            kernelRevision={kernelLanguage && kernelPort?.revisions[kernelLanguage]}
+            loadObject={kernelPort && kernelLanguage ? name => kernelPort.load(kernelLanguage, name) : undefined}
             inline={inlineCompletion} autoInline={automaticInlineFor === id}
             reportInline={status => {
               if (store.current(scopeKey)?.id !== id || currentScope.current !== scopeKey) return
