@@ -65,12 +65,17 @@ for (const language of ['python', 'R'] as const) {
     await item('运行统计摘要').click()
     await expect(page.locator('.turns .kout-text').last()).toContainText('biomass')
 
-    const captured = await page.evaluate(async args => {
+    // Summary output may stream before the kernel is idle and its revision is available.
+    const readGuard = () => page.evaluate(async args => {
       const result = await window.dawn!.invoke('listVariables', args)
-      return result.data as ResponseOf<'listVariables'>
+      const captured = result.data as ResponseOf<'listVariables'>
+      return captured.supported ? captured.variableContext : undefined
     }, { sessionId, language, includeVariableContext: true })
-    const guard = captured.supported ? captured.variableContext : undefined
-    expect(guard).toBeTruthy()
+    let guard: Awaited<ReturnType<typeof readGuard>>
+    await expect.poll(async () => {
+      guard = await readGuard()
+      return guard
+    }).toBeTruthy()
     await run(language === 'R' ? 'score <- 97' : 'score = 97')
     const stale = await page.evaluate(args => window.dawn!.invoke('runInKernel', args),
       { sessionId, language, code: 'print("STALE_SENTINEL")', variableGuard: guard })
