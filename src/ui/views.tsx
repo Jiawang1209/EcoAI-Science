@@ -6473,6 +6473,7 @@ function TranscriptRowImpl({
          */}
         <AgentMarkdown
           sourceId={item.id}
+          executable={!mine && item.final && !item.progress}
           text={mine ? linkedPrompt ? displayRouteMessage(linkedPrompt.instruction) : displayRouteMessage(item.text) : item.text}
           streaming={!mine && !item.final}
           {...(mine ? { className: "text" } : {})}

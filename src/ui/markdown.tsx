@@ -57,16 +57,51 @@ import { observeCodeBlockVisibility } from "./code-block-visibility.js"
 import { CODE_LANGUAGES } from "./code-languages.js"
 import { CodeEditingContext, noScriptEdits } from './code-editing-context.js'
 import { Button } from './primitives.js'
+import { 差异图标, 刷新图标, 运行图标 } from './icons.js'
 import { fileReferencePlugin, markdownFilePath, MarkdownFileImage, type MarkdownFileContext } from './markdown-files.js'
 
 const MarkdownStreamingContext = createContext(false)
 const MarkdownCodeSourceContext = createContext('')
+const MarkdownExecutableContext = createContext(false)
+
+function ReplyCodeRun({ run, language, code }: {
+  run: (language: 'python' | 'R', code: string) => Promise<string | undefined>
+  language: 'python' | 'R'
+  code: string
+}) {
+  const pending = useRef(false)
+  const [running, setRunning] = useState(false)
+  const [cellId, setCellId] = useState<string>()
+  const [error, setError] = useState<string>()
+  const label = running ? t("运行中…") : cellId ? t("重跑此代码块") : t("运行此代码块")
+  const start = async () => {
+    if (pending.current) return
+    pending.current = true
+    setRunning(true)
+    setError(undefined)
+    try { setCellId(await run(language, code)) }
+    catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)) }
+    finally { pending.current = false; setRunning(false) }
+  }
+  return <>
+    {cellId ? <Button size="sm" variant="ghost" className="code-edit-action"
+      onClick={event => event.currentTarget.closest('.conversation')?.querySelector(`[data-cell-id="${CSS.escape(cellId)}"]`)?.scrollIntoView({ block: 'center' })}>
+      {t("查看本次执行")}
+    </Button> : null}
+    <Button size="icon" variant="ghost" className="code-edit-action" aria-label={label} data-tooltip={label}
+      disabled={running} onClick={() => void start()}>
+      {cellId ? <刷新图标 /> : <运行图标 />}
+    </Button>
+    {error ? <span className="code-block-run-error" role="alert">{error}</span> : null}
+  </>
+}
 
 function LazyCodeRenderer({ code, language: rawLanguage, isIncomplete }: CustomRendererProps) {
   const language = rawLanguage.toLowerCase()
   useStore($lang)
   const waitForTurn = useContext(MarkdownStreamingContext)
   const editing = useContext(CodeEditingContext)
+  const executable = useContext(MarkdownExecutableContext)
   useStore(editing?.editStatus ?? noScriptEdits)
   const prefix = useContext(MarkdownCodeSourceContext)
   // Stable across transcript remounts/session switches; identical blocks in one message share a draft.
@@ -82,7 +117,12 @@ function LazyCodeRenderer({ code, language: rawLanguage, isIncomplete }: CustomR
   const deferHighlight = waitForTurn || isIncomplete || !visible
   const reply = editing?.editReply?.(prefix)
   const editLabel = reply?.status === 'expired' ? t("修改请求已失效") : reply?.status === 'applied' ? t("回到原脚本") : t("查看差异")
-  const edit = editing ? reply ? <Button className="code-edit-action" variant="ghost" size="sm" disabled={waitForTurn || isIncomplete || reply.status === 'expired'} onClick={event => {
+  const runLanguage = /^(?:py|python3?)$/.test(language) ? 'python' : language === 'r' ? 'R' : undefined
+  const run = executable && editing?.runReplyCode && runLanguage && !deferHighlight &&
+    (!reply || reply.status === 'pending') && code.trim() && code.length <= 128000
+    ? <ReplyCodeRun key={source} run={editing.runReplyCode} code={code} language={runLanguage} /> : null
+  const review = reply?.status === 'pending'
+  const edit = editing ? reply ? <Button className="code-edit-action" variant="ghost" size={review ? "icon" : "sm"} aria-label={editLabel} data-tooltip={review ? editLabel : undefined} disabled={waitForTurn || isIncomplete || reply.status === 'expired'} onClick={event => {
     if (!reply.requestId) return
     if (reply.status === 'applied') editing.returnToScript?.(reply.requestId)
     else {
@@ -90,7 +130,7 @@ function LazyCodeRenderer({ code, language: rawLanguage, isIncomplete }: CustomR
       event.currentTarget.focus({ preventScroll: true })
       editing.reviewCode?.({ requestId: reply.requestId, code, language: language ?? 'text' })
     }
-  }}>{editLabel}</Button> : <Button className="code-edit-action" variant="ghost" size="sm" disabled={waitForTurn || isIncomplete} onClick={() => editing.openCode({ code, language: language ?? 'text', source })}>{t("在旁边编辑")}</Button> : null
+  }}>{review ? <差异图标 /> : editLabel}</Button> : <Button className="code-edit-action" variant="ghost" size="sm" disabled={waitForTurn || isIncomplete} onClick={() => editing.openCode({ code, language: language ?? 'text', source })}>{t("在旁边编辑")}</Button> : null
   return (
     <div data-code-highlighted={String(!deferHighlight)} ref={element}>
       {deferHighlight ? (
@@ -107,6 +147,7 @@ function LazyCodeRenderer({ code, language: rawLanguage, isIncomplete }: CustomR
         </CodeBlockContainer>
       ) : (
         <CodeBlock code={code} language={language}>
+          {run}
           {edit}
           <CodeBlockDownloadButton code={code} language={language} />
           <CodeBlockCopyButton code={code} />
@@ -234,6 +275,7 @@ export function AgentMarkdown({
   onOpenLocal,
   file,
   sourceId,
+  executable = false,
 }: {
   text: string
   streaming: boolean
@@ -244,6 +286,7 @@ export function AgentMarkdown({
   onOpenLocal?: (url: string) => void
   file?: MarkdownFileContext | undefined
   sourceId?: string | undefined
+  executable?: boolean
   /**
    * 额外的类名，落在**同一个元素**上（2026-08-14）。
    *
@@ -264,6 +307,7 @@ export function AgentMarkdown({
   return (
     <div className={className ? `md ${className}` : "md"}>
       <渲染兜底 text={text}>
+        <MarkdownExecutableContext.Provider value={executable}>
         <MarkdownStreamingContext.Provider value={streaming}>
         <MarkdownCodeSourceContext.Provider value={sourceId ?? text}>
           <Streamdown
@@ -287,6 +331,7 @@ export function AgentMarkdown({
           </Streamdown>
         </MarkdownCodeSourceContext.Provider>
         </MarkdownStreamingContext.Provider>
+        </MarkdownExecutableContext.Provider>
       </渲染兜底>
     </div>
   )

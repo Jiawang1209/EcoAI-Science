@@ -719,6 +719,14 @@ function 描边壳({ children, className }: { children: React.ReactNode; classNa
   )
 }
 
+export function 运行图标() {
+  return <描边壳><path d="M4 2.5a.5.5 0 0 1 .76-.43l9 5.5a.5.5 0 0 1 0 .86l-9 5.5A.5.5 0 0 1 4 13.5Z" /></描边壳>
+}
+
+export function 差异图标() {
+  return <描边壳><path d="M4 8h4M6 6v4m4 2h4M2.5 2.5h11v11h-11z" /></描边壳>
+}
+
 export function 分支图标() {
   return <描边壳>
     <path d="M2 8h2.5c4.3 0 4.3-5 8-5H14m-3-2 3 2-2.5 2.8M6 7.8C9 8.5 9 13 12.5 13H14m-2.5-2.7L14 13l-3 2" />

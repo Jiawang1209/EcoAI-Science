@@ -10544,3 +10544,5 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 
 .pdf-reader-body:has(.pdf-translated-page) > .pdf-reader-viewport { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
 .pdf-translation-panel:has(.pdf-translated-page) { flex: 1; max-width: none; min-height: 0; border: 0; }
+
+.code-block-run-error { color: var(--dawn-danger); font-size: var(--dawn-fs-meta); overflow-wrap: anywhere; }

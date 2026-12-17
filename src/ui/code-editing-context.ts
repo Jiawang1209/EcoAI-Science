@@ -7,6 +7,7 @@ export const noScriptEdits = atom<unknown>(undefined)
 export const CodeEditingContext = createContext<{
   openCode: (source: { code: string; language: string; source: string }) => void
   openFile: (path: string) => void
+  runReplyCode?: ((language: "python" | "R", code: string) => Promise<string | undefined>) | undefined
   editReply?: (replyId: string) => { status: 'pending' | 'applied' | 'expired'; requestId?: string } | undefined
   reviewCode?: (source: { requestId: string; code: string; language: string }) => void
   returnToScript?: (requestId: string) => void
@@ -19,6 +20,7 @@ type CodeEditingActions = NonNullable<ContextType<typeof CodeEditingContext>>
 export function useStableCodeEditing(actions: CodeEditingActions | undefined, scopeKey: string | undefined): CodeEditingActions | undefined {
   const current = useRef({actions,scopeKey})
   current.current = {actions,scopeKey}
+  const canRunReplyCode = Boolean(actions?.runReplyCode)
   const stable = useMemo<CodeEditingActions>(() => ({
     editStatus: actions?.editStatus,
     editReply: replyId => current.current.scopeKey === scopeKey ? current.current.actions?.editReply?.(replyId) : undefined,
@@ -26,6 +28,9 @@ export function useStableCodeEditing(actions: CodeEditingActions | undefined, sc
     returnToScript: requestId => { if (current.current.scopeKey === scopeKey) current.current.actions?.returnToScript?.(requestId) },
     openCode: source => { if (current.current.scopeKey === scopeKey) current.current.actions?.openCode(source) },
     openFile: path => { if (current.current.scopeKey === scopeKey) current.current.actions?.openFile(path) },
-  }), [scopeKey, actions?.editStatus])
+    runReplyCode: canRunReplyCode ? async (language, code) => {
+      if (current.current.scopeKey === scopeKey) return current.current.actions?.runReplyCode?.(language, code)
+    } : undefined,
+  }), [scopeKey, actions?.editStatus, canRunReplyCode])
   return actions ? stable : undefined
 }

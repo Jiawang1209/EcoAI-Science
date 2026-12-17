@@ -374,3 +374,30 @@ test.describe('review separated changes in a scientific script', () => {
     await expect.poll(() => source(editor)).toBe(draft)
   })
 })
+
+test.describe('independent run of a pending script suggestion', () => {
+  test.use({ dawnOptions: { reply: '```python\nprint(21 * 2)\n```', realKernels: true } })
+  test('runs and reruns the pending reply without changing the original draft', async ({ dawn }) => {
+    const python = process.env.DAWN_TEST_PYTHON
+    test.skip(!python || !existsSync(python), '缺少显式测试 Python')
+    const configured = await dawn.page.evaluate(path => window.dawn!.invoke('setInterpreter', { language: 'python', path }), python!)
+    expect(configured.ok).toBe(true)
+    const { page, pane, editor, chat } = await openInitial(dawn, '对照观测值计算')
+    const original = 'value = 20\nprint(value)'
+    await replaceEditorSource(editor, original)
+    await selectLastLine(editor)
+    await pane.getByRole('button', { name: '带入对话', exact: true }).click()
+    await chat.fill('给出独立计算示例。\n\n' + await chat.inputValue())
+    await page.getByRole('button', { name: '发送', exact: true }).click()
+    const answer = page.locator('main.main .turn.agent').last()
+    await answer.getByRole('button', { name: '运行此代码块', exact: true }).click()
+    const rerun = answer.getByRole('button', { name: '重跑此代码块', exact: true })
+    await expect(rerun).toBeEnabled({ timeout: 45000 })
+    await rerun.click()
+    await expect(rerun).toBeEnabled({ timeout: 45000 })
+    await expect(page.locator('main.main .kout-text').filter({ hasText: '42' })).toHaveCount(2)
+    await expect.poll(() => source(editor)).toBe(original)
+    await answer.getByRole('button', { name: '查看差异', exact: true }).click()
+    await expect(page.getByRole('dialog', { name: '审阅脚本修改' })).toContainText('print(21 * 2)')
+  })
+})

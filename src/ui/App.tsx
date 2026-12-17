@@ -3950,8 +3950,21 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     document.addEventListener('keydown', shortcut)
     return () => document.removeEventListener('keydown', shortcut)
   }, [])
+  const runningReplyCode = useRef(new Set<string>())
   const codeEditing = useStableCodeEditing(editorScope ? {
     editStatus: codeEditor.$editStatus,
+    ...(sessionId && session?.kind === 'native' && !session.remote ? {
+      runReplyCode: async (language: 'python' | 'R', code: string) => {
+        if ($activeSessionId.get() !== sessionId || editorScopeRef.current?.key !== editorScope.key) return
+        if (runningReplyCode.current.has(sessionId)) throw new Error(t("代码正在执行，请等待当前执行结束"))
+        runningReplyCode.current.add(sessionId)
+        try {
+          return (await client.get<{ cellId: string }>('runInKernel', { sessionId, language, code })).cellId
+        } finally {
+          runningReplyCode.current.delete(sessionId)
+        }
+      },
+    } : {}),
     editReply: (replyId: string) => {
       const items = 主槽.$items.get()
       const pending = scriptEditForReply(codeEditor.$editRequests.get(), items, editorScope.key, replyId)
