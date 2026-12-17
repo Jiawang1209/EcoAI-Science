@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { test, expect, 在项目里开会话, 进坞 } from "./fixtures.js"
+import { test, expect, 在项目里开会话, 进坞, 展开过程 } from "./fixtures.js"
 
 type StoredTeam = {
   captainSessionId: string
@@ -28,9 +28,9 @@ test("native captain selects configured Bots and delivers executed dependency re
   await composer.fill("Bot协作验收：请根据已有 Bot 的职责组队，检查 input.csv，执行回归并交付脚本、说明和图表。")
   await composer.press("Enter")
   const process = main.locator(".response-process").first()
-  await expect(process).toBeVisible()
-  const processHead = process.locator(".response-process-head")
-  if (await processHead.getAttribute("aria-expanded") === "false") await processHead.click()
+  // 完成后的工具明细位于执行过程的阶段内，等待首轮收尾再展开。
+  await expect(process).toHaveAttribute("data-complete", "true", { timeout: 45_000 })
+  await 展开过程(main)
   for (const tool of ["bot_list", "team_create"]) {
     await expect(process.locator(`.tool[data-tool-name="${tool}"][data-status="ok"]`).first()).toBeVisible()
   }
