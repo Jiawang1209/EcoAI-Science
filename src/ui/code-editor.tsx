@@ -8,6 +8,7 @@ import { KernelPlotGallery } from './kernel-plot-gallery.js'
 import { ScriptResearchArchiveActions } from './script-research-archive-actions.js'
 import type { LoadExecutionEnvironment } from './execution-reproduction-pack.js'
 import { ScriptExecutionHistory } from './code-run-comparison.js'
+import { EditorExperimentRecords } from './editor-experiment-records.js'
 import { isKernelPlotOutput } from './kernel-plot-model.js'
 import { normalizeFilePath } from './file-navigation.js'
 import { CodeEditorDiff } from "./code-editor-diff.js"
@@ -297,6 +298,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
       {debugAvailable ? <Button variant="ghost" size="sm" aria-expanded={debugFor === doc.id}
         onClick={() => setDebugFor(current => current === doc.id ? undefined : doc.id)}>{t("断点调试")}</Button> : null}
       {canRecover ? <Button size="sm" variant="ghost" aria-expanded={recoveryOpen} onClick={() => setOpenRecoveryFor(recoveryOpen ? undefined : doc.id)}>{t("草稿版本")}</Button> : null}
+      {!runReason && doc.scope.sessionId ? <EditorExperimentRecords key={doc.id} doc={doc} cells={cells} store={store} /> : null}
       <Button size="sm" variant="ghost" aria-expanded={doc.outputOpen} onClick={() => store.toggleOutput(doc.id)}>{t("运行结果")}</Button>
     </footer>
     {analyzeCode && !runReason && analysisFor === doc.id && !doc.scope.owner.connectionId ?

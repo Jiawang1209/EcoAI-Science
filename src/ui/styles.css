@@ -10659,3 +10659,17 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .editor-analysis-panel p, .editor-analysis-panel pre, .editor-analysis-locations { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .editor-analysis-locations { padding: 0; list-style: none; }
 .editor-analysis-locations button { height: auto; text-align: start; white-space: normal; }
+
+.code-experiment-dialog { width: min(760px, calc(100vw - var(--dawn-space-6))); }
+.code-experiment-dialog form, .code-experiment-dialog details { margin-block: var(--dawn-space-3); }
+.code-experiment-dialog form { display: grid; gap: var(--dawn-space-2); }
+.code-experiment-dialog summary { cursor: pointer; font-weight: var(--dawn-weight-semibold); overflow-wrap: anywhere; }
+.code-experiment-dialog :is(.code-experiment-form, .code-experiment-fields) {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: var(--dawn-space-2);
+}
+.code-experiment-dialog :is(.code-experiment-source, label) { display: grid; gap: var(--dawn-space-1); min-width: 0; }
+.code-experiment-dialog .control { width: 100%; min-width: 0; }
+.code-experiment-dialog .code-experiment-fields { margin: var(--dawn-space-2) 0; }
+.code-experiment-dialog dd { margin: 0; overflow-wrap: anywhere; }
+.code-experiment-preview { white-space: pre-wrap; overflow: auto; max-height: 12rem; margin: 0; }
+.code-experiment-actions { display: flex; gap: var(--dawn-space-2); flex-wrap: wrap; }
