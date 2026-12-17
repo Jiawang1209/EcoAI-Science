@@ -30,6 +30,11 @@ describe("协议版本", () => {
     expect(WORKBENCH_PROTOCOL_VERSION).toMatch(/^\d+\.\d+$/)
   })
 
+  it("使用 expectedCellId 的客户端要求服务端支持执行来源校验", () => {
+    expect(isCompatible(WORKBENCH_PROTOCOL_VERSION, "8.79")).toBe(false)
+    expect(isCompatible("8.79", WORKBENCH_PROTOCOL_VERSION)).toBe(true)
+  })
+
   it("同 major、UI 的 minor 不高于服务端 → 兼容", () => {
     expect(isCompatible("1.0", "1.0")).toBe(true)
     expect(isCompatible("1.0", "1.3")).toBe(true) // 服务端更新，向后兼容

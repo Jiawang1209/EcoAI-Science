@@ -3602,6 +3602,7 @@ export const EN: Readonly<Record<string, string>> = {
   "请只保留一个要修改的图形或代码引用": "Keep only one figure or code reference for this edit.",
   "只修改引用的图形（{0}），保留原始数据和处理步骤。请给出修改建议，等待审阅确认。": "Edit only the referenced figure ({0}) and retain the original data and processing steps. Provide a suggested change for review.",
   "原执行草稿已变化或无法定位。请根据引用给出建议，保留现有脚本与内核状态。": "The original draft cannot be found or has changed. Offer advice based on the reference and leave the current scripts and kernel untouched.",
+  "内核状态已变化，请手动重新运行": "The kernel state has changed. Run the code again manually.",
   "修改已应用，但原内核或绘图来源已变化，请在编辑器手动运行": "The edit is applied. The original kernel or figure source has changed, so run the code manually in the editor.",
   "修改已应用，本次重绘未生成图形，请查看执行结果": "The edit is applied. This run produced no figure. Check the execution results.",
   "应用并重绘": "Apply and redraw",

@@ -497,6 +497,15 @@ describe("runInKernel / interruptKernel（笔记本，7.26）", () => {
     expect(OPERATIONS.runInKernel.response.safeParse({}).success).toBe(false)
   })
 
+  it("可指定上次执行的单元，拒绝空或过长的标识", () => {
+    const request = OPERATIONS.runInKernel.request
+    const input = { sessionId: "s", language: "R", code: "x", expectedCellId: "cell-1" }
+    expect(request.parse(input)).toEqual(input)
+    for (const expectedCellId of ["", "a".repeat(257)]) {
+      expect(request.safeParse({ ...input, expectedCellId }).success).toBe(false)
+    }
+  })
+
   it("interruptKernel：sessionId + language；mutating；响应为空对象", () => {
     expect(OPERATIONS.interruptKernel.request.safeParse({ sessionId: "s", language: "R" }).success).toBe(
       true,

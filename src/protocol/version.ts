@@ -625,7 +625,8 @@
 /** 8.77: request shared-kernel names, object members or loaded R namespace exports for script completion. */
 /** 8.78: tracked native conversation goals, progress snapshots and goal controls. */
 /** 8.79: listVariables accepts a metadata-only inventory for an attached kernel. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.79"
+/** 8.80: runInKernel can require the last completed cell to match expectedCellId. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.80"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 
