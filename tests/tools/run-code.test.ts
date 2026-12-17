@@ -208,6 +208,7 @@ describe("run_code · 工具本身", () => {
   it("**对话是绑死的，不由模型指定** —— 它不该能往别的对话里跑代码", () => {
     const 工具 = 挂上([])
     expect(Object.keys((工具.parameters as { properties: object }).properties).sort()).toEqual([
+      "analysisStep",
       "code",
       "inputPaths",
       "language",
@@ -433,4 +434,28 @@ it('limits identical failures and consecutive retries per user turn and language
   await run('ok')
   await run('third')
   expect(execute).toHaveBeenCalledTimes(7)
+})
+
+it('advances an analysis only on a successful step and releases a stalled step after rejection', async () => {
+  let turn = 'first'
+  const execute = vi.fn(async (_id: string, _language: string, code: string) => {
+    if (code === 'offline') throw new Error('disconnected')
+    return { 输出: code === 'fail' ? [{ kind: 'error' }] : [] }
+  })
+  const tool = createRunCodeTool({ 对话, 内核: { 执行: execute } as never, turnKey: () => turn })
+  const run = (number: number, code: string, plan?: string[]) =>
+    跑(tool, { language: 'R', code, analysisStep: { number, plan } })
+  expect((await run(2, 'skip')).isError).toBe(true)
+  expect((await run(1, 'bad', ['a', ' '])).isError).toBe(true)
+  const first = run(1, 'load', ['load', 'fit'])
+  expect((await run(1, 'again')).isError).toBe(true)
+  expect((await first).content[0]!.text).toContain('下一步 2/2')
+  expect((await run(1, 'replace', ['fit', 'load'])).isError).toBe(true)
+  expect((await run(2, 'offline')).isError).toBe(true)
+  expect((await run(2, 'fail')).content[0]!.text).toContain('步骤 2 未完成')
+  expect((await run(2, 'fixed')).content[0]!.text).toContain('计划步骤已执行完毕')
+  expect((await run(2, 'again')).isError).toBe(true)
+  turn = 'second'
+  expect((await run(2, 'resume')).isError).toBe(true)
+  expect(execute).toHaveBeenCalledTimes(4)
 })

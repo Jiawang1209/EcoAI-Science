@@ -11,7 +11,12 @@ for (const language of ['R', 'python'] as const) {
     ]
     test.use({ dawnOptions: {
       realKernels: true, reply: '计算已完成',
-      toolCall: steps.map(code => ({ toolName: 'run_code', args: { language, code } })),
+      toolCall: steps.map((code, index) => ({
+        toolName: 'run_code', args: {
+          language, code,
+          analysisStep: index === 0 ? { number: 1, plan: ['准备样本', '计算', '复核'] } : { number: index === 4 ? 3 : 2 },
+        },
+      })),
     } })
     test('reports printed table quality and never replays a failed side effect', async ({ dawn }) => {
       const path = language === 'R' ? process.env.DAWN_TEST_R : process.env.DAWN_TEST_PYTHON
@@ -25,6 +30,7 @@ for (const language of ['R', 'python'] as const) {
       const requests = () => JSON.stringify(dawn.chatRequests)
       await expect.poll(requests, { timeout: 20000 }).toContain('缺失标记 1')
       await expect.poll(requests, { timeout: 15000 }).toContain('未重复执行')
+      await expect.poll(requests, { timeout: 15000 }).toContain('计划步骤已执行完毕')
       await expect(page.locator('.conversation .kout-text').last()).toContainText('42', { timeout: 15000 })
     })
   })
