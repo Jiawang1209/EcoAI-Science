@@ -18,6 +18,15 @@ async function 空态那颗(page: import("@playwright/test").Page) {
   return page.locator(".perm-pill-trigger").first()
 }
 
+async function 完成后的命令(page: import("@playwright/test").Page, index = 0) {
+  const main = page.locator("main.main")
+  const process = main.locator(".response-process").nth(index)
+  // A running phase can disappear when the final response collapses the process.
+  await expect(process.locator(".response-process-head")).toBeVisible({ timeout: 30_000 })
+  await 展开过程(main, index)
+  return process.locator('.tool[data-tool-name="bash"]')
+}
+
 test("输入卡上有「权限」那颗，三档都在，且说清了各自意味着什么", async ({ dawn }) => {
   const { page } = dawn
   const 扳机 = await 空态那颗(page)
@@ -115,8 +124,7 @@ test.describe("问一句", () => {
     await expect(卡).toHaveCount(0)
     await expect.poll(() => 侧栏行.getAttribute("data-waiting-approval")).toBeNull()
     await expect.poll(() => existsSync(join(workspace, "old.txt")), { timeout: 30_000 }).toBe(false)
-    await 展开过程(page.locator("main.main"))
-    const 工具 = page.locator("main.main .tool").filter({ hasText: "bash" }).first()
+    const 工具 = await 完成后的命令(page)
     await expect(工具).toHaveAttribute("data-status", "ok", { timeout: 30_000 })
 
     // 第二轮：再建一个，这次拒绝
@@ -128,8 +136,7 @@ test.describe("问一句", () => {
     await 卡.locator(".perm-card-title").click()
     await page.keyboard.press("Escape")
     await expect(卡).toHaveCount(0)
-    await 展开过程(page.locator("main.main"), 1)
-    const 工具2 = page.locator("main.main .tool").filter({ hasText: "bash" }).nth(1)
+    const 工具2 = await 完成后的命令(page, 1)
     await expect(工具2).toHaveAttribute("data-status", "error", { timeout: 30_000 })
     // 失败的那条**自己会展开**（2026-09-15 修好的；此前从没展开过，这里靠点一下才看得到）——不再去点，点了反而收起
     await expect(工具2.locator(".tool-head")).toHaveAttribute("aria-expanded", "true")
@@ -139,15 +146,14 @@ test.describe("问一句", () => {
 })
 
 test.describe("硬拒", () => {
-  test.use({ dawnOptions: { gitInit: true, toolCall: { toolName: "bash", args: { command: "sudo rm -rf /var/log" }, once: true } } })
+  test.use({ dawnOptions: { gitInit: true, toolCall: { toolName: "bash", args: { command: "sudo --version" }, once: true } } })
 
   test("**全放行档也拒 sudo**，不弹卡", async ({ dawn }) => {
     const { page } = dawn
     await 在项目里开会话(page)
-    await page.getByPlaceholder(/输入问题/).fill("清日志")
+    await page.getByPlaceholder(/输入问题/).fill("查看 sudo 版本")
     await page.keyboard.press("Enter")
-    await 展开过程(page.locator("main.main"))
-    const 工具 = page.locator("main.main .tool").filter({ hasText: "bash" }).first()
+    const 工具 = await 完成后的命令(page)
     await expect(工具).toHaveAttribute("data-status", "error", { timeout: 30_000 })
     // 失败的那条**自己会展开**（2026-09-15 修好的；此前从没展开过，这里靠点一下才看得到）——不再去点，点了反而收起
     await expect(工具.locator(".tool-head")).toHaveAttribute("aria-expanded", "true")
