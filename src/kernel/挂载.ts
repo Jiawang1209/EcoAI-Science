@@ -1,3 +1,4 @@
+import type { KernelVariableContext } from "../protocol/kernel-variable-context.js"
 import type { VariableSample, VariableSampleRequest } from "../protocol/variable-sample.js"
 /**
  * 给一段对话挂内核（②「内核接进普通对话」，2026-08-14）。
@@ -168,6 +169,9 @@ interface 一台 {
   队列: Promise<unknown>
   /** 还在排队、没送进内核的段数。>0 时运行时回的 idle 不算数——下一段马上就写，中间不该露一个 idle */
   排队中: number
+  变量实例: string
+  变量版本: number
+  执行未完成: number
   /**
    * 此刻真在内核上跑、还没等到 idle 的那一段的「拒绝钩子」（笔记本，2026-08-26）。
    *
@@ -251,6 +255,17 @@ export class 对话内核 {
    * （`variables` 不在 `AgentRuntime` 契约里，只有内核运行时有——
    * 与 `SessionManager.variables` 同一副透传写法）。
    */
+  变量上下文(对话: SessionId, 语言: 内核语言): KernelVariableContext | undefined {
+    const 一 = this.表.get(对话内核.键(对话, 语言))
+    if (!一 || 一.状态 !== "idle" || 一.执行未完成 || this.收中.has(对话) || this.全收中) return undefined
+    return { instance: 一.变量实例, revision: 一.变量版本 }
+  }
+
+  核对变量上下文(对话: SessionId, 语言: 内核语言, 之前: KernelVariableContext): boolean {
+    const 当前 = this.变量上下文(对话, 语言)
+    return 当前?.instance === 之前.instance && 当前.revision === 之前.revision
+  }
+
   async 变量(对话: SessionId, 语言: 内核语言): Promise<unknown> {
     const 一 = this.表.get(对话内核.键(对话, 语言))
     if (!一) return undefined
@@ -400,7 +415,7 @@ export class 对话内核 {
      * 所以这里不用再等一条 `started` 事件；`starting` 只存在于上面那个 await 期间，
      * 而那时它还不在表里，`状态列表` 看不到（起不起得来还没定，不该先显示一台）。
      */
-    const 一: 一台 = { 内核会话, handle, 对话, 语言, 状态: "idle", 解监听: () => {}, 队列: Promise.resolve(), 排队中: 0 }
+    const 一: 一台 = { 内核会话, handle, 对话, 语言, 状态: "idle", 解监听: () => {}, 队列: Promise.resolve(), 排队中: 0, 变量实例: globalThis.crypto.randomUUID(), 变量版本: 0, 执行未完成: 0 }
     // 收() 正在等这次启动；晚到实例只交回清理方，不入表、不推 idle、不执行。
     if (!当前()) { 一.状态 = "exited"; return 一 }
     this.表.set(键, 一)
@@ -532,6 +547,7 @@ export class 对话内核 {
        * 已经在跑的那段归调用方去中断（`run_code` 收到中止信号时调 `中断`）——这里只管「还没开始的别开始」。
        */
       signal?: AbortSignal
+      variableGuard?: KernelVariableContext | undefined
       evidence?: { toolCallId?: string | undefined; runId?: string | undefined; inputPaths?: string[] | undefined }
     },
   ): Promise<{ 内核会话: SessionId; 语言: 内核语言; 输出: unknown[] }> {
@@ -540,8 +556,12 @@ export class 对话内核 {
       if (this.全收中 || this.收中.has(对话) || (this.清理代.get(对话) ?? 0) !== 代)
         throw new Error("这段对话的内核已收掉，旧代码没有运行")
     }
-    let 一 = await this.拿(对话, 语言)
+    const guard = opts?.variableGuard
+    let 一 = guard ? this.表.get(对话内核.键(对话, 语言)) : await this.拿(对话, 语言)
     检查()
+    if (!一 || (guard && !this.核对变量上下文(对话, 语言, guard))) {
+      throw new Error("内核变量已变化，请刷新后重试")
+    }
     if (一.状态 === "detached") {
       /**
        * 服务器可能刚连上、接回还在路上（接回，定案 9）：等门。门后重新 `拿`——要么 `idle`（接回了）、
@@ -553,6 +573,8 @@ export class 对话内核 {
     }
     // 排队（见 `一台.队列`）：前一段失败了也不拖住后一段——失败是它自己的，队列只管顺序
     一.排队中++
+    一.变量版本++
+    一.执行未完成++
     const 跑 = 一.队列.then(async () => {
       一.排队中--
       检查()
@@ -577,7 +599,7 @@ export class 对话内核 {
         await capture?.finish({failed:result.输出.some(o=>typeof o==='object'&&o!==null&&(o as {kind?:string}).kind==='error'),ambiguous:true,logText:result.输出.flatMap(o=>{const x=o as {kind?:string;text?:string;ename?:string;evalue?:string;traceback?:string[]};return x.kind==='stream'?[x.text??'']:x.kind==='error'?[x.ename??'',x.evalue??'',...(x.traceback??[])]:[]}).join('\n')})
         return result
       }catch(e){await capture?.finish({failed:true,ambiguous:true});throw e}
-    })
+    }).finally(() => { 一.执行未完成-- })
     一.队列 = 跑.catch(() => {})
     return 跑
   }

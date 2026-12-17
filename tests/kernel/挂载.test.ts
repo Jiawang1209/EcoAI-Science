@@ -231,16 +231,18 @@ describe("执行", () => {
   /** 一个只做三件事的假内核：记下收到的代码、按脚本吐事件、能退出 */
   function 假内核(脚本: (发: (e: unknown) => void) => void) {
     const 收到: string[] = []
-    const 听众 = new Map<string, (e: unknown) => void>()
+    const 听众 = new Map<string, Set<(e: unknown) => void>>()
     const runtime = {
       start: async (spec: { sessionId: string }) => ({ sessionId: spec.sessionId, pid: 0 }),
       attach: (id: string, sink: (e: unknown) => void) => {
-        听众.set(id, sink)
-        return () => 听众.delete(id)
+        const 这台 = 听众.get(id) ?? new Set<(e: unknown) => void>()
+        这台.add(sink)
+        听众.set(id, 这台)
+        return () => 这台.delete(sink)
       },
       write: (id: string, code: string) => {
         收到.push(code)
-        脚本((e) => 听众.get(id)?.(e))
+        脚本((e) => { for (const sink of 听众.get(id) ?? []) sink(e) })
       },
       stop: async () => {},
     } as never
@@ -255,6 +257,25 @@ describe("执行", () => {
       interpreterOf: () => "/usr/bin/python3",
     })
   }
+
+  it("变量守卫按实例和执行版本校验，旧确认不会排队或启动内核", async () => {
+    const { runtime, 收到 } = 假内核((发) => 发({ kind: "kernel_output", entry: { kind: "status", state: "idle" } }))
+    const 挂 = 挂上(runtime)
+    await 挂.拿(对话, "python")
+    const guard = 挂.变量上下文(对话, "python")!
+    await expect(挂.执行(对话, "R", "wrong language", { variableGuard: guard })).rejects.toThrow(/变量已变化/)
+    expect(挂.有(对话, "R")).toBe(false)
+    const first = 挂.执行(对话, "python", "first", { variableGuard: guard })
+    expect(挂.变量上下文(对话, "python")).toBeUndefined()
+    await expect(挂.执行(对话, "python", "duplicate", { variableGuard: guard })).rejects.toThrow(/变量已变化/)
+    await first
+    const current = 挂.变量上下文(对话, "python")!
+    expect(current).toEqual({ instance: guard.instance, revision: guard.revision + 1 })
+    await 挂.收(对话)
+    await 挂.拿(对话, "python")
+    await expect(挂.执行(对话, "python", "new kernel", { variableGuard: current })).rejects.toThrow(/变量已变化/)
+    expect(收到).toEqual(["first"])
+  })
 
   it("**攒到 idle 才返回**，中途的输出一条不落", async () => {
     const { runtime, 收到 } = 假内核((发) => {

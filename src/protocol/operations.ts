@@ -1,3 +1,4 @@
+import { KernelVariableContextSchema } from "./kernel-variable-context.js"
 import { VariableSampleRequestSchema, VariableSampleSchema } from './variable-sample.js'
 import {pdfRangeOperations} from './pdf-range.js'
 import {advancedLibraryOperations} from './literature-library.js'
@@ -2275,6 +2276,7 @@ export const OPERATIONS = {
          */
         language: z.enum(["python", "R"]).optional(),
         includePreviewKinds: z.literal(true).optional(),
+        includeVariableContext: z.literal(true).optional(),
       })
       .strict(),
     response: z.discriminatedUnion("supported", [
@@ -2282,6 +2284,7 @@ export const OPERATIONS = {
       z
         .object({
           supported: z.literal(true),
+          variableContext: KernelVariableContextSchema.optional(),
           variables: z.array(
             z
               .object({
@@ -2323,6 +2326,7 @@ export const OPERATIONS = {
         language: z.enum(["python", "R"]),
         code: z.string().min(1),
         inputPaths: z.array(z.string().min(1)).max(50).optional(),
+        variableGuard: KernelVariableContextSchema.optional(),
       })
       .strict(),
     response: z.object({ cellId: z.string().min(1) }).strict(),

@@ -4657,7 +4657,7 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
      * 后者是「问了，确实一个都没有」。混成一个空列表，
      * 用户会以为自己的变量丢了。
      */
-    listVariables: async ({ sessionId, language, includePreviewKinds }) => {
+    listVariables: async ({ sessionId, language, includePreviewKinds, includeVariableContext }) => {
       type 变量答复 = ResponseOf<"listVariables">
       const format = (state: 变量答复) => includePreviewKinds || !state.supported ? state : {
         ...state,
@@ -4680,8 +4680,15 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
         if (!列.includes(lang)) {
           return { supported: false as const, reason: `这段对话没起过 ${lang} 内核，看不到它的变量` }
         }
-        const kv = (await opts.kernels!.变量(sessionId, lang)) as 变量答复 | undefined
-        if (kv) return format(kv)
+        const kernels = opts.kernels!
+        const context = includeVariableContext ? kernels.变量上下文(sessionId, lang) : undefined
+        const kv = (await kernels.变量(sessionId, lang)) as 变量答复 | undefined
+        if (kv) {
+          const response = format(kv)
+          return response.supported && context && kernels.核对变量上下文(sessionId, lang, context)
+            ? { ...response, variableContext: context }
+            : response
+        }
         return { supported: false as const, reason: `${lang} 内核的运行时不支持列变量` }
       }
       // 不是内核会话，也没挂过内核，或会话不在。**如实说，不返回空列表**
@@ -4705,10 +4712,13 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
      * 等内核这一轮吐完（内核输出经 `转发` 自己进转录），再把 cell 收成 ok / error、
      * 账本记一条 user 的 Run、把「代码 + 输出摘要」攒进不在场缓冲——下一条你发给模型的话会带上它。
      */
-    runInKernel: async ({ sessionId, language, code, inputPaths }) => {
+    runInKernel: async ({ sessionId, language, code, inputPaths, variableGuard }) => {
       const k = opts.kernels
       if (!k) throw fault("internal_error", "这台没有接对话内核")
       拒远端(sessionId)
+      if (variableGuard && !k.核对变量上下文(sessionId, language, variableGuard)) {
+        throw fault("conflict", "内核变量已变化，请刷新后重试")
+      }
       // 空代码在 `beginCell` 之前拦：运行时对空白静默不执行，cell 会永远 running、后面的段全排在它后面
       if (code.trim() === "") throw fault("invalid_request", "code 是空的，没有东西可以跑")
       const cellId = events.beginCell(sessionId, language, code)
@@ -4732,7 +4742,7 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
       const startedAt = new Date().toISOString()
       const notebookRunId=runRecorder?.beginNotebook(sessionId,language)
       try {
-        const r = await k.执行(sessionId, language, code, { evidence:{runId:notebookRunId,inputPaths},开始了: () => 真在跑.set(键, cellId) })
+        const r = await k.执行(sessionId, language, code, { variableGuard, evidence:{runId:notebookRunId,inputPaths},开始了: () => 真在跑.set(键, cellId) })
         // Hand-run notebook cells keep their established budget before the pending-context cap.
         const s = 输出摘要(r.输出, 50 * 1024)
         // 出错时 Run 的原因只取 `ename: evalue`——traceback 是给人看的，账本要的是一句能检索的话

@@ -608,7 +608,8 @@
 /** 8.60: read-only paged table samples from the session kernel. */
 /** 8.61: spatial feature bounds and first-band raster previews on request. */
 /** 8.62: model field classification and bounded structured object samples. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.62"
+/** 8.63: variable inspection receipts and guarded kernel execution. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.63"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 

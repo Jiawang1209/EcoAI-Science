@@ -8,7 +8,12 @@
  * **本文件只 import `src/protocol`**，不碰 runtime / session / store——
  * 该约束由 Task 2.13 的扫描测试强制。
  */
-import { useState } from "react"
+import { useRef, useState } from "react"
+import type { KernelVariableContext } from "../protocol/kernel-variable-context.js"
+import { SessionMenu } from "./session-menu-items.js"
+import { ConfirmDialog } from "./confirm.js"
+import { 更多图标 } from "./icons.js"
+import { plotVariableAvailable, type VariableCommand, type VariableQuestion } from "./variable-actions.js"
 import type { 语言 } from "../protocol/notebook-cells.js"
 import { VariableTableSample, type LoadVariableSample } from "./variable-sample.js"
 import { formatTokens } from "./format.js"
@@ -324,7 +329,7 @@ export function ContextPanel({ usage }: { usage: ContextUsage | undefined }) {
 /** `listVariables` 的三态。**空列表与「不支持」是两回事** */
 export type VariablesState =
   | { supported: false; reason: string }
-  | { supported: true; variables: readonly VariableRow[] }
+  | { supported: true; variables: readonly VariableRow[]; variableContext?: KernelVariableContext | undefined }
   | undefined
 
 export interface VariableRow {
@@ -599,16 +604,40 @@ const tabularType = /^(DataFrame|Series|ndarray|data\.frame|data\.table|tbl_df|t
 const spatialType = /^(GeoDataFrame|sf|SpatRaster|DatasetReader|WarpedVRT)$/i
 type VariableSelection = { name: string; spatial: boolean }
 
+export interface VariableActions {
+  run: (row: VariableRow, command: Exclude<VariableCommand, "export">, context: KernelVariableContext) => Promise<void>
+  ask: (row: VariableRow, request: VariableQuestion) => Promise<void>
+  columns: (row: VariableRow) => Promise<readonly string[] | undefined>
+  export: (row: VariableRow) => void
+}
+
+type VariableMenuTarget = {
+  row: VariableRow
+  origin: HTMLElement
+  position: { left: number; top: number }
+  context: KernelVariableContext | undefined
+}
+
+function previewable(row: VariableRow): boolean {
+  return row.name.length <= 256 && (row.previewKind === "model" || tabularType.test(row.type) || spatialType.test(row.type))
+}
+
+function currentVariableContext(left: KernelVariableContext | undefined, right: KernelVariableContext | undefined): left is KernelVariableContext {
+  return !!left && left.instance === right?.instance && left.revision === right.revision
+}
+
 const VARIABLE_PAGE_SIZE = 50
 
 export function VariablesPanel({
-  state, loadSample, languages = [], activeLanguage, onLanguageChange,
+  state, loadSample, languages = [], activeLanguage, onLanguageChange, actions, onRefresh,
 }: {
   state: VariablesState
   loadSample?: LoadVariableSample
   languages?: readonly 语言[]
   activeLanguage?: 语言 | undefined
   onLanguageChange?: (language: 语言) => void
+  actions?: VariableActions | undefined
+  onRefresh?: (() => void) | undefined
 }) {
   const [selection, setSelection] = useState<VariableSelection>()
   return (
@@ -625,7 +654,7 @@ export function VariablesPanel({
         </div>
       ) : null}
       <div hidden={Boolean(selection && loadSample)}>
-        <VariableInventory state={state} onPreview={loadSample ? setSelection : undefined} />
+        <VariableInventory state={state} onPreview={loadSample ? setSelection : undefined} actions={actions} onRefresh={onRefresh} />
       </div>
       {selection && loadSample ? (
         <VariableTableSample name={selection.name} spatial={selection.spatial} load={loadSample} back={() => setSelection(undefined)} />
@@ -635,13 +664,21 @@ export function VariablesPanel({
 }
 
 function VariableInventory({
-  state, onPreview,
+  state, onPreview, actions, onRefresh,
 }: {
   state: VariablesState
   onPreview: ((selection: VariableSelection) => void) | undefined
+  actions: VariableActions | undefined
+  onRefresh: (() => void) | undefined
 }) {
   const [query, setQuery] = useState("")
   const [page, setPage] = useState(0)
+  const [menu, setMenu] = useState<VariableMenuTarget>()
+  const [removal, setRemoval] = useState<VariableMenuTarget>()
+  const [details, setDetails] = useState<{ name: string; columns?: readonly string[] }>()
+  const [problem, setProblem] = useState<string>()
+  const running = useRef(false)
+  const [working, setWorking] = useState(false)
   if (!state) return <Empty>{t("尚未记录")}</Empty>
   if (!state.supported) return (
     <>
@@ -659,35 +696,117 @@ function VariableInventory({
   const currentPage = Math.min(page, lastPage)
   const start = currentPage * VARIABLE_PAGE_SIZE
   const visible = matches.slice(start, start + VARIABLE_PAGE_SIZE)
+  const context = state.variableContext
+  const preview = (row: VariableRow) => onPreview?.({ name: row.name, spatial: spatialType.test(row.type) })
+  const showMenu = (row: VariableRow, origin: HTMLElement, position?: VariableMenuTarget["position"]) => {
+    const rect = origin.getBoundingClientRect()
+    setMenu({ row, origin, position: position ?? { left: rect.left, top: rect.bottom }, context })
+  }
+  const restore = (target: VariableMenuTarget) => { if (target.origin.isConnected) target.origin.focus() }
+  const closeMenu = (target: VariableMenuTarget) => { setMenu(undefined); restore(target) }
+  const perform = async (run: () => void | Promise<void>) => {
+    if (running.current) return
+    running.current = true
+    setWorking(true)
+    setProblem(undefined)
+    try { await run() }
+    catch (error) { setProblem(error instanceof Error ? error.message : String(error)) }
+    finally { running.current = false; setWorking(false) }
+  }
+  const execute = (target: VariableMenuTarget, command: Exclude<VariableCommand, "export">) => perform(async () => {
+    if (!actions || !currentVariableContext(target.context, context)) throw new Error(t("内核变量已变化，请刷新后重试"))
+    await actions.run(target.row, command, target.context)
+  })
+  const showDetails = (row: VariableRow) => {
+    const initial = { name: row.name }
+    setDetails(initial)
+    void actions?.columns(row).then(columns => {
+      if (columns?.length) setDetails(current => current === initial ? { ...initial, columns } : current)
+    }).catch(() => {})
+  }
+  const listedRow = menu && state.variables.find(row => row.name === menu.row.name)
+  const menuTarget = menu && {
+    ...menu,
+    context: listedRow && listedRow.type === menu.row.type && listedRow.dimensions === menu.row.dimensions &&
+      listedRow.preview === menu.row.preview ? context : undefined,
+  }
+  const runnable = (target: VariableMenuTarget) => !!actions && !working && currentVariableContext(target.context, context)
+  const menuItem = (target: VariableMenuTarget, label: string, action: () => void, disabled = false) => (
+    <Button size="sm" variant="ghost" role="menuitem" disabled={disabled} onClick={() => { closeMenu(target); action() }}>{label}</Button>
+  )
   return (
     <>
       <div className="var-toolbar">
         <input className="control" type="search" aria-label={t("搜索变量")} placeholder={t("搜索变量")}
           value={query} onChange={event => { setQuery(event.currentTarget.value); setPage(0) }} />
+        {onRefresh ? <Button size="sm" variant="ghost" onClick={onRefresh}>{t("刷新变量")}</Button> : null}
       </div>
+      {problem ? <p className="field-error" role="alert">{problem}</p> : null}
       {visible.length === 0 ? <Empty>{t("没有匹配结果")}</Empty> : (
         <ul className="var-list">
           {visible.map((v) => (
-            <li key={v.name} className="var">
+            <li key={v.name} className="var" onContextMenu={event => {
+              const origin = event.currentTarget.querySelector<HTMLElement>(".variable-action-trigger")
+              if (!origin) return
+              event.preventDefault()
+              showMenu(v, origin, { left: event.clientX, top: event.clientY })
+            }}>
               <span className="name">{v.name}</span>
               <span className="sub">
                 {v.type}
                 {v.dimensions ? ` · ${v.dimensions}` : ""}
               </span>
-              {onPreview && (v.previewKind === "model" || tabularType.test(v.type) || spatialType.test(v.type)) && v.name.length <= 256 ? (
-                <Button size="xs" aria-label={tf("预览数据：{0}", v.name)}
-                  onClick={() => onPreview({ name: v.name, spatial: spatialType.test(v.type) })}>
+              {onPreview && previewable(v) ? (
+                <Button size="xs" aria-label={tf("预览数据：{0}", v.name)} onClick={() => preview(v)}>
                   {t("预览数据")}
                 </Button>
               ) : null}
+              <Button className="variable-action-trigger" size="xs" variant="ghost" aria-label={tf("变量操作：{0}", v.name)}
+                aria-haspopup="menu" aria-expanded={menu?.row.name === v.name}
+                onClick={event => showMenu(v, event.currentTarget)}
+                onKeyDown={event => {
+                  if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return
+                  event.preventDefault()
+                  showMenu(v, event.currentTarget)
+                }}><更多图标 /></Button>
               <p className="var-preview">
                 {v.preview}
                 {v.previewTruncated ? <span className="hint">{t("（预览已截断）")}</span> : null}
               </p>
+              {details?.name === v.name ? <section className="variable-details" aria-label={t("查看变量结构")}>
+                <strong>{v.name}</strong>
+                <span>{v.type}{v.dimensions ? ` · ${v.dimensions}` : ""}</span>
+                {details.columns ? <span>{tf("部分列名：{0}", details.columns.join("、"))}</span> : null}
+                <pre>{v.preview}{v.previewTruncated ? t("（预览已截断）") : ""}</pre>
+                <Button size="sm" variant="ghost" onClick={() => setDetails(undefined)}>{t("收起变量结构")}</Button>
+              </section> : null}
             </li>
           ))}
         </ul>
       )}
+      {menuTarget ? <SessionMenu label={t("变量操作")} position={menuTarget.position}
+        onClose={() => setMenu(undefined)} restoreFocus={() => restore(menuTarget)}>
+        {onPreview && previewable(menuTarget.row) ? menuItem(menuTarget, t("预览变量内容"), () => preview(menuTarget.row)) : null}
+        {menuItem(menuTarget, t("查看变量结构"), () => showDetails(menuTarget.row))}
+        {menuItem(menuTarget, t("拷贝变量名"), () => void perform(() => navigator.clipboard.writeText(menuTarget.row.name)), working)}
+        {actions ? <>
+          {menuItem(menuTarget, t("估算对象内存"), () => void execute(menuTarget, "memory"), !runnable(menuTarget))}
+          {menuItem(menuTarget, t("运行统计摘要"), () => void execute(menuTarget, "summary"), !runnable(menuTarget))}
+          {plotVariableAvailable(menuTarget.row) ? menuItem(menuTarget, t("显示此图形"), () => void execute(menuTarget, "plot"), !runnable(menuTarget)) : null}
+          {menuItem(menuTarget, t("询问此变量"), () => void perform(() => actions.ask(menuTarget.row, "explain")), working)}
+          {menuItem(menuTarget, t("基于变量写代码"), () => void perform(() => actions.ask(menuTarget.row, "code")), working)}
+          {menuItem(menuTarget, t("基于变量绘图"), () => void perform(() => actions.ask(menuTarget.row, "figure")), working)}
+          {menuItem(menuTarget, t("生成导出脚本"), () => void perform(() => actions.export(menuTarget.row)), working)}
+          {menuItem(menuTarget, t("移出内核…"), () => setRemoval(menuTarget), !runnable(menuTarget))}
+        </> : null}
+      </SessionMenu> : null}
+      <ConfirmDialog request={removal ? {
+        title: t("移出内核变量"),
+        detail: <><strong>{removal.row.name}</strong><p>{t("确认后，该变量将从当前内核的命名空间移出。")}</p></>,
+        confirmLabel: t("确认移出"),
+        confirmVariant: "danger",
+        onConfirm: () => void execute(removal, "remove"),
+      } : undefined} onCancel={() => { if (removal) restore(removal); setRemoval(undefined) }} />
       {lastPage > 0 ? (
         <div className="var-toolbar">
           <Button size="sm" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>{t("变量上页")}</Button>

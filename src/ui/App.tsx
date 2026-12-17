@@ -64,7 +64,9 @@ import {
   EnvironmentPanel,
   type EnvironmentState,
   type VariablesState,
+  type VariableActions,
 } from "./panels.js"
+import { asksForColumns, variableCommand, variableQuestion, type KernelVariableLabel } from "./variable-actions.js"
 import {
   ConversationView,
   EmptyConversation,
@@ -1176,6 +1178,8 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   useEffect(() => { setCellCount(笔记本cells.length) }, [笔记本cells])
   const 对话内核 = useStore($kernels)
   const [变量选择, 设变量选择] = useState<{ sessionId: string; language: 内核语言 }>()
+  const [变量刷新, 设变量刷新] = useState(0)
+  const 刷新变量 = () => 设变量刷新(value => value + 1)
   const 变量可选语言 = 对话内核?.map(kernel => kernel.language) ?? []
   const 最近已知cell = useMemo(
     () => 笔记本cells.findLast(cell => cell.languageKnown && cell.language !== undefined),
@@ -1187,6 +1191,8 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   const 变量内核 = 对话内核?.find(kernel => kernel.language === 变量语言)
   const 变量内核实例 = 变量内核?.kernelInstanceId ?? kernelInstanceId
   const 变量范围 = JSON.stringify([sessionId, 变量语言, 变量内核实例, 变量内核?.state === "exited" || 变量内核?.state === "detached"])
+  const 当前变量范围 = useRef(变量范围)
+  当前变量范围.current = 变量范围
   const 变量更新 = useMemo(
     () => 笔记本cells.findLast(cell => cell.languageKnown && cell.language === 变量语言 && cell.status !== "running")?.id,
     [笔记本cells, 变量语言],
@@ -1205,16 +1211,16 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   const [笔记本错, 设笔记本错] = useState<string | undefined>(undefined)
   useEffect(() => { 设笔记本在跑(false); 设笔记本错(undefined) }, [sessionId])
 
-  // Only query while the overview is visible. Ignore a reply from a previous session or kernel.
+  // Wait for an attached kernel to finish before probing its variables.
   useEffect(() => {
-    if (!在看概览 || !sessionId) return
+    if (!在看概览 || !sessionId || 变量内核?.state === "busy" || 变量内核?.state === "starting") return
     let active = true
     client
-      .get<Exclude<VariablesState, undefined>>("listVariables", { sessionId, includePreviewKinds: true, ...(变量语言 ? { language: 变量语言 } : {}) })
+      .get<Exclude<VariablesState, undefined>>("listVariables", { sessionId, includePreviewKinds: true, includeVariableContext: true, ...(变量语言 ? { language: 变量语言 } : {}) })
       .then(state => { if (active) setVariables({ scope: 变量范围, state }) })
       .catch(error => { if (active) fail(error) })
     return () => { active = false }
-  }, [client, 在看概览, sessionId, 变量语言, 变量范围, 变量更新])
+  }, [client, 在看概览, sessionId, 变量语言, 变量范围, 变量更新, 变量刷新, 变量内核?.state])
 
 
   /**
@@ -3939,6 +3945,32 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     坞上位(); setRightDockTenant('code'); setRightDockOpen(true)
     if (rightDockWidth < workbenchLayout.dockDefault) resetWorkbenchDock()
   }
+  const 取变量列 = async (row: KernelVariableLabel) => {
+    if (!asksForColumns(row)) return undefined
+    const sample = await 取变量表(row.name, 0, 0).catch(() => undefined)
+    return 当前变量范围.current === 变量范围 ? sample?.columns.slice(0, 12) : undefined
+  }
+  const 变量操作: VariableActions | undefined =
+    sessionId && session?.kind === 'native' && !session.remote && 变量语言 && editorScope ? {
+      run: async (row, action, variableGuard) => {
+        if (当前变量范围.current !== 变量范围) throw new Error(t("内核变量已变化，请刷新后重试"))
+        try { await client.get("runInKernel", { sessionId, language: 变量语言, code: variableCommand(row, 变量语言, action), variableGuard }) }
+        finally { if (当前变量范围.current === 变量范围) 刷新变量() }
+      },
+      columns: 取变量列,
+      ask: async (row, action) => {
+        const columns = await 取变量列(row)
+        if (当前变量范围.current !== 变量范围) return
+        const request = variableQuestion(row, 变量语言, action, columns)
+        const draft = draftOf(sessionId)
+        setDraft(sessionId, draft ? `${draft}\n\n${request}` : request)
+      },
+      export: (row) => {
+        if (当前变量范围.current !== 变量范围 || editorScopeRef.current?.key !== editorScope.key) return
+        codeEditor.openSource(editorScope, crypto.randomUUID(), variableCommand(row, 变量语言, 'export'), 变量语言)
+        showCodeEditor()
+      },
+    } : undefined
   const closeCodeEditor = () => { codeEditor.closeEditReview(); setRightDockOpen(false); setRightDockTenant(editorReturnTenant.current) }
   const editing = rightDockOpen && rightDockTenant === 'code'
   const toggleIDE = () => {
@@ -6539,6 +6571,8 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                     loadSample={取变量表}
                     languages={变量可选语言}
                     activeLanguage={变量语言}
+                    actions={变量操作}
+                    onRefresh={刷新变量}
                     onLanguageChange={language => 设变量选择({ sessionId, language })}
                   />
                   {/* 环境：**准入时刻冻结的那一份**，不是现在重新探的 */}
