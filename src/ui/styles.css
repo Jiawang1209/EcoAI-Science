@@ -9757,10 +9757,30 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .app-home-forward { transform: rotate(180deg); }
 
 /* Selected excerpts are drafts until the user sends their question. */
-.selection-actions { position: fixed; z-index: var(--z-modal-popover); display: flex; flex-wrap: wrap; padding: 4px; gap: 2px; border: 1px solid var(--dawn-stroke-accent); border-radius: var(--dawn-radius-md); background: var(--dawn-surface-input); box-shadow: var(--dawn-shadow-composer); }
-.selection-actions > .btn { flex: 1 1 auto; white-space: nowrap; color: var(--dawn-text-1); }
-.selection-actions > .btn + .btn { border-left: 1px solid var(--dawn-stroke-3); border-radius: 0 var(--dawn-radius-sm) var(--dawn-radius-sm) 0; }
-.selection-actions > .hint, .selection-error { flex: 1 1 100%; padding: 4px 8px; font-size: var(--dawn-fs-meta); }
+.selection-actions {
+  position: fixed;
+  z-index: var(--z-modal-popover);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  width: max-content;
+  max-width: min(24rem, 100vw - 16px);
+  padding: var(--dawn-space-1);
+  gap: var(--dawn-space-1);
+  border: 1px solid var(--dawn-stroke-float);
+  border-radius: var(--dawn-radius-lg);
+  background: var(--dawn-surface-elevated);
+  box-shadow: var(--dawn-shadow-md-bordered);
+}
+.selection-actions > .btn { white-space: nowrap; }
+.selection-actions .icon { color: var(--dawn-text-2); }
+.selection-actions > .btn:hover:not(:disabled) .icon { color: var(--dawn-accent); }
+.selection-actions > .hint, .selection-error {
+  flex: 1 1 100%;
+  padding: var(--dawn-space-1) var(--dawn-space-2);
+  font-size: var(--dawn-fs-meta);
+  overflow-wrap: anywhere;
+}
 .selection-error { color: var(--dawn-danger); }
 .selection-quote-cards { display: flex; flex-wrap: wrap; gap: var(--dawn-space-2); padding: var(--dawn-space-2) var(--dawn-space-3); min-width: 0; flex: 0 0 auto; }
 .selection-quote-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; flex: 1 1 200px; min-width: 0; max-width: 100%; border: 1px solid var(--dawn-stroke-accent); border-left: 3px solid var(--dawn-accent); border-radius: var(--dawn-radius-sm); padding: var(--dawn-space-2); background: var(--dawn-accent-soft); }
