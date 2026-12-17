@@ -1,6 +1,8 @@
 import { KernelPlotGallery } from './kernel-plot-gallery.js'
 import { isKernelPlotOutput } from './kernel-plot-model.js'
 import { CodeEditorDiff } from "./code-editor-diff.js"
+import { CodeDraftRecoveryPanel, recoveredDraftName, scriptDraftName } from './code-draft-recovery-panel.js'
+import { supportsDraftRecovery } from './code-draft-recovery.js'
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useStore } from '@nanostores/react'
 import { Compartment, EditorSelection, EditorState } from '@codemirror/state'
@@ -113,7 +115,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   const doc = docs[active[scopeKey] ?? '']
   const currentId = useRef(doc?.id); currentId.current = doc?.id
   const editor = useRef<EditorView | null>(null)
-  const [path, setPath] = useState('analysis.py')
+  const [openRecoveryFor, setOpenRecoveryFor] = useState<string>()
   const [notice, setNotice] = useState<string>()
   const [localError, setLocalError] = useState<string>()
   const [editApplyError, setEditApplyError] = useState<string>()
@@ -122,10 +124,12 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     if (editPreview && (editPreview.request.scopeKey !== scopeKey || editPreview.request.documentId !== doc?.id)) store.closeEditReview()
   }, [scopeKey, doc?.id, editPreview?.request.id, store])
   useEffect(() => {
-    setPath(doc?.language === 'R' ? 'analysis.R' : doc?.language === 'python' ? 'analysis.py' : 'script.txt')
     setNotice(undefined); setLocalError(undefined)
   }, [doc?.id])
   if (!doc) return <div className="code-editor-panel"><header className="code-editor-header"><span>{t("代码编辑")}</span><Button variant="ghost" size="icon" aria-label={t("收起代码编辑区")} onClick={onClose}><关闭图标 /></Button></header><EmptyState title={t("从当前对话或脚本预览打开代码")} /></div>
+  const path = doc.draftPath ?? scriptDraftName('', doc.language)
+  const canRecover = supportsDraftRecovery(doc.scope)
+  const recoveryOpen = canRecover && openRecoveryFor === doc.id
   const selected = Boolean(doc.selection && doc.selection.to > doc.selection.from)
   const language = doc.language === 'python' || doc.language === 'R' ? doc.language : undefined
   const runReason = doc.scope.kind !== 'native' || !doc.scope.sessionId ? t("当前会话不支持共享内核运行，可编辑和保存脚本") : !language ? t("选区运行支持 Python 和 R，其他脚本可编辑保存") : undefined
@@ -185,7 +189,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     {scriptContext}
     {!doc.path ? <label className="code-editor-save-path">
       {t("脚本保存路径")}
-      <input className="control" aria-label={t("脚本保存路径")} value={path} onChange={e => setPath(e.target.value)} placeholder="analysis.py" />
+      <input className="control" aria-label={t("脚本保存路径")} value={path} onChange={e => store.setDraftPath(doc.id, e.target.value)} placeholder="analysis.py" />
     </label> : null}
     {runReason ? <p className="code-editor-note">{runReason}</p> : null}
     {visibleProblem ? <div className="code-editor-note"><p className="field-error" role="alert">{visibleProblem}</p>{doc.path ? <Button size="sm" variant="ghost" onClick={() => void store.reload(doc.id).then(() => { if (currentId.current === doc.id) { setLocalError(undefined); setNotice(undefined) } }).catch(error => { if (currentId.current === doc.id) setLocalError(String(error)) })}>{t("放弃草稿并重读")}</Button> : null}</div> : null}
@@ -197,8 +201,14 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
         L{doc.selection?.fromLine ?? 1}{selected && doc.selection?.toLine !== doc.selection?.fromLine ? '–' + doc.selection?.toLine : ''}
       </Button>
       <Button variant="ghost" size="sm" onClick={() => editor.current && openSearchPanel(editor.current)}>{t("查找替换")}</Button>
+      {canRecover ? <Button size="sm" variant="ghost" aria-expanded={recoveryOpen} onClick={() => setOpenRecoveryFor(recoveryOpen ? undefined : doc.id)}>{t("草稿版本")}</Button> : null}
       <Button size="sm" variant="ghost" aria-expanded={doc.outputOpen} onClick={() => store.toggleOutput(doc.id)}>{t("运行结果")}</Button>
     </footer>
+    {recoveryOpen ? <CodeDraftRecoveryPanel key={doc.id} doc={doc} onRestore={draft => {
+      const id = store.openSource(doc.scope, crypto.randomUUID(), draft.text, draft.language)
+      store.setDraftPath(id, recoveredDraftName(draft))
+      setOpenRecoveryFor(undefined)
+    }} /> : null}
     {notice ? <p className="code-editor-note" role="status">{notice}</p> : null}
     {editPreview && editPreview.request.scopeKey === scopeKey && editPreview.request.documentId === doc.id ? <CodeEditorDiff key={editPreview.request.id} request={editPreview.request} code={editPreview.code} targetLabel={doc.path ?? editPreview.request.label} onApply={applyAI} onClose={() => store.closeEditReview()} problem={store.editProblem(editPreview.request.id, scopeKey) ?? editApplyError} /> : null}
     {doc.lastRun && doc.lastRun.snapshot !== doc.text ? <p className="code-editor-note code-editor-stale" role="status">{t("代码已修改，结果待更新")}</p> : null}

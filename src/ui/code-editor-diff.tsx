@@ -6,7 +6,7 @@ import { 关闭图标 } from './icons.js'
 import { t, tf } from './i18n/index.js'
 
 /** Keep three lines around each change. Hidden rows are never removed from the candidate. */
-function DiffLines({ lines }: { lines: ScriptDiffLine[] }) {
+export function DiffLines({ lines }: { lines: ScriptDiffLine[] }) {
   const [full, setFull] = useState(false)
   const [current, setCurrent] = useState(0)
   const container = useRef<HTMLDivElement>(null)

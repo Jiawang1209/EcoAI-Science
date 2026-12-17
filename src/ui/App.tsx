@@ -10,6 +10,7 @@ import { scriptEditForReply, scriptEditReplyHasContext } from './code-editor-ai.
 import { followEditorScript, LinkedScript, openEditorFile } from './linked-script.js'
 import { CodeEditingContext, useStableCodeEditing } from './code-editing-context.js'
 import { createCodeEditorStore, editorDocumentPath, type EditorScope } from './state/code-editor.js'
+import { watchDraftRecovery } from './code-draft-recovery.js'
 import { Topbar } from './topbar.js'
 import { selectionNavigation } from './selection-navigation.js'
 import type { VariableSample } from '../protocol/variable-sample.js'
@@ -3924,6 +3925,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     save: (scope, path, text, expectedVersion) => client.get('saveCodeDocument', { ...scope.owner, path: editorDocumentPath(scope, path), text, expectedVersion }),
     run: (scope, language, code) => client.get('runInKernel', { sessionId: scope.sessionId!, language, code }),
   }), [client])
+  useEffect(() => watchDraftRecovery(codeEditor, fail), [codeEditor])
   const editorScope: EditorScope | undefined = browserOwner ? {
     key: JSON.stringify([sessionId, projectId, 文件所在?.connectionId, 文件所在?.cwd, 当前工作区路径 ?? currentWorkspace]),
     owner: browserOwner, sessionId, kind: session?.kind,

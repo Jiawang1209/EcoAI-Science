@@ -17,6 +17,7 @@ export interface CodeDocument {
   id: string
   scope: EditorScope
   path?: string | undefined
+  draftPath?: string | undefined
   text: string
   savedText?: string | undefined
   version: string | null
@@ -50,7 +51,7 @@ export function editorDocumentPath(scope: EditorScope, path: string): string {
   return `${scope.cwd.replace(/\/+$/, '')}/${path}`
 }
 
-/** Window-lifetime drafts. No code text is written to global preference storage. */
+/** Owns the live drafts and their file versions for this window. */
 export function createCodeEditorStore(services: EditorServices) {
   const $documents = atom<Readonly<Record<string, CodeDocument>>>({})
   const $active = atom<Readonly<Record<string, string>>>({})
@@ -191,6 +192,7 @@ export function createCodeEditorStore(services: EditorServices) {
       return id
     },
     edit(id: string, text: string) { patch(id, { text }) },
+    setDraftPath(id: string, draftPath: string) { patch(id, { draftPath }) },
     async reload(id: string) {
       const before = get(id)
       if (!before.path) throw new Error(t("请先填写脚本保存路径"))
