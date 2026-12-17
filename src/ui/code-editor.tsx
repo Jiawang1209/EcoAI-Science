@@ -14,13 +14,15 @@ import { codeCompletion } from './code-editor-completion.js'
 import { Button, EmptyState } from './primitives.js'
 import { 关闭图标 } from './icons.js'
 import { KernelOutputRow } from './views.js'
-import { t, tf, $lang } from './i18n/index.js'
+import { t, tf, msgid, $lang } from './i18n/index.js'
 import type { Cell } from '../protocol/notebook-cells.js'
 import type { CodeDocument, CodeEditorStore } from './state/code-editor.js'
 
 // Keep only history data while this window owns the store, never old views or
 // keymap callbacks. Explicit reloads and changed text invalidate the snapshot.
 const draftHistories = new WeakMap<CodeEditorStore, Map<string, {text:string; reloadRevision:number | undefined; history:unknown}>>()
+
+const storageExhausted = msgid("磁盘空间或配额不足，未保存。请释放空间后重试，当前草稿仍在编辑器中。")
 
 function CodeInput({ document, store, wordWrap, onSave, onRun, editor }: {
   document: CodeDocument; store: CodeEditorStore; wordWrap: boolean; onSave: () => void; onRun: () => void; editor: RefObject<EditorView | null>
@@ -154,6 +156,8 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
       queueMicrotask(() => editor.current?.focus())
     } catch (error) { setEditApplyError(error instanceof Error ? error.message : String(error)) }
   }
+  const problem = localError ?? doc.error
+  const visibleProblem = problem === storageExhausted ? t(storageExhausted) : problem
   return <section className="code-editor-panel" aria-label={t("代码编辑区")}>
     <header className="code-editor-header">
       <span className="code-editor-name">{doc.path?.split('/').pop() ?? t("未保存脚本")}{doc.text !== doc.savedText ? <span className="code-editor-dirty" aria-label={t("未保存修改")}> •</span> : null}</span>
@@ -172,7 +176,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
       <input className="control" aria-label={t("脚本保存路径")} value={path} onChange={e => setPath(e.target.value)} placeholder="analysis.py" />
     </label> : null}
     {runReason ? <p className="code-editor-note">{runReason}</p> : null}
-    {(localError ?? doc.error) ? <div className="code-editor-note"><p className="field-error" role="alert">{localError ?? doc.error}</p>{doc.path ? <Button size="sm" variant="ghost" onClick={() => void store.reload(doc.id).then(() => { if (currentId.current === doc.id) { setLocalError(undefined); setNotice(undefined) } }).catch(error => { if (currentId.current === doc.id) setLocalError(String(error)) })}>{t("放弃草稿并重读")}</Button> : null}</div> : null}
+    {visibleProblem ? <div className="code-editor-note"><p className="field-error" role="alert">{visibleProblem}</p>{doc.path ? <Button size="sm" variant="ghost" onClick={() => void store.reload(doc.id).then(() => { if (currentId.current === doc.id) { setLocalError(undefined); setNotice(undefined) } }).catch(error => { if (currentId.current === doc.id) setLocalError(String(error)) })}>{t("放弃草稿并重读")}</Button> : null}</div> : null}
     <CodeInput document={doc} store={store} wordWrap={wordWrap} editor={editor} onSave={() => void save()} onRun={() => void run()} />
     {selected && onAsk ? <div className="code-editor-selection"><span>{tf("已选 {0} 个字符", doc.selection!.text.length)}</span><Button variant="ghost" size="sm" onClick={ask}>{t("带入对话")}</Button></div> : null}
     <footer className="code-editor-footer"><span>{doc.text === doc.savedText ? t("已保存") : t("未保存修改")}</span><Button size="sm" variant="ghost" aria-expanded={doc.outputOpen} onClick={() => store.toggleOutput(doc.id)}>{t("运行结果")}</Button></footer>
