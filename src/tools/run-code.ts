@@ -70,7 +70,7 @@ interface 条目 {
  * **报错要给 traceback**：只给 `ename: evalue` 的话，模型改不动代码——
  * 它需要知道错在哪一行。
  */
-export function 摘要(输出: readonly unknown[]): { 文字: string; 出错了: boolean } {
+export function 摘要(输出: readonly unknown[], 字节预算 = 12 * 1024): { 文字: string; 出错了: boolean } {
   const 行: string[] = []
   let 出错了 = false
   for (const one of 输出 as 条目[]) {
@@ -107,7 +107,7 @@ export function 摘要(输出: readonly unknown[]): { 文字: string; 出错了:
   const 文字 = 行.join("\n").trim()
   // Keep the original transcript untouched. Preserve a diagnostic from the
   // middle of a long printout even when neither end contains the exception.
-  const 截 = 截给模型(文字, 12 * 1024, "变量还在内核里：请按列、分组或切片取窄，勿重复打印整表")
+  const 截 = 截给模型(文字, 字节预算, "变量还在内核里：请按列、分组或切片取窄，勿重复打印整表")
   let summary = 截.text || "（这段代码没有产生任何输出）"
   if (截.truncated) {
     const entries = 输出 as 条目[]

@@ -4715,7 +4715,8 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
       const notebookRunId=runRecorder?.beginNotebook(sessionId,language)
       try {
         const r = await k.执行(sessionId, language, code, { evidence:{runId:notebookRunId,inputPaths},开始了: () => 真在跑.set(键, cellId) })
-        const s = 输出摘要(r.输出)
+        // Hand-run notebook cells keep their established budget before the pending-context cap.
+        const s = 输出摘要(r.输出, 50 * 1024)
         // 出错时 Run 的原因只取 `ename: evalue`——traceback 是给人看的，账本要的是一句能检索的话
         const 原因 = s.出错了 ? 首个错误(r.输出) : undefined
         const runId = notebookRunId ?? runRecorder?.记内核执行(sessionId, language, { hasError: s.出错了, ...(原因 ? { terminalReason: 原因 } : {}) }, startedAt)
