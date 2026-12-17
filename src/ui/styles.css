@@ -10210,6 +10210,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .kernel-plot-trigger.btn-ghost:is(:hover, :active) { background-color: transparent; }
 .kernel-plot-trigger .kout-img { display: block; }
 .kernel-plot-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--dawn-space-2); }
+.kernel-text-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--dawn-space-2); }
 .kernel-plot-notice { margin: var(--dawn-space-1) 0; color: var(--dawn-text-3); font-size: var(--dawn-fs-sub); }
 .kernel-plot-gallery { min-width: 0; margin-block: var(--dawn-space-3); font-family: var(--dawn-font-mono); font-size: var(--dawn-fs-sub); }
 .kernel-plot-gallery > header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--dawn-space-2); color: var(--dawn-text-3); margin-bottom: var(--dawn-space-2); }

@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import { Button } from './primitives.js'
 import { 关闭图标 } from './icons.js'
 import { t, $lang } from './i18n/index.js'
-import { KernelPlotReferenceContext } from './kernel-plot-reference.js'
+import { KernelResultReferenceContext } from './kernel-result-reference.js'
 import { kernelPlotFilename, kernelPlotSource, type KernelPlotMediaType } from './kernel-plot-model.js'
 
 async function clipboardPng(source: string): Promise<Blob> {
@@ -38,7 +38,7 @@ export function KernelPlotImage({ mediaType, data, imageId, outputId = imageId, 
   const originalSize = zoom !== undefined
   const drag = useRef<{ pointerId: number; left: number; top: number } | undefined>(undefined)
   const [nearViewport, setNearViewport] = useState(false)
-  const addToChat = useContext(KernelPlotReferenceContext)
+  const addToChat = useContext(KernelResultReferenceContext)?.plot
   const [referenceError, setReferenceError] = useState<string>()
   const [feedback, setFeedback] = useState<'exported' | 'copied' | 'copy-failed'>()
   const [copying, setCopying] = useState(false)

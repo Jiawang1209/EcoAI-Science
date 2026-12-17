@@ -7,6 +7,7 @@ import { 安全文件名 as 可令牌名, 待存附件, 换写附件引用 } fro
 import {autoArrangementRequestPrefix} from '../protocol/task-arrangement.js'
 import { ThinkingExpansionScope, useThinkingExpansion } from './thinking-expansion.js'
 import { KernelPlotImage } from './kernel-plot-image.js'
+import { KernelTextActions } from './kernel-text-actions.js'
 import { isKernelPlotMediaType } from './kernel-plot-model.js'
 import { SelectionActions } from './selection-actions.js'
 import { SelectionQuoteCards } from './selection-quote-cards.js'
@@ -6847,6 +6848,7 @@ export function KernelOutputRow({
         <pre className="kout-text">
           <AnsiText text={o.text} />
         </pre>
+        {o.stream === 'stdout' ? <KernelTextActions key={item.id} item={item} /> : null}
         {/* **截断要说清省了多少**（规格 7.5），不是「已截断」三个字 */}
         {o.truncated ? (
           <p className="kout-note">
@@ -6874,6 +6876,7 @@ export function KernelOutputRow({
       ) : (
         <RichOutput mediaType={o.mediaType} data={o.data} imageId={item.id} />
       )}
+      {!o.tooLarge && o.mediaType.startsWith('text/') ? <KernelTextActions key={item.id} item={item} /> : null}
       {o.truncated ? (
         <p className="kout-note">
           内容过长，只显示了前 {formatBytes(o.truncated.keptBytes)}（共{" "}

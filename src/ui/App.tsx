@@ -3,7 +3,9 @@ import { 待存附件, 换写附件引用 } from '../files/attachment-names.js'
 import { collectKernelPlots, isKernelPlotOutput } from './kernel-plot-model.js'
 import { waitForFinishedCell } from './kernel-cell-result.js'
 import { appliedPlotSelection, hasCurrentRedrawSource, mentionsRecentPlot, requestsPlotEdit } from './plot-redraw.js'
-import { createKernelPlotQuote, findReferencedPlot, KernelPlotReferenceContext, type PlotOutput } from './kernel-plot-reference.js'
+import { createKernelPlotQuote, findReferencedPlot, type PlotOutput } from './kernel-plot-reference.js'
+import { KernelResultReferenceContext, type TextOutput } from './kernel-result-reference.js'
+import { kernelOutputText } from './kernel-text-actions.js'
 import {focusQuotedComposer} from './focus-quoted-composer.js'
 import {formatConversationSelectionQuotes} from './selection-quote-prompt.js'
 import {PdfReadingProvider,requestPdfJump} from './pdf-reading-context.js'
@@ -4797,7 +4799,22 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     addSelectionQuote(sessionId, createKernelPlotQuote(sessionId, plot))
     focusQuotedComposer('main.main textarea.composer-field', sessionId, () => $activeSessionId.get() === sessionId)
   }, [sessionId])
-  const attachKernelPlot = session?.kind === 'native' ? referencePlot : undefined
+  const referenceOutput = useCallback((output: TextOutput, explain: boolean) => {
+    if (!sessionId || $activeSessionId.get() !== sessionId) throw Error(t("当前会话已变化，请重新选择文字"))
+    const cells = $笔记本cells.get()
+    const candidates = cells.flatMap(cell => cell.outputs.filter(item => item.id === output.outputId).map(item => ({ item, cell })))
+    const match = candidates.length === 1 ? candidates[0] : undefined
+    if (!match || kernelOutputText(match.item) !== output.text) throw Error(t("无法定位本次输出"))
+    const clipped = output.text.length > 20_000
+    const text = clipped ? output.text.slice(0, 19_900) + '\n' + t("此引用只包含输出的前一部分。") : output.text
+    stageSelectionQuestion(sessionId, {
+      id: crypto.randomUUID(), text,
+      source: { kind: 'conversation', sessionId, itemId: output.outputId, label: tf("执行 {0} 的输出", match.cell.n) },
+    }, explain ? t("请解释本次输出及其局限，不要修改代码或运行工具。") : undefined)
+    focusQuotedComposer('main.main textarea.composer-field', sessionId, () => $activeSessionId.get() === sessionId)
+  }, [sessionId])
+  const attachKernelResult = useMemo(() => session?.kind === 'native' ? { plot: referencePlot, text: referenceOutput } : undefined,
+    [session?.kind, referencePlot, referenceOutput])
   const selectionQuoteJump = useStore($selectionQuoteJump)
   useEffect(() => {
     const quote = selectionQuoteJump?.quote
@@ -6413,7 +6430,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 }}/>
               <CollaborationSummary key={session.sessionId} client={client} sessionId={session.sessionId} onOpen={()=>{看团队(session.sessionId);坞上位();setRightDockTenant("team");setRightDockOpen(true)}}/>
               <CodeEditingContext.Provider value={codeEditing}>
-              <KernelPlotReferenceContext.Provider value={attachKernelPlot}>
+              <KernelResultReferenceContext.Provider value={attachKernelResult}>
               <ConversationView
                 headerTarget={conversationHeaderTarget}
                 headerHasTabs={Boolean(会话页签)}
@@ -6470,6 +6487,9 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                   }
                   // An ambiguous "last figure" must never attach an unrelated open file.
                   if (!codeQuotes.length && mentionsRecentPlot(text)) return text
+                  if (!codeQuotes.length && quotes?.some(({ source }) => source.kind === 'conversation' &&
+                      source.sessionId === session.sessionId && 主槽.$items.get().some(item =>
+                        item.type === 'kernelOutput' && item.id === source.itemId))) return text
                   if (!codeQuotes.length) return codeEditor.prepareLinkedEdit(editorScope.key, text)
                   if (hasScriptEditContext(text)) throw new Error(t("输入框已有脚本请求，请先发送或清空"))
                   if (!requestsScriptChange(text)) return text.trim() ? text : t("请解释引用的代码")
@@ -6520,7 +6540,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 kernelInstanceId={kernelInstanceId}
                 currentKernels={对话内核}
               />
-              </KernelPlotReferenceContext.Provider>
+              </KernelResultReferenceContext.Provider>
               </CodeEditingContext.Provider>
             </>
           ) : !目录到手 || !凭证到手 ? (
@@ -6741,7 +6761,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           >
             {rightDockTenant === "code" ? (
               <Suspense fallback={<Loader label={t("正在打开代码编辑器")} />}>
-              <KernelPlotReferenceContext.Provider value={attachKernelPlot}>
+              <KernelResultReferenceContext.Provider value={attachKernelResult}>
               <CodeEditorPanel store={codeEditor} scopeKey={editorScope?.key ?? ''} cells={笔记本cells} onClose={closeCodeEditor}
                 loadExecutionEnvironment={session?.kind === "native" ? loadExecutionEnvironment : undefined}
                 kernelObjects={sessionId && session?.kind === "native" && !session.remote ? {
@@ -6798,7 +6818,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 } : undefined}
                 onInterrupt={language => sessionId ? client.get('interruptKernel', { sessionId, language }) : Promise.reject(new Error(t("没有会话，跑不了")))}
               />
-              </KernelPlotReferenceContext.Provider>
+              </KernelResultReferenceContext.Provider>
               </Suspense>
             ) : rightDockTenant === "review" ? (
               <>
@@ -7046,7 +7066,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 * **笔记本那一格**（plan 2026-08-26-笔记本 Task 8）：cell 从转录里筛，内核状态读 `$kernels`；
                 * 按会话 key 重挂，草稿与语言不跨会话。`onRun` 失败**记完再抛**——面板据此留住草稿并出声。
                 */
-              <KernelPlotReferenceContext.Provider value={attachKernelPlot}>
+              <KernelResultReferenceContext.Provider value={attachKernelResult}>
               <NotebookPanel
                 key={sessionId}
                 sessionId={sessionId}
@@ -7103,7 +7123,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                   return client.get<{ path: string; cells: number }>("exportNotebook", { sessionId, format })
                 }}
               />
-              </KernelPlotReferenceContext.Provider>
+              </KernelResultReferenceContext.Provider>
             ) : rightDockTenant === "chat" ? (
               /**
                 * **坞里的对话**（侧边对话，2026-09-24，spec §2）。与主区同时跑的第二段；

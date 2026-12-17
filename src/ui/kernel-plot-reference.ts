@@ -1,11 +1,9 @@
-import { createContext } from 'react'
 import type { Cell } from '../protocol/notebook-cells.js'
 import { t, tf } from './i18n/index.js'
 import { collectKernelPlots, type KernelPlot } from './kernel-plot-model.js'
 import type { KernelPlotQuote } from './state/selection-quotes.js'
 
 export type PlotOutput = Pick<KernelPlot, 'outputId' | 'mediaType' | 'data'> & { cellId?: string | undefined }
-export const KernelPlotReferenceContext = createContext<((output: PlotOutput) => void) | undefined>(undefined)
 
 export function findReferencedPlot(cells: readonly Cell[], output: PlotOutput): KernelPlot | undefined {
   const candidates = collectKernelPlots(cells).filter(plot => plot.outputId === output.outputId &&
