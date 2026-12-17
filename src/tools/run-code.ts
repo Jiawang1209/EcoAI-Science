@@ -64,6 +64,42 @@ interface 条目 {
   textFallback?: { text: string; truncated?: { originalBytes: number; keptBytes: number } }
 }
 
+/** Only classify a single unambiguous printout. Never repeat untrusted fields in the hint. */
+export function analysisFeedback(outputs: readonly 条目[], language: 内核语言): string {
+  if (outputs.some(o => o.truncated || o.tooLarge || o.textFallback?.truncated)) {
+    return "输出不完整，请在内核中单独核对样本数和统计量。"
+  }
+  const warning = outputs.some(o => o.stream === 'stderr' && o.text?.trim()) ? "有标准错误输出，请核对警告。" : ""
+  const prints = outputs.filter(o => o.kind === 'stream' ? o.stream === 'stdout' : o.mediaType === 'text/plain')
+  if (prints.length !== 1) return warning
+  const value = prints[0]!.text ?? prints[0]!.data ?? ''
+  if (!value || value.length > 512_000) return warning
+  const scalar = language === 'R' ? value.trim().replace(/^\[1\]\s+/, '') : value.trim()
+  if ((language === 'R' && scalar === 'NA') || /^[+-]?(inf(inity)?|nan)$/i.test(scalar)) {
+    return warning + "结果为缺失或非有限值，先核对输入与计算条件。"
+  }
+  if (/["\0]/.test(value)) return warning
+  const rows = value.replace(/\r?\n$/, '').split(/\r?\n/, 10_002)
+  if (rows.length < 2 || rows.length > 10_001) return warning
+  const header = rows.shift()!
+  const delimiter = header.includes('\t') ? '\t' : ','
+  const fields = header.split(delimiter, 257).map(field => field.trim())
+  if (fields.length < 2 || fields.length > 256 || fields.includes('') || new Set(fields).size !== fields.length) return warning
+
+  let missing = 0, nonfinite = 0, malformed = 0
+  for (const row of rows) {
+    const cells = row.split(delimiter)
+    if (cells.length !== fields.length) malformed++
+    for (const cell of cells) {
+      const token = cell.trim()
+      if (/^(na|n\/a|null|none)?$/i.test(token)) missing++
+      else if (/^[+-]?(inf(inity)?|nan)$/i.test(token) || Math.abs(Number(token)) === Infinity) nonfinite++
+    }
+  }
+  const duplicates = rows.length - new Set(rows).size
+  return warning + `按简单分隔表解析此段输出：${rows.length} 行，缺失标记 ${missing}，非有限值 ${nonfinite}，重复行 ${duplicates}，行宽异常 ${malformed}。仅适用于本次打印范围。`
+}
+
 /**
  * 把一轮输出翻成给模型看的文字。
  *
@@ -252,7 +288,8 @@ export function createRunCodeTool(opts: {
          * 但**要说清是哪门语言**——两个内核同时挂着时，
          * 「这个错是谁报的」不能靠猜（定案 3）。
          */
-        return text(`[${lang} 内核]${出错了 ? "（代码报错）" : ""}\n${文字}`)
+        const hint = 出错了 ? "" : analysisFeedback(r.输出 as 条目[], lang)
+        return text(`[${lang} 内核]${出错了 ? "（代码报错）" : ""}\n${文字}${hint ? "\n[执行核对] " + hint : ""}`)
       } catch (e) {
         if (signal?.aborted && !已开始) return text("这一轮已经停了，这段代码没有跑。", true)
         /**

@@ -387,3 +387,29 @@ it("limits model text while preserving the original output and middle diagnostic
  expect(output[0]!.text).toBe(head)
  expect(output[3]!.text).toBe(tail)
 })
+
+describe("run_code 的执行核对", () => {
+  const result = async (outputs: unknown[], language = 'python') =>
+    (await 跑(挂上(outputs), { language, code: 'print(x)' })).content[0]!.text
+  const stdout = (text: string) => ({ kind: 'stream', stream: 'stdout', text })
+
+  it('只报告本次简单表格的计数，不将字段或数据拼进提示', async () => {
+    const reply = await result([stdout('secret,value\r\na,NA\r\nb,Inf\r\nc,3\r\nc,3\r\nx\r\n')])
+    const hint = reply.split('[执行核对] ')[1]
+    expect(hint).toContain('5 行，缺失标记 1，非有限值 1，重复行 1，行宽异常 1')
+    expect(hint).toContain('仅适用于本次打印范围')
+    expect(hint).not.toContain('secret')
+  })
+
+  it('识别标量、标准错误与截断，避免把不完整或混杂的输出当作整张表', async () => {
+    expect(await result([stdout('[1] NA')], 'R')).toContain('缺失或非有限值')
+    expect(await result([{ kind: 'result', mediaType: 'text/plain', data: 'NaN' }])).toContain('缺失或非有限值')
+    expect(await result([{ kind: 'stream', stream: 'stderr', text: 'warning' }])).toContain('核对警告')
+    const partial = await result([{ ...stdout('a,b\n1,2'), truncated: { originalBytes: 50, keptBytes: 7 } }])
+    expect(partial).toContain('输出不完整')
+    expect(partial).not.toContain('缺失标记')
+    for (const outputs of [[stdout('a,b\n1,2'), stdout('3,4')], [stdout('a,b\n"one,two",3')], [stdout('a,a\n1,2')]]) {
+      expect(await result(outputs)).not.toContain('[执行核对]')
+    }
+  })
+})
