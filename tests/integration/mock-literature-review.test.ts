@@ -41,3 +41,12 @@ it('只从实际返回页提取短摘；缺失 n 不补，扫描件保留为不�
   expect(next.args.content).not.toContain('8 per group.')
   expect(next.args.content).not.toContain('#dawn-pdf=')
 })
+
+it('requests available tool groups once and stops if a required plugin is disabled', () => {
+  const catalog = (groups: string) => [{function: {name:'load_tools', description:'可选组：' + groups}}]
+  const body = {messages:[user], tools:catalog('pdf, excel, edit, files')}
+  expect(reviewMockTool(body)).toMatchObject({toolName:'load_tools', args:{groups:['pdf','excel','edit','files']}})
+  expect(reviewMockTool({...body, tools:catalog('excel, edit, files')})).toBeUndefined()
+  expect(reviewMockTool({...body, messages:[{...user, content:'文献对照验收 只讨论'}]})).toBeUndefined()
+  expect(reviewMockTool({...body, messages:[user, {role:'tool', name:'load_tools', content:'未找到'}]})).toBeUndefined()
+})

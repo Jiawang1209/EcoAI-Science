@@ -20,7 +20,13 @@ function turn(body) {
   })
   const missing = required.filter(name => !(body.tools ?? []).some(t => t.function?.name === name))
   const failed = results.find(r => /failed|file not found|ENOENT|^Error:|"error"\s*:|permission.*denied|不能调用|拒绝/i.test(r.content))
-  return {request, results, missing, failed}
+  const catalog = body.tools?.find(t => t.function?.name === 'load_tools')?.function?.description
+  const available = catalog?.split('可选组：')[1]?.split(', ') ?? []
+  const groups = [...new Set(missing.map(name => name.startsWith('xlsx_') ? 'excel'
+    : name === 'pdf_read' ? 'pdf' : name === 'write' ? 'edit' : 'files'))]
+  // Never ask for disabled plugins or repeat an unsuccessful discovery.
+  const load = !failed && !results.length && groups.length && groups.every(group => available.includes(group))
+  return {request, results, missing, failed, groups: load ? groups : undefined}
 }
 function material(results) {
   const evidence = [['证据 ID', '文献 ID', '字段', '原文信息', '原文件', 'PDF 物理页', '原文短摘', '状态']]
@@ -50,7 +56,9 @@ function material(results) {
 }
 export function reviewMockTool(body) {
   const t = turn(body)
-  if (!t || t.failed || t.missing.length || t.request.includes('只讨论')) return
+  if (!t || t.failed || t.request.includes('只讨论')) return
+  if (t.groups) return {toolName: 'load_tools', args: {groups: t.groups}}
+  if (t.missing.length) return
   const read = t.results.filter(r => r.name === 'pdf_read').length
   if (read < inputs.length) return {toolName: 'pdf_read', args: {file_path: inputs[read], start_page: 1, end_page: 2}, say: '按物理页读取合成验收材料。'}
   const data = material(t.results)
@@ -64,6 +72,7 @@ export function reviewMockTool(body) {
 export function reviewMockReply(body) {
   const t = turn(body); if (!t) return
   if (t.request.includes('只讨论')) return '可以按文献清单、逐项证据和差异对照组织；本轮只讨论，未读取或写入文件。'
+  if (t.groups) return '正在加载文献对照所需工具。'
   if (t.missing.length) return `工具不可用：${t.missing.join('、')}。本轮保留文本方案，尚未生成文件，请按需开启插件并新建 API 会话。`
   if (t.failed) return `文献对照未完成：${t.failed.content.slice(0, 240)}。不能声称已完整核验。`
   if (!t.results.some(r => r.name === 'read')) return '正在读取合成验收材料并核对输出。'
