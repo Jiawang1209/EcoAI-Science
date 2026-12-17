@@ -42,7 +42,7 @@ jobs:
       # 完整测试在 ci.yml，不在这里——见文件头。
       - run: npm run typecheck
       # **tag 与 package.json 的版本必须一致**：不一致时打出来的文件名是旧版本号
-      # （`DAWN-Science-<version>-…`），而 Release 的标题是 tag——发出去的包与它的名字对不上，
+      # （`EcoAI-Science-<version>-…`），而 Release 的标题是 tag——发出去的包与它的名字对不上，
       # 装到用户机器上「关于」里显示的还是旧版本。宁可在这里红，也不要发一套名字撒谎的包。
       - name: 核对 EcoAI 品牌、版本、锁文件和标签
         run: node scripts/verify-release.mjs
@@ -80,16 +80,21 @@ jobs:
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
+      # 仓库的 artifacts/ 含回归截图，安装包必须在 checkout 之外单独汇总。
       - uses: actions/download-artifact@v4
-        with: { path: artifacts, merge-multiple: true }
+        id: download
+        with:
+          pattern: ecoai-science-*
+          path: ${{ runner.temp }}/ecoai-release
+          merge-multiple: true
       # 步骤 id 与 shell 变量名只能是 ASCII（actionlint / shellcheck 都会拒中文标识符）；
       # 注释与给人看的话照旧中文。
       - name: 收到哪些包、缺哪些
         id: inventory
         shell: bash
-        run: |
-          ls -lh artifacts || true
-          node scripts/release-inventory.mjs artifacts "$GITHUB_REF_NAME"
+        env:
+          RELEASE_DIR: ${{ steps.download.outputs.download-path }}
+        run: node scripts/release-inventory.mjs "$RELEASE_DIR" "$GITHUB_REF_NAME"
       - uses: softprops/action-gh-release@v2
         with:
           # 推完即公开（作者 2026-09-05 定）：之前是草稿，而**不点那一下就等于没发**——
@@ -97,9 +102,5 @@ jobs:
           draft: false
           generate_release_notes: true
           body: ${{ steps.inventory.outputs.note }}
-          files: |
-            artifacts/*.dmg
-            artifacts/*.zip
-            artifacts/*.exe
-            artifacts/*.AppImage
-            artifacts/*.deb
+          files: ${{ steps.inventory.outputs.files }}
+          fail_on_unmatched_files: true
