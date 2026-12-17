@@ -55,7 +55,15 @@ export interface CodeDocument {
   outputOpen: boolean
   reloadRevision?: number
   lastEditLine?: number | undefined
-  lastRun?: { snapshot: string; code: string; selection: boolean; language: 'python' | 'R'; cellId?: string; error?: string } | undefined
+  lastRun?: {
+    snapshot: string
+    code: string
+    selection: boolean
+    selectionFrom?: number
+    language: 'python' | 'R'
+    cellId?: string
+    error?: string
+  } | undefined
 }
 export interface ProjectDraftChange { id: string; before: string; after: string }
 
@@ -354,7 +362,10 @@ export function createCodeEditorStore(services: EditorServices) {
       const selected = Boolean(selection && selection.to > selection.from)
       const code = selected ? selection!.text : before.text
       if (!code.trim()) throw new Error(t("没有可运行的代码"))
-      const lastRun: NonNullable<CodeDocument['lastRun']> = { snapshot: before.text, code, selection: selected, language: before.language }
+      const lastRun: NonNullable<CodeDocument['lastRun']> = {
+        snapshot: before.text, code, selection: selected, language: before.language,
+        ...(selected ? { selectionFrom: selection!.from } : {}),
+      }
       const at = Date.now()
       const start = performance.now()
       patch(id, { running: true, error: undefined, lastRun, outputOpen: true })

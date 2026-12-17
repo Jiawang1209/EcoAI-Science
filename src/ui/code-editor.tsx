@@ -32,7 +32,7 @@ import { supportsDraftRecovery } from './code-draft-recovery.js'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { useStore } from '@nanostores/react'
 import { Compartment, EditorSelection, EditorState, type StateEffect } from '@codemirror/state'
-import { EditorView, closeHoverTooltips, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
+import { Decoration, EditorView, closeHoverTooltips, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
 import { defaultKeymap, history, historyField, historyKeymap, indentWithTab, isolateHistory } from '@codemirror/commands'
 import { bracketMatching, foldAll, foldGutter, foldKeymap, unfoldAll, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language'
 import { closeBrackets, closeBracketsKeymap, closeCompletion } from '@codemirror/autocomplete'
@@ -43,6 +43,7 @@ import { editorScriptDiagnostics } from './editor-script-diagnostics.js'
 import { editorScriptSignature } from './editor-script-signature.js'
 import { editorKernelObjectHover, type EditorKernelObjectPort, type EditorKernelQuery } from './editor-kernel-objects.js'
 import { editorKernelCompletion } from './editor-kernel-completion.js'
+import { scriptRuntimeIssue } from './editor-runtime-diagnostic.js'
 import { EditorScriptContextMenu } from './editor-script-context-menu.js'
 import { REPAIR_RETRIES, runScriptRepair, type RepairProgress } from './editor-script-repair.js'
 import { Button, EmptyState } from './primitives.js'
@@ -60,7 +61,7 @@ const draftHistories = new WeakMap<CodeEditorStore, Map<string, {
 
 const storageExhausted = msgid("磁盘空间或配额不足，未保存。请释放空间后重试，当前草稿仍在编辑器中。")
 
-function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCommands, onSearchProject, editor, inline, autoInline, reportInline, label, kernelRevision, loadObject }: {
+function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCommands, onSearchProject, editor, inline, autoInline, reportInline, label, kernelRevision, loadObject, runtimeErrorLine }: {
   document: CodeDocument; store: CodeEditorStore; wordWrap: boolean; editorZoom: number; onSave: () => void; onRun: (mode?: ScriptRunMode) => void; onCommands: () => void; onSearchProject?: (() => void) | undefined; editor: RefObject<EditorView | null>
   label?: string | undefined
   inline?: InlineCompletionPort | undefined
@@ -68,6 +69,7 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
   reportInline: (status?: InlineCompletionStatus) => void
   kernelRevision?: string | undefined
   loadObject?: EditorKernelQuery['load']
+  runtimeErrorLine?: number | undefined
 }) {
   const locale = useStore($lang)
   const accessibility = useRef(new Compartment())
@@ -82,6 +84,7 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
   const host = useRef<HTMLDivElement>(null)
   const wrapping = useRef(new Compartment())
   const guides = useRef(new Compartment())
+  const runtimeMark = useRef(new Compartment())
   const callbacks = useRef({ onSave, onRun, onCommands, onSearchProject }); callbacks.current = { onSave, onRun, onCommands, onSearchProject }
   const inlineConfig = useRef({ inline, autoInline, reportInline })
   inlineConfig.current = { inline, autoInline, reportInline }
@@ -107,6 +110,7 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
       extensions: [
         wrapping.current.of(wordWrap ? EditorView.lineWrapping : []),
         guides.current.of([]),
+        runtimeMark.current.of([]),
         EditorState.lineSeparator.of(document.text.includes('\r\n') ? '\r\n' : '\n'),
         indentUnit.of(document.language === 'R' ? '  ' : '    '),
         EditorState.tabSize.of(document.language === 'R' ? 2 : 4),
@@ -223,6 +227,18 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
       language === 'python' || language === 'R' ? displayScriptGuides(document.savedText, language) : [],
     ) })
   }, [document.id, document.language, document.reloadRevision, document.savedText, editor])
+  useLayoutEffect(() => {
+    const view = editor.current
+    if (!view) return
+    const { state } = view
+    const marker = runtimeErrorLine && runtimeErrorLine <= state.doc.lines && state.sliceDoc() === document.text
+      ? EditorView.decorations.of(Decoration.set([
+        Decoration.line({ class: 'cm-script-runtime-error', attributes: { title: t('上次运行报错') } })
+          .range(state.doc.line(runtimeErrorLine).from),
+      ]))
+      : []
+    view.dispatch({ effects: runtimeMark.current.reconfigure(marker) })
+  }, [document.id, document.language, document.reloadRevision, document.text, editor, locale, runtimeErrorLine])
   useEffect(() => { editor.current?.requestMeasure() }, [editor, editorZoom])
   return <div className="code-editor-code" ref={host} style={{ '--editor-font-offset': editorZoom + 'px' } as CSSProperties} />
 }
@@ -382,6 +398,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
     return true
   }
   const cell = doc.lastRun?.cellId ? cells.find(c => c.id === doc.lastRun!.cellId) : undefined
+  const runtimeIssue = scriptRuntimeIssue(doc, cell)
   const write = async (draft: CodeDocument) => {
     setLocalError(undefined); setNotice(undefined)
     try {
@@ -528,6 +545,14 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
   const jumpLine = (line: number) => {
     setTool(undefined)
     setAnalysisJump({ documentId: doc.id, scope: scopeKey, point: { line, column: 0, label: '' } })
+  }
+  const jumpToRuntimeError = () => {
+    const draft = store.current(scopeKey)
+    const view = editor.current
+    if (!draft || draft.id !== doc.id || currentScope.current !== scopeKey || !view ||
+        view.state.sliceDoc() !== draft.text) return
+    const line = scriptRuntimeIssue(draft, cell)?.line
+    if (line !== undefined) jumpLine(line)
   }
   const commands: ScriptCommand[] = [
     { id: 'zoom-in', label: t('放大编辑字体'), run: () => store.adjustEditorZoom('increase') },
@@ -747,6 +772,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
                 scriptTabName(draft, scopeDocuments.indexOf(draft)) : undefined}
               kernelRevision={kernelLanguage && kernelPort?.revisions[kernelLanguage]}
               loadObject={kernelPort && kernelLanguage ? lookup => kernelPort.load(kernelLanguage, lookup) : undefined}
+              runtimeErrorLine={activePane ? runtimeIssue?.line : undefined}
               inline={inlineCompletion} autoInline={automaticInlineFor === id}
               reportInline={status => {
                 if (store.current(scopeKey)?.id !== id || currentScope.current !== scopeKey) return
@@ -824,7 +850,9 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
       {!doc.lastRun ? <p className="hint">{t("运行后在这里查看输出")}</p> : null}
       <KernelPlotGallery key={scopeKey} cells={cells} />
       {cell?.outputs.filter(output => !isKernelPlotOutput(output)).map(output => <KernelOutputRow key={output.id} item={output} interrupted={cell.interrupted === true} />)}
-      {cell?.status === 'error' ? <p className="field-error">{t("执行失败，请检查当前会话中的错误详情")}</p> : null}
+      {runtimeIssue?.line ? <Button size="sm" variant="ghost" onClick={jumpToRuntimeError}>
+        {tf('转到报错行 L{0}', runtimeIssue.line)}
+      </Button> : cell?.status === 'error' ? <p className="field-error">{t("执行失败，请检查当前会话中的错误详情")}</p> : null}
       {cell?.interrupted ? <p>{t("（已中断）")}</p> : null}
       {cell?.status === 'ok' && !cell.outputs.length ? <p className="hint">{t("执行完成，无输出")}</p> : null}
       {!doc.running && doc.lastRun?.cellId && !cell ? <p className="hint">{t("执行已记录，正在同步输出")}</p> : null}

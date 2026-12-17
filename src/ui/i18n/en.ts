@@ -283,6 +283,8 @@ export const EN: Readonly<Record<string, string>> = {
   "脚本或选区已变化，自动调试已停止": "Automatic repair stopped because the script or selection changed.",
   "内核已执行其他代码，自动调试已停止": "Automatic repair stopped because the kernel ran other code.",
   "建议超出自动执行范围，请手动检查": "Review this suggestion before running it manually.",
+  "上次运行报错": "Error from the last run",
+  "转到报错行 L{0}": "Go to error line L{0}",
   "无法确认完整表达式，请手动选择要运行的代码": "A complete expression could not be identified. Select the code to run.",
   "请把光标放在完整函数内，或手动选择代码": "Place the cursor inside a complete function or select the code.",
   "请先用 # %% 分隔代码段": "Separate sections with # %% first.",
