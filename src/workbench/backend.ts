@@ -15,6 +15,7 @@ import {taskInputReceipt,acceptTaskResult} from '../orchestration/task-contract.
 import {versionInputReceipt,finalizeTaskVersions} from '../artifacts/task-versions.js'
 import {childDiagnostics} from '../subagent/diagnostics.js'
 import {reportExecutionStage} from "../orchestration/execution-context.js"
+import { CodeDebugError, createCodeDebugSessions } from '../files/code-debug.js'
 import { CodeDocumentConflict, readLocalCodeDocument, saveLocalCodeDocument } from '../files/code-document.js'
 import { browseLocalDirectory, readLocalBrowserFile, searchLocalBrowserFiles, resolveLocalBrowserFile } from '../files/browser.js'
 import { readRemoteCodeDocument, saveRemoteCodeDocument } from '../remote/code-document.js'
@@ -647,6 +648,9 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
   }
   const subscribing = new Map<string, Promise<import("../protocol/index.js").SessionSnapshot>>()
   const { skills, mcp, projects, projectStore, runs, sessions, credentials, registry, events, invalidateCredentials, runRecorder, models, cliHome, settings, openPath, environments, configPath, onProvidersChanged, scratchRoot, remote, tasks, onEnvironmentFrozen, 记一次上传, 记一次删除, 记一次回退, 记一次技能, 记一次会话, trashItem, schedules: 定时库, scheduleConfig: 定时设置, 设会话权限, 定时结束了, subagents: 子agent位置, isForeground, askOnce, probeKey, memory, keyCheckTimeoutMs = 8_000 } = opts
+  const codeDebug = createCodeDebugSessions()
+  opts.注册退出等待?.(() => codeDebug.busy)
+  opts.注册收摊?.(() => codeDebug.close())
   const pdfOcrJobs=new Map<string,AbortController>()
   const pdfOcrPending=new Set<Promise<unknown>>()
   const pdfOcr=new PdfOcrService(opts.configPath?拼路径(dirname(opts.configPath),'pdf-ocr'):undefined,()=>{const state=视觉状态();return state.ready?{baseUrl:state.baseUrl!,model:state.model!,apiKey:credentials.get('vision:apiKey')!}:undefined})
@@ -4331,6 +4335,7 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
     },
 
     stopSession: async ({ sessionId }) => {
+      await codeDebug.stop(sessionId)
       pausedBotOwners.add(sessionId)
       for (const turn of directBotTurns.get(sessionId) ?? []) turn.abort()
       opts.sessionDiagnostic?.(`会话 ${sessionId} 收到关闭请求`)
@@ -5484,6 +5489,37 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
     },
 
     /** 读一个文件供预览。**只读**，且路径守卫在 `files/access.ts` 里 */
+    debugCode: async request => {
+      if (opts.readOnly) throw fault("invalid_request", "当前宿主只读，不能调试脚本")
+      try {
+        if (request.action !== "start") return await codeDebug.control(request)
+        const workspace = browserWorkspace({ sessionId: request.sessionId })
+        if (registry.agents[sessions.get(request.sessionId)?.agentId ?? ""]?.kind !== "native") {
+          throw fault("invalid_request", "断点调试需要本地内置会话")
+        }
+        const executable = settings?.interpreters().python
+        if (!executable) throw fault("invalid_request", "请在设置中配置已安装 debugpy 的 Python 解释器")
+        try {
+          return await codeDebug.start(request, workspace, executable)
+        } catch (error) {
+          if (error instanceof CodeDebugError || error instanceof UserFacingError) throw error
+          throw fault("invalid_request", "调试器无法打开工作区脚本")
+        }
+      } catch (error) {
+        if (error instanceof CodeDebugError) {
+          switch (error.reason) {
+            case "closing": throw fault("conflict", "调试器正在关闭")
+            case "busy": throw fault("conflict", "当前会话已有调试进程")
+            case "outside": throw fault("invalid_request", "断点调试仅支持工作区内的 Python 脚本")
+            case "changed": throw fault("conflict", "脚本已在磁盘上更改，请重新打开")
+            case "stopped": throw fault("conflict", "调试已停止")
+            case "missing": throw fault("not_found", "当前调试进程已关闭")
+          }
+        }
+        throw error
+      }
+    },
+
     analyzeCode: async request => {
       const workspace = browserWorkspace({ sessionId: request.sessionId })
       const configured = settings?.interpreters()[request.language === "R" ? "r" : "python"]

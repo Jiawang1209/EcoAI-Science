@@ -1,3 +1,4 @@
+import { EditorCodeDebug, type DebugEditorScript } from './editor-code-debug.js'
 import { EditorCodeAnalysis, type AnalyzeEditorDraft } from './editor-code-analysis.js'
 import type { CodeAnalysisPoint } from '../protocol/code-analysis.js'
 import { createPortal } from 'react-dom'
@@ -107,13 +108,14 @@ function CodeInput({ document, store, wordWrap, onSave, onRun, editor }: {
   return <div className="code-editor-code" ref={host} />
 }
 
-export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode }: {
+export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode }: {
   store: CodeEditorStore
   scopeKey: string
   cells: readonly Cell[]
   onClose: () => void
   scriptContext?: ReactNode
   analyzeCode?: AnalyzeEditorDraft | undefined
+  debugCode?: DebugEditorScript | undefined
   loadExecutionEnvironment?: LoadExecutionEnvironment | undefined
   onAsk?: ((text: string) => void) | undefined
   onInterrupt?: ((language: 'python' | 'R') => Promise<unknown>) | undefined
@@ -127,6 +129,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   const currentScope = useRef(scopeKey); currentScope.current = scopeKey
   const editor = useRef<EditorView | null>(null)
   const [openRecoveryFor, setOpenRecoveryFor] = useState<string>()
+  const [debugFor, setDebugFor] = useState<string>()
   const [analysisFor, setAnalysisFor] = useState<string>()
   const [analysisJump, setAnalysisJump] = useState<{ documentId: string; scope: string; point: CodeAnalysisPoint }>()
   const [dataWriteback, setDataWriteback] = useState<{ id: string; request: ConfirmRequest }>()
@@ -156,13 +159,14 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   const selected = Boolean(doc.selection && doc.selection.to > doc.selection.from)
   const language = doc.language === 'python' || doc.language === 'R' ? doc.language : undefined
   const runReason = doc.scope.kind !== 'native' || !doc.scope.sessionId ? t("当前会话不支持共享内核运行，可编辑和保存脚本") : !language ? t("选区运行支持 Python 和 R，其他脚本可编辑保存") : undefined
+  const debugAvailable = debugCode && language === "python" && !runReason && !doc.scope.owner.connectionId
   const jumpToAnalysis = async (point: CodeAnalysisPoint) => {
     const id = point.path ? await store.openFile(doc.scope, point.path) : doc.id
     if (currentScope.current === scopeKey && store.current(scopeKey)?.id === id) {
       setAnalysisJump({ documentId: id, scope: scopeKey, point })
     }
   }
-  const analysisCursor = () => {
+  const editorCursor = () => {
     const view = editor.current
     if (!view) return { line: 1, column: 0 }
     const anchor = view.state.selection.main.head
@@ -270,11 +274,19 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
         aria-expanded={analysisFor === doc.id} onClick={() => setAnalysisFor(current => current === doc.id ? undefined : doc.id)}>
         {t("解释器分析")}
       </Button> : null}
+      {debugAvailable ? <Button variant="ghost" size="sm" aria-expanded={debugFor === doc.id}
+        onClick={() => setDebugFor(current => current === doc.id ? undefined : doc.id)}>{t("断点调试")}</Button> : null}
       {canRecover ? <Button size="sm" variant="ghost" aria-expanded={recoveryOpen} onClick={() => setOpenRecoveryFor(recoveryOpen ? undefined : doc.id)}>{t("草稿版本")}</Button> : null}
       <Button size="sm" variant="ghost" aria-expanded={doc.outputOpen} onClick={() => store.toggleOutput(doc.id)}>{t("运行结果")}</Button>
     </footer>
     {analyzeCode && !runReason && analysisFor === doc.id && !doc.scope.owner.connectionId ?
-      <EditorCodeAnalysis key={'analysis:' + doc.id} doc={doc} analyze={analyzeCode} cursor={analysisCursor} jump={jumpToAnalysis} /> : null}
+      <EditorCodeAnalysis key={'analysis:' + doc.id} doc={doc} analyze={analyzeCode} cursor={editorCursor} jump={jumpToAnalysis} /> : null}
+    {debugCode && debugAvailable && debugFor === doc.id ?
+      <EditorCodeDebug key={'debugger:' + doc.id} doc={doc} debug={debugCode} cursor={editorCursor} showLine={line => {
+        const view = editor.current
+        if (!view || line > view.state.doc.lines) return
+        view.dispatch({ selection: EditorSelection.cursor(view.state.doc.line(line).from), scrollIntoView: true })
+      }} /> : null}
     {loadExecutionEnvironment && !runReason ? <ScriptResearchArchiveActions key={'archive:' + doc.id} doc={doc} store={store}
       cells={cells} loadEnvironment={loadExecutionEnvironment} /> : null}
     {recoveryOpen ? <CodeDraftRecoveryPanel key={'recovery:' + doc.id} doc={doc} onRestore={draft => {

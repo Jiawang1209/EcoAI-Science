@@ -612,7 +612,8 @@
 /** 8.64: optional workspace research context on ordinary native chat requests. */
 /** 8.65: look up a frozen environment for an exact recorded notebook kernel. */
 /** 8.66: analyze editor drafts through the local configured interpreter. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.66"
+/** 8.67: control a separate local Python debug session for a saved workspace script. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.67"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 
