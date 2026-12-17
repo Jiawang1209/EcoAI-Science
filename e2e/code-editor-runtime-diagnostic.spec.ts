@@ -16,7 +16,7 @@ for (const language of ['python', 'R'] as const) {
     expect(configured.ok).toBe(true)
     const name = language === 'R' ? 'runtime.R' : 'runtime.py'
     const path = join(workspace, name)
-    const eol = language === 'R' ? '\n' : '\r\n'
+    const eol = '\r\n'
     const source = [
       language === 'R' ? 'stop("outside the selection")' : 'raise RuntimeError("outside the selection")',
       '# Measurements',
@@ -54,5 +54,11 @@ for (const language of ['python', 'R'] as const) {
     await expect(jump).toHaveCount(0)
     await expect(editor.locator('.cm-script-runtime-error')).toHaveCount(0)
     expect(readFileSync(path, 'utf8')).toBe(source)
+    if (language === 'R') {
+      await replaceEditorSource(editor, 'measure <- 21\r\nprint(measure * 2)\r\n')
+      await pane.getByRole('button', { name: '运行脚本', exact: true }).click()
+      await expect(output.locator('.kout-text')).toContainText(/\b42\b/, { timeout: 20_000 })
+      expect(readFileSync(path, 'utf8')).toBe(source)
+    }
   })
 }

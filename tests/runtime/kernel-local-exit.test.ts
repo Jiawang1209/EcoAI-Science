@@ -13,10 +13,23 @@ function channel(instance: string) {
     on: (_type: string, cb: (m: unknown) => void) => { output = cb; return () => {} },
     onExit: (cb: () => void) => { exit = cb; return () => {} },
     close: vi.fn(async () => {}), probe: async () => Buffer.from('R version 4\u001d/qa/R\u001dqa\u001d/qa/lib\u001dpkg\u001f1\u001d1').toString('hex'),
-    execute: () => 'x', fireExit: () => exit(), fireOutput: () => output({ message: { header: { msg_type: 'stream' }, parent_header: {}, content: { name: 'stdout', text: 'old' } }, provenance: { kernelInstanceId: instance, kernelRevision: 0 } }),
+    execute: vi.fn(() => 'x'), fireExit: () => exit(), fireOutput: () => output({ message: { header: { msg_type: 'stream' }, parent_header: {}, content: { name: 'stdout', text: 'old' } }, provenance: { kernelInstanceId: instance, kernelRevision: 0 } }),
   }
 }
 afterEach(() => vi.resetAllMocks())
+it('sends R code with LF separators and preserves escaped carriage returns', async () => {
+  const c = channel('r1')
+  vi.mocked(launchKernelChannel).mockResolvedValue(c as never)
+  const runtime = new KernelRuntime()
+  await runtime.start(spec)
+  try {
+    runtime.write(id, 'label <- "\\r"\r\nprint(label)\r\n')
+    expect(c.execute).toHaveBeenCalledExactlyOnceWith('label <- "\\r"\nprint(label)')
+  } finally {
+    await runtime.stop(id)
+  }
+})
+
 describe('意外退出的本地通道生命周期', () => {
   it('退出后关闭原通道，避免丢失 session 引用后遗留 native socket', async () => {
     const c = channel('r1'); vi.mocked(launchKernelChannel).mockResolvedValue(c as never)

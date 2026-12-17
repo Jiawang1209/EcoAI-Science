@@ -405,7 +405,9 @@ export class KernelRuntime implements AgentRuntime {
     // 界面上表现为「我什么都没做，它闪了一下」
     if (!code) return
     // **消息由适配器构造**：这个文件不许碰 nteract（rxjs 边界只有一处）
-    live.current = live.channel.execute(code)
+    // IRkernel parses the execute_request as text. Match R's script reader,
+    // which handles CRLF files by parsing each Windows newline as a single LF.
+    live.current = live.channel.execute(live.language?.toLowerCase() === "r" ? code.replace(/\r\n/g, "\n") : code)
   }
 
   /**
