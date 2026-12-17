@@ -218,6 +218,12 @@ test.describe("先出方案 · 假模型", () => {
     await expect(主区(page).locator(".turn.user").first()).toHaveText(/分析一下吸烟和肺功能/)
     await expect(主区(page).locator(".turn.user").first()).not.toContainText("/plan")
     expect(JSON.stringify(requests)).not.toContain("/plan 分析")
+    const tools = dawn.chatRequests.flatMap(request =>
+      (request as { body: { tools?: { function: { name: string } }[] } }).body.tools?.map(tool => tool.function.name) ?? [])
+    expect(tools).toContain("propose_plan")
+    expect(tools).not.toContain("create_goal")
+    expect(tools).not.toContain("report_goal")
+    await expect(page.locator(".goal-strip")).toHaveCount(0)
   })
 
   test("方案菜单可操作，三颗方案按钮常驻看得见（opacity 1）", async ({ dawn }) => {

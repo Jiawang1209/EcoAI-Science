@@ -74,6 +74,14 @@ test.describe('waiting outside a goal round', () => {
     await expect(page.locator('.goal-strip')).toContainText('等待复测文件')
     await expect(page.locator('main.main .turns')).not.toContainText('自动继续目标')
     expect(offeredTools(dawn.requests).filter(names=>names.includes('create_goal'))).toHaveLength(2)
+    const prompts = dawn.chatRequests.map(request => {
+      const { messages } = (request as { body: { messages: { role: string; content: unknown }[] } }).body
+      return JSON.stringify(messages.filter(message => message.role === 'system' || message.role === 'developer'))
+    })
+    expect(prompts[0]).not.toContain('根据刚查明的工作量')
+    expect(prompts[1]).toContain('根据刚查明的工作量')
+    expect(prompts[2]).not.toContain('根据刚查明的工作量')
+    expect(prompts[2]).toContain('由宿主唤醒')
     writeFileSync(join(workspace,'late.csv'), 'n\\n2')
     await expect(page.locator('main.main .turns').getByText('自动继续目标 · 核对复测数据', {exact:true})).toHaveCount(1)
     await expect(page.locator('.goal-strip')).toHaveCount(0)

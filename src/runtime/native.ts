@@ -155,7 +155,7 @@ import type { 对话内核 } from "../kernel/挂载.js"
 import { RUN_AS_NODE } from "../subagent/protocol.js"
 import type { CredentialStore } from "@earendil-works/pi-ai"
 import { responsePolicy } from "./response-latency.js"
-import { createLoadTools, LOAD_TOOLS, projectTools, toolsForRequest } from "./tool-demand.js"
+import { createLoadTools, goalToolReminder, LOAD_TOOLS, projectTools, toolsForRequest } from "./tool-demand.js"
 import { completeSimple as 直接问 } from "@earendil-works/pi-ai/compat"
 import type {
   AgentEvent,
@@ -2581,14 +2581,14 @@ export class NativeRuntime implements AgentRuntime {
       Boolean(await oldStopAfterTurn?.(...args))
     session.agent.transformContext = async (messages, signal) => {
       const context = stripHistoricalProjectResearchRules(originalTransform ? await originalTransform(messages, signal) : messages)
-      const availableGoalTool = this.progressBooks.get(spec.sessionId)?.goalTool
+      const availableGoalTool = 簿.阶段 === "planning" ? undefined : this.progressBooks.get(spec.sessionId)?.goalTool
       const hideDiscovery = localChat && requiresTools()
       const transformed = context.map(message => message.role === 'system' && message.toolsAdded
         ? { ...message, toolsAdded: message.toolsAdded.filter(tool =>
           (tool.name !== LOAD_TOOLS || !hideDiscovery) &&
           ((tool.name !== 'create_goal' && tool.name !== 'report_goal') || tool.name === availableGoalTool)) }
         : message)
-      const reminder = this.progressBooks.get(spec.sessionId)?.reminder
+      const reminder = this.progressBooks.get(spec.sessionId)?.reminder || goalToolReminder(transformed, availableGoalTool)
       if (!terminalReply) return reminder
         ? [...transformed, { role: 'system', content: reminder, timestamp: Date.now() }]
         : transformed

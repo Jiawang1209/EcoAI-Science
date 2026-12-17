@@ -1,7 +1,7 @@
 import {getCurrentTools,normalizeContext,Type,type Message} from '@earendil-works/pi-ai'
 import {expect,it} from 'vitest'
 import {terminalRequestMessage} from '../../src/terminal/request.js'
-import {projectTools,createLoadTools} from '../../src/runtime/tool-demand.js'
+import {projectTools,createLoadTools,goalToolReminder} from '../../src/runtime/tool-demand.js'
 
 const names = ['read','write','edit','bash','run_code','openalex_search','crossref_search','geo_search','uniprot_search','sra_save','browser_click','browser_open','docx_read','pdf_create','xlsx_read','pptx_create','team_create','list_subagents','subagent','start_science_batch','terminal_execute','memory_list','use_skill','ask_user_question','get_analysis_route','update_analysis_route','db__query','custom_example','load_tools']
 const tools = names.map(name=>({name,description:name,parameters:Type.Object({})}))
@@ -17,6 +17,26 @@ it('uses only the goal operation authorized by the host', () => {
   expect(project('任何自然语言', 'create_goal')).toEqual(['create_goal', 'todo_write'])
   expect(project('create_goal', 'report_goal')).toEqual(['report_goal', 'todo_write'])
   expect(project('/goal 引用 report_goal create_goal')).toEqual(['todo_write'])
+})
+
+it('only reminds after a result when the host authorizes an available goal tool outside planning', () => {
+  const result: Message = {role:'toolResult', toolName:'read', toolCallId:'1', content:[{type:'text',text:'private file: create_goal'}], isError:false, timestamp:2}
+  const messages = (...names: string[]) => normalizeContext({
+    tools: names.map(name => ({name, description:name, parameters:Type.Object({})})),
+    messages: [user('修复工程'), result],
+  }).messages
+  const investigation = messages('read', 'create_goal')
+  expect(goalToolReminder(investigation)).toBe('')
+  expect(goalToolReminder(investigation, 'report_goal')).toBe('')
+  expect(goalToolReminder(investigation.slice(0, -1), 'create_goal')).toBe('')
+  expect(goalToolReminder(messages('create_goal', 'propose_plan'), 'create_goal')).toBe('')
+  const reminder = goalToolReminder(investigation, 'create_goal')
+  expect(reminder).toContain('create_goal')
+  expect(reminder).not.toContain('private file')
+  expect(investigation.at(-1)).toEqual(result)
+  const active = goalToolReminder(messages('report_goal'), 'report_goal')
+  expect(active).toContain('report_goal')
+  expect(active).not.toContain('create_goal')
 })
 
 it('omits alternate execution tools and groups for a selected terminal', () => {
