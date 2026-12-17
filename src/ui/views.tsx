@@ -97,7 +97,7 @@ import { 网页卡 } from "./web.js"
 import { 头一条网址 } from "../policy/local-url.js"
 import { formatDuration, formatTokens, 多久之前, 年月日时分, 拆模型名, 短路径, 基名, 目录显示名 } from "./format.js"
 import { sessionActivity } from '../shared/session-activity.js'
-import { 分支图标, 归档图标, 归档描边图标, 时钟图标, 时钟描边图标, 闹钟描边图标, 加号描边图标, 对话图标, 文件夹图标, 文件图标, 加号图标, 圆加号图标, 实心圆加号图标, 终端图标, 停止图标, 下拉图标, 上箭头图标, 铅笔图标, 铅笔描边图标, 回退图标, 删除图标, 三角图标, 复制图标, 技能图标, 设置图标, 插件图标, 勾图标 , 关闭图标 , R图标, Python图标 , 服务器图标 , 文件夹描边图标, 对话描边图标, 服务器描边图标, 搜索图标, 电脑图标, 概览图标, 图片文件图标, 表格文件图标 } from "./icons.js"
+import { 代码文件图标, 分支图标, 归档图标, 归档描边图标, 时钟图标, 时钟描边图标, 闹钟描边图标, 加号描边图标, 对话图标, 文件夹图标, 文件图标, 加号图标, 圆加号图标, 实心圆加号图标, 终端图标, 停止图标, 下拉图标, 上箭头图标, 铅笔图标, 铅笔描边图标, 回退图标, 删除图标, 三角图标, 复制图标, 技能图标, 设置图标, 插件图标, 勾图标 , 关闭图标 , R图标, Python图标 , 服务器图标 , 文件夹描边图标, 对话描边图标, 服务器描边图标, 搜索图标, 电脑图标, 概览图标, 图片文件图标, 表格文件图标 } from "./icons.js"
 import { ButtonHintLayer } from "./topbar.js"
 import { StickToBottom, type StickToBottomContext } from "use-stick-to-bottom"
 import { useThreadGutter } from "./thread-gutter.js"
@@ -1139,7 +1139,7 @@ export function 房客名(who: 坞房客): string {
 /** Mac 用 ⌘，其余用 Ctrl。**打包成三平台的软件，符号不能写死** */
 const 是Mac = typeof navigator !== "undefined" && /Mac/i.test(navigator.userAgent)
 export function 房客快捷键(who: 坞房客): string {
-  if (who === 'code') return ''
+  if (who === 'code') return 是Mac ? '⌘⇧L' : 'Ctrl+Shift+L'
   if (who === "review") return 是Mac ? "⌃⇧G" : "Ctrl+Shift+G"
   // **网页、概览、产物、笔记本、对话暂时不给快捷键**：给一个记不住的组合键，等于多一条没人走的路
   if (who === "route" || who === "bot" || who === "web" || who === "overview" || who === "artifacts" || who === "notebook" || who === "chat" || who === "subagent") return ""
@@ -1159,12 +1159,15 @@ export function 房客快捷键(who: 坞房客): string {
  * 没标签的 `＋`、`opacity: 0` 的删除键，两次作者的话都是「没有这个功能」）。
  */
 export function DockSwitch({
+  onIDE, editing,
   open,
   tenant,
   onToggle,
 }: {
   open: boolean
   tenant: 坞房客
+  onIDE?: (() => void) | undefined
+  editing?: boolean
   /** 开 / 收。**它不再切换房客**——那件事归坞头部那条标签条 */
   onToggle: () => void
 }) {
@@ -1202,6 +1205,11 @@ export function DockSwitch({
    */
   return (
     <div className="dock-switch">
+      {onIDE && <Button variant="ghost" size="icon" aria-label={t("切换 IDE")} aria-pressed={!!editing}
+        aria-keyshortcuts="Meta+Shift+L Control+Shift+L" data-tooltip={t("切换 IDE") + "  " + 房客快捷键("code")} onClick={onIDE}>
+        <代码文件图标 />
+      </Button>}
+
       <Button
         variant="ghost"
         size="sm"

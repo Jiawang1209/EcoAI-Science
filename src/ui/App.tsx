@@ -3926,6 +3926,30 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     if (rightDockWidth < workbenchLayout.dockDefault) resetWorkbenchDock()
   }
   const closeCodeEditor = () => { codeEditor.closeEditReview(); setRightDockOpen(false); setRightDockTenant(editorReturnTenant.current) }
+  const editing = rightDockOpen && rightDockTenant === 'code'
+  const toggleIDE = () => {
+    if (!ready || !editorScope || appPage !== 'workbench') return false
+    if (editing) closeCodeEditor()
+    else {
+      if (!codeEditor.current(editorScope.key)) codeEditor.openSource(editorScope, crypto.randomUUID(), '', 'python')
+      showCodeEditor()
+    }
+    return true
+  }
+  const toggleIDERef = useRef(toggleIDE)
+  toggleIDERef.current = toggleIDE
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      const target = event.target
+      if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey ||
+          !(event.metaKey || event.ctrlKey) || !event.shiftKey || event.key.toLowerCase() !== 'l' ||
+          (target instanceof Element && target.closest('.term-host, [role="dialog"]')) ||
+          document.querySelector('dialog[open], [aria-modal="true"]')) return
+      if (toggleIDERef.current()) event.preventDefault()
+    }
+    document.addEventListener('keydown', shortcut)
+    return () => document.removeEventListener('keydown', shortcut)
+  }, [])
   const codeEditing = useStableCodeEditing(editorScope ? {
     editStatus: codeEditor.$editStatus,
     editReply: (replyId: string) => {
@@ -5688,6 +5712,8 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           * 顶栏横跨整个窗口，**开着关着都在同一个位置**。
           */}
         <DockSwitch
+          onIDE={ready && editorScope ? toggleIDE : undefined}
+          editing={editing}
           open={rightDockOpen}
           tenant={rightDockTenant}
           onToggle={() => {
