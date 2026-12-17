@@ -1,8 +1,9 @@
 import {
-  clampThinkingLevel, getSupportedThinkingLevels, normalizeContext,
+  clampThinkingLevel, getSupportedThinkingLevels,
   type Api, type Model, type SimpleStreamOptions, type TranscriptContext,
 } from '@earendil-works/pi-ai'
 import type {AgentSession} from '@earendil-works/pi-coding-agent'
+import {withTools} from './tool-demand.js'
 
 // An affirmative "好" or "继续" can authorize a pending action. Only match
 // self-contained conversation, never infer intent from prompt length alone.
@@ -45,19 +46,17 @@ export function quickRequest(model: Model<Api>, context: TranscriptContext, opti
   const next = {...options}
   if (lowest === 'off') delete next.reasoning
   else next.reasoning = lowest
-  const messages = context.messages.map(message => {
-    if (message.role !== 'system') return message
-    const {toolsAdded, toolsRemoved, ...prompt} = message
-    return prompt
-  })
-  return {context: normalizeContext({messages}), options: next}
+  return {context: withTools(context, []), options: next}
 }
 
 const labels: Record<AgentSession['thinkingLevel'], string> = {
   off: '关闭', minimal: '最少', low: '低', medium: '中', high: '高', xhigh: '更高', max: '最高',
 }
 
-export function responsePolicy(session: AgentSession, localChat: boolean, requiresTools: () => boolean) {
+export function responsePolicy(
+  session: AgentSession, localChat: boolean, requiresTools: () => boolean,
+  project: (context: TranscriptContext) => TranscriptContext,
+) {
   const {agent, settingsManager} = session
   const stream = agent.streamFunction
   const defaultLevel = (model: Model<Api>) =>
@@ -74,9 +73,11 @@ export function responsePolicy(session: AgentSession, localChat: boolean, requir
   agent.streamFunction = (model, context, options) => {
     const first = eligible
     eligible = false
+    if (!localChat || requiresTools()) return stream(model, context, options)
     const quick = first ? quickRequest(model, context, options, session.messages) : undefined
-    if (!quick || requiresTools()) return stream(model, context, options)
-    return stream(model, quick.context, automatic() ? quick.options : options)
+    return quick
+      ? stream(model, quick.context, automatic() ? quick.options : options)
+      : stream(model, project(context), options)
   }
 
   return {

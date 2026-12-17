@@ -155,6 +155,7 @@ import type { 对话内核 } from "../kernel/挂载.js"
 import { RUN_AS_NODE } from "../subagent/protocol.js"
 import type { CredentialStore } from "@earendil-works/pi-ai"
 import { responsePolicy } from "./response-latency.js"
+import { createLoadTools, LOAD_TOOLS, projectTools, toolsForRequest } from "./tool-demand.js"
 import { completeSimple as 直接问 } from "@earendil-works/pi-ai/compat"
 import type {
   AgentEvent,
@@ -2299,7 +2300,18 @@ export class NativeRuntime implements AgentRuntime {
         this.emit({kind:'notice',sessionId:spec.sessionId,text:'任务进度记录无法读取，本次会话已禁用目标续行',rawError:String(error)})
       }
     }
-    const metadataTools = spec.bot ? [] : [...(progress ? progressTools(progress, goalReviewer(
+    const requiresTools = () =>
+      簿.阶段 === "planning" ||
+      this.taskScopes.has(spec.sessionId) ||
+      !!currentExecutionContext() ||
+      this.progressBooks.get(spec.sessionId)?.goalTool === 'report_goal' ||
+      !!routeEntry.book?.read()?.steps.some(step => step.status === "in_progress")
+    const localChat = !spec.bot && !spec.remote
+    const discoveryTools = localChat ? [createLoadTools(() => {
+      const active = this.sessions.get(spec.sessionId)?.session
+      return active && !requiresTools() ? toolsForRequest(active.messages, active.getActiveToolNames()) : []
+    })] : []
+    const metadataTools = spec.bot ? [] : [...discoveryTools, ...(progress ? progressTools(progress, goalReviewer(
       () => this.sessions.get(spec.sessionId)?.sessionManager.getBranch() ?? [],
       request => this.问一句({sessionId:spec.sessionId}, request),
     )) : []), ...createAnalysisRouteTools({
@@ -2570,9 +2582,11 @@ export class NativeRuntime implements AgentRuntime {
     session.agent.transformContext = async (messages, signal) => {
       const context = stripHistoricalProjectResearchRules(originalTransform ? await originalTransform(messages, signal) : messages)
       const availableGoalTool = this.progressBooks.get(spec.sessionId)?.goalTool
+      const hideDiscovery = localChat && requiresTools()
       const transformed = context.map(message => message.role === 'system' && message.toolsAdded
         ? { ...message, toolsAdded: message.toolsAdded.filter(tool =>
-          (tool.name !== 'create_goal' && tool.name !== 'report_goal') || tool.name === availableGoalTool) }
+          (tool.name !== LOAD_TOOLS || !hideDiscovery) &&
+          ((tool.name !== 'create_goal' && tool.name !== 'report_goal') || tool.name === availableGoalTool)) }
         : message)
       const reminder = this.progressBooks.get(spec.sessionId)?.reminder
       if (!terminalReply) return reminder
@@ -2601,10 +2615,8 @@ export class NativeRuntime implements AgentRuntime {
     // 方案期那几件：与侧边工具同一个做法，按簿里记的阶段明着设一次（续接回来的方案期也在这里恢复）
     this.按标记设方案工具(spec.sessionId, session, 簿.阶段 === "planning")
 
-    const response = responsePolicy(session, !spec.bot && !spec.remote, () =>
-      簿.阶段 === "planning" ||
-      this.progressBooks.get(spec.sessionId)?.goalTool === 'report_goal' ||
-      !!routeEntry.book?.read()?.steps.some(step => step.status === "in_progress"))
+    const response = responsePolicy(session, localChat, requiresTools, context =>
+      projectTools(context, this.progressBooks.get(spec.sessionId)?.goalTool))
     const unsubscribe = session.subscribe((raw) => this.translate(spec.sessionId, raw as PiEvent))
 
     const pid = this.nextPid++
