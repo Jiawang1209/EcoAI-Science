@@ -277,6 +277,22 @@ describe("执行", () => {
     expect(收到).toEqual(["first"])
   })
 
+  it("重试必须紧接同一内核的原单元，队列中的其他执行和重启会使来源失效", async () => {
+    const { runtime, 收到 } = 假内核(发 => 发({ kind: "kernel_output", entry: { kind: "status", state: "idle" } }))
+    const k = 挂上(runtime)
+    await k.执行(对话, "python", "first", { cellId: "a" })
+    await k.执行(对话, "R", "other language", { cellId: "r" })
+    await k.执行(对话, "python", "retry", { cellId: "b", expectedCellId: "a" })
+    const queued = k.执行(对话, "python", "intervening agent code")
+    await expect(k.执行(对话, "python", "stale", { expectedCellId: "b" })).rejects.toThrow(/内核状态/)
+    await queued
+    await k.执行(对话, "python", "next", { cellId: "c" })
+    await k.收(对话)
+    await expect(k.执行(对话, "python", "after restart", { expectedCellId: "c" })).rejects.toThrow(/内核状态/)
+    expect(k.有(对话, "python")).toBe(false)
+    expect(收到).toEqual(["first", "other language", "retry", "intervening agent code", "next"])
+  })
+
   it("**攒到 idle 才返回**，中途的输出一条不落", async () => {
     const { runtime, 收到 } = 假内核((发) => {
       发({ kind: "kernel_output", entry: { kind: "stream", text: "hello" } })

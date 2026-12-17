@@ -3957,8 +3957,9 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   const codeEditor = useMemo(() => createCodeEditorStore({
     read: (scope, path) => client.get('readCodeDocument', { ...scope.owner, path: editorDocumentPath(scope, path) }),
     save: (scope, path, text, expectedVersion) => client.get('saveCodeDocument', { ...scope.owner, path: editorDocumentPath(scope, path), text, expectedVersion }),
-    run: (scope, language, code, variableGuard) => client.get('runInKernel', {
+    run: (scope, language, code, variableGuard, expectedCellId) => client.get('runInKernel', {
       sessionId: scope.sessionId!, language, code, ...(variableGuard ? { variableGuard } : {}),
+      ...(expectedCellId !== undefined ? { expectedCellId } : {}),
     }),
   }), [client])
   const editorKernelState = useMemo(() => {
@@ -4073,7 +4074,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     const selection = currentTarget()
     const guard = reply.supported ? reply.variableContext : undefined
     if (!guard || !selection) throw unavailable()
-    const cellId = await codeEditor.run(request.documentId, selection, guard)
+    const cellId = await codeEditor.run(request.documentId, selection, guard, source.cellId)
     if (!cellId) throw unavailable()
     const outcome = await waitForFinishedCell(() => $activeSessionId.get() === id ? $笔记本cells.get() : [], cellId)
     if (!outcome || outcome.status !== 'ok' || outcome.interrupted ||

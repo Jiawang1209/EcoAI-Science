@@ -171,6 +171,7 @@ interface 一台 {
   排队中: number
   变量实例: string
   变量版本: number
+  lastCellId?: string | undefined
   执行未完成: number
   /**
    * 此刻真在内核上跑、还没等到 idle 的那一段的「拒绝钩子」（笔记本，2026-08-26）。
@@ -259,6 +260,11 @@ export class 对话内核 {
     const 一 = this.表.get(对话内核.键(对话, 语言))
     if (!一 || 一.状态 !== "idle" || 一.执行未完成 || this.收中.has(对话) || this.全收中) return undefined
     return { instance: 一.变量实例, revision: 一.变量版本 }
+  }
+
+  核对执行来源(对话: SessionId, 语言: 内核语言, cellId: string): boolean {
+    const current = this.表.get(对话内核.键(对话, 语言))
+    return current?.lastCellId === cellId && !!this.变量上下文(对话, 语言)
   }
 
   核对变量上下文(对话: SessionId, 语言: 内核语言, 之前: KernelVariableContext): boolean {
@@ -548,6 +554,8 @@ export class 对话内核 {
        * 已经在跑的那段归调用方去中断（`run_code` 收到中止信号时调 `中断`）——这里只管「还没开始的别开始」。
        */
       signal?: AbortSignal
+      cellId?: string | undefined
+      expectedCellId?: string | undefined
       variableGuard?: KernelVariableContext | undefined
       evidence?: { toolCallId?: string | undefined; runId?: string | undefined; inputPaths?: string[] | undefined }
     },
@@ -557,6 +565,9 @@ export class 对话内核 {
       if (this.全收中 || this.收中.has(对话) || (this.清理代.get(对话) ?? 0) !== 代)
         throw new Error("这段对话的内核已收掉，旧代码没有运行")
     }
+    const expected = opts?.expectedCellId
+    const stale = () => new Error("内核状态已变化，请手动重新运行")
+    if (expected !== undefined && !this.核对执行来源(对话, 语言, expected)) throw stale()
     const guard = opts?.variableGuard
     let 一 = guard ? this.表.get(对话内核.键(对话, 语言)) : await this.拿(对话, 语言)
     检查()
@@ -588,6 +599,13 @@ export class 对话内核 {
         if (一.排队中 === 0 && 一.状态 === "busy") this.置状态(一, "idle")
         return Promise.reject(new Error("这一轮已经停了，这段没有跑"))
       }
+      // An intervening run may already have been waiting for the same kernel.
+      if (expected !== undefined && 一.lastCellId !== expected) {
+        if (一.排队中 === 0 && 一.状态 === "busy") this.置状态(一, "idle")
+        throw stale()
+      }
+      // Runs without notebook IDs (including agent code) also invalidate the last source.
+      一.lastCellId = undefined
       let identity = this.evidenceKernels.get(一)
       if (!identity) { identity={id:globalThis.crypto.randomUUID(),sequence:0};this.evidenceKernels.set(一,identity) }
       let capture: import('../artifacts/capture.js').CaptureHandle | undefined
@@ -598,6 +616,7 @@ export class 对话内核 {
       try {
         const result=await this.真执行(一,语言,代码,()=>{capture?.dispatched();opts?.开始了?.()})
         await capture?.finish({failed:result.输出.some(o=>typeof o==='object'&&o!==null&&(o as {kind?:string}).kind==='error'),ambiguous:true,logText:result.输出.flatMap(o=>{const x=o as {kind?:string;text?:string;ename?:string;evalue?:string;traceback?:string[]};return x.kind==='stream'?[x.text??'']:x.kind==='error'?[x.ename??'',x.evalue??'',...(x.traceback??[])]:[]}).join('\n')})
+        一.lastCellId = opts?.cellId
         return result
       }catch(e){await capture?.finish({failed:true,ambiguous:true});throw e}
     }).finally(() => { 一.执行未完成-- })

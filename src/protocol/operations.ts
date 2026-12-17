@@ -2356,6 +2356,7 @@ export const OPERATIONS = {
         language: z.enum(["python", "R"]),
         code: z.string().min(1),
         inputPaths: z.array(z.string().min(1)).max(50).optional(),
+        expectedCellId: z.string().min(1).max(256).optional(),
         variableGuard: KernelVariableContextSchema.optional(),
       })
       .strict(),

@@ -79,7 +79,7 @@ interface EditorLocation { documentId: string; line: number; column: number }
 export interface EditorServices {
   read: (scope: EditorScope, path: string) => Promise<{ path: string; text: string; version: string }>
   save: (scope: EditorScope, path: string, text: string, expectedVersion: string | null) => Promise<{ path: string; version: string; bytes: number }>
-  run: (scope: EditorScope, language: 'python' | 'R', code: string, guard?: KernelVariableContext) => Promise<{ cellId: string }>
+  run: (scope: EditorScope, language: 'python' | 'R', code: string, guard?: KernelVariableContext, expectedCellId?: string) => Promise<{ cellId: string }>
 }
 
 export function matchesRepairDraft(before: CodeDocument, live?: CodeDocument) {
@@ -465,7 +465,7 @@ export function createCodeEditorStore(services: EditorServices) {
         patch(id, { path: result.path, version: result.version, savedText: before.text, saving: false, language: before.path ? get(id).language : pathLanguage(result.path) })
       } catch (error) { patch(id, { saving: false, error: message(error) }); throw error }
     },
-    async run(id: string, selection?: CodeSelection, guard?: KernelVariableContext) {
+    async run(id: string, selection?: CodeSelection, ...guards: [guard?: KernelVariableContext, expectedCellId?: string]) {
       const before = get(id)
       if (before.running) return
       if (before.scope.kind !== 'native' || !before.scope.sessionId) throw new Error(t("当前会话不支持共享内核运行，可编辑和保存脚本"))
@@ -482,8 +482,7 @@ export function createCodeEditorStore(services: EditorServices) {
       const start = performance.now()
       patch(id, { running: true, error: undefined, lastRun, outputOpen: true })
       try {
-        const result = await (guard ? services.run(before.scope, before.language, code, guard) :
-          services.run(before.scope, before.language, code))
+        const result = await services.run(before.scope, before.language, code, ...guards)
         patch(id, { running: false, lastRun: { ...lastRun, cellId: result.cellId } })
         const execution: EditorExecution = {
           documentId: id, scopeKey: before.scope.key, cellId: result.cellId, language: before.language, at,

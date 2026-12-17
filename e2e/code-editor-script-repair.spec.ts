@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import type { SessionSnapshot } from '../src/protocol/index.js'
 import { replaceEditorSource } from './code-editor-helpers.js'
 import { expect, test, 在项目里开会话, 进坞, type DawnFixture } from './fixtures.js'
 
@@ -73,6 +74,20 @@ for (const language of ['python', 'R'] as const) {
     await pane.screenshot({ path: info.outputPath(language + '-script-repair.png'), animations: 'disabled' })
     await editor.press((process.platform === 'darwin' ? 'Meta' : 'Control') + '+z')
     expect(await draft()).toBe(source)
+
+    // A late second reply for the failed cell must not even create a notebook entry.
+    const sessionId = (await dawn.page.locator('.conversation').getAttribute('data-quote-session-id'))!
+    const getCells = () => dawn.page.evaluate(async id => {
+      const snapshot = await window.dawn!.invoke('subscribeSession', { sessionId: id })
+      return (snapshot.data as SessionSnapshot).items.filter(item => item.type === 'cell')
+    }, sessionId)
+    const cells = await getCells()
+    expect(cells).toHaveLength(2)
+    const stale = await dawn.page.evaluate(args => window.dawn!.invoke('runInKernel', args), {
+      sessionId, language, expectedCellId: cells[0]!.id, code: 'print(99)',
+    })
+    expect(stale).toMatchObject({ ok: false, error: { code: 'conflict' } })
+    expect(await getCells()).toEqual(cells)
   })
 }
 

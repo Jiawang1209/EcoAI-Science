@@ -87,7 +87,7 @@ export async function runScriptRepair({ draft, view, store, current, cells, port
       throw new Error(t('自动调试支持简单赋值、四则运算和 print，请手动运行其他代码'))
     }
     progress({ attempt, phase: 'running' })
-    const id = await store.run(live.id, isSelection ? range : undefined)
+    const id = await store.run(live.id, isSelection ? range : undefined, undefined, priorCell)
     if (!id) throw new Error(t('未取得执行结果，自动调试已停止'))
     priorCell = id
     liveDraft()
