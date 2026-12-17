@@ -17,6 +17,9 @@
  */
 import { test, expect, 开一段临时会话, 等进了对话 } from "./fixtures.js"
 
+// 带宿主计时的回合用发光图标和本轮用时表示正在等待。结束后保留静态总用时。
+const activeClock = '.response-process-clock[data-active="true"]'
+
 test.describe("慢一点的模型", () => {
   /**
    * **让假模型在第一个字之前停 1.5 秒。**
@@ -32,19 +35,17 @@ test.describe("慢一点的模型", () => {
     await 开一段临时会话(page)
     await 等进了对话(page)
 
-    const 记号 = page.locator(".waiting")
+    const 记号 = page.locator(activeClock)
     await expect(记号).toHaveCount(0)
 
     const 框 = page.getByPlaceholder(/输入问题/)
     await 框.fill("在吗")
     await 框.press("Enter")
 
-    /**
-     * ① 它真的出现了，**而且说得出在等什么**
-     *（`Loader` 的 label 是必填的：说不出在等什么的加载指示等于没说）。
-     */
     await expect(记号).toBeVisible({ timeout: 5_000 })
-    await expect(记号).toContainText("正在等模型回话")
+    await expect(记号).toContainText("本轮用时")
+    await expect(记号.locator('.brain-circuit-icon')).toHaveAttribute('data-active','true')
+    await expect(page.locator(".waiting")).toHaveCount(0)
 
     // 回音到了
     await expect(page.locator(".turns").getByText(/假模型已应答/)).toBeVisible({ timeout: 30_000 })
@@ -120,6 +121,7 @@ test.describe("发失败", () => {
 
     // 等到对面答完（这套夹具下它会正常答）——记号不该还在
     await expect(page.locator(".turns").getByText(/假模型已应答/)).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator(activeClock)).toHaveCount(0)
     await expect(page.locator(".waiting")).toHaveCount(0)
   })
 })
@@ -146,7 +148,7 @@ test.describe("中止", () => {
     await 框.fill("说点什么")
     await 框.press("Enter")
 
-    const 记号 = page.locator(".waiting")
+    const 记号 = page.locator(activeClock)
     await expect(记号).toBeVisible({ timeout: 5_000 })
 
     // 同一个位置上那颗现在是「停止」
@@ -196,14 +198,15 @@ test.describe("会思考的模型", () => {
     await 框.fill("在吗")
     await 框.press("Enter")
 
-    const 记号 = page.locator(".waiting")
+    const 记号 = page.locator(activeClock)
     await expect(记号).toBeVisible()
 
     // **停在真空中间再看一眼**：这一刻屏幕上还没有任何回答
     await page.waitForTimeout(2000)
     await expect(page.getByText(/假模型已应答/)).toHaveCount(0)
     await expect(page.locator('.response-process .brain-circuit-icon[data-active="true"]')).toHaveCount(1)
-    await expect(记号).toHaveCount(0)
+    await expect(记号).toBeVisible()
+    await expect(page.locator(".waiting")).toHaveCount(0)
 
     // 真的说出字了，才撤
     await expect(page.getByText(/假模型已应答/).last()).toBeVisible({ timeout: 30_000 })
@@ -260,7 +263,7 @@ test.describe("第一句话", () => {
     await 框.press("Enter")
 
     await expect(
-      page.locator(".waiting"),
+      page.locator(activeClock),
       "第一句没有等待记号——人会以为对话死了",
     ).toBeVisible({ timeout: 30_000 })
 
@@ -274,6 +277,7 @@ test.describe("第一句话", () => {
     ).toBeVisible()
 
     await expect(page.getByText(/假模型已应答/).last()).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator(activeClock)).toHaveCount(0)
     await expect(page.locator(".waiting")).toHaveCount(0)
   })
 })
@@ -387,7 +391,8 @@ test.describe("Esc 中断", () => {
     })
     // ② 那句回话**没来过**——停在了它到达之前
     await expect(page.locator(".turns").getByText(/假模型已应答/)).toHaveCount(0)
-    // ③ 那三个点也得停——**一个永远在转的记号比没有更糟**
+    // ③ 停止后活动计时和旧版等待指示都应消失
+    await expect(page.locator(activeClock)).toHaveCount(0)
     await expect(page.locator(".waiting")).toHaveCount(0)
     // ④ **没打完的那半句还在**：Esc 不清草稿
     await expect(框).toHaveValue("这半句还没发")
