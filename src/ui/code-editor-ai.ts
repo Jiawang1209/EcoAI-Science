@@ -148,16 +148,21 @@ export function referencedSelection(doc: CodeDocument, from: number, to: number,
 }
 
 /** Questions and restrictions take priority over edit verbs in the same message. */
-export function isEditDiscussion(text: string): boolean {
-  return /[?？]|如何|怎么|怎样|什么|有何|吗|能否|可否|是否|能不能|解释|示例|建议|只看|不要|不用|无需|别改|先不|暂不|不修改|不运行|不执行|不重绘|不改|禁止/.test(text)
+function isEditDiscussion(text: string): boolean {
+  return /[?？]|如何|怎么|怎样|什么|有何|吗|能否|可否|是否|能不能|可不可以|行不行|解释|示例|建议|只看|不要|不用|无需|不需要|不必|别(?:改|修改|运行|执行|重绘)|先不|暂不|不修改|不运行|不执行|不重绘|不改|禁止/.test(text)
     || /\b(?:why|how|what|should|can|could|would|explain|example|avoid|without|don['’]t|not|never)\b/i.test(text)
 }
 
 /** Only explicit edits acquire a writable script snapshot. */
-export function requestsScriptChange(text: string): boolean {
+export function requestsScriptChange(text: string, target: 'script' | 'plot' = 'script'): boolean {
+  if (isEditDiscussion(text)) return false
   const instruction = text.trim().replace(/^(?:(?:请|麻烦|帮我|帮忙|我希望你?|我想(?:请你)?|现在|直接|继续|先|只|仅)\s*)+/, '')
-  if (/[?？]/.test(instruction)) return false
-  return /^(?:(?:把|将)[^，。\n]{1,80}(?:改成|改为|改得|改一下|修改|替换|调整|重写)|修改|改成|改为|改一下|改写|重写|修复|重构|替换|删除|调整|加上|添加|(?:please\s+)?(?:edit|change|rewrite|fix|replace|refactor|remove|update)\b)/i.test(instruction)
+  if (/^(?:修改|改成|改为|改一下|改写|改下|重写|修复|修正|重构|优化|替换|删除|调整|加上|添加|增加|去掉|换成|换为|设置为|(?:please\s+)?(?:edit|change|rewrite|fix|replace|refactor|remove|update|add|set)\b)/i.test(instruction)) return true
+  if (/^(?:把|将|给|为|在)[^，。\n]{1,80}(?:改成|改为|改得|改一下|修改|替换|调整|重写|重构|优化|换成|换为|设为|设置为|去掉|增加|添加|加上|删除)/.test(instruction)) return true
+  return target === 'plot' && (
+    /^(?:把|将|给|为|在)[^，。\n]{1,80}(?:调成|移到|调大|调小)/.test(instruction)
+    || /^(?:重绘|改颜色|改字体|换个|调大|调小|(?:please\s+)?(?:redraw|replot|make)\b)/i.test(instruction)
+  )
 }
 
 /** Capture the end of the original cursor line before handing the draft to chat. */

@@ -453,6 +453,19 @@ test.describe('removable script selection references', () => {
     expect(await source(editor)).toBe(draftPython)
 
     await selectByShortcut()
+    await chat.fill('把这一行改成加 2 可以吗')
+    const beforeQuestion = dawn.chatRequests.length
+    await chat.press('Enter')
+    await expect.poll(() => dawn.chatRequests.length).toBe(beforeQuestion + 1)
+    await expect(composer.getByRole('button', { name: '发送', exact: true })).toBeEnabled()
+    expect(lastUser()).toContain('> print(shared_value + 1)')
+    expect(lastUser()).toContain('把这一行改成加 2 可以吗')
+    expect(lastUser()).not.toContain('unsaved context retained')
+    expect(lastUser()).not.toContain('dawn-script-edit')
+    await expect(page.getByRole('button', { name: '查看差异', exact: true })).toHaveCount(0)
+    expect(await source(editor)).toBe(draftPython)
+
+    await selectByShortcut()
     await replaceEditorSource(editor, draftPython.replace('+ 1)', '+ 9)'))
     await chat.fill('把这一行改成加 2')
     const staleCount = dawn.chatRequests.length

@@ -1,6 +1,6 @@
 import type { KernelState } from '../protocol/index.js'
 import type { Cell } from '../protocol/notebook-cells.js'
-import { isEditDiscussion, requestsScriptChange, type ScriptEditRequest } from './code-editor-ai.js'
+import { requestsScriptChange, type ScriptEditRequest } from './code-editor-ai.js'
 import type { CodeDocument, CodeSelection } from './state/code-editor.js'
 import { isKernelPlotOutput } from './kernel-plot-model.js'
 
@@ -15,11 +15,7 @@ export function mentionsRecentPlot(text: string): boolean {
 }
 
 export function requestsPlotEdit(text: string): boolean {
-  if (isEditDiscussion(text)) return false
-  const instruction = text.trim().replace(/^(?:(?:请|帮我|麻烦)\s*)+/, '')
-  return requestsScriptChange(text)
-    || /^(?:把|将|给|为|在)[^，。\n]{1,80}(?:换成|换为|设为|设置为|调成|移到|去掉|增加|添加|加上|删除|调大|调小)/.test(instruction)
-    || /^(?:重绘|改颜色|改字体|换成|换个|改下|调大|调小|去掉|增加|设置为|(?:please\s+)?(?:redraw|replot|make|add|set)\b)/i.test(instruction)
+  return requestsScriptChange(text, 'plot')
 }
 
 export function plotRedrawSource(cell: Cell, outputId: string): PlotRedrawSource | undefined {

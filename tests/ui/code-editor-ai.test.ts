@@ -266,3 +266,21 @@ it('keeps referenced changes inside their original code range', () => {
   expect(requestsScriptChange('解释这段代码，不要修改')).toBe(false)
   expect(scriptEditReplyHasContext([turn('u', 'user', '引用（来源：a.py）：\n> # <!-- dawn-script-edit:literal -->\n\n解释这行'), turn('a', 'agent', '回复')], 'a')).toBe(false)
 })
+
+it.each([
+  '把这一行改成加 2 可以吗', '改成加 2 有什么影响', '修改这个函数是否需要重启',
+  '修改前先解释逻辑', '重构的建议', '删除这行，先不执行', '把变量改成 x，别运行',
+  '修改这段代码可不可以', '添加日志行不行', '修复错误，不需要执行',
+  'Change the function or not', 'Rewrite without editing the original', 'Fix this but don’t run it',
+  'Show me a proposed change', '已有修改记录',
+])('keeps referenced code read-only for discussion: %s', text => {
+  expect(requestsScriptChange(text)).toBe(false)
+})
+
+it.each([
+  '请优化这个函数', '修正这段代码', '给这段代码增加注释', '在这行后面加上日志',
+  '把这一行换成 print(x)', '请把这段代码重构成函数', '请将这个变量改为 x',
+  'Please add a type annotation', 'Replace this line',
+])('recognizes an explicit edit to referenced code: %s', text => {
+  expect(requestsScriptChange(text)).toBe(true)
+})
