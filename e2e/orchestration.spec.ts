@@ -12,6 +12,7 @@ test('background child returns a stable receipt, appears in the existing dock an
   await 在项目里开会话(page)
   await page.getByPlaceholder(/输入问题/).fill('请执行后台协作验收')
   await page.getByRole('button', {name: '发送', exact: true}).click()
+  await expect(page.locator('main.main').locator('.response-process').first()).toHaveAttribute('data-complete', 'true', {timeout: 60_000})
   await 展开过程(page.locator('main.main'))
   const receipt = page.locator('.tool[data-tool-name="start_subagent"]')
   await expect(receipt).toBeVisible()

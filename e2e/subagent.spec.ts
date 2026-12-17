@@ -40,6 +40,7 @@ description: 踏勘员，只读不写
  */
 async function 展开工具(page: import("@playwright/test").Page) {
   const owner = page.locator("main.main")
+  await expect(owner.locator('.response-process').first()).toHaveAttribute('data-complete', 'true', {timeout: 60_000})
   await 展开过程(owner, 0, 60_000)
   // **先等工具行出现**：子 agent 要跑一会儿，急着去点会点在空处
   await owner.locator(".tool-head").first().waitFor({ timeout: 60_000 })
