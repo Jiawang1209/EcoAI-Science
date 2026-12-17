@@ -293,10 +293,12 @@ export type KernelLanguage = "python" | "R"
  * `{connection_file}` 是 Jupyter 的占位符，由 `spawnteract` 替换。
  */
 export function argvForInterpreter(language: KernelLanguage, path: string): string[] {
-  return language === "python"
-    ? [path, "-m", "ipykernel_launcher", "-f", "{connection_file}"]
-    : // `--slave` 让 R 不打招呼横幅；`--args` 之后的东西留给 IRkernel 自己解析
-      [path, "--slave", "-e", "IRkernel::main()", "--args", "{connection_file}"]
+  const connectionFile = "{connection_file}"
+  if (language === "python") return [path, "-m", "ipykernel_launcher", "-f", connectionFile]
+  // Rscript already passes trailing arguments to R. A second --args would be
+  // treated as IRkernel's connection file instead of the real path.
+  if (/(?:^|[\\/])Rscript(?:\.exe)?$/i.test(path)) return [path, "-e", "IRkernel::main()", connectionFile]
+  return [path, "--slave", "-e", "IRkernel::main()", "--args", connectionFile]
 }
 
 /** 这个语言的内核包叫什么、怎么装。**报错要能直接照着做** */

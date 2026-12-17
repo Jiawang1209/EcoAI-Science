@@ -175,3 +175,14 @@ describe("真机捕获的失败输出", () => {
     expect(d?.message).not.toMatch(/pip install ipykernel_launcher/)
   })
 })
+
+
+it('passes the connection file as the first trailing argument for R and Rscript', async () => {
+  const { argvForInterpreter } = await import('../../src/kernel/specs.js')
+  expect(argvForInterpreter('R', '/usr/local/bin/R')).toEqual([
+    '/usr/local/bin/R', '--slave', '-e', 'IRkernel::main()', '--args', '{connection_file}',
+  ])
+  expect(argvForInterpreter('R', '/usr/local/bin/Rscript')).toEqual([
+    '/usr/local/bin/Rscript', '-e', 'IRkernel::main()', '{connection_file}',
+  ])
+})
