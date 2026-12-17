@@ -10,6 +10,7 @@ import {createAutoArrangementRequester,stopAutoArrangement} from './auto-arrange
 import { hasScriptEditContext, scriptEditForReply, scriptEditReplyHasContext } from './code-editor-ai.js'
 import { followEditorScript, LinkedScript, openEditorFile } from './linked-script.js'
 import { CodeEditingContext, useStableCodeEditing } from './code-editing-context.js'
+import type { ChatResultRepairPort } from './chat-result-repair.js'
 import { createCodeEditorStore, editorDocumentPath, type EditorScope } from './state/code-editor.js'
 import { watchDraftRecovery } from './code-draft-recovery.js'
 import { enabledProjectRules } from './project-research-rules.js'
@@ -3938,7 +3939,9 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   const codeEditor = useMemo(() => createCodeEditorStore({
     read: (scope, path) => client.get('readCodeDocument', { ...scope.owner, path: editorDocumentPath(scope, path) }),
     save: (scope, path, text, expectedVersion) => client.get('saveCodeDocument', { ...scope.owner, path: editorDocumentPath(scope, path), text, expectedVersion }),
-    run: (scope, language, code) => client.get('runInKernel', { sessionId: scope.sessionId!, language, code }),
+    run: (scope, language, code, variableGuard) => client.get('runInKernel', {
+      sessionId: scope.sessionId!, language, code, ...(variableGuard ? { variableGuard } : {}),
+    }),
   }), [client])
   const editorKernelState = useMemo(() => {
     const revisions: Partial<Record<"python" | "R", string>> = {}
@@ -3968,6 +3971,15 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     label: 文件所在?.label ?? t("本机"), cwd: 文件所在?.cwd,
   } : undefined
   const editorScopeRef = useRef(editorScope); editorScopeRef.current = editorScope
+  const currentRepairCell: ChatResultRepairPort['current'] = cell => {
+    if (!sessionId || !editorScope || editorScopeRef.current?.key !== editorScope.key ||
+        $activeSessionId.get() !== sessionId) return false
+    const latest = $笔记本cells.get().findLast(item => item.languageKnown && item.language === cell.language)
+    const kernel = $kernels.get()?.find(item => item.language === cell.language)
+    return latest?.id === cell.id && latest.status === 'error' && !latest.interrupted &&
+      kernel?.state === 'idle' && Boolean(kernel.kernelInstanceId) &&
+      kernel.kernelInstanceId === cell.outputs.at(-1)?.kernelInstanceId
+  }
   const 研究工作区 = session?.kind === 'native' && sessionId
     ? researchWorkspace(当前工作区路径 ?? currentWorkspace, 文件所在) : undefined
   const 当前研究工作区 = useRef(研究工作区?.key)
@@ -6292,6 +6304,18 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                     if (editorScopeRef.current?.key !== editorScope.key || $activeSessionId.get() !== session.sessionId) return
                     codeEditor.openExecutionSource(editorScope, cell)
                     showCodeEditor()
+                  } : undefined,
+                  chatResultRepair: editorScope?.sessionId && !session.remote && !editorScope.owner.connectionId ? {
+                    scope: editorScope, store: codeEditor, current: currentRepairCell, show: showCodeEditor,
+                    suggest: request => client.get('suggestSelectionRewrite', request),
+                    progress: request => client.get('selectionRewriteProgress', request),
+                    guard: async cell => {
+                      if (!currentRepairCell(cell)) return
+                      const reply = await client.get<ResponseOf<'listVariables'>>('listVariables', {
+                        sessionId: session.sessionId, language: cell.language, includeVariableContext: true, candidates: 'names',
+                      })
+                      return reply.supported ? reply.variableContext : undefined
+                    },
                   } : undefined,
                 } : {})}
                 key={session.sessionId}

@@ -50,10 +50,12 @@ async function waitForRepairCell(cells: () => readonly Cell[], id: string, signa
   throw new Error(t('未取得执行结果，自动调试已停止'))
 }
 
-function repairInstruction(cell: Cell) {
+export function repairInstruction(cell: Cell, arithmeticOnly = true) {
   const error = cell.outputs.findLast(item => item.output.kind === 'error')?.output
   if (error?.kind !== 'error' || error.ename === 'KeyboardInterrupt') return
-  const instruction = 'Repair only this failed kernel fragment. Return only the corrected code with simple arithmetic, assignments and print. Kernel error: '
+  const instruction = 'Repair only this failed kernel fragment. ' + (arithmeticOnly
+    ? 'Return only the corrected code with simple arithmetic, assignments and print. '
+    : 'Preserve indentation, inputs and scientific intent. Return the complete replacement fragment without prose. ') + 'Kernel error: '
   return instruction + stripAnsi(error.ename + ': ' + error.evalue).slice(0, SELECTION_INSTRUCTION_LENGTH - instruction.length)
 }
 

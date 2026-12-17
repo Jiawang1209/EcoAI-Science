@@ -80,5 +80,5 @@ export function rewriteCandidate(raw: string, source: SelectionRewriteSource) {
   const retained = lines.filter(line => line.kind === 'context').length
   const needsReview = removed >= 20 || (removed >= 4 && removed >= retained) || (removed >= 2 && !retained)
   const ambiguous = raw.includes('```') && (!fence || !compatible || replacement.includes('```'))
-  return { replacement, lines, review: needsReview || ambiguous }
+  return { replacement, lines, ambiguous, review: needsReview || ambiguous }
 }

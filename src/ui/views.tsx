@@ -1,4 +1,5 @@
 import { ExecutionReproductionDialog } from './execution-reproduction-dialog.js'
+import { ChatResultRepair, type ChatResultRepairPort } from './chat-result-repair.js'
 import { canPackExecution, type ExecutionCell, type LoadExecutionEnvironment } from './execution-reproduction-pack.js'
 import type { Cell } from '../protocol/notebook-cells.js'
 import type { ProjectResearchRule } from '../protocol/project-research-context.js'
@@ -3883,6 +3884,7 @@ export function ConversationView({
   executionCells,
   loadExecutionEnvironment,
   onOpenExecutionSource,
+  chatResultRepair,
   scriptContext,
   allowBotDispatch = false,
   onEcho,
@@ -4071,6 +4073,7 @@ export function ConversationView({
   executionCells?: readonly Cell[] | undefined
   loadExecutionEnvironment?: LoadExecutionEnvironment | undefined
   onOpenExecutionSource?: ((cell: ExecutionCell) => void) | undefined
+  chatResultRepair?: ChatResultRepairPort | undefined
   projectRulesFor?: ((text: string) => ProjectResearchRule[] | undefined) | undefined
   onSelectionSideAsk?: ((quote: SelectionQuote) => void | Promise<void>) | undefined
   scriptContext?: React.ReactNode
@@ -5244,7 +5247,9 @@ export function ConversationView({
                   {onOpenExecutionSource ? <Button size="sm" variant="ghost" onClick={() => onOpenExecutionSource(execution)}>{t('查看本次运行的代码')}</Button> : null}
                   {loadExecutionEnvironment ? <Button size="sm" variant="ghost" onClick={() => setPackOutput(execution.outputs.at(-1)!.id)}>{t('打包本次执行')}</Button> : null}
                 </div> : null
-              return <Fragment key={块.key}>{process?.afterRequest ? null : header}{owner ? null : body}{executionActions}{process?.afterRequest ? header : null}</Fragment>
+              const executionRepair = execution?.status === 'error' && chatResultRepair && !disabled
+                ? <ChatResultRepair key={execution.id} cell={execution} port={chatResultRepair} /> : null
+              return <Fragment key={块.key}>{process?.afterRequest ? null : header}{owner ? null : body}{executionRepair}{executionActions}{process?.afterRequest ? header : null}</Fragment>
             })
           )}
           {/**

@@ -97,6 +97,24 @@ describe('conversation code document lifecycle', () => {
     expect(api.save).not.toHaveBeenCalled()
   })
 
+  it('binds a chat repair to the failed script and refuses to overwrite a newer edit', async () => {
+    const api = services(), store = createCodeEditorStore(api)
+    const id = store.openSource(scope, 'source', 'print(missing)', 'python')
+    await store.run(id)
+    const cell = {
+      id: 'cell-a', n: 1, who: 'you', language: 'python', languageKnown: true, status: 'error',
+      code: 'print(missing)', outputs: [],
+    } satisfies Cell
+    const target = store.executionRepairDraft(scope, cell)
+    expect(target).toMatchObject({ draft: { id }, from: 0, create: false })
+    store.edit(id, 'print(123)')
+    expect(() => store.updateRepairDraft(target!.draft, 'print(42)')).toThrow('修复期间脚本已变化')
+    expect(store.executionRepairDraft(scope, cell)).toBeUndefined()
+    expect(store.current(scope.key)?.text).toBe('print(123)')
+    expect(api.run).toHaveBeenCalledTimes(1)
+    expect(api.save).not.toHaveBeenCalled()
+  })
+
   it('does not reduce several selections to the main range for running or sending to chat', async () => {
     const api = services(), store = createCodeEditorStore(api)
     const id = store.openSource(scope, 'c', 'x = 1\nprint(x)', 'python')

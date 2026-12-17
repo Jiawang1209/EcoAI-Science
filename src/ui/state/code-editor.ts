@@ -1,5 +1,6 @@
 import type { CodeRenameChange } from '../../protocol/code-rename.js'
 import type { Cell } from '../../protocol/notebook-cells.js'
+import type { KernelVariableContext } from '../../protocol/kernel-variable-context.js'
 import { atom, computed } from 'nanostores'
 import { t } from '../i18n/index.js'
 import { isAbsoluteFilePath } from '../file-navigation.js'
@@ -75,7 +76,13 @@ interface EditorLocation { documentId: string; line: number; column: number }
 export interface EditorServices {
   read: (scope: EditorScope, path: string) => Promise<{ path: string; text: string; version: string }>
   save: (scope: EditorScope, path: string, text: string, expectedVersion: string | null) => Promise<{ path: string; version: string; bytes: number }>
-  run: (scope: EditorScope, language: 'python' | 'R', code: string) => Promise<{ cellId: string }>
+  run: (scope: EditorScope, language: 'python' | 'R', code: string, guard?: KernelVariableContext) => Promise<{ cellId: string }>
+}
+
+export function matchesRepairDraft(before: CodeDocument, live?: CodeDocument) {
+  return live && live.scope.key === before.scope.key && live.text === before.text && live.path === before.path &&
+    live.draftPath === before.draftPath && live.version === before.version && live.language === before.language &&
+    live.reloadRevision === before.reloadRevision && live.lastRun === before.lastRun && !live.running && !live.saving
 }
 
 export function codeLanguage(language: string): string {
@@ -108,6 +115,8 @@ export function createCodeEditorStore(services: EditorServices) {
   const $location = atom<EditorLocation | undefined>()
   // Retain bounded editor snapshots and match their outputs through the transcript cells.
   const $executions = atom<readonly EditorExecution[]>([])
+  const executionFor = (scope: EditorScope, cell: Cell) => $executions.get().find(run => run.scopeKey === scope.key &&
+    run.cellId === cell.id && run.code === cell.code && run.language === cell.language)
   const $editStatus = computed([$editRequests, $appliedEdits], (pending, applied) => ({ pending, applied }))
   const requests = new Map<string, number>()
   const ticket = (scope: string) => { const n = (requests.get(scope) ?? 0) + 1; requests.set(scope, n); return n }
@@ -303,8 +312,7 @@ export function createCodeEditorStore(services: EditorServices) {
     },
     openExecutionSource(scope: EditorScope, cell: Cell & { language: 'python' | 'R' }) {
       const docs = $documents.get()
-      const execution = $executions.get().find(run => run.scopeKey === scope.key && run.cellId === cell.id &&
-        run.code === cell.code && run.language === cell.language)
+      const execution = executionFor(scope, cell)
       const original = execution && docs[execution.documentId]
       const snapshot = execution?.snapshot ?? cell.code
       let target = original?.scope.key === scope.key && original.language === cell.language &&
@@ -328,6 +336,33 @@ export function createCodeEditorStore(services: EditorServices) {
       select(scope.key, target.id)
       $location.set({ documentId: target.id, line: diagnostic?.line ?? execution?.selection?.line ?? 1, column: 0 })
       return target.id
+    },
+    executionRepairDraft(scope: EditorScope, cell: Cell & { language: 'python' | 'R' }) {
+      const run = executionFor(scope, cell)
+      const original = run && $documents.get()[run.documentId]
+      if (original) {
+        if (original.scope.key !== scope.key || original.text !== run.snapshot || original.language !== cell.language ||
+            original.running || original.saving || original.lastRun?.cellId !== cell.id) return
+        return { draft: original, from: run.selection?.from ?? 0, create: false }
+      }
+      const draft: CodeDocument = {
+        id: JSON.stringify([scope.key, 'execution', cell.id, crypto.randomUUID()]),
+        scope, text: run?.snapshot ?? cell.code, version: null, executionSnapshot: cell.id,
+        language: cell.language, running: false, saving: false, outputOpen: false,
+      }
+      return { draft, from: run?.selection?.from ?? 0, create: true }
+    },
+    updateRepairDraft(before: CodeDocument, text: string, create = false) {
+      const live = $documents.get()[before.id]
+      if (create && !live) {
+        put({ ...before, text, selection: undefined })
+      } else {
+        if (!matchesRepairDraft(before, live)) {
+          throw new Error(t('修复期间脚本已变化，请重新检查'))
+        }
+        patch(before.id, { text, selection: undefined })
+      }
+      return get(before.id)
     },
     async openFile(scope: EditorScope, path: string, verify?: (text: string) => void) {
       const request = ticket(scope.key)
@@ -393,7 +428,7 @@ export function createCodeEditorStore(services: EditorServices) {
         patch(id, { path: result.path, version: result.version, savedText: before.text, saving: false, language: before.path ? get(id).language : pathLanguage(result.path) })
       } catch (error) { patch(id, { saving: false, error: message(error) }); throw error }
     },
-    async run(id: string, selection?: CodeSelection) {
+    async run(id: string, selection?: CodeSelection, guard?: KernelVariableContext) {
       const before = get(id)
       if (before.running) return
       if (before.scope.kind !== 'native' || !before.scope.sessionId) throw new Error(t("当前会话不支持共享内核运行，可编辑和保存脚本"))
@@ -410,7 +445,8 @@ export function createCodeEditorStore(services: EditorServices) {
       const start = performance.now()
       patch(id, { running: true, error: undefined, lastRun, outputOpen: true })
       try {
-        const result = await services.run(before.scope, before.language, code)
+        const result = await (guard ? services.run(before.scope, before.language, code, guard) :
+          services.run(before.scope, before.language, code))
         patch(id, { running: false, lastRun: { ...lastRun, cellId: result.cellId } })
         const execution: EditorExecution = {
           documentId: id, scopeKey: before.scope.key, cellId: result.cellId, language: before.language, at,
