@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { 剥掉粘贴标记, 展开引用 } from '../../src/files/mentions.js'
 import type { TranscriptItem } from '../../src/protocol/index.js'
 import type { CodeDocument } from '../../src/ui/state/code-editor.js'
-import { createLinkedScriptEditRequest, splitLinkedScriptPrompt, createScriptEditRequest, scriptEditDiff, scriptEditForReply, scriptEditReplyHasContext, scriptEditResult } from '../../src/ui/code-editor-ai.js'
+import { createLinkedScriptEditRequest, splitLinkedScriptPrompt, createScriptEditRequest, createScriptInsertRequest, scriptEditDiff, scriptEditForReply, scriptEditReplyHasContext, scriptEditResult } from '../../src/ui/code-editor-ai.js'
 
 function document(text = 'x <- 1\nprint(x)\n', selected = 'print(x)'): CodeDocument {
   const from = text.replace(/\r\n/g, '\n').indexOf(selected.replace(/\r\n/g, '\n'))
@@ -43,6 +43,17 @@ describe('script AI edit context', () => {
     const request = createScriptEditRequest(document('head\r\n' + selected + '\r\ntail', selected), 'analysis.R', 'multiline')
     expect(request.selection).toMatchObject({ from: 5, to: 20, fromLine: 2, toLine: 3 })
     expect(scriptEditResult(request, 'x <- 2\nprint(x + 1)\n', 'selection')).toBe('head\r\nx <- 2\r\nprint(x + 1)\r\ntail')
+  })
+
+  it('inserts at the captured cursor line and preserves original text and line endings', () => {
+    const doc = document('x <- 1\r\nprint(x)\r\n')
+    const request = createScriptInsertRequest(doc, 'a.R', 2, 'insert')
+    expect(request.selection).toEqual({ from: 6, to: 6, text: '', fromLine: 2, toLine: 2 })
+    expect(scriptEditResult(request, 'x <- x + 1\n', 'document')).toBe('x <- 1\r\nx <- x + 1\r\nprint(x)\r\n')
+    const atEnd = createScriptInsertRequest(doc, 'a.R', 16, 'at-end')
+    expect(scriptEditResult(atEnd, 'print(2)', 'document')).toBe('x <- 1\r\nprint(x)\r\nprint(2)\r\n')
+    expect(() => createScriptInsertRequest(doc, 'a.R', 100)).toThrow()
+    expect(() => scriptEditResult(request, '   ', 'document')).toThrow()
   })
 
   it('rejects missing, mismatched and out-of-range selections instead of guessing an occurrence', () => {

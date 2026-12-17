@@ -6593,6 +6593,11 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                   progress: request => client.get("projectRewriteProgress", request),
                 } : undefined}
                 scriptContext={session?.kind === "native" && editorScope ? <LinkedScript store={codeEditor} scopeKey={editorScope.key} onOpen={showCodeEditor} onEnd={closeCodeEditor} /> : undefined}
+                canAttachScript={() => {
+                  if (!sessionId || editorScopeRef.current?.key !== editorScope?.key) return false
+                  const draft = draftOf(sessionId)
+                  return !hasScriptEditContext(draft) && !draft.includes("<!-- dawn-run:")
+                }}
                 onAsk={text => {
                   if (!sessionId || editorScopeRef.current?.key !== editorScope?.key) return
                   const current = draftOf(sessionId)

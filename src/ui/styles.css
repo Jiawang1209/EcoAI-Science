@@ -10018,6 +10018,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .code-editor-panes { flex: 1; min-height: 8rem; min-width: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden; }
 .code-editor-panes[data-split] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .code-editor-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.script-context-target { display: flex; flex: 1; min-width: 0; min-height: 0; }
+.script-context-items .btn { display: flex; justify-content: space-between; gap: var(--dawn-space-4); }
+.script-context-items kbd { color: var(--dawn-text-3); font: var(--dawn-fs-meta) var(--dawn-font-mono); }
+.script-context-items hr { margin: var(--dawn-space-1) 0; border: 0; border-top: var(--dawn-hairline) solid var(--dawn-stroke-2); }
 .code-editor-panes[data-split] .code-editor-pane + .code-editor-pane { border-inline-start: var(--dawn-hairline) solid var(--dawn-stroke-3); }
 .code-editor-code { flex: 1; min-height: 0; min-width: 0; overflow: hidden; }
 .code-editor-code .cm-editor { height: 100%; background: var(--dawn-surface-panel); color: var(--dawn-text-1); }

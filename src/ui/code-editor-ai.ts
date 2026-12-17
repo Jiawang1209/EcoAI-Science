@@ -6,7 +6,7 @@ import type { CodeDocument, CodeSelection } from './state/code-editor.js'
 import { t, tf } from './i18n/index.js'
 
 export interface ScriptEditRequest {
-  source?: 'linked'
+  source?: 'linked' | 'insert'
   id: string
   documentId: string
   scopeKey: string
@@ -128,6 +128,30 @@ export function createScriptEditRequest(doc: CodeDocument, label: string, id: st
   return { id, documentId: doc.id, scopeKey: doc.scope.key, sessionId: doc.scope.sessionId, language: doc.language, label, baseline: doc.text, selection, prompt }
 }
 
+/** Capture the end of the original cursor line before handing the draft to chat. */
+export function createScriptInsertRequest(doc: CodeDocument, label: string, cursor: number, id: string = crypto.randomUUID()): ScriptEditRequest {
+  validateContext(doc, id)
+  rawOffset(doc.text, cursor)
+  const logical = doc.text.replace(/\r\n/g, '\n')
+  const newline = logical.indexOf('\n', cursor)
+  const anchor = newline < 0 ? logical.length : newline
+  const prefix = logical.slice(0, anchor)
+  const line = prefix.split('\n').length + (prefix && !prefix.endsWith('\n') ? 1 : 0)
+  const { fence, language } = contextFormat(doc)
+  const prompt = [
+    tf('请按我的要求为 {0} 生成要插入 L{1} 的新代码，保留原有代码。', JSON.stringify(label), line),
+    t("完整草稿（包含未保存修改）："),
+    fenced(doc.text, language, fence),
+    t('请只返回一个与原脚本语言一致的代码块，包含新增代码和所需缩进。不要调用工具、写入文件或运行代码。'),
+    marker(id),
+  ].join('\n\n')
+  return {
+    source: 'insert', id, documentId: doc.id, scopeKey: doc.scope.key, sessionId: doc.scope.sessionId,
+    language: doc.language, label, baseline: doc.text, prompt,
+    selection: { from: anchor, to: anchor, text: '', fromLine: line, toLine: line },
+  }
+}
+
 function precedingUser(items: readonly TranscriptItem[], replyId: string): Extract<TranscriptItem, { type: 'turn' }> | undefined {
   const target = items.findIndex(item => item.id === replyId)
   const reply = items[target]
@@ -192,7 +216,16 @@ function normalizeReplacement(code: string, replaced: string, baseline: string):
 export function scriptEditResult(request: ScriptEditRequest, code: string, mode: 'document' | 'selection'): string {
   if (code.length > MAX_SCRIPT_BYTES || encoder.encode(code).byteLength > MAX_SCRIPT_BYTES) throw new Error(t("修改后的脚本过大，无法查看差异或应用"))
   let candidate: string
-  if (mode === 'document') candidate = normalizeReplacement(code, request.baseline, request.baseline)
+  if (request.source === 'insert') {
+    if (!code.trim()) throw new Error(t('没有可插入的代码'))
+    const at = rawOffset(request.baseline, request.selection.from)
+    const prefix = request.baseline.slice(0, at)
+    const suffix = request.baseline.slice(at)
+    const newline = request.baseline.includes('\r\n') ? '\r\n' : '\n'
+    const separator = prefix && !prefix.endsWith('\n') ? newline : ''
+    const terminal = !suffix && request.baseline.endsWith('\n') ? newline : ''
+    candidate = prefix + separator + normalizeReplacement(code, '', request.baseline) + terminal + suffix
+  } else if (mode === 'document') candidate = normalizeReplacement(code, request.baseline, request.baseline)
   else if (mode === 'selection') {
     const range = rawRange(request.baseline, request.selection)
     candidate = request.baseline.slice(0, range.from) + normalizeReplacement(code, request.selection.text, request.baseline) + request.baseline.slice(range.to)

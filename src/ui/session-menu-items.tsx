@@ -72,7 +72,8 @@ export function SessionMenu({ label, position, onClose, restoreFocus, onContextM
     return () => window.removeEventListener("resize", place)
   }, [position.top, position.left])
   useEffect(() => {
-    menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+    const element = menu.current
+    if (element) (element.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? element).focus()
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault()
@@ -85,7 +86,7 @@ export function SessionMenu({ label, position, onClose, restoreFocus, onContextM
   }, [])
   return createPortal(<>
     <div className="menu-scrim" onClick={onClose} onContextMenu={e => { e.preventDefault(); if (onContextMenu) onContextMenu(e); else onClose() }} />
-    <div ref={menu} className="row-menu session-context-menu" role="menu" aria-label={label} style={placed} onKeyDown={e => {
+    <div ref={menu} className="row-menu session-context-menu" role="menu" aria-label={label} tabIndex={-1} style={placed} onKeyDown={e => {
       if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return
       e.preventDefault()
       const items = [...menu.current!.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')]

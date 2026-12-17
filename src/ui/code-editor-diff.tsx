@@ -154,7 +154,8 @@ export function CodeEditorDiff({ request, code, onApply, onClose, problem, targe
     </header>
     <div className="code-editor-diff-meta">
       <span>{tf("修改目标：{0}", targetLabel ?? request.label)}</span>
-      <span>{request.source === 'linked' ? t("基于发送时的完整草稿") : tf("原选区：L{0}–{1}", fromLine, toLine)}</span>
+      <span>{request.source === 'linked' ? t("基于发送时的完整草稿") :
+        request.source === 'insert' ? tf('插入位置 L{0}', fromLine) : tf("原选区：L{0}–{1}", fromLine, toLine)}</span>
     </div>
     {!request.source ? <fieldset className="code-editor-diff-modes">
       <legend>{t("应用范围")}</legend>
