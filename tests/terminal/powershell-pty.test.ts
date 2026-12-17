@@ -15,7 +15,12 @@ it.skipIf(!engine)('keeps a real PowerShell PTY location, variables and PID acro
  runtime.attach('ps',event=>{if(event.kind==='output'){raw+=event.data;renderer.write(event.data)}})
  const ready=async(line?:string)=>{
   control.grant('owner','ps','shell')
-  await vi.waitFor(async()=>{const snapshot=await control.snapshot('owner','ps');expect(snapshot.text.trimEnd()).toMatch(/>$/);if(line)expect(snapshot.text.split('\n')).toContain(line)},{timeout:8000})
+  await vi.waitFor(async()=>{
+   const snapshot=await control.snapshot('owner','ps')
+   expect(snapshot.text.trimEnd()).toMatch(/>$/)
+   // PSReadLine can leave blank cells after the marker when a long prompt wraps.
+   if(line)expect(snapshot.text.split('\n').map(row=>row.replace(/ +$/,''))).toContain(line)
+  },{timeout:8000})
  }
  try{
   await runtime.start({sessionId:'ps',workspace:root,sessionDir:join(root,'session')});await ready()
