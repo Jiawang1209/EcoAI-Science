@@ -3365,7 +3365,10 @@ export const OPERATIONS = {
    * （Rho 的禁令：不得回头探测当前库）。
    */
   getEnvironment: {
-    request: z.object({ sessionId: z.string().min(1) }).strict(),
+    request: z.object({
+      sessionId: z.string().min(1),
+      kernel: z.object({ language: z.enum(["python", "R"]), instanceId: z.string().min(1).max(100) }).strict().optional(),
+    }).strict(),
     /**
      * **两种快照，各自一支**（②-B · R5，2026-08-13）。
      *

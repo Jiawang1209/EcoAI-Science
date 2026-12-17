@@ -610,7 +610,8 @@
 /** 8.62: model field classification and bounded structured object samples. */
 /** 8.63: variable inspection receipts and guarded kernel execution. */
 /** 8.64: optional workspace research context on ordinary native chat requests. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.64"
+/** 8.65: look up a frozen environment for an exact recorded notebook kernel. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.65"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 

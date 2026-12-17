@@ -6052,7 +6052,7 @@ textarea[data-moving-text] { cursor: move; }
  */
 .settings-column .usage-pie-col { flex-direction: column; align-items: center; gap: var(--dawn-space-3); }
 
-.project-research-dialog {
+:is(.project-research-dialog, .execution-reproduction-dialog) {
   width: min(42rem, calc(100vw - var(--dawn-space-6)));
   max-height: calc(100dvh - var(--dawn-space-6));
   margin: auto;
@@ -6063,15 +6063,17 @@ textarea[data-moving-text] { cursor: move; }
   border-radius: var(--dawn-radius-lg);
   box-shadow: var(--dawn-shadow-float);
 }
-.project-research-dialog[open] { display: grid; gap: var(--dawn-space-3); }
-.project-research-dialog::backdrop { background: var(--dawn-fill-3); }
-.project-research-dialog header, .project-research-dialog footer, .project-research-actions {
+:is(.project-research-dialog, .execution-reproduction-dialog)[open] { display: grid; gap: var(--dawn-space-3); }
+:is(.project-research-dialog, .execution-reproduction-dialog)::backdrop { background: var(--dawn-fill-3); }
+:is(.project-research-dialog, .execution-reproduction-dialog) header, :is(.project-research-dialog, .execution-reproduction-dialog) footer, .project-research-actions {
   display: flex; align-items: center; flex-wrap: wrap; gap: var(--dawn-space-2);
 }
-.project-research-dialog header { justify-content: space-between; }
-.project-research-dialog footer { justify-content: flex-end; }
-.project-research-dialog h2, .project-research-dialog p { margin: 0; }
-.project-research-dialog textarea { width: 100%; resize: vertical; }
+:is(.project-research-dialog, .execution-reproduction-dialog) header { justify-content: space-between; }
+:is(.project-research-dialog, .execution-reproduction-dialog) footer { justify-content: flex-end; }
+:is(.project-research-dialog, .execution-reproduction-dialog) h2, :is(.project-research-dialog, .execution-reproduction-dialog) p { margin: 0; }
+:is(.project-research-dialog, .execution-reproduction-dialog) textarea { width: 100%; resize: vertical; }
+.execution-reproduction-entry { align-self: stretch; text-align: end; }
+.execution-reproduction-dialog label { display: grid; gap: var(--dawn-space-2); }
 .project-research-note-panel:not([hidden]), .project-research-rules, .project-research-rule-field {
   display: grid; gap: var(--dawn-space-3);
 }

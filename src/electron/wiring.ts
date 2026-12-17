@@ -401,11 +401,20 @@ export function createWorkbench(opts: CreateWorkbenchOptions): Workbench {
   const runStore = new RunStore(db)
   const artifactStore = new ArtifactStore(db)
   const kernelEnvironmentIds=new Map<string,{snapshotId:string;instanceId:string|undefined}>()
+  const kernelEnvironmentId = (sessionId: string, language: string, expected?: string) => {
+    const inner = `${sessionId}::${language}` as SessionId
+    const entry = kernelEnvironmentIds.get(inner)
+    const instance = expected ?? 内核运行时.kernelInstanceId(inner)
+    return instance && entry?.instanceId === instance ? entry.snapshotId : undefined
+  }
   artifactStore.recover()
   const artifactRetention = new ArtifactRetention({store:artifactStore,directory:opts.artifactStoreDir ?? join(dirname(opts.dbPath),'artifact-store')})
   const artifactCapture = new ArtifactCapture({store:artifactStore,
     scope:sessionId=>{const rec=sessionStore.get(sessionId);return !opts.readOnly&&rec?.projectId&&!rec.connectionId&&registry.agents[rec.agentId]?.kind==='native'?{projectId:rec.projectId,workspace:rec.workspace,sessionId}:undefined},
-    environment:(sessionId,request)=>{if(request.language){const inner=`${sessionId}::${request.language}` as SessionId,entry=kernelEnvironmentIds.get(inner),instanceId=内核运行时.kernelInstanceId(inner);return instanceId&&entry?.instanceId===instanceId?environments.get(entry.snapshotId):undefined}const id=会话环境.get(sessionId);return id?environments.get(id):undefined},
+    environment: (sessionId, request) => {
+      const id = request.language ? kernelEnvironmentId(sessionId, request.language) : 会话环境.get(sessionId)
+      return id ? environments.get(id) : undefined
+    },
     changed:(sessionId,facts,execution)=>{const environment=execution?.environment as{id?:string;kind?:string}|undefined;if(execution?.runId&&execution.language&&environment?.kind==='kernel'&&environment.id)runStore.patchEnvironment(execution.runId,environment.id);if(facts?.toolCallId)nativeRuntime.recordArtifactFiles(sessionId as SessionId,facts.toolCallId,facts);else if(facts?.runId)runStore.patchFiles(facts.runId,{filesWritten:facts.filesWritten,filesCreated:facts.filesCreated,mayIncludeUserEdits:facts.mayIncludeUserEdits});const rec=sessionStore.get(sessionId);if(rec?.projectId)for(const s of sessionStore.listByProject(rec.projectId))events.invalidateArtifacts(s.id as SessionId)},
   })
   // 应用级设置：两个解释器路径住在这里（②-A 后续）
@@ -1452,6 +1461,7 @@ export function createWorkbench(opts: CreateWorkbenchOptions): Workbench {
     挂上读主对话: (读) => {
       读主对话 = 读
     },
+    kernelEnvironmentId,
     onEnvironmentFrozen: (sessionId, snapshotId) => 会话环境.set(sessionId, snapshotId),
     artifactStore, artifactRetention,
     remote: { store: connectionStore, manager: remoteConnections },

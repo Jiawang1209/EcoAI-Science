@@ -351,6 +351,7 @@ export interface WorkbenchBackendOptions {
   beforeRemoteDisconnect?: (connectionId: string) => Promise<void>
   /** 环境快照的落库处（S17）。**没装配也能用**，只是快照不持久 */
   environments?: EnvironmentStore
+  kernelEnvironmentId?: (sessionId: string, language: "python" | "R", instanceId: string) => string | undefined
   /**
    * 一个会话的环境在准入时冻结好了（②-B · R5）。
    *
@@ -4814,9 +4815,18 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
      * **返回冻结的那一份，不重新探。** 「现在装的是什么」与「当时装的是什么」
      * 是两个问题——拿前者回答后者就是用今天的环境伪造昨天的证据。
      */
-    getEnvironment: async ({ sessionId }) => {
+    getEnvironment: async ({ sessionId, kernel }) => {
       const rec = sessions.get(sessionId)
       if (!rec) throw fault("not_found", "没有这个会话：{0}", sessionId)
+      if (kernel) {
+        const snapshotId = opts.kernelEnvironmentId?.(sessionId, kernel.language, kernel.instanceId)
+        const exact = snapshotId ? environments?.get(snapshotId) : undefined
+        if (exact?.kind === "kernel" && exact.language === kernel.language) {
+          const { capturedAt: _capturedAt, ...snapshot } = exact
+          return { captured: true as const, ...snapshot }
+        }
+        return { captured: false as const, reason: "该内核实例的环境快照不可用" }
+      }
       const snap = sessions.environment(sessionId) as EnvironmentSnapshot | undefined
       if (!snap) {
         /**

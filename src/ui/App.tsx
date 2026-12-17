@@ -6263,6 +6263,15 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
               <ConversationView
                 headerTarget={conversationHeaderTarget}
                 headerHasTabs={Boolean(会话页签)}
+                {...(session.kind === "native" ? {
+                  executionCells: 笔记本cells,
+                  loadExecutionEnvironment: async (language, instanceId) => {
+                    const result = await client.get<ResponseOf<"getEnvironment">>("getEnvironment", {
+                      sessionId: session.sessionId, kernel: { language, instanceId },
+                    })
+                    return result.captured && result.kind === "kernel" ? result : undefined
+                  },
+                } : {})}
                 key={session.sessionId}
                 session={session}
                 搜索跳到={跳到}

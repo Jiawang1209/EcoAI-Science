@@ -1,3 +1,6 @@
+import { ExecutionReproductionDialog, type LoadExecutionEnvironment } from './execution-reproduction-dialog.js'
+import { canPackExecution, type ExecutionCell } from './execution-reproduction-pack.js'
+import type { Cell } from '../protocol/notebook-cells.js'
 import type { ProjectResearchRule } from '../protocol/project-research-context.js'
 import { 安全文件名 as 可令牌名, 待存附件, 换写附件引用 } from '../files/attachment-names.js'
 import {autoArrangementRequestPrefix} from '../protocol/task-arrangement.js'
@@ -3877,6 +3880,8 @@ export function ConversationView({
   onSelectionSideAsk,
   prepareMessage,
   projectRulesFor,
+  executionCells,
+  loadExecutionEnvironment,
   scriptContext,
   allowBotDispatch = false,
   onEcho,
@@ -4062,6 +4067,8 @@ export function ConversationView({
   allowBotDispatch?: boolean | undefined
   /** Snapshot linked editor context before clear/echo/queue; a thrown error preserves input. */
   prepareMessage?: ((text: string) => string) | undefined
+  executionCells?: readonly Cell[] | undefined
+  loadExecutionEnvironment?: LoadExecutionEnvironment | undefined
   projectRulesFor?: ((text: string) => ProjectResearchRule[] | undefined) | undefined
   onSelectionSideAsk?: ((quote: SelectionQuote) => void | Promise<void>) | undefined
   scriptContext?: React.ReactNode
@@ -4163,6 +4170,15 @@ export function ConversationView({
   const 主区附栏行数 = useStore($主区附栏行数)
   const 订阅的items = useStore($items)
   const items = 传进来的items ?? 订阅的items
+  const [packOutput, setPackOutput] = useState<string>()
+  const executionPacks = useMemo(() => {
+    const latestOutputs = new Map<string, ExecutionCell>()
+    for (const cell of executionCells ?? []) {
+      if (canPackExecution(cell)) latestOutputs.set(cell.outputs.at(-1)!.id, cell)
+    }
+    return latestOutputs
+  }, [executionCells])
+  const executionToPack = packOutput ? executionPacks.get(packOutput) : undefined
   const pendingQuestions = useMemo(() => items.filter((item) => item.type === "question").filter((item) => item.state === "pending"), [items])
   const questionTakeover = useQuestionTakeover(session.sessionId, pendingQuestions) && Boolean(onAnswerQuestion)
   useEffect(() => {
@@ -5049,6 +5065,9 @@ export function ConversationView({
 
   return (
     <div className="conversation" ref={对话根} data-quote-session-id={session.sessionId}>
+      {executionToPack && loadExecutionEnvironment ? <ExecutionReproductionDialog key={executionToPack.id}
+        cell={executionToPack} loadEnvironment={loadExecutionEnvironment}
+        onClose={() => setPackOutput(undefined)} /> : null}
       <ButtonHintLayer root={对话根} />
       {!disabled ? <SelectionActions root={对话根} sessionId={session.sessionId} onAdd={quote => { addSelectionQuote(session.sessionId, quote); 对话根.current?.querySelector<HTMLTextAreaElement>("textarea.composer-field")?.focus() }} onSideAsk={onSelectionSideAsk} /> : null}
       {/* agent 名与 kind 已经搬到 composer 的 pill 里——**一个事实只显示一次**。
@@ -5217,7 +5236,11 @@ export function ConversationView({
               } else {
                 owner = 过程归属.get(块.item.id)
               }
-              return <Fragment key={块.key}>{process?.afterRequest ? null : header}{owner ? null : body}{process?.afterRequest ? header : null}</Fragment>
+              const packButton = loadExecutionEnvironment && 块.kind === "item" && executionPacks.has(块.item.id)
+                ? <div className="execution-reproduction-entry">
+                  <Button size="sm" variant="ghost" onClick={() => setPackOutput(块.item.id)}>{t('打包本次执行')}</Button>
+                </div> : null
+              return <Fragment key={块.key}>{process?.afterRequest ? null : header}{owner ? null : body}{packButton}{process?.afterRequest ? header : null}</Fragment>
             })
           )}
           {/**
