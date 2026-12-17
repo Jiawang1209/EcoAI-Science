@@ -109,6 +109,13 @@ export function cells(items: readonly TranscriptItem[]): Cell[] {
     open = undefined
   }
 
+  const addOutput = (target: Cell, item: Cell["outputs"][number]) => {
+    target.outputs.push(item)
+    // A tool can return its result successfully even when the kernel raised.
+    // Keep a running cell running until its closing update arrives.
+    if (target.status === "ok" && item.output.kind === "error") target.status = "error"
+  }
+
   for (const item of items) {
     switch (item.type) {
       case "tool": {
@@ -170,7 +177,7 @@ export function cells(items: readonly TranscriptItem[]): Cell[] {
         if (open && open.languageKnown && item.language !== undefined && open.language !== item.language) {
           const 匹配 = 本轮窗口.get(item.language)
           if (匹配) {
-            匹配.outputs.push(item)
+            addOutput(匹配, item)
             break
           }
           push({
@@ -182,7 +189,7 @@ export function cells(items: readonly TranscriptItem[]): Cell[] {
             status: "ok",
             orphan: true,
           })
-          open!.outputs.push(item)
+          addOutput(open!, item)
           break
         }
         if (!open) {
@@ -196,7 +203,7 @@ export function cells(items: readonly TranscriptItem[]): Cell[] {
             orphan: true,
           })
         }
-        open!.outputs.push(item)
+        addOutput(open!, item)
         break
       }
       case "turn": {

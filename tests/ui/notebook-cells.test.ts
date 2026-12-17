@@ -182,3 +182,17 @@ it("routes a burst of late R outputs across a long Python session until the next
   expect(result[0]?.outputs).toHaveLength(5000)
   expect(result.at(-1)?.orphan).toBe(true)
 })
+
+it("records a kernel exception even when the model received the tool response",()=>{
+  const call=tool('failed','python','print(missing)')
+  const output={...kout('error','python',''),output:{kind:'error' as const,ename:'NameError',evalue:'missing',traceback:[]}}
+  expect(cells([call,output])[0]?.status).toBe('error')
+  expect(call.status).toBe('ok')
+  expect(cells([{...call,status:'running'},output])[0]?.status).toBe('running')
+})
+
+it("marks late kernel errors on the matching cell without changing another language's status", () => {
+  const error = { ...kout("r-error", "R", ""), output: { kind: "error" as const, ename: "Error", evalue: "test", traceback: [] } }
+  expect(cells([error])[0]).toMatchObject({ orphan: true, status: "error" })
+  expect(cells([cell("r", "R", "1"), cell("python", "python", "2"), error]).map(result => result.status)).toEqual(["error", "ok"])
+})
