@@ -188,7 +188,11 @@ export function createRunCodeTool(opts: {
   允许语言?: () => readonly 内核语言[] | undefined
   /** Runtime evidence hook: fires only when the kernel actually starts this call. */
   onExecutionStarted?: (toolCallId:string)=>void
+  /** Host-issued user message identity. Manual kernel calls stay independent. */
+  turnKey?: () => string | undefined
 }) {
+  type Turn = { key: string; failures: number; lastFailed?: string }
+  const turns = new Map<内核语言, Turn>()
   return {
     name: "run_code",
     label: "run_code",
@@ -234,6 +238,16 @@ export function createRunCodeTool(opts: {
        *     等它回到空闲，已经吐出来的输出照写；`中断后最多等` 还不回来就先交还。
        */
       if (signal?.aborted) return text("这一轮已经停了，这段代码没有跑。", true)
+      const key = opts.turnKey?.()
+      let turn = key ? turns.get(lang) : undefined
+      if (key && turn?.key !== key) {
+        turn = { key, failures: 0 }
+        turns.set(lang, turn)
+      }
+      const source = code.trim().replace(/\r\n/g, "\n")
+      if (turn && turn.failures >= 3) return text("本轮该语言已连续报错三次，停止重试并说明失败原因。", true)
+      if (turn?.lastFailed === source) return text("相同代码刚刚报错，未重复执行。先核对内核状态，再修正失败步骤。", true)
+
       const 等多久 = opts.中断等待毫秒 ?? 中断后最多等
       let 已开始 = false
       /** 发过中断就有它：resolve 成发不出去的原因，发出去了是 undefined */
@@ -288,7 +302,14 @@ export function createRunCodeTool(opts: {
          * 但**要说清是哪门语言**——两个内核同时挂着时，
          * 「这个错是谁报的」不能靠猜（定案 3）。
          */
-        const hint = 出错了 ? "" : analysisFeedback(r.输出 as 条目[], lang)
+        if (turn) {
+          turn.failures = 出错了 ? turn.failures + 1 : 0
+          if (出错了) turn.lastFailed = source
+          else delete turn.lastFailed
+        }
+        const hint = 出错了
+          ? (turn && turn.failures >= 3 ? "连续报错三次，停止重试。" : "检查已执行的部分，修正失败步骤后再继续，勿重复副作用。")
+          : analysisFeedback(r.输出 as 条目[], lang)
         return text(`[${lang} 内核]${出错了 ? "（代码报错）" : ""}\n${文字}${hint ? "\n[执行核对] " + hint : ""}`)
       } catch (e) {
         if (signal?.aborted && !已开始) return text("这一轮已经停了，这段代码没有跑。", true)

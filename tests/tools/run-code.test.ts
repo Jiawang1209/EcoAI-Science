@@ -413,3 +413,24 @@ describe("run_code 的执行核对", () => {
     }
   })
 })
+
+it('limits identical failures and consecutive retries per user turn and language', async () => {
+  let turn = 'one'
+  const execute = vi.fn(async (_id: string, _language: string, code: string) => ({
+    输出: code === 'ok' ? [] : [{ kind: 'error', ename: 'ValueError', evalue: 'missing' }],
+  }))
+  const tool = createRunCodeTool({ 对话, 内核: { 执行: execute } as never, turnKey: () => turn })
+  const run = (code: string, language = 'python') => 跑(tool, { language, code })
+  await run('a\nb')
+  expect((await run(' a\r\nb ')).content[0]!.text).toContain('未重复执行')
+  await run('other')
+  expect((await run('third')).content[0]!.text).toContain('连续报错三次')
+  expect((await run('ok')).isError).toBe(true)
+  expect(execute).toHaveBeenCalledTimes(3)
+  expect((await run('ok', 'R')).isError).toBeUndefined()
+  turn = 'two'
+  await run('third')
+  await run('ok')
+  await run('third')
+  expect(execute).toHaveBeenCalledTimes(7)
+})
