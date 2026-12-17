@@ -9,6 +9,7 @@
  * 该约束由 Task 2.13 的扫描测试强制。
  */
 import { useState } from "react"
+import type { 语言 } from "../protocol/notebook-cells.js"
 import { VariableTableSample, type LoadVariableSample } from "./variable-sample.js"
 import { formatTokens } from "./format.js"
 import type {
@@ -595,62 +596,102 @@ function 说内存(kib: number): string {
 
 const tabularType = /^(DataFrame|GeoDataFrame|Series|ndarray|data\.frame|data\.table|tbl_df|tbl|matrix)$/i
 
-export function VariablesPanel({ state, loadSample }: { state: VariablesState; loadSample?: LoadVariableSample }) {
+const VARIABLE_PAGE_SIZE = 50
+
+export function VariablesPanel({
+  state, loadSample, languages = [], activeLanguage, onLanguageChange,
+}: {
+  state: VariablesState
+  loadSample?: LoadVariableSample
+  languages?: readonly 语言[]
+  activeLanguage?: 语言 | undefined
+  onLanguageChange?: (language: 语言) => void
+}) {
   const [selection, setSelection] = useState<string>()
-  if (selection && loadSample) {
-    return (
-      <Panel title={t("变量")}>
-        <VariableTableSample name={selection} load={loadSample} back={() => setSelection(undefined)} />
-      </Panel>
-    )
-  }
-  if (!state) {
-    return (
-      <Panel title={t("变量")}>
-        <Empty>{t("尚未记录")}</Empty>
-      </Panel>
-    )
-  }
-  if (!state.supported) {
-    // **不支持要说原因**（规格 7.5）：一片空白会被读成「没有变量」
-    return (
-      <Panel title={t("变量")}>
-        <p className="unknown">{t("看不到")}</p>
-        <p className="caveat">{state.reason}</p>
-      </Panel>
-    )
-  }
-  if (state.variables.length === 0) {
-    return (
-      <Panel title={t("变量")}>
-        <Empty>{t("这个会话里还没有变量")}</Empty>
-      </Panel>
-    )
-  }
   return (
     <Panel title={t("变量")}>
-      <ul className="var-list">
-        {state.variables.map((v) => (
-          <li key={v.name} className="var">
-            <span className="name">{v.name}</span>
-            <span className="sub">
-              {v.type}
-              {v.dimensions ? ` · ${v.dimensions}` : ""}
-            </span>
-            {loadSample && tabularType.test(v.type) && v.name.length <= 256 ? (
-              <Button size="xs" aria-label={tf("预览数据：{0}", v.name)} onClick={() => setSelection(v.name)}>
-                {t("预览数据")}
-              </Button>
-            ) : null}
-            <p className="var-preview">
-              {v.preview}
-              {/* **截断要显式标注**——砍过的预览和完整的看起来一模一样 */}
-              {v.previewTruncated ? <span className="hint">{t("（预览已截断）")}</span> : null}
-            </p>
-          </li>
-        ))}
-      </ul>
+      {languages.length > 1 && onLanguageChange ? (
+        <div role="group" className="var-toolbar" aria-label={t("变量内核")}>
+          {languages.map(language => (
+            <Button key={language} size="sm" aria-pressed={language === activeLanguage}
+              variant={language === activeLanguage ? "secondary" : "ghost"}
+              onClick={() => onLanguageChange(language)}>
+              {language === "python" ? "Python" : "R"}
+            </Button>
+          ))}
+        </div>
+      ) : null}
+      <div hidden={Boolean(selection && loadSample)}>
+        <VariableInventory state={state} onPreview={loadSample ? setSelection : undefined} />
+      </div>
+      {selection && loadSample ? (
+        <VariableTableSample name={selection} load={loadSample} back={() => setSelection(undefined)} />
+      ) : null}
     </Panel>
+  )
+}
+
+function VariableInventory({
+  state, onPreview,
+}: {
+  state: VariablesState
+  onPreview: ((name: string) => void) | undefined
+}) {
+  const [query, setQuery] = useState("")
+  const [page, setPage] = useState(0)
+  if (!state) return <Empty>{t("尚未记录")}</Empty>
+  if (!state.supported) return (
+    <>
+      <p className="unknown">{t("看不到")}</p>
+      <p className="caveat">{state.reason}</p>
+    </>
+  )
+  if (state.variables.length === 0) return <Empty>{t("这个会话里还没有变量")}</Empty>
+
+  const needle = query.trim().toLocaleLowerCase()
+  const matches = needle
+    ? state.variables.filter(v => [v.name, v.type, v.dimensions].some(value => value?.toLocaleLowerCase().includes(needle)))
+    : state.variables
+  const lastPage = Math.max(0, Math.ceil(matches.length / VARIABLE_PAGE_SIZE) - 1)
+  const currentPage = Math.min(page, lastPage)
+  const start = currentPage * VARIABLE_PAGE_SIZE
+  const visible = matches.slice(start, start + VARIABLE_PAGE_SIZE)
+  return (
+    <>
+      <div className="var-toolbar">
+        <input className="control" type="search" aria-label={t("搜索变量")} placeholder={t("搜索变量")}
+          value={query} onChange={event => { setQuery(event.currentTarget.value); setPage(0) }} />
+      </div>
+      {visible.length === 0 ? <Empty>{t("没有匹配结果")}</Empty> : (
+        <ul className="var-list">
+          {visible.map((v) => (
+            <li key={v.name} className="var">
+              <span className="name">{v.name}</span>
+              <span className="sub">
+                {v.type}
+                {v.dimensions ? ` · ${v.dimensions}` : ""}
+              </span>
+              {onPreview && tabularType.test(v.type) && v.name.length <= 256 ? (
+                <Button size="xs" aria-label={tf("预览数据：{0}", v.name)} onClick={() => onPreview(v.name)}>
+                  {t("预览数据")}
+                </Button>
+              ) : null}
+              <p className="var-preview">
+                {v.preview}
+                {v.previewTruncated ? <span className="hint">{t("（预览已截断）")}</span> : null}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {lastPage > 0 ? (
+        <div className="var-toolbar">
+          <Button size="sm" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>{t("变量上页")}</Button>
+          <span className="sub" aria-live="polite">{tf("第 {0}–{1} 项，共 {2} 项", start + 1, start + visible.length, matches.length)}</span>
+          <Button size="sm" disabled={currentPage === lastPage} onClick={() => setPage(currentPage + 1)}>{t("变量下页")}</Button>
+        </div>
+      ) : null}
+    </>
   )
 }
 

@@ -1173,16 +1173,23 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
    */
   const 笔记本cells = useStore($笔记本cells)
   useEffect(() => { setCellCount(笔记本cells.length) }, [笔记本cells])
+  const 对话内核 = useStore($kernels)
+  const [变量选择, 设变量选择] = useState<{ sessionId: string; language: 内核语言 }>()
+  const 变量可选语言 = 对话内核?.map(kernel => kernel.language) ?? []
   const 最近已知cell = useMemo(
-    () => 笔记本cells.findLast((cell) => cell.languageKnown && cell.language !== undefined),
+    () => 笔记本cells.findLast(cell => cell.languageKnown && cell.language !== undefined),
     [笔记本cells],
   )
-  const 对话内核 = useStore($kernels)
-  const 变量语言 = 最近已知cell?.language ?? 对话内核?.[0]?.language
+  const 变量语言 = 变量选择 && 变量选择.sessionId === sessionId && 变量可选语言.includes(变量选择.language)
+    ? 变量选择.language
+    : 最近已知cell?.language ?? 变量可选语言[0]
   const 变量内核 = 对话内核?.find(kernel => kernel.language === 变量语言)
   const 变量内核实例 = 变量内核?.kernelInstanceId ?? kernelInstanceId
   const 变量范围 = JSON.stringify([sessionId, 变量语言, 变量内核实例, 变量内核?.state === "exited" || 变量内核?.state === "detached"])
-  const 变量更新 = 最近已知cell?.status !== "running" ? 最近已知cell?.id : undefined
+  const 变量更新 = useMemo(
+    () => 笔记本cells.findLast(cell => cell.languageKnown && cell.language === 变量语言 && cell.status !== "running")?.id,
+    [笔记本cells, 变量语言],
+  )
   const 取变量表 = useCallback((name: string, rowOffset: number, columnOffset: number) => {
     if (!sessionId) return Promise.reject(new Error("Missing session"))
     return client.get<VariableSample>("sampleVariable", {
@@ -6523,7 +6530,14 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                   {/* 上下文用量：已用来自 pi 的 getContextUsage（真回复的用量 + 之后新加的估一截，估了写「约」）；下表按字节，不拿字节去凑 token（2026-09-27 更正：此前这里说「尚未采集」，08-10 就接上了） */}
                   <ContextPanel usage={contextUsage} />
                   {/* 变量：**三态在界面上分得开**——不支持要说原因，空是真的空 */}
-                  <VariablesPanel key={变量范围} state={variables?.scope === 变量范围 ? variables.state : undefined} loadSample={取变量表} />
+                  <VariablesPanel
+                    key={变量范围}
+                    state={variables?.scope === 变量范围 ? variables.state : undefined}
+                    loadSample={取变量表}
+                    languages={变量可选语言}
+                    activeLanguage={变量语言}
+                    onLanguageChange={language => 设变量选择({ sessionId, language })}
+                  />
                   {/* 环境：**准入时刻冻结的那一份**，不是现在重新探的 */}
                   <EnvironmentPanel state={environment} />
                   <RunsPanel runs={runs} />

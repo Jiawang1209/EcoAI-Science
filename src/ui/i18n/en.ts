@@ -18,6 +18,11 @@
 export const EN: Readonly<Record<string, string>> = {
   "简洁：过程默认收起，按需展开": "Simple: keep process details closed until opened",
   "标准：过程默认展开": "Standard: expand process details by default",
+  "变量内核": "Variable kernel",
+  "搜索变量": "Find variables",
+  "变量上页": "Previous variable page",
+  "变量下页": "Next variable page",
+  "第 {0}–{1} 项，共 {2} 项": "Items {0}–{1} of {2}",
   "预览数据": "Preview data",
   "预览数据：{0}": "Data preview: {0}",
   "返回变量列表": "Show variable list",

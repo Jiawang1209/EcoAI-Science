@@ -2226,6 +2226,8 @@ textarea[data-moving-text] { cursor: move; }
   white-space: nowrap;
 }
 
+.var-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--dawn-space-2); padding-block: var(--dawn-space-1); }
+.var-toolbar .control { flex: 1; min-width: 0; }
 .var > .btn { margin-inline-start: var(--dawn-space-2); }
 .variable-sample { display: grid; gap: var(--dawn-space-2); min-width: 0; }
 .variable-sample p { margin: 0; }
