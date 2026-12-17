@@ -182,13 +182,15 @@ test("搜索旁的快捷键速查：分组、只读、退出与命令面板各�
   const mac = await page.evaluate(() => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent))
   const mod = mac ? "⌘" : "Ctrl"
   // 现行速查包含当前对话查找；核对具体键位，避免只改总数而漏掉错误内容。
+  const ide = mac ? "⌘ ⇧ L" : "Ctrl Shift L"
   const keys = [
-    `${mod} K`, `${mod} P`, mac ? "⌃ ⇧ G" : "Ctrl Shift G", `${mod} F`,
+    `${mod} K`, ide, `${mod} P`, mac ? "⌃ ⇧ G" : "Ctrl Shift G", `${mod} F`,
     "Enter", "Shift Enter", `${mod} Enter`, mac ? "⌘⇧E" : "Ctrl+Shift+E",
     "Esc", "Tab", "↑ ↓", `${mod} Enter`, "Ctrl C",
   ]
   await expect(dialog.locator('.shortcut-keys')).toHaveCount(keys.length)
   for (let i = 0; i < keys.length; i++) await expect(dialog.locator('.shortcut-keys').nth(i)).toHaveAttribute('aria-label', keys[i]!)
+  await expect(dialog.locator(".shortcut-row").filter({ hasText: "切换 IDE" }).locator(".shortcut-keys")).toHaveAttribute("aria-label", ide)
   await expect(dialog.locator(".shortcut-row").filter({ hasText: "查找当前对话" }).locator(".shortcut-keys")).toHaveAttribute("aria-label", `${mod} F`)
   await page.keyboard.press("Tab")
   await expect(dialog.getByRole("button")).toBeFocused()
