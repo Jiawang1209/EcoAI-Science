@@ -86,7 +86,9 @@ function ScriptRuntimeNameHints({ language, code, error, load, revision }: {
   }, [language, query, revision])
   if (!result || result.query !== query || !result.names.length) return null
   return <p className="hint" role="status">
-    {tf(query.kind === 'field' ? '相近字段名 · {0}' : '相近变量名 · {0}', result.names.join(', '))}
+    {query.kind === 'field'
+      ? tf('相近字段名 · {0}', result.names.join(', '))
+      : tf('相近变量名 · {0}', result.names.join(', '))}
   </p>
 }
 
@@ -640,7 +642,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
   const scopeDocuments = split ? Object.values(docs).filter(item => item.scope.key === scopeKey) : []
   return <section className="code-editor-panel" aria-label={t("代码编辑区")}>
     <header className="code-editor-header">
-      <span className="code-editor-name">{doc.path?.split('/').pop() ?? t(doc.executionSnapshot ? "执行快照" : "未保存脚本")}{doc.text !== doc.savedText ? <span className="code-editor-dirty" aria-label={t("未保存修改")}> •</span> : null}</span>
+      <span className="code-editor-name">{doc.path?.split('/').pop() ?? (doc.executionSnapshot ? t("执行快照") : t("未保存脚本"))}{doc.text !== doc.savedText ? <span className="code-editor-dirty" aria-label={t("未保存修改")}> •</span> : null}</span>
       <div className="code-editor-actions">
         <Button size="sm" variant="ghost" className="code-editor-wrap" aria-pressed={wordWrap} onClick={() => store.$wordWrap.set(!wordWrap)}>{t("自动换行")}</Button>
         <Button size="sm" variant="ghost" disabled={!language} aria-description={t("按语法整理选中行或整个脚本的缩进（Mod+Shift+F）")} onClick={() => { if (editor.current) tidyCodeIndentation(editor.current) }}>{t("整理缩进")}</Button>
