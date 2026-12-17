@@ -170,3 +170,15 @@ describe("agent 的 run_code 被停下（调整方向，2026-09-25）", () => {
     expect(cs[0]!.outputs).toHaveLength(1)
   })
 })
+
+it("routes a burst of late R outputs across a long Python session until the next turn", () => {
+  const result = cells([
+    cell("r", "R", "1"),
+    ...Array.from({ length: 5000 }, (_, i) => cell("p" + i, "python", "2")),
+    ...Array.from({ length: 5000 }, (_, i) => kout("out" + i, "R", "1")),
+    { type: "turn", id: "next", who: "user", text: "继续", final: true },
+    kout("late", "R", "1"),
+  ])
+  expect(result[0]?.outputs).toHaveLength(5000)
+  expect(result.at(-1)?.orphan).toBe(true)
+})
