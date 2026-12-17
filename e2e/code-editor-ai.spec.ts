@@ -328,3 +328,49 @@ test.describe('remote reviewed script identity',()=>{
   } finally {await ssh.close()}
  })
 })
+
+test.describe('review separated changes in a scientific script', () => {
+  const draft = [
+    'import pandas as pd',
+    '',
+    'samples = pd.read_csv("samples.csv")',
+    'samples = samples.dropna()',
+    'samples = samples.copy()',
+    'samples["site"] = samples["site"].str.strip()',
+    '',
+    'def summarize(data):',
+    '    return (data.groupby("site")',
+    '            .agg(n=("biomass", "count"),',
+    '                 mean=("biomass", "mean"))',
+    '            .reset_index())',
+    '',
+    'results = summarize(samples)',
+    'results = results.sort_values("mean", ascending=False)',
+    'print(results.head())',
+    'results.to_csv("summary.csv")',
+  ].join('\n')
+  const revision = draft.replace('dropna()', 'dropna(subset=["site", "biomass"])').replace('"summary.csv")', '"summary.csv", index=False)')
+  test.use({ dawnOptions: { reply: '```python\n' + revision + '\n```' } })
+  test('shows out-of-selection edits, navigates changes and restores the full draft on undo', async ({ dawn }, info) => {
+    const { page, pane, editor, chat } = await openInitial(dawn, '检查样地生物量统计脚本')
+    await replaceEditorSource(editor, draft)
+    await selectLastLine(editor)
+    await pane.getByRole('button', { name: '带入对话', exact: true }).click()
+    await chat.fill('导出时不要保存索引列。\n\n' + await chat.inputValue())
+    await page.getByRole('button', { name: '发送', exact: true }).click()
+    await page.getByRole('button', { name: '查看差异', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: '审阅脚本修改' })
+    await expect(dialog).toContainText('完整脚本会改动选区以外的行')
+    await expect(dialog.locator('[data-current]')).toContainText('dropna()')
+    await dialog.getByRole('button', { name: '后一处变更' }).click()
+    await expect(dialog.locator('[data-current]')).toContainText('to_csv(')
+    await expect(dialog.locator('[data-current]')).toBeInViewport()
+    await page.screenshot({ path: info.outputPath('changes.png') })
+    await dialog.getByRole('button', { name: '前一处变更' }).click()
+    await dialog.getByRole('button', { name: '应用到原脚本' }).click()
+    await expect.poll(() => source(editor)).toBe(revision)
+    await expect(editor.locator('.cm-activeLine')).toContainText('dropna(subset=')
+    await editor.press(modifier + '+z')
+    await expect.poll(() => source(editor)).toBe(draft)
+  })
+})

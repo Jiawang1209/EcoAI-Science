@@ -147,7 +147,12 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
       store.applyEdit(editPreview.request.id, scopeKey, editPreview.code, mode, (before, after) => {
         const view = editor.current
         if (!view || view.composing || view.state.sliceDoc() !== before) throw new Error(t("编辑器内容已变化，请重新带入对话"))
-        view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: after }, selection: { anchor: 0 }, annotations: isolateHistory.of('full'), userEvent: 'input.aiEdit' })
+        let index = 0
+        while (index < before.length && before[index] === after[index]) index++
+        // CodeMirror counts a CRLF line break as one position.
+        const anchor = after.slice(0, index).replace(/\r\n/g, '\n').length
+        view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: after }, selection: { anchor },
+          effects: EditorView.scrollIntoView(anchor, { y: 'center' }), annotations: isolateHistory.of('full'), userEvent: 'input.aiEdit' })
         view.focus()
       })
       setLocalError(undefined)
