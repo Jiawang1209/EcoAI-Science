@@ -3940,15 +3940,19 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     save: (scope, path, text, expectedVersion) => client.get('saveCodeDocument', { ...scope.owner, path: editorDocumentPath(scope, path), text, expectedVersion }),
     run: (scope, language, code) => client.get('runInKernel', { sessionId: scope.sessionId!, language, code }),
   }), [client])
-  const editorKernelRevisions = useMemo(() => {
+  const editorKernelState = useMemo(() => {
     const revisions: Partial<Record<"python" | "R", string>> = {}
+    const recentRuns: Partial<Record<"python" | "R", { instanceId: string; cellId: string }>> = {}
     for (const kernel of 对话内核 ?? []) {
       const lastRun = 笔记本cells.findLast(cell => cell.languageKnown && cell.language === kernel.language)
       if (kernel.state === "idle" && lastRun?.status !== "running") {
         revisions[kernel.language] = JSON.stringify([sessionId, kernel.kernelInstanceId, lastRun?.id])
+        if (kernel.kernelInstanceId && lastRun) {
+          recentRuns[kernel.language] = { instanceId: kernel.kernelInstanceId, cellId: lastRun.id }
+        }
       }
     }
-    return revisions
+    return { revisions, recentRuns }
   }, [sessionId, 对话内核, 笔记本cells])
   useEffect(() => watchDraftRecovery(codeEditor, fail), [codeEditor])
   const loadExecutionEnvironment = useCallback(async (language: "R" | "python", instanceId: string) => {
@@ -6561,7 +6565,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
               <CodeEditorPanel store={codeEditor} scopeKey={editorScope?.key ?? ''} cells={笔记本cells} onClose={closeCodeEditor}
                 loadExecutionEnvironment={session?.kind === "native" ? loadExecutionEnvironment : undefined}
                 kernelObjects={sessionId && session?.kind === "native" && !session.remote ? {
-                  revisions: editorKernelRevisions,
+                  ...editorKernelState,
                   load: async (language, lookup) => {
                     const response = await client.get<ResponseOf<"listVariables">>("listVariables", { sessionId, language, ...lookup })
                     return response.supported ? response.variables : []

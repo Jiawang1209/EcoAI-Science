@@ -41,9 +41,10 @@ import { codeHighlighting, codeLanguage, tidyCodeIndentation, exactWholeDocument
 import { codeCompletion } from './code-editor-completion.js'
 import { editorScriptDiagnostics } from './editor-script-diagnostics.js'
 import { editorScriptSignature } from './editor-script-signature.js'
-import { editorKernelObjectHover, type EditorKernelObjectPort, type EditorKernelQuery } from './editor-kernel-objects.js'
+import { editorKernelObjectHover, type EditorKernelLanguage, type EditorKernelObjectPort, type EditorKernelQuery } from './editor-kernel-objects.js'
 import { editorKernelCompletion } from './editor-kernel-completion.js'
-import { scriptRuntimeIssue } from './editor-runtime-diagnostic.js'
+import { scriptRuntimeIssue, type ScriptRuntimeIssue } from './editor-runtime-diagnostic.js'
+import { runtimeNameHints, runtimeNameQuery, type RuntimeNameQuery } from './editor-runtime-name-hints.js'
 import { EditorScriptContextMenu } from './editor-script-context-menu.js'
 import { REPAIR_RETRIES, runScriptRepair, type RepairProgress } from './editor-script-repair.js'
 import { Button, EmptyState } from './primitives.js'
@@ -60,6 +61,34 @@ const draftHistories = new WeakMap<CodeEditorStore, Map<string, {
 }>>()
 
 const storageExhausted = msgid("磁盘空间或配额不足，未保存。请释放空间后重试，当前草稿仍在编辑器中。")
+
+function ScriptRuntimeNameHints({ language, code, error, load, revision }: {
+  language: EditorKernelLanguage
+  code: string
+  error: ScriptRuntimeIssue['error']
+  load: EditorKernelObjectPort['load']
+  revision: string
+}) {
+  const loadRef = useRef(load)
+  loadRef.current = load
+  const query = useMemo(() => runtimeNameQuery(language, code, error), [language, code, error])
+  const [result, setResult] = useState<{ query: RuntimeNameQuery; names: string[] }>()
+  useEffect(() => {
+    if (!query) return
+    let current = true
+    const lookup = query.kind === 'field'
+      ? { symbol: query.symbol, candidates: 'members' as const }
+      : { candidates: 'names' as const }
+    void loadRef.current(language, lookup).then(rows => {
+      if (current) setResult({ query, names: runtimeNameHints(query, rows) })
+    }).catch(() => {})
+    return () => { current = false }
+  }, [language, query, revision])
+  if (!result || result.query !== query || !result.names.length) return null
+  return <p className="hint" role="status">
+    {tf(query.kind === 'field' ? '相近字段名 · {0}' : '相近变量名 · {0}', result.names.join(', '))}
+  </p>
+}
 
 function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCommands, onSearchProject, editor, inline, autoInline, reportInline, label, kernelRevision, loadObject, runtimeErrorLine }: {
   document: CodeDocument; store: CodeEditorStore; wordWrap: boolean; editorZoom: number; onSave: () => void; onRun: (mode?: ScriptRunMode) => void; onCommands: () => void; onSearchProject?: (() => void) | undefined; editor: RefObject<EditorView | null>
@@ -399,6 +428,10 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
   }
   const cell = doc.lastRun?.cellId ? cells.find(c => c.id === doc.lastRun!.cellId) : undefined
   const runtimeIssue = scriptRuntimeIssue(doc, cell)
+  const recentRun = language && kernelObjects?.recentRuns[language]
+  const runtimeRevision = language && kernelObjects && recentRun && recentRun.cellId === cell?.id &&
+    cell.outputs.some(item => item.output === runtimeIssue?.error && item.kernelInstanceId === recentRun.instanceId)
+    ? kernelObjects.revisions[language] : undefined
   const write = async (draft: CodeDocument) => {
     setLocalError(undefined); setNotice(undefined)
     try {
@@ -850,6 +883,10 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, canAtt
       {!doc.lastRun ? <p className="hint">{t("运行后在这里查看输出")}</p> : null}
       <KernelPlotGallery key={scopeKey} cells={cells} />
       {cell?.outputs.filter(output => !isKernelPlotOutput(output)).map(output => <KernelOutputRow key={output.id} item={output} interrupted={cell.interrupted === true} />)}
+      {runtimeRevision && runtimeIssue && language && cell && kernelObjects ? <ScriptRuntimeNameHints
+        key={runtimeRevision} revision={runtimeRevision} language={language} code={cell.code}
+        error={runtimeIssue.error} load={kernelObjects.load}
+      /> : null}
       {runtimeIssue?.line ? <Button size="sm" variant="ghost" onClick={jumpToRuntimeError}>
         {tf('转到报错行 L{0}', runtimeIssue.line)}
       </Button> : cell?.status === 'error' ? <p className="field-error">{t("执行失败，请检查当前会话中的错误详情")}</p> : null}

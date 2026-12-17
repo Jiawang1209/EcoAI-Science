@@ -11,6 +11,7 @@ export type EditorKernelLanguage = 'python' | 'R'
 export type EditorKernelLookup = { symbol?: string; candidates?: KernelObjectCandidates }
 export interface EditorKernelObjectPort {
   revisions: Partial<Record<EditorKernelLanguage, string>>
+  recentRuns: Partial<Record<EditorKernelLanguage, { instanceId: string; cellId: string }>>
   load: (language: EditorKernelLanguage, lookup: EditorKernelLookup) => Promise<readonly EditorKernelObject[]>
 }
 export interface EditorKernelQuery {
