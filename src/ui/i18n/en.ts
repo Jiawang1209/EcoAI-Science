@@ -247,6 +247,8 @@ export const EN: Readonly<Record<string, string>> = {
   "执行函数定义": "Run function definition",
   "执行当前段": "Run current section",
   "执行整个脚本": "Run entire script",
+  "选中下一处相同文本": "Select next occurrence",
+  "当前有 {0} 个光标或选区": "{0} cursors or selections",
   "请只保留一个光标或选区": "Keep a single cursor or selection.",
   "无法确认完整表达式，请手动选择要运行的代码": "A complete expression could not be identified. Select the code to run.",
   "请把光标放在完整函数内，或手动选择代码": "Place the cursor inside a complete function or select the code.",

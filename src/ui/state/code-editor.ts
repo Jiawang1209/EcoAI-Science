@@ -13,7 +13,14 @@ export interface EditorScope {
   label: string
   cwd?: string | undefined
 }
-export interface CodeSelection { from: number; to: number; text: string; fromLine?: number; toLine?: number }
+export interface CodeSelection {
+  from: number
+  to: number
+  text: string
+  fromLine?: number
+  toLine?: number
+  rangeCount?: number
+}
 export interface EditorExecution {
   documentId: string
   cellId: string
@@ -342,6 +349,7 @@ export function createCodeEditorStore(services: EditorServices) {
       if (before.running) return
       if (before.scope.kind !== 'native' || !before.scope.sessionId) throw new Error(t("当前会话不支持共享内核运行，可编辑和保存脚本"))
       if (before.language !== 'python' && before.language !== 'R') throw new Error(t("选区运行支持 Python 和 R，其他脚本可编辑保存"))
+      if ((selection?.rangeCount ?? 1) > 1) throw new Error(t('请只保留一个光标或选区'))
       const selected = Boolean(selection && selection.to > selection.from)
       const code = selected ? selection!.text : before.text
       if (!code.trim()) throw new Error(t("没有可运行的代码"))

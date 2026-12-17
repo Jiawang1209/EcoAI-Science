@@ -105,6 +105,7 @@ export function createLinkedScriptEditRequest(doc: CodeDocument, label: string, 
 }
 
 export function createScriptEditRequest(doc: CodeDocument, label: string, id: string = crypto.randomUUID()): ScriptEditRequest {
+  if ((doc.selection?.rangeCount ?? 1) > 1) throw new Error(t('请只保留一个光标或选区'))
   if (!doc.selection || doc.selection.to <= doc.selection.from) throw new Error(t("请先选择要修改的代码"))
   validateContext(doc, id)
   rawRange(doc.text, doc.selection)

@@ -36,7 +36,7 @@ import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutt
 import { defaultKeymap, history, historyField, historyKeymap, indentWithTab, isolateHistory } from '@codemirror/commands'
 import { bracketMatching, foldAll, foldGutter, foldKeymap, unfoldAll, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language'
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
-import { gotoLine, highlightSelectionMatches, openSearchPanel, searchKeymap } from '@codemirror/search'
+import { gotoLine, highlightSelectionMatches, openSearchPanel, searchKeymap, selectNextOccurrence } from '@codemirror/search'
 import { codeHighlighting, codeLanguage, tidyCodeIndentation, exactWholeDocumentInput } from './code-editor-extensions.js'
 import { codeCompletion } from './code-editor-completion.js'
 import { Button, EmptyState } from './primitives.js'
@@ -86,7 +86,10 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
     const restore = retained && retained.reloadRevision === document.reloadRevision ? retained : undefined
     const savedSelection = document.selection
     const text = restore?.text ?? document.text
-    const selection = restore && text !== document.text ? restore.selection
+    const matchesSavedSelection = restore && savedSelection &&
+      restore.selection.main.from === savedSelection.from && restore.selection.main.to === savedSelection.to &&
+      restore.selection.ranges.length === (savedSelection.rangeCount ?? 1)
+    const selection = restore && (text !== document.text || matchesSavedSelection) ? restore.selection
       : savedSelection && EditorSelection.range(savedSelection.from, savedSelection.to)
     const configuration = {
       doc: text,
@@ -97,6 +100,7 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
         EditorState.lineSeparator.of(document.text.includes('\r\n') ? '\r\n' : '\n'),
         indentUnit.of(document.language === 'R' ? '  ' : '    '),
         EditorState.tabSize.of(document.language === 'R' ? 2 : 4),
+        EditorState.allowMultipleSelections.of(true),
         exactWholeDocumentInput,
         editorInlineCompletion(() => {
           const { inline, autoInline, reportInline } = inlineConfig.current
@@ -110,6 +114,7 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
         syntaxHighlighting(codeHighlighting), language, codeCompletion(document.language),
         accessibility.current.of(editorLabels()),
         keymap.of([
+          { key: 'Mod-d', preventDefault: true, stopPropagation: true, run: view => !view.composing && selectNextOccurrence(view) },
           { key: 'Mod-s', run: () => { if (!view.composing) callbacks.current.onSave(); return true } },
           { key: 'Mod-Enter', run: () => { if (!view.composing) callbacks.current.onRun(); return true } },
           { key: 'Shift-Enter', run: () => {
@@ -139,8 +144,14 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
             if (store.$documents.get()[document.id]?.text !== text) store.edit(document.id, text, lastEditLine)
           }
           if (update.docChanged || update.selectionSet) {
-            const { from, to } = update.state.selection.main
-            store.setSelection(document.id, { from, to, text: update.state.sliceDoc(from, to), fromLine: update.state.doc.lineAt(from).number, toLine: update.state.doc.lineAt(Math.max(from, to - 1)).number })
+            const { doc, selection } = update.state
+            const { from, to } = selection.main
+            const rangeCount = selection.ranges.length
+            store.setSelection(document.id, {
+              from, to, text: update.state.sliceDoc(from, to),
+              fromLine: doc.lineAt(from).number, toLine: doc.lineAt(Math.max(from, to - 1)).number,
+              ...(rangeCount > 1 ? { rangeCount } : {}),
+            })
           }
         }),
       ],
@@ -285,7 +296,10 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   const path = doc.draftPath ?? scriptDraftName('', doc.language)
   const canRecover = supportsDraftRecovery(doc.scope)
   const recoveryOpen = canRecover && openRecoveryFor === doc.id
-  const selected = Boolean(doc.selection && doc.selection.to > doc.selection.from)
+  const rangeCount = doc.selection?.rangeCount ?? 1
+  const multipleRanges = rangeCount > 1
+  const selected = !multipleRanges && Boolean(doc.selection && doc.selection.to > doc.selection.from)
+  const runSelection = selected || multipleRanges
   const language = doc.language === 'python' || doc.language === 'R' ? doc.language : undefined
   const runReason = doc.scope.kind !== 'native' || !doc.scope.sessionId ? t("当前会话不支持共享内核运行，可编辑和保存脚本") : !language ? t("选区运行支持 Python 和 R，其他脚本可编辑保存") : undefined
   const debugAvailable = debugCode && language === "python" && !runReason && !doc.scope.owner.connectionId
@@ -440,6 +454,9 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     { id: 'zoom-reset', label: t('还原编辑字号'), run: () => store.adjustEditorZoom('reset') },
     { id: 'go-to-line', label: t('跳转到行'), run: () => { if (editor.current) gotoLine(editor.current) } },
     { id: 'find', label: t('查找替换'), run: () => { if (editor.current) openSearchPanel(editor.current) } },
+    { id: 'select-next-occurrence', label: t('选中下一处相同文本'), run: () => {
+      if (editor.current && !editor.current.composing) selectNextOccurrence(editor.current)
+    } },
     { id: 'fold', label: t('折起全部代码块'), run: () => { if (editor.current) foldAll(editor.current) } },
     { id: 'unfold', label: t('展开全部代码块'), run: () => { if (editor.current) unfoldAll(editor.current) } },
     { id: 'last-edit', label: t('上次编辑行'), run: () => jumpLine(doc.lastEditLine ?? 1) },
@@ -484,7 +501,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
         <Button size="sm" variant="ghost" className="code-editor-wrap" aria-pressed={wordWrap} onClick={() => store.$wordWrap.set(!wordWrap)}>{t("自动换行")}</Button>
         <Button size="sm" variant="ghost" disabled={!language} aria-description={t("按语法整理选中行或整个脚本的缩进（Mod+Shift+F）")} onClick={() => { if (editor.current) tidyCodeIndentation(editor.current) }}>{t("整理缩进")}</Button>
         <Button size="sm" variant="ghost" aria-label={t("保存脚本")} disabled={doc.saving} onClick={() => void save()}>{doc.saving ? t("保存中…") : t("保存")}</Button>
-        <Button size="sm" variant="primary" aria-label={selected ? t("运行选区") : t("运行脚本")} disabled={doc.running || !!runReason || !doc.text.trim()} onClick={() => void run()}>{doc.running ? t("运行中…") : selected ? t("运行选区") : t("运行")}</Button>
+        <Button size="sm" variant="primary" aria-label={runSelection ? t("运行选区") : t("运行脚本")} disabled={doc.running || !!runReason || !doc.text.trim()} onClick={() => void run()}>{doc.running ? t("运行中…") : runSelection ? t("运行选区") : t("运行")}</Button>
         <Button size="icon" variant="ghost" aria-label={t("收起代码编辑区")} onClick={onClose}><关闭图标 /></Button>
       </div>
     </header>
@@ -641,6 +658,9 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
         </div>
       })}
     </div>
+    {multipleRanges ? <div className="code-editor-selection" role="status">
+      {tf('当前有 {0} 个光标或选区', rangeCount)}
+    </div> : null}
     {selected && (onAsk || rewrite) ? <div className="code-editor-selection">
       <span>{tf("已选 {0} 个字符", doc.selection!.text.length)}</span>
       {onAsk ? <Button variant="ghost" size="sm" onClick={ask}>{t("带入对话")}</Button> : null}

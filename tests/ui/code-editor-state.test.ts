@@ -66,6 +66,18 @@ describe('conversation code document lifecycle', () => {
     expect(store.current(scope.key)?.lastRun?.snapshot).toBe('x = 1\nprint(x)')
   })
 
+  it('does not reduce several selections to the main range for running or sending to chat', async () => {
+    const api = services(), store = createCodeEditorStore(api)
+    const id = store.openSource(scope, 'c', 'x = 1\nprint(x)', 'python')
+    const multiple = { from: 0, to: 1, text: 'x', rangeCount: 2 }
+    store.setSelection(id, multiple)
+    await expect(store.run(id, multiple)).rejects.toThrow('只保留一个光标或选区')
+    expect(() => store.prepareEdit(id, 'example.py')).toThrow('只保留一个光标或选区')
+    expect(api.run).not.toHaveBeenCalled()
+    expect(store.$editRequests.get()).toHaveLength(0)
+    expect(store.current(scope.key)?.lastRun).toBeUndefined()
+  })
+
   it('does not route shell snippets or non-native sessions into a Python kernel', async () => {
     const api = services(), store = createCodeEditorStore(api)
     const shell = store.openSource(scope, 'sh', 'echo hello', 'bash')
