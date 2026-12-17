@@ -6563,6 +6563,10 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 debugCode={session?.kind === "native" && !session.remote ? request => client.get("debugCode", request) : undefined}
                 previewRename={session?.kind === "native" && !session.remote ? request => client.get("previewCodeRename", request) : undefined}
                 previewFormat={session?.kind === "native" && !session.remote ? request => client.get("previewScriptFormat", request) : undefined}
+                inlineCompletion={session?.kind === "native" ? {
+                  suggest: request => client.get("suggestInlineCode", request),
+                  cancel: request => client.get("cancelInlineCodeSuggestion", request),
+                } : undefined}
                 scriptContext={session?.kind === "native" && editorScope ? <LinkedScript store={codeEditor} scopeKey={editorScope.key} onOpen={showCodeEditor} onEnd={closeCodeEditor} /> : undefined}
                 onAsk={text => {
                   if (!sessionId || editorScopeRef.current?.key !== editorScope?.key) return

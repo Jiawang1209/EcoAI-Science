@@ -103,6 +103,7 @@ import { 增强 } from "../enhance/enhance.js"
 import { 搜文件名 } from "../files/search.js"
 import { searchLocalScriptContent } from "../files/script-content-search.js"
 import { formatEditorScript, ScriptFormatError } from "../files/code-format.js"
+import { INLINE_CODE_PROMPT, inlineCodeText } from "./inline-code.js"
 import { 转录成markdown, 导出文件名 } from "../session/export.js"
 import { cells as 转录里的cells } from "../protocol/notebook-cells.js"
 import { cells成ipynb, cells成markdown, 笔记本文件名 } from "../session/export-notebook.js"
@@ -653,6 +654,10 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
   const subscribing = new Map<string, Promise<import("../protocol/index.js").SessionSnapshot>>()
   const { skills, mcp, projects, projectStore, runs, sessions, credentials, registry, events, invalidateCredentials, runRecorder, models, cliHome, settings, openPath, environments, configPath, onProvidersChanged, scratchRoot, remote, tasks, onEnvironmentFrozen, 记一次上传, 记一次删除, 记一次回退, 记一次技能, 记一次会话, trashItem, schedules: 定时库, scheduleConfig: 定时设置, 设会话权限, 定时结束了, subagents: 子agent位置, isForeground, askOnce, probeKey, memory, keyCheckTimeoutMs = 8_000 } = opts
   const codeDebug = createCodeDebugSessions()
+  const inlineCodeJobs = new Map<string, { requestId: string; controller: AbortController }>()
+  opts.注册收摊?.(() => {
+    for (const { controller } of inlineCodeJobs.values()) controller.abort()
+  })
   opts.注册退出等待?.(() => codeDebug.busy)
   opts.注册收摊?.(() => codeDebug.close())
   const pdfOcrJobs=new Map<string,AbortController>()
@@ -5526,6 +5531,46 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
 
     searchScriptContent: async ({ sessionId, projectId, query, excludePaths }) =>
       searchLocalScriptContent(browserWorkspace({ sessionId, projectId }), query, excludePaths),
+
+    suggestInlineCode: async ({ sessionId, requestId, language, prefix, suffix }) => {
+      const session = sessions.get(sessionId)
+      if (!session || registry.agents[session.agentId]?.kind !== "native" || !askOnce) {
+        throw fault("invalid_request", "行内建议需要当前会话的内置模型")
+      }
+      const previous = inlineCodeJobs.get(sessionId)
+      if (previous?.requestId === requestId || (!previous && inlineCodeJobs.size >= 8)) {
+        throw fault("conflict", "行内建议请求过多，请稍后重试")
+      }
+      previous?.controller.abort()
+      const job = { requestId, controller: new AbortController() }
+      inlineCodeJobs.set(sessionId, job)
+      const deadline = AbortSignal.timeout(15_000)
+      const signal = AbortSignal.any([job.controller.signal, deadline])
+      try {
+        const answer = await askOnce({ sessionId }, {
+          system: INLINE_CODE_PROMPT,
+          user: JSON.stringify({ language, prefix, suffix }),
+          maxTokens: 128,
+          temperature: null,
+          signal,
+        })
+        if (job.controller.signal.aborted) return { text: "" }
+        if (deadline.aborted) throw fault("invalid_request", "行内建议请求超时")
+        return { text: inlineCodeText(answer.text, suffix) }
+      } catch {
+        if (job.controller.signal.aborted) return { text: "" }
+        if (deadline.aborted) throw fault("invalid_request", "行内建议请求超时")
+        throw fault("invalid_request", "当前模型未能生成行内建议")
+      } finally {
+        if (inlineCodeJobs.get(sessionId) === job) inlineCodeJobs.delete(sessionId)
+      }
+    },
+
+    cancelInlineCodeSuggestion: async ({ sessionId, requestId }) => {
+      const job = inlineCodeJobs.get(sessionId)
+      if (job?.requestId === requestId) job.controller.abort()
+      return { ok: true }
+    },
 
     previewScriptFormat: async request => {
       browserWorkspace({ sessionId: request.sessionId })

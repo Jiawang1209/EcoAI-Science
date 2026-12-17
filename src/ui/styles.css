@@ -10076,6 +10076,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .code-editor-code .cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--dawn-accent-soft); color: var(--dawn-text-1); }
 .code-editor-code .cm-completionMatchedText { color: var(--dawn-accent); text-decoration: none; font-weight: var(--dawn-weight-semibold); }
 .code-editor-code .cm-completionDetail { color: var(--dawn-text-3); }
+.code-editor-code .cm-inline-ai-suggestion { color: var(--dawn-text-3); font-style: italic; user-select: none; }
 .code-editor-wrap[aria-pressed="true"] { color: var(--dawn-accent); background: var(--dawn-accent-soft); }
 
 /* F08 reviewed AI changes and continuous script context. */

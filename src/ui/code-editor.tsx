@@ -12,6 +12,7 @@ import { EditorExperimentRecords } from './editor-experiment-records.js'
 import { EditorDiskVersion } from './editor-disk-version.js'
 import { EditorScriptTabs } from './editor-script-tabs.js'
 import { EditorFormatPreview, type PreviewEditorFormat } from './editor-format-preview.js'
+import { editorInlineCompletion, requestInlineCompletion, type InlineCompletionPort, type InlineCompletionStatus } from './editor-inline-completion.js'
 import { displayScriptGuides } from './editor-display-guides.js'
 import type { ScriptCommand } from './editor-script-commands.js'
 import { EditorProjectScripts, EditorScriptOutline, type FindProjectScripts } from './editor-script-navigation.js'
@@ -45,8 +46,11 @@ const draftHistories = new WeakMap<CodeEditorStore, Map<string, {text:string; re
 
 const storageExhausted = msgid("磁盘空间或配额不足，未保存。请释放空间后重试，当前草稿仍在编辑器中。")
 
-function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCommands, onSearchProject, editor }: {
+function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCommands, onSearchProject, editor, inline, autoInline, reportInline }: {
   document: CodeDocument; store: CodeEditorStore; wordWrap: boolean; editorZoom: number; onSave: () => void; onRun: () => void; onCommands: () => void; onSearchProject?: (() => void) | undefined; editor: RefObject<EditorView | null>
+  inline?: InlineCompletionPort | undefined
+  autoInline: boolean
+  reportInline: (status?: InlineCompletionStatus) => void
 }) {
   const locale = useStore($lang)
   const accessibility = useRef(new Compartment())
@@ -62,6 +66,8 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
   const wrapping = useRef(new Compartment())
   const guides = useRef(new Compartment())
   const callbacks = useRef({ onSave, onRun, onCommands, onSearchProject }); callbacks.current = { onSave, onRun, onCommands, onSearchProject }
+  const inlineConfig = useRef({ inline, autoInline, reportInline })
+  inlineConfig.current = { inline, autoInline, reportInline }
   useEffect(() => {
     if (!host.current) return
     const language = codeLanguage(document.language)
@@ -76,6 +82,12 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
         indentUnit.of(document.language === 'R' ? '  ' : '    '),
         EditorState.tabSize.of(document.language === 'R' ? 2 : 4),
         exactWholeDocumentInput,
+        editorInlineCompletion(() => {
+          const { inline, autoInline, reportInline } = inlineConfig.current
+          const { language, scope } = document
+          if (!inline || !scope.sessionId || (language !== 'python' && language !== 'R')) return undefined
+          return { port: inline, automatic: autoInline, report: reportInline, language, sessionId: scope.sessionId }
+        }),
         lineNumbers(), history(), drawSelection(), highlightActiveLine(), highlightActiveLineGutter(),
         bracketMatching(), closeBrackets(), foldGutter(), indentOnInput(), highlightSelectionMatches(),
         syntaxHighlighting(codeHighlighting), language, codeCompletion(document.language),
@@ -138,10 +150,10 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
 }
 
 type ScriptTool =
-  | { id: string; kind: 'commands' | 'outline' | 'project' }
+  | { id: string; kind: 'commands' | 'outline' | 'project' | 'inline' }
   | { id: string; kind: 'format'; source: CodeDocument }
 
-export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, previewFormat, findProjectScripts, findScriptContent }: {
+export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, previewFormat, findProjectScripts, findScriptContent, inlineCompletion }: {
   store: CodeEditorStore
   scopeKey: string
   cells: readonly Cell[]
@@ -151,6 +163,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   debugCode?: DebugEditorScript | undefined
   previewRename?: PreviewEditorRename | undefined
   previewFormat?: PreviewEditorFormat | undefined
+  inlineCompletion?: InlineCompletionPort | undefined
   findProjectScripts?: FindProjectScripts | undefined
   findScriptContent?: FindProjectScriptContent | undefined
   loadExecutionEnvironment?: LoadExecutionEnvironment | undefined
@@ -176,12 +189,14 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   const [notice, setNotice] = useState<string>()
   const [localError, setLocalError] = useState<string>()
   const [editApplyError, setEditApplyError] = useState<string>()
+  const [automaticInlineFor, setAutomaticInlineFor] = useState<string>()
+  const [inlineResult, setInlineResult] = useState<{ id: string; status: InlineCompletionStatus }>()
   useEffect(() => { setEditApplyError(undefined) }, [editPreview?.request.id, editPreview?.code])
   useEffect(() => {
     if (editPreview && (editPreview.request.scopeKey !== scopeKey || editPreview.request.documentId !== doc?.id)) store.closeEditReview()
   }, [scopeKey, doc?.id, editPreview?.request.id, store])
   useEffect(() => {
-    setNotice(undefined); setLocalError(undefined); setDataWriteback(undefined); setTool(undefined)
+    setNotice(undefined); setLocalError(undefined); setDataWriteback(undefined); setTool(undefined); setInlineResult(undefined)
   }, [doc?.id])
   useEffect(() => {
     if (!analysisJump || analysisJump.documentId !== doc?.id || analysisJump.scope !== scopeKey) return
@@ -209,6 +224,8 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   const language = doc.language === 'python' || doc.language === 'R' ? doc.language : undefined
   const runReason = doc.scope.kind !== 'native' || !doc.scope.sessionId ? t("当前会话不支持共享内核运行，可编辑和保存脚本") : !language ? t("选区运行支持 Python 和 R，其他脚本可编辑保存") : undefined
   const debugAvailable = debugCode && language === "python" && !runReason && !doc.scope.owner.connectionId
+  const inline = !runReason ? inlineCompletion : undefined
+  const inlineStatus = inlineResult?.id === doc.id ? inlineResult.status : undefined
   const jumpToAnalysis = async (point: CodeAnalysisPoint) => {
     const id = point.path ? await store.openFile(doc.scope, point.path) : doc.id
     if (currentScope.current === scopeKey && store.current(scopeKey)?.id === id) {
@@ -328,6 +345,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
   if (previewFormat && !runReason && !doc.scope.owner.connectionId && doc.text.trim() && !doc.saving && !doc.running) {
     commands.push({ id: 'format', label: t('本机格式化预览'), run: () => setTool({ id: doc.id, kind: 'format', source: doc }) })
   }
+  if (inline) commands.push({ id: 'inline', label: t('AI 行内补全'), run: () => openTool('inline') })
   if (canRecover) commands.push({ id: 'recovery', label: t('草稿版本'), run: () => setOpenRecoveryFor(doc.id) })
   if (doc.path && !doc.saving && !doc.running) commands.push({ id: 'disk', label: t('对比磁盘版本'), run: () => compareDisk.current?.() })
   const problem = localError ?? doc.error
@@ -370,6 +388,21 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
           setAnalysisJump({ documentId: id, scope: scopeKey, point: { line: hit.line, column: hit.column, label: '' } })
         }
       }} /> : null}
+    {inline && currentTool === 'inline' ? <section className="code-editor-note" aria-label={t('AI 行内补全')}>
+      <p>{t('当前模型将收到光标附近的代码。按 Alt+/ 请求，Tab 接受，Esc 取消。')}</p>
+      <label className="code-script-search-content">
+        <input type="checkbox" checked={automaticInlineFor === doc.id}
+          onChange={event => setAutomaticInlineFor(event.target.checked ? doc.id : undefined)} />
+        {t('输入停顿后自动预测')}
+      </label>
+      <Button size="sm" variant="secondary" onClick={() => { if (editor.current) requestInlineCompletion(editor.current) }}>{t('预测一次')}</Button>
+      <Button size="sm" variant="ghost" onClick={closeTool}>{t('收起补全设置')}</Button>
+    </section> : null}
+    {inline && inlineStatus?.kind === 'waiting' ? <p role="status" className="code-editor-note">{t('正在生成行内建议…')}</p> : null}
+    {inline && inlineStatus?.kind === 'error' ? <p role="status" className="code-editor-note">{inlineStatus.text}</p> : null}
+    {inline && inlineStatus?.kind === 'suggestion' ? <p role="status" className="sr-only">
+      {tf('行内建议：{0}。按 Tab 接受，按 Esc 取消。', inlineStatus.text)}
+    </p> : null}
     {previewFormat && tool?.kind === 'format' && tool.id === doc.id ?
       <EditorFormatPreview source={tool.source} current={doc} preview={previewFormat} close={closeTool}
         apply={(before, after) => {
@@ -406,6 +439,11 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
         setLocalError(undefined)
       })} /> : null}
     <CodeInput document={doc} store={store} wordWrap={wordWrap} editorZoom={editorZoom} editor={editor}
+      inline={inline} autoInline={automaticInlineFor === doc.id}
+      reportInline={status => {
+        if (currentId.current !== doc.id || currentScope.current !== scopeKey) return
+        setInlineResult(status ? { id: doc.id, status } : undefined)
+      }}
       onCommands={() => openTool('commands')} onSearchProject={() => openTool('project')} onSave={() => void save()} onRun={() => void run()} />
     {selected && onAsk ? <div className="code-editor-selection"><span>{tf("已选 {0} 个字符", doc.selection!.text.length)}</span><Button variant="ghost" size="sm" onClick={ask}>{t("带入对话")}</Button></div> : null}
     <footer className="code-editor-footer">

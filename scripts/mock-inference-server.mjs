@@ -502,6 +502,10 @@ export function startMockInferenceServer(opts = {}) {
       const 最后一句 = 文本([...(body.messages ?? [])].reverse().find((m) => m.role === "user")?.content)
       const 系统原文 = 文本(body.system) || 文本(body.messages?.find?.((m) => m.role === "system" || m.role === "developer")?.content)
       const 是标题 = 系统原文.includes("为会话生成简短主题标题")
+      const isInlineCompletion = 系统原文.startsWith("Complete the current source line between prefix and suffix.")
+      const inlineCompletion = isInlineCompletion
+        ? (/"language":"R"/.test(最后一句) ? "sum(c(1, 2))" : "42")
+        : undefined
       // **整句相等**才是验证（2026-09-01 终审 F6）：`includes` 会把一句提到「DAWN key check」的对话也劫走
       const 是key验证 = 最后一句.trim() === KEY_CHECK_PROMPT
       ;(是key验证 ? keyChecks : 是标题 ? titleRequests : requests).push({ url: req.url, body })
@@ -610,7 +614,7 @@ export function startMockInferenceServer(opts = {}) {
       // is deterministic: verify the actual AGENTS resource reached the system prompt.
       const projectContextReply = 最后一句 === '项目上下文验收'
         ? `项目约定：${系统原文.includes('DAWN_PROJECT_CONTEXT_ACCEPT') ? '已读取' : '未读取'}；展示说明：${系统原文.includes('DAWN_DISPLAY_DESCRIPTION_PRIVATE') ? '错误泄漏' : '未发送'}` : undefined
-      const reply = 会话标题 ?? projectContextReply ?? directoryTransferReply ?? opts.scenario?.reply(body) ?? mathReply ?? scienceMockReply(body) ?? reviewMockReply(body) ?? localReadingMockReply(body) ?? literatureMockReply(body) ?? terminalAssistanceReply(body) ?? (最后一句.startsWith("引用（来源：") ? `已收到引用上下文与问题：\n\n${最后一句}` : undefined) ?? toolSelectionDemoReply(body) ?? analysisDeliveryMockReply(body) ?? deliveryDemoReply(body) ?? analysisRouteMockReply(body) ?? botCollaborationReply(body) ?? botSummary ?? (最后一句.includes("[bot-result:") ? `已收到 Bot 任务结果并汇总：${最后一句}` : 系统原文.includes("为用户建议下一句") ? "检查缺失值并说明处理方法" : 问答结果 && 最后一句.includes("结构化澄清") ? `收到澄清答案：${文本(问答结果.content)}` : 摘要
+      const reply = 会话标题 ?? inlineCompletion ?? projectContextReply ?? directoryTransferReply ?? opts.scenario?.reply(body) ?? mathReply ?? scienceMockReply(body) ?? reviewMockReply(body) ?? localReadingMockReply(body) ?? literatureMockReply(body) ?? terminalAssistanceReply(body) ?? (最后一句.startsWith("引用（来源：") ? `已收到引用上下文与问题：\n\n${最后一句}` : undefined) ?? toolSelectionDemoReply(body) ?? analysisDeliveryMockReply(body) ?? deliveryDemoReply(body) ?? analysisRouteMockReply(body) ?? botCollaborationReply(body) ?? botSummary ?? (最后一句.includes("[bot-result:") ? `已收到 Bot 任务结果并汇总：${最后一句}` : 系统原文.includes("为用户建议下一句") ? "检查缺失值并说明处理方法" : 问答结果 && 最后一句.includes("结构化澄清") ? `收到澄清答案：${文本(问答结果.content)}` : 摘要
         ? 假摘要
         : 是key验证
         ? "ok"
