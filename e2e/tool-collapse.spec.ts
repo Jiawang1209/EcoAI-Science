@@ -11,7 +11,7 @@
  * 那正是把「出声」变成「藏着」。所以这里验的不是「能折叠」，
  * 而是**该折的折了、不该折的没折**。
  */
-import { test, expect, 开一段临时会话 } from "./fixtures.js"
+import { test, expect, 开一段临时会话, 展开过程 } from "./fixtures.js"
 
 test.describe("成功的工具调用", () => {
   test.use({
@@ -27,11 +27,10 @@ test.describe("成功的工具调用", () => {
     await page.getByRole("button", { name: "发送", exact: true }).click()
     await expect(page.getByText(/假模型已应答/).last()).toBeVisible({ timeout: 30_000 })
 
-    const processHead = page.locator(".response-process-head").last()
-    await expect(processHead).toBeVisible()
-    if (await processHead.getAttribute("aria-expanded") === "false") await processHead.click()
-    await expect(processHead).toHaveAttribute("aria-expanded", "true")
-    const tool = page.locator(".tool").first()
+    const main = page.locator("main.main")
+    await expect(main.locator(".response-process-head")).toBeVisible()
+    await 展开过程(main)
+    const tool = main.locator(".tool").first()
     await expect(tool).toBeVisible()
     // 折叠着：正文不在
     await expect(tool.locator(".tool-body")).toHaveCount(0)
@@ -40,7 +39,8 @@ test.describe("成功的工具调用", () => {
      * **折叠不等于什么都不说。** 那一行里必须还看得见它做了什么——
      * 一排「write / 完成」而不知道写的是哪个文件，等于把信息藏没了。
      */
-    await expect(tool.locator(".tool-peek")).toContainText("结果.md")
+    await expect(tool.locator(".tool-head")).toContainText("写入文件")
+    await expect(tool.getByRole("button", { name: "结果.md", exact: true })).toBeVisible()
   })
 
   test("点一下就展开，再点收起 —— **整行都可点**，不是那个小三角", async ({ dawn }) => {
@@ -50,11 +50,10 @@ test.describe("成功的工具调用", () => {
     await page.getByRole("button", { name: "发送", exact: true }).click()
     await expect(page.getByText(/假模型已应答/).last()).toBeVisible({ timeout: 30_000 })
 
-    const processHead = page.locator(".response-process-head").last()
-    await expect(processHead).toBeVisible()
-    if (await processHead.getAttribute("aria-expanded") === "false") await processHead.click()
-    await expect(processHead).toHaveAttribute("aria-expanded", "true")
-    const tool = page.locator(".tool").first()
+    const main = page.locator("main.main")
+    await expect(main.locator(".response-process-head")).toBeVisible()
+    await 展开过程(main)
+    const tool = main.locator(".tool").first()
     const head = tool.locator(".tool-head")
     // 点在整行的右半边——只有小三角可点的话这里点不动
     const box = (await head.boundingBox())!
@@ -98,11 +97,11 @@ test.describe("本机命令退出码非零", () => {
     await page.getByPlaceholder(/输入问题/).fill("跑一条会失败的")
     await page.getByRole("button", { name: "发送", exact: true }).click()
 
-    const processHead = page.locator(".response-process-head").last()
-    await expect(processHead).toBeVisible()
-    if (await processHead.getAttribute("aria-expanded") === "false") await processHead.click()
-    await expect(processHead).toHaveAttribute("aria-expanded", "true")
-    const tool = page.locator(".tool").first()
+    const main = page.locator("main.main")
+    await expect(main.locator(".response-process-head")).toContainText("1 条失败")
+    await 展开过程(main)
+    await expect(main.locator(".response-phase-head")).toContainText("1 条失败")
+    const tool = main.locator(".tool").first()
     await expect(tool).toHaveAttribute("data-status", "error", { timeout: 60_000 })
     await expect(tool.locator(".tool-status")).toHaveText("失败")
     await expect(tool.locator(".tool-head")).toHaveAttribute("aria-expanded", "true")
