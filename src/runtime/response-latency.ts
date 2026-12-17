@@ -1,8 +1,10 @@
+import {appendFile} from 'node:fs/promises'
+import {join} from 'node:path'
 import {
-  clampThinkingLevel, getSupportedThinkingLevels,
+  clampThinkingLevel, getCurrentTools, getSupportedThinkingLevels,
   type Api, type Model, type SimpleStreamOptions, type TranscriptContext,
 } from '@earendil-works/pi-ai'
-import type {AgentSession} from '@earendil-works/pi-coding-agent'
+import type {AgentSession, AgentSessionEvent} from '@earendil-works/pi-coding-agent'
 import {withTools} from './tool-demand.js'
 
 // An affirmative "好" or "继续" can authorize a pending action. Only match
@@ -49,16 +51,57 @@ export function quickRequest(model: Model<Api>, context: TranscriptContext, opti
   return {context: withTools(context, []), options: next}
 }
 
+interface Timing {
+  tools: number
+  quick: boolean
+  prepareMs: number
+  headersMs?: number
+  firstThinkingMs?: number
+  firstTextMs?: number
+}
+
+// All milestones are offsets from prompt submission (subsequent tool steps
+// start at turn_start). HTTP response headers are not a generated token.
+export class RequestTimer {
+  private start: number | undefined
+  private active: Timing | undefined
+  constructor(private readonly now = () => performance.now()) {}
+  begin() { this.start = this.now() }
+  turn() { this.start ??= this.now() }
+  private elapsed() { return Math.round(this.now() - this.start!) }
+  send(tools: number, quick: boolean) {
+    this.turn()
+    this.active = {tools, quick, prepareMs:this.elapsed()}
+  }
+  headers() {
+    if (this.active) this.active.headersMs ??= this.elapsed()
+  }
+  delta(type: string, delta: string) {
+    if (!this.active || !delta) return
+    if (type === 'thinking_delta') this.active.firstThinkingMs ??= this.elapsed()
+    if (type === 'text_delta') this.active.firstTextMs ??= this.elapsed()
+  }
+  end(stop: string) {
+    const row = this.active && {...this.active, totalMs:this.elapsed(), stop}
+    this.active = undefined
+    this.start = undefined
+    return row
+  }
+}
+
 const labels: Record<AgentSession['thinkingLevel'], string> = {
   off: '关闭', minimal: '最少', low: '低', medium: '中', high: '高', xhigh: '更高', max: '最高',
 }
 
 export function responsePolicy(
-  session: AgentSession, localChat: boolean, requiresTools: () => boolean,
+  session: AgentSession, sessionDir: string, localChat: boolean, requiresTools: () => boolean,
   project: (context: TranscriptContext) => TranscriptContext,
 ) {
   const {agent, settingsManager} = session
   const stream = agent.streamFunction
+  const timer = new RequestTimer()
+  const timingPath = join(sessionDir, 'response-timings.jsonl')
+  let timingWrites = Promise.resolve()
   const defaultLevel = (model: Model<Api>) =>
     clampThinkingLevel(model, settingsManager.getDefaultThinkingLevel() ?? 'medium')
   const automatic = () => {
@@ -73,16 +116,44 @@ export function responsePolicy(
   agent.streamFunction = (model, context, options) => {
     const first = eligible
     eligible = false
-    if (!localChat || requiresTools()) return stream(model, context, options)
-    const quick = first ? quickRequest(model, context, options, session.messages) : undefined
-    return quick
-      ? stream(model, quick.context, automatic() ? quick.options : options)
-      : stream(model, project(context), options)
+    const canNarrow = localChat && !requiresTools()
+    const quick = canNarrow && first ? quickRequest(model, context, options, session.messages) : undefined
+    const request = quick?.context ?? (canNarrow ? project(context) : context)
+    const adaptive = quick !== undefined && automatic()
+    const params = adaptive ? quick.options : options
+    return stream(model, request, {
+      ...params,
+      async onPayload(payload, target) {
+        const transformed = await params?.onPayload?.(payload, target)
+        timer.send(getCurrentTools(request.messages).length, adaptive)
+        return transformed
+      },
+      onResponse(response, target) {
+        timer.headers()
+        return params?.onResponse?.(response, target)
+      },
+    })
   }
 
   return {
     begin(plain: boolean) {
       eligible = plain && localChat
+      timer.begin()
+    },
+    observe(event: AgentSessionEvent) {
+      if (event.type === 'turn_start') timer.turn()
+      if (event.type === 'message_update') {
+        const chunk = event.assistantMessageEvent
+        if (chunk.type === 'text_delta' || chunk.type === 'thinking_delta') timer.delta(chunk.type, chunk.delta)
+      }
+      if (event.type === 'message_end' && event.message.role === 'assistant') {
+        const row = timer.end(event.message.stopReason)
+        if (row) {
+          const line = JSON.stringify({at: Date.now(), ...row}) + '\n'
+          // The per-session receipt contains measurements only. File errors do not interrupt a reply.
+          timingWrites = timingWrites.then(() => appendFile(timingPath, line, {mode: 0o600})).catch(() => {})
+        }
+      }
     },
     modelChanged() {
       // The SDK can inherit the previous model's level when there is no saved default.

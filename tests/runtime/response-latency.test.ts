@@ -2,7 +2,7 @@ import {describe, expect, it} from 'vitest'
 import {getBuiltinModel} from '@earendil-works/pi-ai/providers/all'
 import {streamSimple} from '@earendil-works/pi-ai/compat'
 import {normalizeContext, getCurrentTools, Type} from '@earendil-works/pi-ai'
-import {quickRequest, isQuickChat} from '../../src/runtime/response-latency.js'
+import {quickRequest, isQuickChat, RequestTimer} from '../../src/runtime/response-latency.js'
 import {terminalRequestMessage} from '../../src/terminal/request.js'
 
 const flash = getBuiltinModel('deepseek', 'deepseek-flash')!
@@ -74,4 +74,28 @@ describe('按模型能力选择快速回答', () => {
       expect(quickRequest(flash,normalizeContext({messages}))).toBeUndefined()
     }
   })
+})
+
+it('按请求分别记录准备、响应头、首段思考、首段正文与结束，无思考和中止时不捏造时间', () => {
+  let now = 100
+  const timer = new RequestTimer(()=>now)
+  timer.begin()
+  now+=20
+  timer.send(90,false)
+  now+=200
+  timer.headers()
+  now+=100
+  timer.delta('thinking_delta','x')
+  now+=60
+  timer.delta('thinking_delta','y')
+  now+=180
+  timer.delta('text_delta','')
+  now+=50
+  timer.delta('text_delta','z')
+  now+=30
+  expect(timer.end('stop')).toEqual({tools:90,quick:false,prepareMs:20,headersMs:220,firstThinkingMs:320,firstTextMs:610,totalMs:640,stop:'stop'})
+  expect(timer.end('stop')).toBeUndefined()
+  timer.send(0,true)
+  now+=40
+  expect(timer.end('aborted')).toEqual({tools:0,quick:true,prepareMs:0,totalMs:40,stop:'aborted'})
 })

@@ -2615,9 +2615,12 @@ export class NativeRuntime implements AgentRuntime {
     // 方案期那几件：与侧边工具同一个做法，按簿里记的阶段明着设一次（续接回来的方案期也在这里恢复）
     this.按标记设方案工具(spec.sessionId, session, 簿.阶段 === "planning")
 
-    const response = responsePolicy(session, localChat, requiresTools, context =>
+    const response = responsePolicy(session, spec.sessionDir, localChat, requiresTools, context =>
       projectTools(context, this.progressBooks.get(spec.sessionId)?.goalTool))
-    const unsubscribe = session.subscribe((raw) => this.translate(spec.sessionId, raw as PiEvent))
+    const unsubscribe = session.subscribe(raw => {
+      response.observe(raw)
+      this.translate(spec.sessionId, raw as PiEvent)
+    })
 
     const pid = this.nextPid++
     this.sessions.set(spec.sessionId, {
