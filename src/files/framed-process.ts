@@ -5,6 +5,12 @@ type Packet = Record<string, unknown>
 const maximumPacket = 4 * 1024 * 1024
 const boundary = Buffer.from('\r\n\r\n')
 
+export class FramedProcessExit extends Error {
+  constructor(readonly code: number | null, stderr: string) {
+    super(stderr || 'Protocol process exited')
+  }
+}
+
 export function startFramedProcess(
   executable: string,
   args: readonly string[],
@@ -17,7 +23,7 @@ export function startFramedProcess(
   let stopped = false
   let stderr = ''
   child.stderr.setEncoding('utf8').on('data', (chunk: string) => { stderr = (stderr + chunk).slice(-2000) })
-  const close = (error = new Error('Debug adapter closed')) => {
+  const close = (error = new Error('Protocol process closed')) => {
     if (stopped) return
     stopped = true
     child.stdin.destroy()
@@ -31,7 +37,7 @@ export function startFramedProcess(
   }
   child.once('error', close)
   child.stdin.on('error', close)
-  child.once('close', () => close(new Error(stderr.trim() || 'Debug adapter exited')))
+  child.once('close', code => close(new FramedProcessExit(code, stderr.trim())))
   child.stdout.on('data', (data: Buffer) => {
     if (stopped) return
     try {
@@ -39,18 +45,18 @@ export function startFramedProcess(
       while (buffered.length) {
         const headerEnd = buffered.indexOf(boundary)
         if (headerEnd < 0) {
-          if (buffered.length > 4096) throw new Error('Invalid debug header')
+          if (buffered.length > 4096) throw new Error('Invalid protocol header')
           return
         }
-        if (headerEnd > 4096) throw new Error('Invalid debug header')
+        if (headerEnd > 4096) throw new Error('Invalid protocol header')
         const lengths = [...buffered.toString('ascii', 0, headerEnd).matchAll(/^Content-Length:\s*(\d+)\s*$/gim)]
         const length = Number(lengths[0]?.[1])
-        if (lengths.length !== 1 || !Number.isSafeInteger(length) || length < 1 || length > maximumPacket) throw new Error('Invalid debug frame length')
+        if (lengths.length !== 1 || !Number.isSafeInteger(length) || length < 1 || length > maximumPacket) throw new Error('Invalid protocol frame length')
         const start = headerEnd + boundary.length
         if (buffered.length < start + length) return
         const packet: unknown = JSON.parse(buffered.toString('utf8', start, start + length))
         buffered = buffered.subarray(start + length)
-        if (!packet || typeof packet !== 'object' || Array.isArray(packet)) throw new Error('Invalid debug frame')
+        if (!packet || typeof packet !== 'object' || Array.isArray(packet)) throw new Error('Invalid protocol frame')
         receive(packet as Packet)
         if (stopped) return
       }
@@ -61,7 +67,7 @@ export function startFramedProcess(
   return {
     close,
     send(packet: Packet) {
-      if (stopped) throw new Error('Debug adapter closed')
+      if (stopped) throw new Error('Protocol process closed')
       const body = JSON.stringify(packet)
       child.stdin.write('Content-Length: ' + Buffer.byteLength(body) + '\r\n\r\n' + body)
     },

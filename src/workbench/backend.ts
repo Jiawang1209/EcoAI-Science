@@ -15,6 +15,7 @@ import {taskInputReceipt,acceptTaskResult} from '../orchestration/task-contract.
 import {versionInputReceipt,finalizeTaskVersions} from '../artifacts/task-versions.js'
 import {childDiagnostics} from '../subagent/diagnostics.js'
 import {reportExecutionStage} from "../orchestration/execution-context.js"
+import { CodeLanguageServerError } from '../files/code-language-server.js'
 import { CodeDebugError, createCodeDebugSessions } from '../files/code-debug.js'
 import { CodeDocumentConflict, readLocalCodeDocument, saveLocalCodeDocument } from '../files/code-document.js'
 import { browseLocalDirectory, readLocalBrowserFile, searchLocalBrowserFiles, resolveLocalBrowserFile } from '../files/browser.js'
@@ -5527,6 +5528,13 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
       try {
         return await analyzeEditorCode(workspace, request, executable)
       } catch (error) {
+        if (error instanceof CodeLanguageServerError) {
+          switch (error.reason) {
+            case "missing": throw fault("invalid_request", "找不到语言服务器，请检查 Pyright 或 R languageserver 的安装")
+            case "timeout": throw fault("invalid_request", "语言服务器分析超时")
+            case "protocol": throw fault("invalid_request", "无法通过语言服务器分析当前脚本")
+          }
+        }
         if (error instanceof UserFacingError) throw error
         throw new UserFacingError("解释器分析未能读取当前工作区")
       }

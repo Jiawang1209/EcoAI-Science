@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process'
 import { realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { analyzeWithLanguageServer } from './code-language-server.js'
 import { UserFacingError } from '../errors.js'
 import { CodeAnalysisResult, type CodeAnalysisInput, type CodeAnalysisPoint } from '../protocol/code-analysis.js'
 
@@ -180,6 +181,7 @@ function analyzeR(output: string, request: CodeAnalysisInput): CodeAnalysisResul
 export async function analyzeEditorCode(root: string, request: CodeAnalysisInput, executable: string): Promise<CodeAnalysisResult> {
   const workspace = await realpath(root)
   const file = await documentPath(workspace, request)
+  if (request.languageServer) return CodeAnalysisResult.parse(await analyzeWithLanguageServer(workspace, file, request, executable))
   const isR = request.language === 'R'
   const input = isR ? request.text : JSON.stringify({ ...request, root: workspace, file })
   const output = await new Promise<string>((resolve, reject) => {

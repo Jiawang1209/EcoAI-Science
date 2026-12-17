@@ -3,6 +3,7 @@ import { z } from 'zod'
 export const CodeAnalysisInput = z.object({
   sessionId: z.string().min(1),
   language: z.enum(['python', 'R']),
+  languageServer: z.boolean().optional(),
   path: z.string().min(1).max(4096).optional(),
   text: z.string().max(300_000),
   line: z.int().positive(),

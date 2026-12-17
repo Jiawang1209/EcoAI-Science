@@ -173,6 +173,24 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
     const line = view.state.doc.lineAt(anchor)
     return { line: line.number, column: anchor - line.from }
   }
+  const completeAnalysis = (label: string, position: { line: number; column: number }) => {
+    const view = editor.current
+    if (!view || view.composing || view.state.readOnly || view.state.sliceDoc() !== doc.text) return false
+    const { from, to } = view.state.selection.main
+    const line = view.state.doc.lineAt(from)
+    if (view.state.selection.ranges.length !== 1 || from !== to ||
+      line.number !== position.line || from - line.from !== position.column) return false
+    const prefixPattern = language === 'R' ? /[.\p{ID_Continue}]+$/u : /\p{ID_Continue}+$/u
+    const prefix = view.state.sliceDoc(line.from, from).match(prefixPattern)?.[0] ?? ''
+    const start = from - prefix.length
+    view.dispatch({
+      changes: { from: start, to, insert: label },
+      selection: EditorSelection.cursor(start + label.length),
+      userEvent: 'input.complete',
+    })
+    view.focus()
+    return true
+  }
   const cell = doc.lastRun?.cellId ? cells.find(c => c.id === doc.lastRun!.cellId) : undefined
   const write = async () => {
     setLocalError(undefined); setNotice(undefined)
@@ -280,7 +298,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onInte
       <Button size="sm" variant="ghost" aria-expanded={doc.outputOpen} onClick={() => store.toggleOutput(doc.id)}>{t("运行结果")}</Button>
     </footer>
     {analyzeCode && !runReason && analysisFor === doc.id && !doc.scope.owner.connectionId ?
-      <EditorCodeAnalysis key={'analysis:' + doc.id} doc={doc} analyze={analyzeCode} cursor={editorCursor} jump={jumpToAnalysis} /> : null}
+      <EditorCodeAnalysis key={'analysis:' + doc.id} doc={doc} analyze={analyzeCode} cursor={editorCursor} jump={jumpToAnalysis} complete={completeAnalysis} /> : null}
     {debugCode && debugAvailable && debugFor === doc.id ?
       <EditorCodeDebug key={'debugger:' + doc.id} doc={doc} debug={debugCode} cursor={editorCursor} showLine={line => {
         const view = editor.current

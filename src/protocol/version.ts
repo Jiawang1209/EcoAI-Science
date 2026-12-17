@@ -613,7 +613,8 @@
 /** 8.65: look up a frozen environment for an exact recorded notebook kernel. */
 /** 8.66: analyze editor drafts through the local configured interpreter. */
 /** 8.67: control a separate local Python debug session for a saved workspace script. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.67"
+/** 8.68: allow explicit language server analysis of editor drafts. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.68"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 
