@@ -105,12 +105,22 @@ it('invalidates settings drift and stops later arms while retaining the scientif
   expect(report.qualifiedPairs).toBe(0)
  }finally{await server.close()}
 },30000)
-it('runs paired scientific tasks through actual Pi, files, host acceptance and the existing Team pipeline',async()=>{
+// Each group keeps both execution orders and both repeats within the original
+// 60 s test budget. Splitting at even offsets preserves the catalog's alternation.
+const pairedBatches = [
+ {taskIds:['carbon-missing','unknown-unit'],qualifiedDeliveries:2,correctBlocks:2},
+ {taskIds:['short-known-mean','moisture-strata'],qualifiedDeliveries:4,correctBlocks:0},
+ {taskIds:['negative-zero-mean','duplicate-sites'],qualifiedDeliveries:4,correctBlocks:0},
+]
+it('covers every scientific fixture once across the paired batches in catalog order',()=>{
+ expect(pairedBatches.flatMap(batch=>batch.taskIds)).toEqual(researchTasks().map(task=>task.id))
+})
+it.each(pairedBatches)('runs paired scientific tasks through actual Pi, files, host acceptance and the existing Team pipeline: $taskIds',async({taskIds,qualifiedDeliveries,correctBlocks})=>{
  const root=mkdtempSync(join(tmpdir(),'dawn-research-test-'));roots.push(root)
  const server=await startMockInferenceServer({scenario:researchScenario(researchTasks())})
  try{
   const modelsPath=join(root,'models.json');writeFileSync(modelsPath,JSON.stringify(mockModelsJson(server.url)))
-  const report=await runResearchEvaluation(join(root,'results'),{provider:'deepseek',model:'deepseek-flash',modelsPath,credential:'offline-mock',kind:'fixture',requests:()=>server.requests.length},{repeats:2})
+  const report=await runResearchEvaluation(join(root,'results'),{provider:'deepseek',model:'deepseek-flash',modelsPath,credential:'offline-mock',kind:'fixture',requests:()=>server.requests.length},{taskIds,repeats:2,perArmLimit:1})
   expect(report.version).toBe(2)
   expect('submissionDiagnostics' in report).toBe(false) // observations belong to each trial
   expect(report.rows.every(r=>r.submissionDiagnostics?.complete),JSON.stringify(report.rows)).toBe(true)
@@ -118,13 +128,17 @@ it('runs paired scientific tasks through actual Pi, files, host acceptance and t
   const manifest=JSON.parse(readFileSync(join(root,'results/research-manifest.json'),'utf8'))
   expect(manifest.runId).toBe(report.runId)
   expect(manifest.fingerprint).toBe(report.manifestFingerprint)
-  expect(manifest.arms).toHaveLength(24)
+  expect(manifest.arms).toHaveLength(8)
+  expect(report.rows.map(({caseId,repeat,mode})=>({caseId,repeat,mode}))).toEqual(
+   [1,2].flatMap(repeat=>taskIds.flatMap((caseId,index)=>
+    ((index+repeat)%2 ? ['single','multi'] : ['multi','single']).map(mode=>({caseId,repeat,mode}))))
+  )
   expect(report.comparisonEligible).toBe(true)
-  expect(report.completePairs,JSON.stringify(report.rows)).toBe(12)
-  expect(report.rows.filter(r=>r.repeat===2)).toHaveLength(12)
-  expect(report.qualifiedPairs).toBe(12)
-  expect(report.delivery.single).toMatchObject({qualifiedDeliveries:10,correctBlocks:2,falseAcceptances:0})
-  expect(report.delivery.multi).toMatchObject({qualifiedDeliveries:10,correctBlocks:2,falseAcceptances:0})
+  expect(report.completePairs,JSON.stringify(report.rows)).toBe(4)
+  expect(report.qualifiedPairs).toBe(4)
+  for(const delivery of [report.delivery.single,report.delivery.multi]){
+   expect(delivery).toMatchObject({qualifiedDeliveries,correctBlocks,falseAcceptances:0})
+  }
   expect(report.requestLimit).toBeNull()
   expect(report.requestAllocation.enforced).toBe(false)
   expect(report.rows.every(r=>r.success),JSON.stringify(report.rows)).toBe(true)
