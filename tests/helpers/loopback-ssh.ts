@@ -200,6 +200,10 @@ export async function startLoopbackSsh(options: { atomicRename?: boolean; fileMo
   const processes = new Set<() => void>()
   let connections = 0
   const server = new Server({ hostKeys: [privateKey] }, client => {
+    // Keep TCP delayed ACKs separate from the protocol stalls injected by this fixture.
+    // ssh2 exposes setNoDelay on server connections but its Connection typings omit it.
+    const transport = client as Connection & { setNoDelay(enabled: boolean): void }
+    transport.setNoDelay(true)
     connections++
     clients.add(client)
     const owned = new Set<() => void>()
@@ -288,6 +292,7 @@ export async function startLoopbackSsh(options: { atomicRename?: boolean; fileMo
   let closing: Promise<void> | undefined
   return {
     port: address.port, host, username, password, workspace,
+    get pendingFileRequests() { return stall.pending.length },
     /** Deliver a deliberately withheld protocol response, allowing late stream cleanup to complete. */
     releaseFileRequests() { for (const complete of stall.pending.splice(0)) complete() },
     /** Total accepted SSH connections, so multiplexing tests can detect reconnects. */
