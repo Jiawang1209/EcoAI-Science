@@ -225,6 +225,9 @@ describe('persistent remote terminal runtime', () => {
     expect(() => x.runtime.write('t', 'echo competing\r')).toThrow(/运行|占用/)
     expect(() => x.runtime.select('t')).toThrow(/运行/)
     abort.abort(); await cancelled
+    // Cancellation rejects before the PTY drains Ctrl-C. Wait for the prompt before teardown.
+    await ready(x.runtime)
+    expect(() => x.runtime.select('t')).not.toThrow()
   })
 
   it('preserves exported variables and cwd across Agent commands, returning the real status and merged PTY output', async () => {
