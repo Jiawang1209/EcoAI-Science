@@ -18,9 +18,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
-      - name: Linux 依赖（node-pty 现场编译）
+      - name: Linux 依赖（编译 node-pty，运行真实 zsh 终端测试）
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y build-essential python3
+        run: sudo apt-get update && sudo apt-get install -y build-essential python3 zsh
       - run: npm ci
       - run: npm run typecheck
       # Windows 的路径/权限移植、依赖本机 kernelspec 的 kernel project 另行验收。
