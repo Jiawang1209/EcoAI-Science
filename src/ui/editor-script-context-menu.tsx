@@ -1,3 +1,4 @@
+import type { SelectionCommands } from "./code-selection-actions.js"
 import { isolateHistory, redo, redoDepth, selectAll, undo, undoDepth } from '@codemirror/commands'
 import { openSearchPanel } from '@codemirror/search'
 import { EditorSelection, Text, type EditorState } from '@codemirror/state'
@@ -14,8 +15,9 @@ interface ScriptMenu {
   top: number
 }
 
-export function EditorScriptContextMenu({ editor, ask, generate, report, children }: {
+export function EditorScriptContextMenu({ editor, ask, generate, commands, report, children }: {
   editor: RefObject<EditorView | null>
+  commands?: SelectionCommands | undefined
   ask?: (() => void) | undefined
   generate?: (() => void) | undefined
   report: (error: string) => void
@@ -71,6 +73,11 @@ export function EditorScriptContextMenu({ editor, ask, generate, report, childre
     const assist = !readOnly && single ? selected ? ask : generate : undefined
     return <SessionMenu label={t('代码操作')} position={{ left, top }} onClose={close} restoreFocus={focus}>
       <div className="script-context-items">
+        {selected && single && !readOnly && commands ? <>
+          {item(t('改写选区'), commands.rewrite)}
+          {item(t('解释代码'), commands.explain)}
+          {item(t('优化选区'), commands.optimize)}
+        </> : null}
         {assist ? <>
           {item(selected ? t('添加到对话') : t('在此生成代码'), assist, false, selected ? shortcut + 'L' : undefined)}
           <hr role="separator" />

@@ -11181,3 +11181,26 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
   .ce-results .data-table :is(th, td) { padding-inline: var(--dawn-space-1); }
 }
 .ce-deps { border-top: var(--dawn-hairline) solid var(--dawn-stroke-4); }
+
+.script-context-target .code-editor-code { position: relative; }
+.code-selection-actions {
+  position: absolute;
+  visibility: hidden;
+  z-index: var(--z-dock);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100% - 12px);
+  box-sizing: border-box;
+  padding: var(--dawn-space-1);
+  border: var(--dawn-hairline) solid var(--dawn-stroke-float);
+  border-radius: var(--dawn-radius-md);
+  background: var(--dawn-surface-elevated);
+  box-shadow: var(--dawn-shadow-md-bordered);
+  color: var(--dawn-text-1);
+  user-select: none;
+}
+
+.code-selection-actions .btn { white-space: nowrap; }
+.code-explanation { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 34vh; overflow: auto; }

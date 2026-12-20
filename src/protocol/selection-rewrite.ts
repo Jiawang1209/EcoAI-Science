@@ -7,6 +7,7 @@ export const SELECTION_PROGRESS_LENGTH = 4_000
 
 const rewriteKey = z.object({ sessionId: z.string().min(1), requestId: z.string().uuid() }).strict()
 export const SelectionRewriteRequest = rewriteKey.extend({
+  explain: z.literal(true).optional(),
   language: z.enum(['python', 'R']),
   instruction: z.string().trim().min(1).max(SELECTION_INSTRUCTION_LENGTH),
   selected: z.string().max(SELECTION_REWRITE_LENGTH).refine(code => !!code.trim()),

@@ -48,7 +48,8 @@ function SelectionReview({ candidate, apply, close }: {
   </dialog>, document.body)
 }
 
-export function EditorSelectionRewrite({ source, draft, editor, port, adopt, close }: {
+export function EditorSelectionRewrite({ source, draft, editor, port, adopt, close, mode = "rewrite" }: {
+  mode?: "rewrite" | "explain" | "optimize"
   source: SelectionRewriteSource
   draft: CodeDocument
   editor: RefObject<EditorView | null>
@@ -61,7 +62,10 @@ export function EditorSelectionRewrite({ source, draft, editor, port, adopt, clo
   const pending = useRef<Pending>(undefined)
   const latest = useRef({ draft, adopt, close })
   latest.current = { draft, adopt, close }
-  const [instruction, setInstruction] = useState('')
+  const explain = mode === "explain"
+  const [answer, setAnswer] = useState("")
+  const [instruction, setInstruction] = useState(explain ? t("请解释选中代码的作用、输入和输出。")
+    : mode === "optimize" ? t("保持结果和接口不变，优化选中代码的可读性和效率。") : "")
   const [preview, setPreview] = useState<SelectionRewriteCandidate>()
   const [partial, setPartial] = useState('')
   const [busy, setBusy] = useState(false)
@@ -77,6 +81,11 @@ export function EditorSelectionRewrite({ source, draft, editor, port, adopt, clo
   }
   const stop = () => { stopPending(); setBusy(false); setPartial('') }
   const dismiss = () => { stopPending(); close() }
+  useEffect(() => {
+    if (!explain) return
+    const frame = requestAnimationFrame(() => void generate())
+    return () => cancelAnimationFrame(frame)
+  }, [explain])
   useEffect(() => stopPending, [])
   useEffect(() => { if (stale) stop() }, [stale])
   useLayoutEffect(() => {
@@ -131,14 +140,18 @@ export function EditorSelectionRewrite({ source, draft, editor, port, adopt, clo
     }
     job.timer = setTimeout(() => void poll(), 180)
     try {
-      const result = await port.suggest({ ...source.context, ...job.request, instruction: instruction.trim() })
+      const result = await port.suggest({ ...source.context, ...job.request, ...(explain ? {explain:true as const} : {}), instruction: instruction.trim() })
       if (pending.current !== job) return
       const view = editor.current
       if (!view || view.composing || !rewriteSourceCurrent(source, view.state, latest.current.draft)) {
         throw new Error(t('选区或草稿已变化，请重新请求改写'))
       }
+      if (explain) {
+        setAnswer(result.text)
+        return
+      }
       const candidate = rewriteCandidate(result.text, source)
-      if (candidate.review) setPreview(candidate)
+      if (candidate.review || mode === "optimize") setPreview(candidate)
       else { latest.current.adopt(candidate, false); latest.current.close() }
     } catch (error) {
       if (pending.current === job) setProblem(error instanceof Error ? error.message : String(error))
@@ -153,13 +166,20 @@ export function EditorSelectionRewrite({ source, draft, editor, port, adopt, clo
 
   if (preview && !stale) return <SelectionReview candidate={preview} close={close}
     apply={run => adopt(preview, run)} />
-  return createPortal(<section className="code-selection-rewrite" ref={panel} aria-label={t('AI 选区改写')}
+  return createPortal(<section className="code-selection-rewrite" ref={panel} aria-label={explain ? t('代码说明') : t('AI 选区改写')}
     onKeyDown={event => {
       if (event.key !== 'Escape' || event.nativeEvent.isComposing) return
       event.stopPropagation()
       event.preventDefault()
       if (busy) stop(); else dismiss()
     }}>
+    {explain ? <>
+      <div className="code-selection-rewrite-actions">
+        <strong>{t('代码说明')}</strong>
+        <Button size="sm" variant="ghost" onClick={dismiss}>{t('关闭')}</Button>
+      </div>
+      {!stale && <div className="code-explanation" role="status">{busy ? partial || t('正在解读…') : answer}</div>}
+    </> : <>
     <form onSubmit={event => { event.preventDefault(); void generate() }}>
       <p>{t('当前模型将收到选区、邻近代码和相关定义。')}</p>
       <input ref={instructionRef} className="control" disabled={stale} readOnly={busy} value={instruction}
@@ -178,6 +198,7 @@ export function EditorSelectionRewrite({ source, draft, editor, port, adopt, clo
     </form>
     {busy ? <p role="status">{t('正在改写选区…')}</p> : null}
     {busy && partial ? <pre aria-label={t('流式改写建议')}>{partial}</pre> : null}
+    </>}
     {stale || problem ? <p role="alert" className="field-error">{stale ? t('选区或草稿已变化，请重新请求改写') : problem}</p> : null}
   </section>, document.body)
 }

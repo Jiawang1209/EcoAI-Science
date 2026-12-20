@@ -629,7 +629,8 @@
 /** 8.81: per-turn changes in the artifact list and readTurnDiff. */
 /** 8.82: preview and verify the analysis layout before creating missing entries. */
 /** 8.83: analysis evidence, on-demand reports, per-step readings and usage ledger. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.83"
+/** 8.84: read-only code explanation for the active editor selection. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.84"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 

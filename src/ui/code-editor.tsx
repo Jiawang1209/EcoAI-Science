@@ -1,3 +1,4 @@
+import { CodeSelectionActions, type SelectionCommands } from "./code-selection-actions.js"
 import { useContext as useAnalysisContext } from "react"
 import { AnalysisContext, interpretResult, StepOutputs } from "./analysis-steps.js"
 import { matchesScript } from "./state/code-editor.js"
@@ -286,7 +287,7 @@ type ScriptTool =
   | { id: string; kind: 'commands' | 'outline' | 'project' | 'inline' | 'project-rewrite' | 'research-notes' }
   | { id: string; kind: 'format'; source: CodeDocument }
   | { id: string; kind: 'imports'; source: CodeDocument; change: ImportSuggestion; lines: ScriptDiffLine[] }
-  | { id: string; kind: 'selection-rewrite'; source: SelectionRewriteSource }
+  | { id: string; kind: 'selection-rewrite'; source: SelectionRewriteSource; mode: keyof SelectionCommands }
 
 export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuoteCode, onRedrawPlot, onAttachEnvironment, canAttachScript, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, previewFormat, findProjectScripts, findScriptContent, inlineCompletion, selectionRewrite, projectRewrite, kernelObjects }: {
   store: CodeEditorStore
@@ -401,15 +402,22 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
   const repairProgress = repairJob.current?.id === doc.id && repair?.id === doc.id && repair.scope === scopeKey ? repair.progress : undefined
   const project = doc.scope.kind === 'native' && doc.scope.sessionId ? projectRewrite : undefined
   const canRewrite = rewrite && selected && !doc.running && !doc.saving
-  const openRewrite = () => {
+  const startSelection = (mode: keyof SelectionCommands) => {
     const view = editor.current
     if (!view || view.composing || !canRewrite) return
     try {
-      setTool({ id: doc.id, kind: 'selection-rewrite', source: selectionRewriteSource(view.state, doc) })
+      setTool({ id: doc.id, kind: 'selection-rewrite', mode, source: selectionRewriteSource(view.state, doc) })
       setLocalError(undefined)
       setNotice(undefined)
     } catch (error) { setLocalError(error instanceof Error ? error.message : String(error)) }
   }
+  const openRewrite = () => startSelection('rewrite')
+  const selectionCommands: SelectionCommands | undefined = canRewrite ? {
+    rewrite: openRewrite,
+    explain: () => startSelection('explain'),
+    optimize: () => startSelection('optimize'),
+  } : undefined
+
   const inlineStatus = inlineResult?.id === doc.id ? inlineResult.status : undefined
   const jumpToAnalysis = async (point: CodeAnalysisPoint) => {
     const id = point.path ? await store.openFile(doc.scope, point.path) : doc.id
@@ -799,7 +807,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
         requestAnimationFrame(() => { if (currentScope.current === scopeKey) focusEditor() })
       }} /> : null}
     {rewrite && tool?.kind === 'selection-rewrite' && tool.id === doc.id ?
-      <EditorSelectionRewrite source={tool.source} draft={doc} editor={editor} port={rewrite}
+      <EditorSelectionRewrite key={tool.mode} mode={tool.mode} source={tool.source} draft={doc} editor={editor} port={rewrite}
         close={() => {
           setTool(undefined)
           requestAnimationFrame(() => { if (currentScope.current === scopeKey) focusEditor() })
@@ -891,7 +899,16 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
         const kernelPort = draft.scope.kind === 'native' && !draft.scope.owner.connectionId && !draft.running ? kernelObjects : undefined
         const activate = () => { if (store.current(scopeKey)?.id !== id) store.activateDocument(scopeKey, id) }
         return <div className="code-editor-pane" key={id} data-active={activePane} onFocusCapture={activate}>
-          <EditorScriptContextMenu editor={paneView} report={setLocalError}
+          {activePane && paneView.current && selected && !tool && (selectionCommands || askAboutSelection) ?
+            <CodeSelectionActions view={paneView.current} editing={false} dismiss={() => {}}>
+              {selectionCommands ? <>
+                <Button variant="ghost" size="sm" onClick={selectionCommands.rewrite}>{t("改写选区")}</Button>
+                <Button variant="ghost" size="sm" onClick={selectionCommands.explain}>{t("解释代码")}</Button>
+                <Button variant="ghost" size="sm" onClick={selectionCommands.optimize}>{t("优化选区")}</Button>
+              </> : null}
+              {askAboutSelection ? <Button variant="ghost" size="sm" onClick={askAboutSelection}>{t("添加到对话")}</Button> : null}
+            </CodeSelectionActions> : null}
+          <EditorScriptContextMenu commands={activePane ? selectionCommands : undefined} editor={paneView} report={setLocalError}
             ask={activePane && !draft.running && !draft.saving ? askAboutSelection : undefined}
             generate={activePane && canGenerate ? () => ask(true) : undefined}>
             <CodeInput document={draft} store={store} wordWrap={wordWrap} editorZoom={editorZoom} editor={paneView}
