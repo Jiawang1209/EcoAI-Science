@@ -10,7 +10,7 @@ export function Topbar({ children, active = true }: { children: ReactNode; activ
   </div>
 }
 
-export function ButtonHintLayer({ root, active = true }: { root: RefObject<HTMLElement | null>; active?: boolean }) {
+export function ButtonHintLayer({ root, active = true, scope }: { scope?: string; root: RefObject<HTMLElement | null>; active?: boolean }) {
   const tip = useRef<HTMLSpanElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const anchor = useRef<HTMLButtonElement | undefined>(undefined)
@@ -109,7 +109,7 @@ export function ButtonHintLayer({ root, active = true }: { root: RefObject<HTMLE
     }
   }, [active, cancel, hide, root, show, target])
   return active && owner ? createPortal(
-    <span ref={tip} id={id} role="tooltip" className="topbar-tooltip" style={position}>{owner.getAttribute('data-tooltip')}</span>,
+    <span ref={tip} id={id} role="tooltip" data-scope={scope} className="topbar-tooltip" style={position}>{owner.getAttribute('data-tooltip')}</span>,
     document.body,
   ) : null
 }

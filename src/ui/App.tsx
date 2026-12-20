@@ -4236,13 +4236,23 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   const 切展开 = useCallback((path: string, open: boolean) => 设树记忆(memory => ({ ...memory, expanded: toggleExpandedFiles(memory.expanded, path, open, browserProjectPath) })), [设树记忆, browserProjectPath])
   const 展开集合 = useMemo(() => new Set(树记忆.expanded.map(path => 文件所在 || !browserProjectPath ? path : absoluteFilePath(path, browserProjectPath))), [树记忆.expanded, 文件所在, browserProjectPath])
   const selectedBrowserPath = 树记忆身份.current === 文件面板身份 && filePath ? absoluteFilePath(filePath, browserProjectPath) : undefined
+  // Manual refresh keeps the previous preview visible while reading. Opening
+  // another file or closing the preview invalidates the pending response.
+  const loadBrowserPreview = async (path: string) => {
+    const ticket = ++读票.current
+    try {
+      const content = await readBrowserFile(path)
+      if (ticket === 读票.current) setFileContent(content)
+    } catch (error) {
+      if (ticket === 读票.current) fail(error)
+    }
+  }
   const openBrowserFile = (path: string) => {
     点开文件面板()
     setFilePreviewOpen(true)
     setFilePath(文件所在 ? path : relativeFilePath(browserProjectPath, path) ?? path)
     setFileContent(undefined)
-    const ticket = ++读票.current
-    void readBrowserFile(path).then(content => { if (ticket === 读票.current) setFileContent(content) }).catch(error => { if (ticket === 读票.current) fail(error) })
+    void loadBrowserPreview(path)
   }
   const browserSearch = useCallback(async (query: string, path: string) => {
     if (!browserOwner) throw new Error(t("还没有选中项目"))
@@ -4334,12 +4344,13 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         previewOpen={filePreviewOpen && !!selectedBrowserPath}
         navigation={browserNavigation}
         canModifyPath={browserCanModify}
+        onRefreshPreview={loadBrowserPreview}
         onClosePreview={() => {
+          ++读票.current
           setFilePreviewOpen(false)
           if (fileContent?.kind === "pdf") {
             // A closed PDF must release its source bytes and read the current
             // file on reopen, including when navigating from an old citation.
-            ++读票.current
             setFileContent(undefined)
           }
         }}

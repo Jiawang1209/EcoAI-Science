@@ -16,7 +16,7 @@ async function seed(workspace:string){
   writeFileSync(join(workspace,'papers',name!),await doc.save())
  }
 }
-async function open(page:Page,name='reading.pdf',initial=true){await 进坞(page,'文件');if(initial){await page.getByRole('button',{name:'刷新当前文件夹',exact:true}).click();await page.getByRole('button',{name:/^papers$/}).click()}await page.getByText(name,{exact:true}).click();await expect(page.locator('.pdf-page canvas').first()).toHaveAttribute('data-rendered','true');await page.getByRole('button',{name:'展开 PDF 阅读',exact:true}).click();await expect(page.locator('.pdf-page canvas').first()).toHaveAttribute('data-rendered','true')}
+async function open(page:Page,name='reading.pdf',initial=true){await 进坞(page,'文件');if(initial){await page.getByRole('button',{name:'刷新当前文件夹和文件内容',exact:true}).click();await page.getByRole('button',{name:/^papers$/}).click()}await page.getByText(name,{exact:true}).click();await expect(page.locator('.pdf-page canvas').first()).toHaveAttribute('data-rendered','true');await page.getByRole('button',{name:'展开 PDF 阅读',exact:true}).click();await expect(page.locator('.pdf-page canvas').first()).toHaveAttribute('data-rendered','true')}
 async function clickText(page:Page,needle:string){
  const span=page.locator('.pdf-page .textLayer[data-ready="true"] span').filter({hasText:needle}).first()
  await expect(span).toBeVisible()

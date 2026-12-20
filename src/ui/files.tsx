@@ -1,4 +1,4 @@
-import { ProjectActions } from "./project-actions.js"
+import { ButtonHintLayer } from "./topbar.js"
 import { FileTurnContext, useChangeHover } from "./change-hover.js"
 import { 行数统计 } from "./review.js"
 import { FileUploadMenu } from "./file-upload-menu.js"
@@ -36,6 +36,8 @@ import {
   搜索图标,
   文件夹图标,
   文件夹描边图标,
+  新增文件夹图标,
+  面板宽度图标,
   下拉图标,
   文件图标,
   文本文件图标,
@@ -314,9 +316,9 @@ function DirNode({
   浮,
   onBrowse,
   focusedDirectory,
-  onEmptyLayout,
+  projectRoot,
 }: {
-  onEmptyLayout?: (() => void) | undefined
+  projectRoot?: boolean
   onBrowse?: ((path: string) => void) | undefined
   focusedDirectory?: string | undefined
   path: string
@@ -461,8 +463,8 @@ function DirNode({
           <Loader label={t("正在读目录")} inline />
         ) : (
           <ul className="tree-list">
-            {onEmptyLayout && !listing.entries.length && !listing.omitted &&
-              <li className="tree-note layout-empty"><Button size="sm" variant="outline" onClick={onEmptyLayout}>{t("创建数据分析目录")}</Button></li>}
+            {projectRoot && !listing.entries.length && !listing.omitted &&
+              <li className="tree-note hint">{t("暂无可显示的文件")}</li>}
             {listing.entries.map((e) =>
               e.kind === "dir" ? (
                 <DirNode
@@ -802,6 +804,7 @@ function SearchResults({
 export function FilesView({
   previewOpen = true,
   onClosePreview,
+  onRefreshPreview,
   selected,
   content,
   loadDir,
@@ -837,6 +840,7 @@ export function FilesView({
   navigation?: DirectoryNavigation | undefined
   canModifyPath?: ((path: string) => boolean) | undefined
   previewOpen?: boolean
+  onRefreshPreview?: (path: string) => Promise<void>
   onClosePreview?: (() => void) | undefined
   selected: string | undefined
   content: FileContent | undefined
@@ -1026,6 +1030,21 @@ export function FilesView({
   const [手动刷新, 设手动刷新] = useState(0)
   const 合令牌 = (刷新令牌 ?? 0) + 手动刷新
   const [directoryLoads, setDirectoryLoads] = useState(0)
+  const [refreshingPreview, setRefreshingPreview] = useState(false)
+  const refreshing = directoryLoads > 0 || 搜忙 || refreshingPreview
+  const refresh = async () => {
+    设手动刷新(n => n + 1)
+    if (!previewOpen || !selected || !onRefreshPreview) return
+    setRefreshingPreview(true)
+    try {
+      await onRefreshPreview(selected)
+    } finally {
+      setRefreshingPreview(false)
+    }
+  }
+  // An unchanged Markdown document may reference a newly overwritten figure.
+  // Scope its image reads to the current snapshot, not to every tree render.
+  const readPreviewAsset = useMemo(() => readFile && ((path: string) => readFile(path)), [readFile, content])
   const trackedLoadDir = useMemo(() => async (path: string) => {
     setDirectoryLoads(n => n + 1)
     try {
@@ -1209,9 +1228,10 @@ export function FilesView({
   const 显示树高 = 可用.height > 0 && 可用.height < FILE_TREE_MIN + 预览保留高
     ? Math.min(期望树高, Math.max(可用.treeMinimumHeight, Math.min(可用.height * .4, 可用.height - 可用.previewMinimumHeight)))
     : 期望树高
+  const resizeLabel = onExpand ? t("加宽") : t("收窄")
   const resizeAction = onExpand || onShrink ? (
-    <Button variant="ghost" size="sm" onClick={onExpand ?? onShrink}>
-      {onExpand ? t("加宽") : t("收窄")}
+    <Button variant="ghost" size="icon" aria-label={resizeLabel} data-tooltip={resizeLabel} onClick={onExpand ?? onShrink}>
+      <面板宽度图标 expand={!!onExpand} />
     </Button>
   ) : null
   const 显示树宽 = 可用.width > 0 ? clampFileTree(树宽, 可用.width) : 树宽
@@ -1236,6 +1256,7 @@ export function FilesView({
       } as CSSProperties & { "--file-transfer-max-height": string; "--file-toolbar-max-height"?: string }}
     >
       <HoverCard 浮着的={浮着的} />
+      <ButtonHintLayer root={容器} scope="files-view" />
       <div className="files-where" hidden={readingExpanded}>
         <span className="files-where-name">{机器 ?? t("本机")}</span>
         {navigation ? <FileNavigationControls navigation={navigation} /> : null}
@@ -1298,13 +1319,13 @@ export function FilesView({
         <Button
           variant="ghost"
           size="icon"
-          data-tooltip={t("刷新当前文件夹")}
-          aria-label={t("刷新当前文件夹")}
-          aria-busy={directoryLoads > 0 || 搜忙}
-          disabled={directoryLoads > 0 || 搜忙}
-          onClick={() => 设手动刷新((n) => n + 1)}
+          data-tooltip={t("刷新")}
+          aria-label={t("刷新当前文件夹和文件内容")}
+          aria-busy={refreshing}
+          disabled={refreshing}
+          onClick={refresh}
         >
-          <刷新图标 /><span className="files-refresh-label">{directoryLoads > 0 || 搜忙 ? t("正在刷新") : t("刷新")}</span>
+          <刷新图标 /><span className="files-refresh-label">{refreshing ? t("正在刷新") : t("刷新")}</span>
         </Button>
         {onUpload ? <FileUploadMenu onFile={() => onUpload(根)} {...(onUploadDirectory ? { onFolder: () => onUploadDirectory(根) } : {})} /> : null}
         {!navigation && 根 !== (初始根 ?? "") ? (
@@ -1320,43 +1341,41 @@ export function FilesView({
           </Button>
         ) : null}
         {!navigation && resizeAction}
-        {!readingExpanded && publishAction}
+        {!readingExpanded && (publishAction || onInitLayout) ? (
+          <div className="files-tools">
+            {publishAction}
+            {onInitLayout && <Button variant="ghost" size="icon" aria-label={t("补齐文件夹")}
+              data-tooltip={t("补齐文件夹")} aria-haspopup="dialog" onClick={onInitLayout}>
+              <新增文件夹图标 />
+            </Button>}
+          </div>
+        ) : null}
         {navigation ? <FileNavigationBar
           path={navigation.directory?.path ?? ""}
           projectPath={navigation.directory?.projectPath ?? 根目录路径}
           navigate={navigation.navigate}
           resizeAction={resizeAction}
-          projectAction={onInitLayout ? <ProjectActions name={根目录名称} menuLabel={tf("文件栏项目操作：{0}", 根目录名称)} onLayout={onInitLayout} /> : undefined}
         /> : null}
         {navigation?.busy ? <span className="hint" role="status">{t("正在读目录")}</span> : null}
         {navigation?.error ? <p className="caveat files-navigation-error" role="alert">{navigation.error}</p> : null}
-        {!navigation && (根目录路径 || onInitLayout) ? (
+        {!navigation && 根目录路径 ? (
           <div className="files-root-context" role="group" aria-label={t("文件根目录")}>
             <div className="files-root-header">
-              {!navigation && 根目录路径 ? (
-                <div className="files-root-identity">
-                  <span className="files-root-icon"><文件夹描边图标 /></span>
-                  <div className="files-root-name">
-                    <span className="files-root-label">{t("项目文件夹")}</span>
-                    <strong>{根目录名称}</strong>
-                  </div>
+              <div className="files-root-identity">
+                <span className="files-root-icon"><文件夹描边图标 /></span>
+                <div className="files-root-name">
+                  <span className="files-root-label">{t("项目文件夹")}</span>
+                  <strong>{根目录名称}</strong>
                 </div>
-              ) : null}
-              {onInitLayout ? (
-                <div className="tree-actions">
-                  <ProjectActions name={根目录名称} menuLabel={tf("文件栏项目操作：{0}", 根目录名称)} onLayout={onInitLayout} />
-                </div>
-              ) : null}
-            </div>
-            {!navigation && 根目录路径 ? <>
-              <div className="files-root-location">
-                <span className="files-root-parent">{上级目录提示}</span>
-                <Button variant="text" size="inline" aria-expanded={路径展开} aria-controls={路径区域Id} onClick={() => 设路径展开(v => !v)}>
-                  {路径展开 ? t("收起路径") : t("完整路径")}<下拉图标 />
-                </Button>
               </div>
-              <code id={路径区域Id} className="files-root-path" hidden={!路径展开}>{根目录路径}</code>
-            </> : null}
+            </div>
+            <div className="files-root-location">
+              <span className="files-root-parent">{上级目录提示}</span>
+              <Button variant="text" size="inline" aria-expanded={路径展开} aria-controls={路径区域Id} onClick={() => 设路径展开(v => !v)}>
+                {路径展开 ? t("收起路径") : t("完整路径")}<下拉图标 />
+              </Button>
+            </div>
+            <code id={路径区域Id} className="files-root-path" hidden={!路径展开}>{根目录路径}</code>
           </div>
         ) : null}
       </div>
@@ -1403,7 +1422,7 @@ export function FilesView({
             path={根}
             name={navigation ? 根.split("/").filter(Boolean).at(-1) || 根 : 根 || 根目录名称}
             depth={0}
-            onEmptyLayout={navigation?.directory && 根 === navigation.directory.projectPath ? onInitLayout : undefined}
+            projectRoot={!!onInitLayout && 根 === navigation?.directory?.projectPath}
             selected={selected}
             onSelect={onSelect}
             onBrowse={navigation ? 设根 : undefined}
@@ -1440,7 +1459,7 @@ export function FilesView({
           reportAction={readingExpanded && previewingReport ? publishAction : null}
           path={selected}
           content={content}
-          readFile={readFile}
+          readFile={readPreviewAsset}
           onOpenFile={onSelect}
           onOpenExternally={onOpenExternally}
           onLocate={navigation && selected ? () => { const parent = parentFilePath(selected); if (parent) 设根(parent) } : undefined}

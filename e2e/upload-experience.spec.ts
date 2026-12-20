@@ -189,7 +189,7 @@ test('短窗 PDF 与展开传输共存时保留可读页面、完整目录行及
  }
  const measured=await geometry();expect(measured.toolbarOverflow).toBe('auto')
  expect(measured.toolbarHeight).toBeGreaterThan(0)
- const refresh=files.getByRole('button',{name:'刷新当前文件夹',exact:true});await refresh.scrollIntoViewIfNeeded();await refresh.click({trial:true})
+ const refresh=files.getByRole('button',{name:'刷新当前文件夹和文件内容',exact:true});await refresh.scrollIntoViewIfNeeded();await refresh.click({trial:true})
  const summary=page.getByRole('button',{name:'传输任务',exact:true});await summary.scrollIntoViewIfNeeded();await summary.click({trial:true})
  const progress=files.locator('.transfer-job > .transfer-progress').first();await progress.scrollIntoViewIfNeeded()
  const meter=await progress.evaluate(el=>{const bar=el.getBoundingClientRect(),footer=el.closest('.files-transfers')!.getBoundingClientRect(),details=el.closest('.transfer-scroll')!.getBoundingClientRect();return{height:bar.height,visible:Math.max(0,Math.min(bar.bottom,footer.bottom,details.bottom)-Math.max(bar.top,footer.top,details.top))}})
