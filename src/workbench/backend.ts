@@ -162,6 +162,9 @@ import { 探测远端解释器, 读远端事实 } from "../remote/interpreters.j
 import { discoverKernelSpecs } from "../kernel/specs.js"
 import { AGENTS_DIR, loadSubagentsFrom, loadSubagentDefinitions } from "../subagent/definitions.js"
 import { 会话全文搜索 } from "./session-search.js"
+import { interpretStep } from "../project/analysis-reading.js"
+import { analysisForSession } from "../project/conversation-steps.js"
+import { publishAnalysis, type ReportUsage, type Ask } from "../project/publish-report.js"
 import { routeDeliverableEvidence } from "../runtime/analysis-route-files.js"
 import { 补子agent组, 子运行目录, 读元, 读子转录, 会话文件, 没跑完, 子转录过大 } from "../subagent/run-dir.js"
 import { 拆子转录id } from "../protocol/subagent-id.js"
@@ -388,7 +391,7 @@ export interface WorkbenchBackendOptions {
    */
   askOnce?: (
     目标: { sessionId: string } | { provider: string; model: string },
-    req: { system?: string; user: string; maxTokens: number; temperature?: number | null; signal?: AbortSignal; onText?: (delta: string) => void },
+    req: { system?: string; user: string; maxTokens: number; temperature?: number | null; signal?: AbortSignal; onText?: (delta:string)=>void; onUsage?: (usage:ReportUsage)=>void },
   ) => Promise<{ text: string; model: string }>
   /**
    * 用**给定的 key**问一句（「测试」按钮，协议 8.7，2026-09-28）。就是 `NativeRuntime.试一次key`。
@@ -1341,7 +1344,7 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
    * （代码 + 输出摘要），下一条用户消息发给模型时拼在前面，然后清空。
    * **转录里不带它**——转录记的是你说的话；这份只给模型，让它知道 `x` 从哪来。
    */
-  const 不在场缓冲 = new Map<string, { 段: string[]; 省了: number }>()
+  const 不在场缓冲 = new Map<string, { 段: { text:string; script?:string }[]; 省了: number }>()
   /**
    * **待发存根**（2026-09-23，学自 Codex）：按会话、按 queueId 记人写的原文、原图（路径 / 字节）与缩略图。
    * 运行时只认得送给模型的那份；转录要的是人写的原文，撤回要还给界面的是原图——这两样只有这儿有。
@@ -1474,16 +1477,56 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
    * 中断 agent 的 `run_code` 时排在后面的用户 cell 会被误标 `interrupted`。
    */
   const 真在跑 = new Map<string, string>()
+  // One ledger entry per actual model call, including failed validation.
+  // Partial records and cache hits never enter the callback.
+  async function trackedReport<T>(projectId:string,sessionId:string,
+    generate:(ask:Ask)=>Promise<T>) {
+    let runId:string|undefined, receipt:ReportUsage|undefined, model:string|undefined, saved=false
+    try {
+      const result=await generate(async req=>{
+        if (!askOnce) throw Error("生成综合报告需要配置可用模型。")
+        credentials.warm?.()
+        const id=randomUUID()
+        runs.insert({runId:id,projectId,sessionId,origin:"user",requestType:"analysis_report",
+          status:"running",startedAt:new Date().toISOString(),hasError:false})
+        runId=id
+        const reply=await askOnce({sessionId},{...req,onUsage:usage=>{receipt=usage}})
+        model=reply.model
+        return reply
+      })
+      saved=true
+      return result
+    } finally {
+      if (runId) {
+        model ??= receipt?.model
+        runs.finish(runId,{
+          status:saved?"completed":"failed",hasError:!saved,finishedAt:new Date().toISOString(),
+          ...(model ? {model} : {}),
+          ...(receipt ? {cost:{visible:false,reason:"模型未提供金额",inputTokens:receipt.input,
+            outputTokens:receipt.output,...(receipt.cacheRead!==undefined ? {cacheReadTokens:receipt.cacheRead} : {})}} : {}),
+        })
+      }
+    }
+  }
+  const readings = new Map<string,Promise<{cached:boolean}>>()
   /** 按「中断」那一刻 `真在跑` 的是哪个 cell（agent 的段在跑就是 undefined）；那段收尾时若 id 对得上才标 */
   const 中断请求 = new Map<string, string | undefined>()
-  const 攒一段 = (sessionId: string, 一段: string) => {
-    const b = 不在场缓冲.get(sessionId) ?? { 段: [], 省了: 0 }
-    b.段.push(一段)
+  // An editor returns canonical paths (e.g. /private/var on macOS), while
+  // the session can retain the equivalent /var project root.
+  function scriptPath(workspace:string,path:string) {
+    const rel = 工作区内相对路径(workspace,path)
+    if (rel) return rel
+    try { return 工作区内相对路径(realpathSync(workspace),path) } catch { return undefined }
+  }
+  const 攒一段 = (sessionId: string, 一段: string, script?:string) => {
+    const b = 不在场缓冲.get(sessionId) ?? { 段: [] as {text:string; script?:string}[], 省了: 0 }
+    if (script) b.段 = b.段.filter(item => item.script !== script)
+    b.段.push({text:一段, ...(script ? {script} : {})})
     const 字节 = (x: string) => Buffer.byteLength(x, "utf8")
-    let 总 = b.段.reduce((n, x) => n + 字节(x), 0)
+    let 总 = b.段.reduce((n, x) => n + 字节(x.text), 0)
     // 至少留最新那一段：它一段就超 32 KB 也整段带上（摘要本身已限过长度），只丢它前面的
     while (b.段.length > 1 && (b.段.length > 缓冲最多段 || 总 > 缓冲最多字节)) {
-      总 -= 字节(b.段.shift()!)
+      总 -= 字节(b.段.shift()!.text)
       b.省了++
     }
     不在场缓冲.set(sessionId, b)
@@ -1491,7 +1534,7 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
   const 缓冲前缀 = (sessionId: string): string | undefined => {
     const b = 不在场缓冲.get(sessionId)
     if (!b?.段.length) return undefined
-    return `${b.省了 ? `（更早的 ${b.省了} 条已省略）\n\n` : ""}${b.段.join("\n\n")}`
+    return `${b.省了 ? `（更早的 ${b.省了} 条已省略）\n\n` : ""}${b.段.map(item => item.text).join("\n\n")}`
   }
 
   const requireProject = (projectId: string) => {
@@ -2929,6 +2972,13 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
         taskArtifacts=projectAcceptedArtifacts(taskSnapshot,sessionId)
       }catch{taskArtifactsIssue='任务执行记录暂不可用；原主会话产物仍可查看。'}
       const { artifacts, unknown } = runs.artifactsOf(sessionId)
+      const records = 会话?.projectId && !会话.connectionId && opts.artifactStore ?
+        opts.artifactStore.latest({projectId:会话.projectId,workspace:会话.workspace},sessionId) : undefined
+      let analysis: ReturnType<typeof analysisForSession> | undefined
+      if (会话?.projectId && !会话.connectionId && opts.artifactStore) {
+        try { analysis = analysisForSession(会话.workspace,会话.projectId,sessionId,opts.artifactStore,records) }
+        catch { /* An unavailable report index must not hide the file list. */ }
+      }
       const 远端 = Boolean(会话?.connectionId)
       const changes = 会话 && !远端 ? sessions.runtimeOf(sessionId)?.turnChanges?.(sessionId) : undefined
       const route = 会话 ? sessions.getAnalysisRoute(sessionId).route : undefined
@@ -2955,7 +3005,9 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
             : { exists: 文件仍在(拼路径(会话.workspace, a.path)) }),
         })),
         unknown,
-        ...(!远端 && 会话?.projectId && opts.artifactStore ? { observedArtifacts: opts.artifactStore.latest({projectId:会话.projectId,workspace:会话.workspace},sessionId).map(o=>({path:o.path,kind:产物类型(o.path),observationId:o.id,observedAt:o.createdAt,exists:文件仍在(拼路径(会话.workspace,o.path))})) } : {}),
+        ...(analysis?.analysisSteps.length ? {analysisSteps:analysis.analysisSteps} : {}),
+        ...(analysis?.hasProjectAnalysis ? {hasProjectAnalysis:true} : {}),
+        ...(会话 && records ? { observedArtifacts: records.map(o=>({path:o.path,kind:产物类型(o.path),observationId:o.id,observedAt:o.createdAt,exists:文件仍在(拼路径(会话.workspace,o.path))})) } : {}),
         ...(routeArtifacts.length ? { routeArtifacts } : {}),
       }
     },
@@ -4742,7 +4794,8 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
       const u = sessions.contextUsage(sessionId)
       // 拿不到时给一个**三档全零、且没有上限**的结果：
       // 上限缺省的含义是"不知道"，界面据此显示「尚未采集」而不是「用了 0%」
-      return u ?? { bytes: { system: 0, tools: 0, history: 0 } }
+      const ledger = runs.sessionTokens(sessionId)
+      return { ...(u ?? { bytes: { system: 0, tools: 0, history: 0 } }), ...(ledger.length ? {ledger} : {}) }
     },
 
     /**
@@ -4874,7 +4927,7 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
      * 等内核这一轮吐完（内核输出经 `转发` 自己进转录），再把 cell 收成 ok / error、
      * 账本记一条 user 的 Run、把「代码 + 输出摘要」攒进不在场缓冲——下一条你发给模型的话会带上它。
      */
-    runInKernel: async ({ sessionId, language, code, inputPaths, variableGuard, expectedCellId }) => {
+    runInKernel: async ({ sessionId, language, code, inputPaths, variableGuard, expectedCellId, previewOnly }) => {
       const k = opts.kernels
       if (!k) throw fault("internal_error", "这台没有接对话内核")
       拒远端(sessionId)
@@ -4907,7 +4960,10 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
       const startedAt = new Date().toISOString()
       const notebookRunId=runRecorder?.beginNotebook(sessionId,language)
       try {
-        const r = await k.执行(sessionId, language, code, { cellId, expectedCellId, variableGuard, evidence:{runId:notebookRunId,inputPaths},开始了: () => 真在跑.set(键, cellId) })
+        const path = !previewOnly && inputPaths?.find(p => /\.(py|r)$/i.test(p))
+        const script = path ? scriptPath(browserWorkspace({sessionId}),path) : undefined
+        const paths = script ? inputPaths?.map(p=>p===path ? script : p) : inputPaths
+        const r = await k.执行(sessionId, language, code, { cellId, expectedCellId, variableGuard, evidence:{runId:notebookRunId,inputPaths:paths,inspection:previewOnly},开始了: () => 真在跑.set(键, cellId) })
         // Hand-run notebook cells keep their established budget before the pending-context cap.
         const s = 输出摘要(r.输出, 50 * 1024)
         // 出错时 Run 的原因只取 `ename: evalue`——traceback 是给人看的，账本要的是一句能检索的话
@@ -4915,9 +4971,11 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
         const runId = notebookRunId ?? runRecorder?.记内核执行(sessionId, language, { hasError: s.出错了, ...(原因 ? { terminalReason: 原因 } : {}) }, startedAt)
         if(notebookRunId)runRecorder?.finishNotebook(notebookRunId,{hasError:s.出错了,...(原因?{terminalReason:原因}:{})})
         收尾({ status: s.出错了 ? "error" : "ok", ...(runId ? { runId } : {}) })
+        const current = script ? "当前脚本 " + JSON.stringify(script) + "，继续分析时以此版本及最新运行状态为准，忽略同一步的旧代码与旧结果。\n" : previewOnly ? "仅运行片段，未替换完整分析结果。\n" : ""
         攒一段(
           sessionId,
-          `[用户在 ${language === "R" ? "R" : "Python"} 内核里跑了]\n\`\`\`${language === "R" ? "r" : "python"}\n${code}\n\`\`\`\n输出：${s.文字 || "（没有输出）"}`,
+          `[用户在 ${language === "R" ? "R" : "Python"} 内核里跑了]\n${current}\`\`\`${language === "R" ? "r" : "python"}\n${code}\n\`\`\`\n输出：${s.文字 || "（没有输出）"}`,
+          script,
         )
         return { cellId }
       } catch (err) {
@@ -5529,6 +5587,71 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
       return { ...listing, path: canonical, parentPath: parentPath === canonical ? null : parentPath, projectPath }
     },
 
+    interpretAnalysis: async ({sessionId,execution}) => {
+      const rec = sessions.get(sessionId)
+      const store = opts.artifactStore
+      if (!rec?.projectId || rec.connectionId || registry.agents[rec.agentId]?.kind !== "native" ||
+          !store || opts.readOnly || !askOnce)
+        throw fault("invalid_request","请在本机科研项目中解读结果。")
+      const key = JSON.stringify([sessionId,execution])
+      const existing = readings.get(key)
+      if (existing) return existing
+      const projectId = rec.projectId, root = resolve(rec.workspace)
+      const valid = () => {
+        const session = sessions.get(sessionId), project = projectStore.get(projectId)
+        return !!session && session.projectId===projectId && !session.connectionId && resolve(session.workspace)===root &&
+          !!project && !project.temporary && resolve(project.workspace)===root
+      }
+      let runId:string|undefined, receipt:ReportUsage|undefined, model:string|undefined, saved=false
+      const job = interpretStep(root,projectId,sessionId,execution,store,valid,async req=>{
+        credentials.warm?.()
+        const id=randomUUID()
+        runs.insert({runId:id,projectId,sessionId,origin:"user",requestType:"analysis_reading",startedAt:new Date().toISOString(),status:"running",hasError:false})
+        runId=id
+        const reply=await askOnce({sessionId},{...req,temperature:null,onUsage:usage=>{receipt=usage}})
+        model=reply.model
+        return reply
+      }).then(result=>{
+        saved=!result.cached
+        if (saved) events.invalidateArtifacts(sessionId)
+        return result
+      }).catch(error=>{
+        const message = error instanceof Error ? error.message : ""
+        throw new UserFacingError(/^(分析步骤|模型|脚本已|缺少可用|当前会话)/.test(message) ? message :
+          "模型解读未完成，计算结果已保留。请检查模型配置或重新解读。")
+      }).finally(()=>{
+        readings.delete(key)
+        if (runId) {
+          model ??= receipt?.model
+          runs.finish(runId,{status:saved?"completed":"failed",hasError:!saved,finishedAt:new Date().toISOString(),
+            ...(model ? {model}:{}),
+            ...(receipt ? {cost:{visible:false,reason:"模型未提供金额",inputTokens:receipt.input,outputTokens:receipt.output,
+              ...(receipt.cacheRead!==undefined ? {cacheReadTokens:receipt.cacheRead}: {})}}:{})})
+        }
+      })
+      readings.set(key,job)
+      return job
+    },
+    generateAnalysisReport: async ({sessionId}) => {
+      const rec = sessions.get(sessionId)
+      if (!rec?.projectId || rec.connectionId || registry.agents[rec.agentId]?.kind !== "native" || opts.readOnly)
+        throw fault("invalid_request","请在本机科研项目中生成报告。")
+      const root = resolve(rec.workspace)
+      const valid = () => {
+        const current = sessions.get(sessionId)
+        const project = projectStore.get(rec.projectId!)
+        return !!project && !project.temporary && current?.projectId === rec.projectId &&
+          !!current && !current.connectionId && resolve(current.workspace) === root && resolve(project.workspace) === root
+      }
+      if (!valid()) throw fault("invalid_request","请在本机科研项目中生成报告。")
+      try {
+        const result = await trackedReport(rec.projectId,sessionId, ask=>publishAnalysis(root,ask,valid))
+        for (const session of sessions.listByProject(rec.projectId)) events.invalidateArtifacts(session.id)
+        return {path:result.path}
+      } catch (e) {
+        throw new UserFacingError(e instanceof Error ? e.message : "分析报告未生成。")
+      }
+    },
     readBrowserFile: async ({ projectId, sessionId, connectionId, path }) => {
       if (!connectionId) {const workspace=browserWorkspace({projectId,sessionId});return pdfRanges.preview(workspace,path,true)}
       const executor = 连着的(connectionId)
@@ -5756,7 +5879,11 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
       const workspace = connectionId ? undefined : browserWorkspace({ projectId, sessionId })
       const executor = connectionId ? 连着的(connectionId) : undefined
       try {
-        return executor ? await saveRemoteCodeDocument(connectionId!, executor, path, text, expectedVersion) : await saveLocalCodeDocument(workspace!, path, text, expectedVersion)
+        const saved = executor ? await saveRemoteCodeDocument(connectionId!, executor, path, text, expectedVersion) : await saveLocalCodeDocument(workspace!, path, text, expectedVersion)
+        const script = sessionId && workspace && scriptPath(workspace, saved.path)
+        if (sessionId && script && /\.(py|r)$/i.test(script))
+          攒一段(sessionId, "[用户已保存脚本] " + JSON.stringify(script) + "，尚未重跑。请重新读取该文件，勿沿用旧代码或旧结果。", script)
+        return saved
       } catch (error) {
         if (error instanceof CodeDocumentConflict) throw fault("conflict", "保存冲突：文件已改变或已存在，请重新打开后再保存")
         if (error instanceof UserFacingError) throw error

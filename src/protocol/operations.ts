@@ -468,6 +468,15 @@ export const OPERATIONS = {
     request: z.object({ sessionId: z.string().min(1) }).strict(),
     response: z
       .object({
+        hasProjectAnalysis: z.boolean().optional(),
+        analysisSteps: z.array(z.object({
+          execution:z.string(), title:z.string(), summary:z.string(), failed:z.boolean(), attempts:NonNegInt,
+          tool:z.string().optional(), run:z.string().optional(), latestRun:z.string().optional(),
+          script:z.string().optional(), version:z.string().optional(), outputs:z.array(z.string()),
+          dependencies:z.array(z.string()), stale:z.boolean(),
+          canInterpret:z.boolean().optional(),
+          reading:z.object({model:z.string(), interpretation:z.string(), conclusion:z.string(), limitations:z.string()}).strict().optional(),
+        }).strict()).optional(),
         artifacts: z.array(ArtifactSchema),
         changes: z.array(TurnChangeSchema).optional(),
         taskArtifacts:z.array(TaskArtifactSchema).optional(),taskArtifactsIssue:z.string().max(1000).optional(),
@@ -2186,6 +2195,11 @@ export const OPERATIONS = {
     response: z.object({
       provider: z.string().optional(),
       model: z.string().optional(),
+      /** Settled usage is distinct from current context occupancy. */
+      ledger: z.array(z.object({
+        kind: z.enum(["agent_turn","deep_report","analysis_reading","analysis_report"]), calls: NonNegInt, incomplete: NonNegInt,
+        input: NonNegInt.nullable(), output: NonNegInt.nullable(), cacheRead: NonNegInt.nullable(),
+      }).strict()).optional(),
       /** 模型自带的上下文上限（token）。**真数**；缺省 = 不知道 */
       contextWindow: z.int().min(0).optional(),
       /**
@@ -2359,6 +2373,7 @@ export const OPERATIONS = {
   runInKernel: {
     request: z
       .object({
+        previewOnly: z.boolean().optional(),
         sessionId: z.string().min(1),
         language: z.enum(["python", "R"]),
         code: z.string().min(1),
@@ -2567,7 +2582,7 @@ export const OPERATIONS = {
   previewScienceLayout: {
     request: z.object({ projectId: z.string().min(1) }).strict(),
     response: z.object({
-      root: z.string(), revision: z.string(), guide: z.string(), snippet: z.string(), readme: z.string(),
+      root: z.string(), enableReports: z.boolean().optional(), revision: z.string(), guide: z.string(), snippet: z.string(), readme: z.string(),
       instructions: z.enum(["new", "ready", "custom"]),
       missing: z.array(z.string()), existing: z.array(z.string()), conflicts: z.array(z.string()),
     }).strict(),

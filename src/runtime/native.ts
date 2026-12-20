@@ -223,6 +223,7 @@ export interface NativeRuntimeOptions {
   /** Current choices applied per local command/child launch. */
   localToolEnvironment?: (env: NodeJS.ProcessEnv) => NodeJS.ProcessEnv
   artifactCapture?: import('../artifacts/capture.js').ArtifactCapture
+  analysisReports?: Pick<import("../project/analysis-background.js").AnalysisBackground, "idle">
   terminals?: TerminalControl
   /**
    * 压缩参数的覆盖（2026-09-27）。**只在内存里改**（pi 的 `SettingsManager.applyOverrides`），不写 pi 的 `settings.json`
@@ -1427,6 +1428,7 @@ export class NativeRuntime implements AgentRuntime {
           // 这正是 Spike A-2 选「包装工具定义」而非 pi 文件扩展的原因之一：
           // 包装器天然是同步点，而普通事件订阅不阻塞
           const handle = await probe?.begin(name, params)
+          let logText: string | undefined
           let source: import('../artifacts/capture.js').CaptureHandle | undefined
           let failed = true
           try { if(!remote) source=await thisCapture?.begin(sessionId,{tool:name,toolCallId,code:JSON.stringify(params),reading:name==='read',inputPaths:name==='read'&&typeof params.path==='string'?[params.path]:[],direct:['write','edit','multiedit','apply_patch'].includes(name)}) }
@@ -1439,6 +1441,10 @@ export class NativeRuntime implements AgentRuntime {
             if (!remote && ['read','ls','grep','find'].includes(name) && !signal?.aborted) admittedRead(toolCallId)
             const r = await original(toolCallId, params, signal, onUpdate, ctx)
             failed=Boolean((r as {isError?:boolean}|undefined)?.isError)
+            if (name === "bash") {
+              const content = (r as {content?: {type?:string; text?:string}[]})?.content
+              if (Array.isArray(content)) logText = content.filter(c => c.type === "text").map(c => c.text).join("\n")
+            }
             if (!(r as { isError?: boolean } | undefined)?.isError) {
               for (const [p, 有] of 之前) 产物.登记新建(p, 有)
               /**
@@ -1453,6 +1459,9 @@ export class NativeRuntime implements AgentRuntime {
               if (probe && !isProducing(name)) emit({ kind: "tool_files", sessionId, toolCallId, ...只读工具的空事实() })
             }
             return r
+          } catch (error) {
+            if (name === "bash") logText = String(error)
+            throw error
           } finally {
             if (handle) {
               const facts = await handle.finish()
@@ -1475,10 +1484,10 @@ export class NativeRuntime implements AgentRuntime {
                 // 清理动作则更保守，只清它确认安全的那部分。
                 const 登记到的 = 之前.filter(([p, 有]) => !有 && 产物登记.存在(p)).map(([p]) => p)
                 emit({ kind: "tool_files", sessionId, toolCallId, ...并进登记新建(facts, 登记到的, cwd) })
-                await source?.finish({paths:facts.filesWritten,failed,ambiguous:facts.mayIncludeUserEdits})
+                await source?.finish({paths:facts.filesWritten,created:facts.filesCreated,failed,ambiguous:facts.mayIncludeUserEdits,reportOutput:logText})
               }
             }
-            await source?.finish({failed})
+            await source?.finish({failed,reportOutput:logText})
           }
         },
       }
@@ -3469,12 +3478,29 @@ ${描述}`
       this.emit({
         kind: "cost",
         sessionId,
-        cost: { visible: false, reason: "该 provider 只报 token，不报金额；token 用量见上下文栏" },
+        cost: { visible: false, reason: "该 provider 只报 token，不报金额" },
       })
       // **一整轮真正结束。** 这是唯一可靠的边界——见 AgentEvent.idle 的说明
       this.interruptAnalysisRoute(sessionId, '本轮已结束，步骤仍未交付；请核对当前状态与阻塞原因')
       this.updateProgress(sessionId,b=>b.finish())
       this.emit({ kind: "idle", sessionId })
+      // Only inspect messages after an actual reportable execution. Match the
+      // final public answer to the very same turn, including queued follow-ups.
+      this.opts.analysisReports?.idle(sessionId, () => {
+        const branch = s.sessionManager.getBranch()
+        const leaf = branch.at(-1)
+        if (leaf?.type !== "message" || leaf.message.role !== "assistant" ||
+            leaf.message.stopReason !== "stop" || s.中止中) return
+        const toolIds = new Set<string>()
+        for (let i = branch.length - 2; i >= 0; i--) {
+          const item = branch[i]!
+          if (item.type !== "message") continue
+          if (item.message.role === "user") break
+          if (item.message.role === "toolResult") toolIds.add(item.message.toolCallId)
+        }
+        const text = leaf.message.content.filter(block => block.type === "text").map(block => block.text).join("\n")
+        return {text, toolIds}
+      })
       this.orchestrationControls.get(sessionId)?.flush()
     }
     const 存档后收尾 = (): void | Promise<void> => {
@@ -3833,7 +3859,7 @@ ${描述}`
   async 问一句(
     目标: { sessionId: SessionId } | { provider: string; model: string },
     /** `temperature: null` = 不带这个参数、用服务商自己的默认（验 key 用；有的模型只收一个值，2026-09-28）；不给 = 0.3 */
-    req: { system?: string; user: string; maxTokens: number; temperature?: number | null; signal?: AbortSignal; onText?: (delta: string) => void },
+    req: { system?: string; user: string; maxTokens: number; temperature?: number | null; signal?: AbortSignal; onText?: (delta:string)=>void; onUsage?: (usage:import("../project/publish-report.js").ReportUsage)=>void },
   ): Promise<{ text: string; model: string }> {
     const runtime = await this.runtime()
     const model =
@@ -3861,6 +3887,12 @@ ${描述}`
       for await (const event of response) if (event.type === "text_delta") onText(event.delta)
     }
     const msg = "result" in response ? await response.result() : await response
+    if (req.onUsage && msg.usage) {
+      const {input,output,cacheRead} = msg.usage
+      // Match the turn ledger. Cache reads are reported separately.
+      if (input || output || cacheRead) req.onUsage({input,output,cacheRead,model:`${model.provider}/${model.id}`})
+    }
+    if (req.onUsage && msg.stopReason === "length") throw Error("模型输出被截断，未更新报告。")
     if (onText && msg.stopReason === "length") throw Object.assign(new Error("Model output limit reached"), { name: "ModelOutputLimitError" })
     if (msg.stopReason === "error") throw new Error(msg.errorMessage ?? "模型报错但没说原因")
     if (msg.stopReason === "aborted") throw Object.assign(new Error("已取消"), { name: "AbortError" })

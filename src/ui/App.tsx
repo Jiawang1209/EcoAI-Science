@@ -1,3 +1,4 @@
+import { PublishAnalysis } from "./publish-analysis.js"
 import { isProjectScript } from '../protocol/script-content-search.js'
 import { 待存附件, 换写附件引用 } from '../files/attachment-names.js'
 import { collectKernelPlots, isKernelPlotOutput } from './kernel-plot-model.js'
@@ -73,6 +74,7 @@ import { 能上服务器, 拆子转录id, 子转录id } from "../protocol/index.
 import {
   AttributionCaveat,
   ChangesPanel,
+  TokenPanel,
   ContextPanel,
   CostPanel,
   ProvenanceBadge,
@@ -213,6 +215,7 @@ import {
   loadProjects,
   loadProviders,
   loadContextUsage,
+  setContextUsage,
   loadRunDetail,
   loadRuns,
   carryDraft,
@@ -1051,7 +1054,10 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
      */
     void resyncSession(client, sessionId).then(() => {
       // 续接后才有本轮修改的历史存档。过期订阅不能抢走新会话的清单请求。
-      if (sessionId === $activeSessionId.get()) void loadArtifacts(client, sessionId)
+      if (sessionId === $activeSessionId.get()) {
+        void loadArtifacts(client, sessionId)
+        void loadContextUsage(client, sessionId)
+      }
       // 直接调用而不是依赖上面的 `重取会话`：它定义在后面，
       // 而这个 effect 要早于它——**这三行就是它做的事**
       const pid = $activeProjectId.get()
@@ -1117,8 +1123,8 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
    * 正好把这个掩盖了。claude 那条（假 CLI 会调一次工具）当场就红了。
    */
   const latestCost = useMemo(
-    () => runs.find((r) => r.requestType === "agent_turn" && r.cost !== undefined)?.cost,
-    [runs],
+    () => runs.find((r) => r.sessionId === sessionId && r.requestType === "agent_turn" && r.status !== "running")?.cost,
+    [runs, sessionId],
   )
 
   /**
@@ -1477,6 +1483,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   const 产物焦点计数 = useRef(0)
   useEffect(() => {
     设产物焦点(undefined)
+    setContextUsage(undefined)
     // 先清空旧清单，等上面的 resyncSession 续接完成再拉取。
     setArtifacts(undefined)
   }, [sessionId])
@@ -4250,6 +4257,22 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   const deleteBrowserFile = (path: string) => { if (文件所在) 删一个(path); else { const relative = browserWorkspaceRelative(path); if (relative) 删一个(relative) } }
   const deleteBrowserDirectory = (path: string) => { if (文件所在) 删一个目录(path); else { const relative = browserWorkspaceRelative(path); if (relative) 删一个目录(relative) } }
 
+  // Update a visible generated document in place. Never reopen a closed preview or
+  // replace the content of a file selected while this read was in flight.
+  useEffect(() => {
+    if (!rightDockOpen || rightDockTenant !== "files" || !filePreviewOpen || 文件所在 ||
+        !selectedBrowserPath || !filePath || !/^(README\.md|results\/reports\/[^/]+\.md)$/.test(filePath)) return
+    let active = true
+    const ticket = 读票.current
+    const timer = setTimeout(() => {
+      void readBrowserFile(selectedBrowserPath).then(next => {
+        if (!active || ticket !== 读票.current || next.kind !== "text") return
+        setFileContent(old => old?.kind === "text" && old.text !== next.text ? next : old)
+      }).catch(() => { /* A transient read failure leaves the previous preview visible. */ })
+    }, 150)
+    return () => { active = false; clearTimeout(timer) }
+  }, [刷新令牌, artifacts, filePath, selectedBrowserPath, readBrowserFile, rightDockOpen, rightDockTenant, filePreviewOpen, 文件所在])
+
   // Use the same resolved project root as the tree, including symlinked workspaces.
   const latestReplyId = useStore($latestReplyId)
   const fileTurn = useMemo(() => {
@@ -4287,6 +4310,27 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     <CodeEditingContext.Provider value={codeEditing}>
       <FileTurnContext.Provider value={fileTurn}>
       <FilesView
+        publishAction={sessionId && !文件所在 && session?.kind === "native" && editorScope &&
+          (artifacts?.hasProjectAnalysis || artifacts?.analysisSteps?.length) &&
+          projects.some(p => p.projectId === projectId && !p.temporary) ?
+          <PublishAnalysis key={sessionId} stale={!!artifacts?.analysisSteps?.some(step => step.stale)}
+            disabled={busy || session.state === "exited" || Boolean(sessionRecovery[sessionId]?.pending || sessionRecovery[sessionId]?.error)}
+            generate={async () => {
+              if (editorScopeRef.current?.key !== editorScope.key || $activeSessionId.get() !== sessionId) return
+              for (const doc of Object.values(codeEditor.$documents.get())) {
+                if (doc.scope.key !== editorScope.key) continue
+                if (doc.running || doc.saving || (doc.path && doc.text !== doc.savedText &&
+                    artifacts.analysisSteps?.some(step => step.script && absoluteFilePath(step.script, browserProjectPath) === absoluteFilePath(doc.path!, browserProjectPath))))
+                  throw Error(t("代码或输入已修改，结果待更新"))
+              }
+              const { path } = await client.get<{path:string}>("generateAnalysisReport", { sessionId })
+              if ($activeSessionId.get() !== sessionId || editorScopeRef.current?.key !== editorScope.key) return
+              void loadContextUsage(client, sessionId)
+              openBrowserFile(absoluteFilePath(path, browserProjectPath))
+            }} /> : undefined}
+        previewingReport={Boolean(!文件所在 && selectedBrowserPath &&
+          browserWorkspaceRelative(selectedBrowserPath) === "results/reports/分析总报告.md" &&
+          fileContent?.kind === "text" && fileContent.text.includes("<!-- dawn:analysis:start -->"))}
         previewOpen={filePreviewOpen && !!selectedBrowserPath}
         navigation={browserNavigation}
         canModifyPath={browserCanModify}
@@ -6959,9 +7003,10 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 <>
                   {/* **取最近一条带成本的 `agent_turn`**，不是「最新那条 run」——
                       见 `latestCost` 的说明。都没有时面板说「尚未记录」 */}
-                  <CostPanel cost={latestCost} />
+                  <TokenPanel ledger={contextUsage?.ledger} latest={latestCost} />
                   {/* 上下文用量：已用来自 pi 的 getContextUsage（真回复的用量 + 之后新加的估一截，估了写「约」）；下表按字节，不拿字节去凑 token（2026-09-27 更正：此前这里说「尚未采集」，08-10 就接上了） */}
                   <ContextPanel usage={contextUsage} />
+                  <CostPanel cost={latestCost} showTokens={!contextUsage?.ledger?.length} />
                   {/* 变量：**三态在界面上分得开**——不支持要说原因，空是真的空 */}
                   <VariablesPanel
                     key={变量范围}

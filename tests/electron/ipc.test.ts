@@ -22,6 +22,8 @@ function backend(): WorkbenchBackend {
     readBrowserFile: async () => { throw new Error('Human browser unavailable in this fixture') },
     searchBrowserFiles: async () => { throw new Error('Human browser unavailable in this fixture') },
     openBrowserFile: async () => { throw new Error('Human browser unavailable in this fixture') },
+    interpretAnalysis:async()=>({cached:false}),
+    generateAnalysisReport:async()=>({path:"results/reports/分析总报告.md"}),
     ...createArtifactOperations({session:()=>undefined}),
     getTerminalAgentQuotes: async () => ({ revision: 0, pending: [] }),
     updateTerminalAgentQuotes: async () => { throw new Error('Terminal unavailable in this fixture') },

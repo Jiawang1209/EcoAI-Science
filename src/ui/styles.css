@@ -2287,6 +2287,7 @@ textarea[data-moving-text] { cursor: move; }
  * 「看着这张图，再点下一张」是这一屏的主要动作。
  */
 .files-view {
+  container: files / inline-size;
   --file-transfer-max-height: 33vh;
   --file-toolbar-max-height: none;
   display: grid;
@@ -2361,10 +2362,9 @@ textarea[data-moving-text] { cursor: move; }
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  border: 1px solid var(--dawn-accent);
-  border-radius: var(--dawn-radius-sm);
-  margin: var(--dawn-space-3);
-  padding: var(--dawn-space-2);
+  container: file-list / inline-size;
+  margin: var(--dawn-space-1) var(--dawn-space-2);
+  padding-block: var(--dawn-space-1);
 }
 
 /**
@@ -2398,15 +2398,20 @@ textarea[data-moving-text] { cursor: move; }
 .files-navigation-controls { display: flex; align-items: center; gap: var(--dawn-space-1); }
 .files-forward-icon { display: inline-flex; transform: rotate(180deg); }
 .files-browser-location { flex: 1 0 100%; min-width: 0; display: grid; gap: var(--dawn-space-2); white-space: normal; }
-.files-address-bar { display: flex; align-items: center; gap: var(--dawn-space-1); min-width: 0; padding: var(--dawn-space-1); background: var(--dawn-surface-input); border: var(--dawn-hairline) solid var(--dawn-stroke-3); border-radius: var(--dawn-radius-sm); }
-.files-breadcrumbs { flex: 1; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
-.files-breadcrumbs > span { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; }
-.files-breadcrumbs .btn { white-space: normal; overflow-wrap: anywhere; text-align: start; min-width: 0; }
-.files-breadcrumbs [aria-current="location"] { color: var(--dawn-accent); font-weight: var(--dawn-weight-medium); }
+.files-address-bar { display: flex; align-items: center; gap: var(--dawn-space-1); min-width: 0; color: var(--dawn-text-2); }
+.files-breadcrumbs { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--dawn-space-1); }
+.files-breadcrumbs > svg { flex: none; color: var(--dawn-accent); }
+.files-breadcrumbs > span { display: inline-flex; align-items: center; min-width: 0; }
+.files-breadcrumbs > span:not(:last-child) { max-width: 38%; }
+.files-breadcrumbs > span:last-child { flex-shrink: 0; max-width: 60%; }
+.files-breadcrumbs > span:only-of-type { max-width: 100%; }
+.files-breadcrumbs .btn { min-width: 0; }
+.files-breadcrumbs .btn > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.files-breadcrumbs [aria-current="location"] { color: var(--dawn-text-1); font-weight: var(--dawn-weight-semibold); }
 .files-path-separator { color: var(--dawn-text-3); padding: 0 var(--dawn-space-1); }
 .files-address-editor { display: flex; align-items: center; flex: 1; min-width: 0; gap: var(--dawn-space-1); }
 .files-address-editor input { flex: 1; width: 0; min-width: 0; font-family: var(--dawn-font-mono); font-size: var(--dawn-fs-meta); }
-.files-copy-path { flex-shrink: 0; color: var(--dawn-accent); }
+.files-address-bar > .btn { flex: none; }
 .files-project-shortcut { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--dawn-space-2); color: var(--dawn-text-3); font-size: var(--dawn-fs-badge); }
 .files-project-shortcut > span { display: flex; align-items: center; gap: var(--dawn-space-1); min-width: 0; overflow-wrap: anywhere; }
 .files-project-shortcut > .btn { color: var(--dawn-accent); }
@@ -2477,6 +2482,10 @@ textarea[data-moving-text] { cursor: move; }
   padding: 0;
 }
 
+.tree-row { margin-inline: 0; width: 100%; }
+/* Align sibling file and folder icons. The disclosure arrow occupies the indent. */
+.tree-node:has(> .tree-browse-button) > .tree-row .name { margin-inline-start: -16px; }
+.tree-row .tree-caret + .row-icon { color: var(--dawn-accent); }
 .tree-row .name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2511,7 +2520,8 @@ textarea[data-moving-text] { cursor: move; }
 }
 
 /** 文件行右侧的修改时间（2026-08-19）。**等宽数字**，一列才对得齐 */
-.file-when {
+.file-when-short { display: none; }
+.file-when, .file-when-short {
   font-variant-numeric: tabular-nums;
 }
 
@@ -11039,7 +11049,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .change-hover .diff { overflow: auto; overscroll-behavior: contain; border-radius: 0; font-size: var(--dawn-fs-sub); }
 
 .files-where .project-actions .row-more { opacity: 1; }
-.files-where > [role="group"]:has(> .project-actions) { margin-inline-start: auto; }
 .layout-empty { padding-block: var(--dawn-space-3); }
 .layout-dialog .project-target { margin: 0 0 var(--dawn-space-3); }
 .layout-dialog .field-error { overflow-wrap: anywhere; }
@@ -11058,4 +11067,66 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
   .project-dialog:has(.project-science-trigger[aria-expanded="true"]) .field { margin-bottom: var(--dawn-space-2); }
   .project-science-preview { padding: var(--dawn-space-3); margin-top: var(--dawn-space-2); }
   .project-science-preview-head { margin-bottom: var(--dawn-space-2); }
+}
+
+.token-summary, .context-fill {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--dawn-space-1) var(--dawn-space-2);
+  font-variant-numeric: tabular-nums;
+}
+.token-ledger {
+  margin-top: var(--dawn-space-1);
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--dawn-fs-badge);
+  font-variant-numeric: tabular-nums;
+}
+.token-ledger :is(th,td) {
+  font-weight: normal;
+  text-align: end;
+  padding-block: var(--dawn-space-1);
+  overflow-wrap: anywhere;
+}
+.token-ledger th:first-child { text-align: start; }
+.token-ledger thead, .token-recent, .context-bytes summary { color: var(--dawn-text-3); }
+.token-ledger thead { border-bottom: var(--dawn-hairline) solid var(--dawn-stroke-4); }
+.context-fill { align-items: center; font-size: var(--dawn-fs-badge); }
+.context-fill .ctx-bar { flex: 1; }
+.context-bytes summary { cursor: pointer; font-size: var(--dawn-fs-badge); margin-top: var(--dawn-space-1); }
+
+.files-publish { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--dawn-space-1); margin-inline-start: auto; max-width: 100%; }
+.files-publish .btn { flex: none; white-space: nowrap; background: var(--dawn-accent-soft); color: var(--dawn-accent); font-weight: var(--dawn-weight-medium); }
+.files-publish .btn:enabled:hover { background: var(--dawn-accent-solid); color: var(--dawn-on-accent); }
+.files-publish .ce-error { flex-basis: 100%; white-space: normal; overflow-wrap: anywhere; }
+.files-where:has(.files-navigation-controls) .files-search { order: 1; flex-basis: 100%; }
+@container files (max-width: 300px) {
+  .files-where:has(.files-navigation-controls) { column-gap: 0; padding-inline: var(--dawn-space-2); }
+  .files-navigation-controls { gap: 0; }
+  .files-publish .btn > svg { display: none; }
+  .files-address-bar { gap: 0; }
+}
+@container files (max-width: 380px) {
+  .files-refresh-label { display: none; }
+}
+@container file-list (max-width: 380px) {
+  .file-when, .tree-row .file-size { display: none; }
+  .file-when-short { display: inline; }
+  .tree-row .sub {
+    container: file-time / inline-size;
+    flex-basis: 11ch;
+    text-align: end;
+    text-overflow: clip;
+    margin-inline-end: var(--dawn-space-1);
+    font-size: var(--dawn-fs-badge);
+  }
+}
+/* Keep a complete timestamp or leave it to the hover card. */
+@container file-time (width < 5ch) {
+  .file-when-short { visibility: hidden; }
+}
+@container file-time (width < 10ch) {
+  .file-when-short[data-full-date] { visibility: hidden; }
 }

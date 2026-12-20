@@ -175,6 +175,7 @@ export const 内核指引 =
   "仅在用户已经要求实际计算、数据分析、绘图或执行验证时使用 run_code；普通聊天、方法讨论和只要代码时不要运行。" +
   "查询进度、状态或已有结果时，先读现成摘要与必要日志，信息足够就回答；不要仅为查看文件或重复已有统计启动内核。" +
   "已授权的复杂统计、绘图或连续数据分析，需要内核时用 run_code 连续完成，不必每一步都确认（内核活着，变量保留，用户在右侧的笔记本面板里看得见）。" +
+  "R 和 Python 只负责计算、核查、制表与绘图。输出带组名、样本量及单位的简明统计量，禁止用脚本打印解读、结论或局限性。需要解读时，读取实际输出后在对话中用“结果解读”“主要结论”“局限性”分段作答。重跑以最新值为准，未做检验不声称显著，不推断因果。" + +
   "多步计算使用 analysisStep 依次准备数据、分析和复核结果，依据每步实际输出决定是否继续。简单计算直接执行。" +
   "只有用户明确要一个可复用的文件时才把脚本写到 analysis/scripts/——写完也可以在 run_code 里跑一遍给用户看。"
 
@@ -196,6 +197,7 @@ export function createRunCodeTool(opts: {
   onExecutionStarted?: (toolCallId:string)=>void
   /** Host-issued user message identity. Manual kernel calls stay independent. */
   turnKey?: () => string | undefined
+  inspection?: boolean
 }) {
   type Plan = { steps: string[]; next: number; busy: boolean }
   type Turn = { key: string; failures: number; lastFailed?: string; plan?: Plan }
@@ -284,8 +286,14 @@ export function createRunCodeTool(opts: {
       let 中断: Promise<string | undefined> | undefined
       let 放手!: (why: "没跑" | "超时") => void
       const 放手了 = new Promise<"没跑" | "超时">((r) => (放手 = r))
-      const 跑 = Promise.resolve().then(() => opts.内核.执行(opts.对话, lang, code, {
-        evidence: {toolCallId:_toolCallId,inputPaths:Array.isArray((params as Params).inputPaths)?((params as Params).inputPaths as unknown[]).filter((v):v is string=>typeof v==='string').slice(0,50):[]},
+      const 跑 = Promise.resolve().then(()=>opts.内核.执行(opts.对话, lang, code, {
+        cellId: _toolCallId,
+        evidence: {
+          toolCallId: _toolCallId,
+          ...(step && plan ? { analysisStep: { number: step.number, plan: plan.steps } } : {}),
+          ...(opts.inspection ? { inspection: true } : {}),
+          inputPaths:Array.isArray((params as Params).inputPaths)?((params as Params).inputPaths as unknown[]).filter((v):v is string=>typeof v==='string').slice(0,50):[],
+        },
         开始了: () => {
           已开始 = true
           opts.onExecutionStarted?.(_toolCallId)

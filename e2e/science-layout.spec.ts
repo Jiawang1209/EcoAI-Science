@@ -117,3 +117,82 @@ test.describe("原始输入保护", () => {
     expect(readFileSync(input, "utf8")).toBe("original")
   })
 })
+
+test.describe("手动生成报告", () => {
+  const python = process.env.DAWN_TEST_PYTHON
+  test.use({ dawnOptions: { reply: "## 分析方法\n用算术平均值描述样本。\n## 结果解读\n三项观测的均值为 4。\n## 主要结论\n本例均值与中间一项相同。\n## 局限性\n只作描述性比较。", toolCall: {
+    toolName: "bash", args: { command: python + " analysis/scripts/01_分组统计.py" }, once: true,
+  } } })
+
+  test("点击生成后更新 README，可从总报告打开分步记录", async ({ dawn }) => {
+    test.skip(!python || !existsSync(python), "需设置 DAWN_TEST_PYTHON")
+    const { page, workspace } = dawn
+    await 在项目里开会话(page)
+    await 进坞(page, "文件")
+    const dialog = await preview(page)
+    await dialog.getByText("确认添加").click()
+    await dialog.getByRole("button", { name: "知道了" }).click()
+    const dock = page.locator(".right-dock")
+    await dock.locator(".file-tree").getByText("README.md", { exact: true }).click()
+    const reportButton = dock.getByRole("button",{name:"生成报告",exact:true})
+    await expect(reportButton).toHaveCount(0)
+    writeFileSync(join(workspace, "analysis/scripts/01_分组统计.py"), [
+      'from pathlib import Path',
+      'mean = sum([2, 4, 6]) / 3',
+      'print("mean =", mean)',
+      'Path("results/tables/mean.csv").write_text(f"group,mean\\nA,{mean}\\n")',
+      `Path("results/figures/mean.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60"><rect width="20" height="40" /></svg>')`,
+    ].join("\n"))
+    await page.locator("main.main textarea.composer-field").fill("运行已有的分析脚本")
+    await page.keyboard.press("Enter")
+    await expect(page.locator(".composer-card").getByRole("button",{name:"生成报告",exact:true})).toHaveCount(0)
+    const publish = dock.locator(".files-where").getByRole("button",{name:"生成报告",exact:true})
+    await expect(publish).toBeEnabled({timeout: 15000})
+    await expect(publish).toBeInViewport()
+    const row = dock.locator(".files-where-name")
+    const action = (await publish.boundingBox())!
+    const host = (await row.boundingBox())!
+    expect(Math.abs(action.y + action.height / 2 - host.y - host.height / 2)).toBeLessThan(2)
+    await expect(dock.locator(".files-breadcrumbs button")).toHaveCount(1)
+    await expect(dock.locator(".file-tree .tree-row").getByText("workspace", {exact:true})).toHaveCount(0)
+    expect(existsSync(join(workspace,"results/reports/分析总报告.md"))).toBe(false)
+    await publish.click()
+    await expect.poll(()=>readFileSync(join(workspace,"README.md"),"utf8")).toContain("查看分析总报告")
+    await expect(dock.getByText("mean = 4.0", {exact:true})).toBeVisible()
+    await expect(dock.getByText("本例均值与中间一项相同。", {exact:true})).toBeVisible()
+    await expect(dock.getByRole("cell", {name: "4.0", exact:true})).toBeVisible()
+    await expect(dock.getByRole("img", {name:"mean"})).toBeVisible()
+    await dock.getByRole("button",{name:"展开阅读",exact:true}).click()
+    await expect(reportButton).toHaveCount(1)
+    await reportButton.click()
+    await expect(reportButton).toBeEnabled()
+    await dock.getByRole("button",{name:"还原",exact:true}).click()
+    await expect(publish).toBeEnabled()
+    expect(dawn.chatRequests).toHaveLength(3)
+    await expect(reportButton).toHaveCount(1)
+    await expect(dock.getByRole("button", {name:/深度撰写|确认撰写/})).toHaveCount(0)
+    await dock.getByText("1. 分组统计", {exact:true}).click()
+    await expect(dock.getByText("调用命令", {exact:true})).toBeVisible()
+    await dock.getByText("analysis/scripts/01_分组统计.py", {exact:true}).first().click()
+    const pane = page.locator(".code-editor-panel")
+    const editor = pane.getByRole("textbox", { name: "脚本代码编辑器" })
+    await editor.locator(".cm-line").nth(1).click()
+    await editor.press("Home")
+    await editor.press("Shift+End")
+    await editor.press("Shift+F10")
+    await page.getByRole("menuitem", { name: "添加到对话", exact: true }).click()
+    await expect(page.locator("main.main")).toContainText("01_分组统计.py · L2")
+    expect(dawn.chatRequests).toHaveLength(3)
+    await expect(page.locator("main.main textarea.composer-field")).toBeInViewport()
+    await pane.getByRole("button", { name: "收起代码编辑区" }).click()
+    await 进坞(page, "概览")
+    const usage = dock.locator(".token-ledger")
+    await expect(usage).toContainText("对话 · 1 轮")
+    await expect(usage).toContainText("总报告 · 1 次")
+    // Only the chat reply and report synthesis
+    // supply receipts, each with 12 input and 8 output tokens.
+    await expect(usage.locator("tbody td")).toHaveText(["12","8","0","12","8","0"])
+    await expect(dock.locator(".token-summary")).toContainText("40 tokens")
+    expect(dawn.chatRequests).toHaveLength(3)
+  })
+})

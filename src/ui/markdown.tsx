@@ -176,6 +176,16 @@ const MARKDOWN_PLUGINS = {
  * 以前它是模块级常量。现在链接要认得「本机地址点了进坞」，
  * 而那个动作是调用点给的回调——闭包得进得来。
  */
+function ReportScript({path, open, children}: {path: string; open: (path: string) => void; children: React.ReactNode}) {
+  const editing = useContext(CodeEditingContext)
+  return <a href="#" title={path} onClick={event => {
+    event.preventDefault()
+    if (editing) editing.openFile(path)
+    else open(path)
+  }}>{children}</a>
+}
+
+
 function 造组件(onOpenLocal?: (url: string) => void, file?: MarkdownFileContext): Components {
   const components: Components = {
     strong: ({ children }) => <strong>{children}</strong>,
@@ -195,6 +205,8 @@ function 造组件(onOpenLocal?: (url: string) => void, file?: MarkdownFileConte
       const pdf = parsePdfReference(href)
       if (pdf) return <a href={href} onClick={event => { event.preventDefault(); requestPdfJump(pdf) }}>{children}</a>
       const path = file ? markdownFilePath(href) : undefined
+      if (path && file && /(?:^|\/)results\/reports\/[^/]+\.md$/i.test(file.path) && /\.(?:py|r)$/i.test(path))
+        return <ReportScript path={path} open={file.onOpenFile}>{children}</ReportScript>
       if (path && file) return <a href="#" onClick={e => { e.preventDefault(); file.onOpenFile(path) }}>{children}</a>
       return (
       <a
