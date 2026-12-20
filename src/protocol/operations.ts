@@ -54,6 +54,7 @@ import { BotCreateSchema, BotUpdateSchema, BotProfileSchema } from "../bot/types
 import { FaultI18nSchema } from "./fault-i18n.js"
 import {
   ArtifactSchema,
+  TurnChangeSchema,
   ObservedArtifactSchema,
   RouteArtifactSchema,
   CostSchema,
@@ -458,11 +459,17 @@ export const OPERATIONS = {
    * 「另有 N 次运行产出未知」，不许把「不知道」画成「没有」。
    */
   checkTaskArtifact:{request:z.object({sessionId:z.string().min(1),artifact:TaskArtifactSchema}).strict(),response:TaskArtifactCheckSchema,mutating:false},
+  readTurnDiff: {
+    request: z.object({ sessionId: z.string().min(1), toolCallId: z.string().min(1), path: z.string().min(1) }).strict(),
+    response: z.object({ diff: z.string().optional() }).strict(),
+    mutating: false,
+  },
   listArtifacts: {
     request: z.object({ sessionId: z.string().min(1) }).strict(),
     response: z
       .object({
         artifacts: z.array(ArtifactSchema),
+        changes: z.array(TurnChangeSchema).optional(),
         taskArtifacts:z.array(TaskArtifactSchema).optional(),taskArtifactsIssue:z.string().max(1000).optional(),
         observedArtifacts: z.array(ObservedArtifactSchema).optional(),
         routeArtifacts: z.array(RouteArtifactSchema).optional(),

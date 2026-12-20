@@ -1263,6 +1263,7 @@ export class NativeRuntime implements AgentRuntime {
     if(event.kind==='tool_start') progress?.started(event.toolCallId,event.toolName)
     if(event.kind==='tool_end') progress?.observed(event.toolName,event.text,event.isError,event.toolCallId)
     if (event.kind === 'tool_files') {
+      this.存档们.get(event.sessionId)?.recordWrites(event)
       const tools = this.routeBooks.get(event.sessionId)?.tools
       if (tools) {
         const old = tools.get(event.toolCallId)
@@ -1278,6 +1279,14 @@ export class NativeRuntime implements AgentRuntime {
       } else sink(event)
     }
   }
+  turnChanges(sessionId: SessionId) {
+    return this.存档们.get(sessionId)?.turnChanges() ?? []
+  }
+
+  async readTurnDiff(sessionId: SessionId, toolCallId: string, path: string) {
+    return this.存档们.get(sessionId)?.readTurnDiff(toolCallId, path)
+  }
+
   recordArtifactFiles(sessionId:SessionId,toolCallId:string,facts:{filesWritten:string[];filesCreated:string[];mayIncludeUserEdits:boolean}):void{
     this.emit({kind:'tool_files',sessionId,toolCallId,...facts,filesRead:[]})
   }
@@ -2371,6 +2380,7 @@ export class NativeRuntime implements AgentRuntime {
     sessionManager.appendMessage = message => appendMessage(withoutProjectResearchRules(message))
     if (存档开) {
       const 存档 = new 检查点存档(spec.workspace, join(spec.sessionDir, "checkpoints"), {
+        onChanges: () => this.emit({ kind: "turn_files_ready", sessionId: spec.sessionId }),
         喊: (话) => this.emit({ kind: "notice", sessionId: spec.sessionId, text: 话 }),
       })
       // 续上的旧会话：此刻之前那几句「在开始存档之前」（spec §0.7）。新会话是 null（一句都还没有）。

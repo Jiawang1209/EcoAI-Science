@@ -3843,7 +3843,7 @@ export function ConversationView({
   onOpenWeb,
   artifacts,
   onOpenArtifact,
-  loadThumb,
+  turnReview,
   loadLocalImage,
   loadGalleryRoots,
   onOpenSubagent,
@@ -3955,8 +3955,7 @@ export function ConversationView({
   /** 这段会话的产物清单（2026-08-26）。**缺省 = 不画产物条**，两条一起给才画 */
   artifacts?: ArtifactList | undefined
   onOpenArtifact?: ((path: string) => void) | undefined
-  /** 图片产物的缩略图源（2026-08-27）：透传给产物条，让图片 chip 显示小图；缺省就退回「IMAGE」徽标 */
-  loadThumb?: ((path: string) => Promise<string | undefined>) | undefined
+  turnReview?: import("./turn-changes.js").TurnReview | undefined
   /** 案例卡片的封面源（7.34）：主进程从本机地址取图 → data URL；失败回 undefined */
   loadLocalImage?: ((url: string) => Promise<string | undefined>) | undefined
   /** 问一次「MCP 服务器名 → 图廊根地址」（案例卡片出现时才问）。只有 HTTP 接的那种有 */
@@ -5224,7 +5223,7 @@ export function ConversationView({
                       onPickCase: 行回调.onPickCase,
                     })}
                 {...(artifacts && onOpenArtifact && item.type === "turn" && item.who === "agent" && item.final
-                  ? { generated: 本轮产物(items, item.id, artifacts, session.kind, 下标), onOpenArtifact, ...(loadThumb ? { loadThumb } : {}) }
+                  ? { generated: 本轮产物(items, item.id, artifacts, session.kind, 下标), onOpenArtifact, turnReview }
                   : {})}
                 {...(disabled
                   ? {}
@@ -6218,6 +6217,8 @@ function 同产物(a: 轮产物 | undefined, b: 轮产物 | undefined): boolean 
   return (
     b.kind === "some" &&
     a.unknownCount === b.unknownCount &&
+    a.changes?.length === b.changes?.length &&
+    (!a.changes || a.changes.every((x, i) => x === b.changes?.[i])) &&
     a.artifacts.length === b.artifacts.length &&
     a.artifacts.every((x, i) => x === b.artifacts[i])
   )
@@ -6246,7 +6247,7 @@ function TranscriptRowImpl({
   onOpenWeb,
   generated,
   onOpenArtifact,
-  loadThumb,
+  turnReview,
   loadLocalImage,
   onPickCase,
   cases,
@@ -6286,8 +6287,7 @@ function TranscriptRowImpl({
   /** 这一轮的产物（2026-08-26）：只有说完的 agent 轮才有；两个一起给才画产物条 */
   generated?: 轮产物 | undefined
   onOpenArtifact?: ((path: string) => void) | undefined
-  /** 图片产物的缩略图源（2026-08-27）：透传给产物条里的图片 chip */
-  loadThumb?: ((path: string) => Promise<string | undefined>) | undefined
+  turnReview?: import("./turn-changes.js").TurnReview | undefined
   /**
    * provider id → 该怎么称呼（`deepseek` → `DeepSeek`）。
    * **缺省时用 id**——那不好看，但**是实话**。
@@ -6620,7 +6620,7 @@ function TranscriptRowImpl({
          */}
       </div>
       {/** **这一轮生成了什么**（2026-08-26）：紧贴气泡下面，点一条进坞的「产物」格 */}
-      {generated && onOpenArtifact ? <GeneratedStrip 产物={generated} onOpen={onOpenArtifact} loadThumb={loadThumb} /> : null}
+      {generated && onOpenArtifact ? <GeneratedStrip 产物={generated} onOpen={onOpenArtifact} review={turnReview} /> : null}
       {mine && (回显 || !item.final) ? <div className="turn-actions">{时间}</div> : null}
 
       {/**

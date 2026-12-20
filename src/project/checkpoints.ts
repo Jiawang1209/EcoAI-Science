@@ -24,6 +24,9 @@ import { createHash, randomBytes } from "node:crypto"
 import { appendFileSync, closeSync, constants, copyFileSync, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmdirSync, statSync, unlinkSync, writeFileSync, type Stats } from "node:fs"
 import { chmod, copyFile, link, lstat, mkdir, open, realpath, rename, rmdir, unlink } from "node:fs/promises"
 import { dirname, isAbsolute, join, sep } from "node:path"
+import { TurnChangeSchema, type TurnChange } from "../protocol/entities.js"
+import { 文件类按名字 } from "../files/file-kind.js"
+import { turnDiff, turnTextLimit, 对象名合法 } from "./turn-diff.js"
 import { fsSnapshot, FS_SNAPSHOT_CAP, type FsEntry } from "./fs-facts.js"
 import { 原始数据目录, 方案目录 } from "../policy/science-layout.js"
 
@@ -57,6 +60,7 @@ export type 段 =
 
 type 账行 = { op: "origin"; leaf: string | null } | { op: "open"; seg: 段 } | { op: "end"; end: string; userChanged?: string[] }
 interface 快照行 {
+  changes?: TurnChange[]
   id: string
   at: string
   set: Record<string, 清单条>
@@ -64,6 +68,7 @@ interface 快照行 {
 }
 
 export interface 存档选项 {
+  onChanges?: () => void
   /** 工作区文件数上限，缺省沿用 `FS_SNAPSHOT_CAP` */
   cap?: number
   单个上限?: number
@@ -169,8 +174,6 @@ export const 在原始数据里 = (p: string): boolean => p === 原始数据目�
 export const 在方案目录里 = (p: string): boolean => p === 方案目录 || p.startsWith(`${方案目录}/`)
 
 const 对象名 = (sha256: string) => `sha256-${sha256}`
-/** `对象名()` 起出来的只会是这个样子；别的（被人改过的存档）不认——`../x` 会读到存档外面去 */
-const 对象名合法 = (n: unknown): n is string => typeof n === "string" && /^(?:sha256-[a-f0-9]{64}|\d+-\d+-[\d_e+-]+)$/.test(n)
 
 /**
  * 存档里的路径只可能是 `fsSnapshot` 给的相对 posix 路径（2026-09-27）。带 `..`、绝对路径、NUL 的，
@@ -308,6 +311,8 @@ export class 检查点存档 {
   private 链: Promise<unknown> = Promise.resolve()
   private readonly 喊过 = new Set<string>()
   private readonly 坏行: string[] = []
+  private readonly writes = new Map<string, { toolCallId: string; mayIncludeUserEdits: boolean }>()
+  private readonly revisions = new Map<string, { change: TurnChange; before?: string; after?: string }>()
 
   constructor(
     private readonly workspace: string,
@@ -321,13 +326,55 @@ export class 检查点存档 {
     for (const 行 of this.读行<账行>(this.账)) this.吃(行)
     let 清: 清单 = new Map()
     for (const 行 of this.读快照()) {
+      const previous = 清
       清 = 套(清, 行)
+      this.indexChanges(行, previous, 清)
       this.最新 = { id: 行.id, 清单: 清 }
       this.序 = Math.max(this.序, Number(行.id.slice(1)) || 0)
     }
     for (const f of readdirSync(this.对象)) if (!f.endsWith(".tmp")) this.字节 += statSync(join(this.对象, f)).size
     // 崩在写一半的那一行：丢掉它，但要说出来（规格 7.5）
     if (this.坏行.length > 0) this.喊一次("bad_lines", `回退存档里有 ${this.坏行.length} 行没读懂（多半是上次写到一半），跳过了。`)
+  }
+
+  // Only paths observed during a tool invocation are candidates. Repeated
+  // writes in this question compare the first baseline with the final bytes.
+  recordWrites(event: { toolCallId: string; filesWritten: string[]; mayIncludeUserEdits: boolean }) {
+    const segment = this.段们.at(-1)
+    if (segment?.kind !== "turn" || segment.end || !event.toolCallId) return
+    for (const file of event.filesWritten) {
+      const path = file.split(sep).join("/")
+      if (!路径合法(path) || 在原始数据里(path) || 在方案目录里(path)) continue
+      this.writes.set(path, {
+        toolCallId: event.toolCallId,
+        mayIncludeUserEdits: event.mayIncludeUserEdits || !!this.writes.get(path)?.mayIncludeUserEdits,
+      })
+    }
+  }
+
+  private indexChanges(row: 快照行, previous: 清单, next: 清单) {
+    if (!Array.isArray(row.changes)) return
+    for (const item of row.changes) {
+      const parsed = TurnChangeSchema.safeParse(item)
+      if (!parsed.success) continue
+      const change = parsed.data
+      const { path, toolCallId } = change
+      if (!路径合法(path) || 在原始数据里(path) || 在方案目录里(path) || !previous.has(path) || !next.has(path)) continue
+      const before = previous.get(path)?.obj, after = next.get(path)?.obj
+      this.revisions.set(JSON.stringify([toolCallId, path]), { change, ...(before && after ? { before, after } : {}) })
+    }
+  }
+
+  turnChanges() {
+    return Array.from(this.revisions.values(), r => r.change)
+  }
+
+  async readTurnDiff(toolCallId: string, path: string) {
+    const record = this.revisions.get(JSON.stringify([toolCallId, path]))
+    if (!record?.before || !record.after || record.change.stats.kind !== "text") return
+    const result = await turnDiff(this.对象, record.before, record.after).catch(() => undefined)
+    if (result?.kind === "text" && result.added === record.change.stats.added && result.removed === record.change.stats.removed)
+      return result.diff
   }
 
   /** 存档从哪条之后开始。`undefined` = 还没记（刚建的） */
@@ -366,7 +413,7 @@ export class 检查点存档 {
     })
   }
 
-  /** 这一轮收尾：记录内容身份，不复制版本。之后你再改的，下一次回退据此认成「你后来改过」 */
+  /** 这一轮收尾：记录内容身份，并保存本轮差异所需的小文本。之后你再改的，下一次回退据此认成「你后来改过」 */
   收尾(): Promise<void> {
     return this.排(async () => {
       const 末 = this.段们.at(-1)
@@ -892,6 +939,8 @@ export class 检查点存档 {
 
   /** 扫一遍，记一张增量快照；`拷` 时把没存过的这一版存下来。扫不动（超上限）返回 undefined */
   private async 拍(拷: boolean): Promise<string | undefined> {
+    const writes = new Map(this.writes)
+    this.writes.clear()
     const cap = this.选项.cap ?? FS_SNAPSHOT_CAP
     const 扫到 = await this.扫内容()
     if (!扫到) {
@@ -908,11 +957,45 @@ export class 检查点存档 {
       新.set(p, 条)
       if (条 !== was) set[p] = 条
     }
+    const changes: TurnChange[] = []
+    const deadline = performance.now() + 1000
+    let remaining = 8 * 1024 * 1024
+    for (const [path, source] of writes) {
+      const before = 旧.get(path), after = 新.get(path)
+      if (!before || !after || 同一版(before, after)) continue
+      let stats: TurnChange["stats"] = { kind: "unavailable" }
+      const kind = 文件类按名字(path, "file")
+      const bytes = before.size + after.size
+      if (kind === "image") stats = { kind: "image" }
+      else if (kind === "archive" || kind === "pdf" || /\.(xlsx?|docx?|pptx?|parquet|feather)$/i.test(path))
+        stats = { kind: "binary" }
+      else if (before.size > turnTextLimit || after.size > turnTextLimit || bytes > remaining || performance.now() >= deadline) stats = { kind: "limit" }
+      else if (before.obj && !/(^|\/)(\.env(?:\..*)?|id_rsa|id_ed25519|credentials|.*\.(?:key|pem|p12))$/i.test(path)) {
+        remaining -= bytes
+        try {
+          // Keep only the end version needed for historical diffs, using the
+          // same object store and quota as rewind. Never persist the patch.
+          const saved = after.obj ? after : await this.存(path, after)
+          if (saved.obj) {
+            新.set(path, saved)
+            set[path] = saved
+            const result = await turnDiff(this.对象, before.obj, saved.obj)
+            if (result.kind === "same") continue
+            stats = result.kind === "text" ? { kind: "text", added: result.added, removed: result.removed } : result
+          }
+        } catch { /* keep the file visible without claiming counts */ }
+      }
+      changes.push({ ...source, path, stats })
+    }
     const del = [...旧.keys()].filter((p) => !扫到.has(p))
     const id = `s${++this.序}`
-    const 行: 快照行 = { id, at: this.此刻().toISOString(), set, del }
+    const 行: 快照行 = { id, at: this.此刻().toISOString(), set, del, ...(changes.length ? { changes } : {}) }
     appendFileSync(this.快照账, `${JSON.stringify(行)}\n`)
     this.最新 = { id, 清单: 新 }
+    if (changes.length) {
+      this.indexChanges(行, 旧, 新)
+      try { this.选项.onChanges?.() } catch { /* UI refresh must not affect rewind */ }
+    }
     return id
   }
 

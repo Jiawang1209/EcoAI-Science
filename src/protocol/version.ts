@@ -626,7 +626,8 @@
 /** 8.78: tracked native conversation goals, progress snapshots and goal controls. */
 /** 8.79: listVariables accepts a metadata-only inventory for an attached kernel. */
 /** 8.80: runInKernel can require the last completed cell to match expectedCellId. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.80"
+/** 8.81: per-turn changes in the artifact list and readTurnDiff. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.81"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 

@@ -40,6 +40,8 @@ import { $workspaceFolders, addWorkspaceFolder, removeWorkspaceFolder } from "./
 import type { TerminalAgentState } from '../protocol/terminal.js'
 import { TransferConfirmationDetails } from "./transfer-confirmation.js"
 import { TransferBatchesPanel } from "./transfer-batches.js"
+import { 本轮产物 } from "./generated-strip.js"
+import { FileTurnContext } from "./change-hover.js"
 import {AnalysisDeliveryPanel} from './analysis-delivery.js'
 import {beginDelivery,deliverySelectionPaths} from './state/delivery.js'
 import {botRoomKey,updateBotRoom} from "./state/bot-room.js"
@@ -151,7 +153,7 @@ import { $子转录id, 收子转录推送, 看子agent, 放下不该看的子转
 import { 看团队, 放下不该看的团队格, $团队格会话 } from "./state/team-view.js"
 import { SubagentDock } from "./subagent-pane.js"
 import { $侧边会话id, $侧边能读主, $侧边团队, $侧边地方, 侧槽, 侧边地方键, 载入侧边, 挂进坞, 从坞拿下, 能进坞, 从坞表抹掉, 放进坞的做法, 换到主区的做法, 临时地方, 同处的会话, 在会话那一组 } from "./state/side-chat.js"
-import { 主槽, appendItem, $说过话 } from "./state/transcript.js"
+import { 主槽, appendItem, $说过话, $latestReplyId } from "./state/transcript.js"
 import { 回退这一轮, 找这句, 最后一句, $回退中, type 回退预览, type 回退回执 } from "./state/rewind.js"
 import { RewindDetail } from "./rewind.js"
 import type { 转录槽 } from "./state/transcript-slot.js"
@@ -1047,6 +1049,8 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
      * **对话恢复出来了，人却打不了字**。
      */
     void resyncSession(client, sessionId).then(() => {
+      // 续接后才有本轮修改的历史存档。过期订阅不能抢走新会话的清单请求。
+      if (sessionId === $activeSessionId.get()) void loadArtifacts(client, sessionId)
       // 直接调用而不是依赖上面的 `重取会话`：它定义在后面，
       // 而这个 effect 要早于它——**这三行就是它做的事**
       const pid = $activeProjectId.get()
@@ -1472,12 +1476,10 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   /** 焦点带一个递增计数：同一条产物再点一次也要重新进预览（同 path 的 state 不会触发更新） */
   const 产物焦点计数 = useRef(0)
   useEffect(() => {
-    if (!ready) return
     设产物焦点(undefined)
-    // **先清再拉**：不清的话，新会话的清单回来之前，坞里顶着的是上一段会话的产物
+    // 先清空旧清单，等上面的 resyncSession 续接完成再拉取。
     setArtifacts(undefined)
-    void loadArtifacts(client, sessionId)
-  }, [client, ready, sessionId])
+  }, [sessionId])
   const 重拉产物 = useCallback(() => loadArtifacts(client, sessionId), [client, sessionId])
   const openArtifact = useCallback((path: string) => {
     const sid = $activeSessionId.get()
@@ -1508,7 +1510,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
 
   /**
    * 图片产物的缩略图源（2026-08-27）：走 `读产物` 同一条 readFile，图片响应回 data URL，其余回 undefined。
-   * **失败一律回 undefined**（chip / 格子据此退回徽标 / 占位方块，绝不画断图）。身份跟着 `读产物` 稳定。
+   * **失败一律回 undefined**（产物面板显示占位方块）。身份跟着 `读产物` 稳定。
    */
   const 读产物缩略 = useCallback(
     async (path: string): Promise<string | undefined> => {
@@ -1547,6 +1549,15 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   const 当前工作区路径 = sessionId
     ? (tasks.find((t) => t.sessionId === sessionId)?.workspace ?? tasks.find((t) => t.sessionId === sessionId)?.scratchWorkspace)
     : undefined
+  const turnReview = useMemo(() => ({
+    workspace: 当前工作区路径,
+    open: openFile,
+    load: async (toolCallId: string, path: string) => {
+      if (!sessionId || $activeSessionId.get() !== sessionId) return undefined
+      const result = await client.get<{ diff?: string }>("readTurnDiff", { sessionId, toolCallId, path })
+      return $activeSessionId.get() === sessionId ? result.diff : undefined
+    },
+  }), [client, sessionId, openFile, 当前工作区路径])
   /** Bot room reads the same scoped files without changing the dock tenant. */
   const readBotArtifact = useCallback((path: string) => {
     return 读产物(botArtifactPreviewPath(path, 当前工作区路径, !!文件所在))
@@ -3674,6 +3685,11 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
    * ——那正是「看起来一切正常」的反面（2026-08-17 e2e 撞出来的）。
    */
   const [刷新令牌, 设刷新令牌] = useState(0)
+  // File writes can finish while the tree is already open. Refresh once the turn settles.
+  useEffect(() => {
+    if (!busy && artifacts && rightDockOpen && rightDockTenant === "files" && !文件所在)
+      设刷新令牌(n => n + 1)
+  }, [busy, artifacts, rightDockOpen, rightDockTenant, 文件所在])
   const 目录批次完成 = useCallback(() => 设刷新令牌(n => n + 1), [])
   const 确认上传 = useCallback((owner: NonNullable<typeof 文件所在>, target: string, sources: string[], folder = false) => {
     setConfirming({
@@ -4234,11 +4250,44 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   const deleteBrowserFile = (path: string) => { if (文件所在) 删一个(path); else { const relative = browserWorkspaceRelative(path); if (relative) 删一个(relative) } }
   const deleteBrowserDirectory = (path: string) => { if (文件所在) 删一个目录(path); else { const relative = browserWorkspaceRelative(path); if (relative) 删一个目录(relative) } }
 
+  // Use the same resolved project root as the tree, including symlinked workspaces.
+  const latestReplyId = useStore($latestReplyId)
+  const fileTurn = useMemo(() => {
+    if (busy || 文件所在 || !artifacts || !latestReplyId || !session || !browserProjectPath) return
+    const result = 本轮产物($items.get(), latestReplyId, artifacts, session.kind)
+    if (result.kind !== "some") return
+    const files = new Map<string, import("../protocol/entities.js").TurnChange | "new">()
+    for (const file of result.artifacts) {
+      if (file.exists !== false) files.set(absoluteFilePath(file.path, browserProjectPath), "new")
+    }
+    for (const change of result.changes ?? []) files.set(absoluteFilePath(change.path, browserProjectPath), change)
+    return { files, review: turnReview }
+  }, [busy, 文件所在, latestReplyId, session, artifacts, browserProjectPath, turnReview])
+
+  /**
+   * 文件那一片**只有一份实现，两个摆法**（2026-08-19）。
+   *
+   * 坞窄的时候上下摞（树在上、预览在下）；**拉宽之后横着分两栏——
+   * 左树、右预览**（08-19 先照 Codex 截图做成左预览右树，08-20 作者改成
+   * 左树右预览；两边理由在 `styles.css` 的 `.files-wide`）。
+   *
+   * ## 为什么**不**做成主区那一屏（我先做错了一版）
+   *
+   * 作者先选了「主区开一屏」，做出来之后当场否掉：
+   * *「其实我们不能在主区放图啊，我们要放到旁边的文件区域的旁边，
+   * 学习一下 codex。」* 而 e2e 也从另一头量到同一件事——
+   * 图从 317px 只变成 312px，因为坞还占着 377px。
+   * **两条都指向同一个结论：预览该长在树旁边，不该另开一屏。**
+   *
+   * 目录展开状态已按工作区和路径管理。只在身份变化时重挂，
+   * 切换单双栏时保留阅读位置、搜索与 PDF 实例。
+   */
   // 宽窄只改变布局；同一 owner 的阅读与滚动状态应继续留在原面板中。
   const 造文件面板 = (铺开: boolean) => (
     <CodeEditingContext.Provider value={codeEditing}>
+      <FileTurnContext.Provider value={fileTurn}>
       <FilesView
-        previewOpen={filePreviewOpen}
+        previewOpen={filePreviewOpen && !!selectedBrowserPath}
         navigation={browserNavigation}
         canModifyPath={browserCanModify}
         onClosePreview={() => {
@@ -4333,6 +4382,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
             }
           : {})}
       />
+      </FileTurnContext.Provider>
     </CodeEditingContext.Provider>
   )
 
@@ -6563,7 +6613,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 onOpenRoute={() => { 坞上位(); setRightDockTenant('route'); setRightDockOpen(true) }}
                 artifacts={artifacts}
                 onOpenArtifact={openArtifact}
-                loadThumb={读产物缩略}
+                turnReview={turnReview}
                 {...(当前任务 && !session.remote
                   ? /**
                      * **只给「选 / 换」，不给「改回普通对话」**（2026-08-13，
