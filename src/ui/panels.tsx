@@ -286,7 +286,7 @@ export function ContextPanel({ usage }: { usage: ContextUsage | undefined }) {
         {usage.model ? ` · ${usage.model}` : ""}
       </p>
       {usage.compactAt !== undefined && usage.contextWindow ? (
-        <p className="hint">{tf("到 {0} tokens 会自动压缩（给摘要留 {1}）", formatTokens(usage.compactAt), formatTokens(usage.contextWindow - usage.compactAt))}</p>
+        <p className="hint">{tf("到 {0} tokens 会自动压缩（预留 {1}）", formatTokens(usage.compactAt), formatTokens(usage.contextWindow - usage.compactAt))}</p>
       ) : null}
       {/* **这一行是整个面板的要害。** 不写清楚，人就会把下表当成 token 分解 */}
       <p className="hint">{t("下表按字节，不是 token")}</p>

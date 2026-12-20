@@ -93,6 +93,7 @@ import {
   SettingsManager,
   createSyntheticSourceInfo,
 } from "@earendil-works/pi-coding-agent"
+import { configureCompaction, reserveIncoming } from "./compaction-policy.js"
 import { StuckGuard, type GuardedCall } from "./stuck-guard.js"
 import { budgetToolResult } from "./tool-output.js"
 import { 提取案例字段 } from "../cases/results.js"
@@ -225,7 +226,7 @@ export interface NativeRuntimeOptions {
   terminals?: TerminalControl
   /**
    * 压缩参数的覆盖（2026-09-27）。**只在内存里改**（pi 的 `SettingsManager.applyOverrides`），不写 pi 的 `settings.json`
-   * （`setCompactionEnabled` 那一类会 `save()`，设计契约扫描拦着）。缺省 = 照 pi 的默认（留 16384 给摘要、保留最近 2 万 token）。
+   * （`setCompactionEnabled` 那一类会 `save()`，设计契约扫描拦着）。默认根据当前模型的窗口大小调整。
    * e2e 与 `dev:mock` 把 `keepRecentTokens` 设成 1——不然短对话「没有可压缩的」，手动压缩在那两处永远演不出来。
    */
   compaction?: { keepRecentTokens?: number; reserveTokens?: number }
@@ -2506,13 +2507,6 @@ export class NativeRuntime implements AgentRuntime {
         `Do not guess from environment variables or from earlier turns — ` +
         `the model can be switched mid-conversation and this line is always current.`,
     ]
-    /**
-     * 压缩覆盖**必须在 `resourceLoader.reload()` 之后**（2026-09-27 实测）：那一步里 pi 调 `settingsManager.reload()`，
-     * 从磁盘重新合并全局与项目设置，此前 `applyOverrides` 的东西一并冲掉——放在 `SettingsManager.create` 之后等于没设。
-     * 以后谁接 pi 的 `session.reload()`（它也调 `settingsManager.reload()`），之后要再设一次。
-     */
-    if (this.opts.compaction) settingsManager.applyOverrides({ compaction: { ...this.opts.compaction } })
-
     // Desktop Skills are supplied from the guarded catalog. Refreshing this
     // snapshot preserves the SDK session, command expansion and tool history.
     const refreshSkillResources = () => {
@@ -2563,6 +2557,8 @@ export class NativeRuntime implements AgentRuntime {
       noTools: "builtin" as const,
       customTools: 方案期包过的 as never,
     })
+
+    configureCompaction(session, this.opts.compaction)
 
     // Project presentation guidance at the request boundary, after queued user
     // messages have been delivered. SDK run prompts are snapshots; rebuilding
@@ -2789,6 +2785,7 @@ export class NativeRuntime implements AgentRuntime {
       this.设方案期(sessionId, value === "1")
     } else if (configId === "dawn.thinking") {
       await s.response.select(value)
+      configureCompaction(s.session, this.opts.compaction)
     } else {
       throw new Error(`原生会话没有这个开关：${configId}`)
     }
@@ -2928,7 +2925,7 @@ export class NativeRuntime implements AgentRuntime {
     }
 
     /**
-     * **pi 压缩上下文要出声**（2026-09-27，spec §1 a）。建会话用的是 `SettingsManager.create(…)`、没有任何覆盖，
+     * **pi 压缩上下文要出声**（2026-09-27，spec §1 a）。沿用 pi 的开关，
      * pi 的默认 `compaction.enabled` 是 true——它一直在自己压，而这两条此前落进下面的 `default: return`，转录里一个字都没有。
      * 手动（`compact()`）与自动（过线、超上限）走同一对事件；后端把它们收成转录里的一条 `compaction` 项。
      * **start 一到就发**（作者 2026-09-27：「压缩的时候，最起码要说一下，要压缩上下文了」）——不等压完。
@@ -3479,10 +3476,27 @@ ${描述}`
     // 记下这一轮，供 `waitForIdle` 等待。catch 就地挂上，所以它永不 reject
     // Even a greeting can be part of an image, goal, or controlled execution turn.
     s.response.begin(!图 && !execution && origin !== 'goal' && !this.taskScopes.has(sessionId))
-    const run = s.session
-      .prompt(data, { ...(图 ? { images: 图 } : {}), preflightResult: () => 起跑了() })
+    const stopEpoch = s.停止代
+    const cancelled = Symbol("cancelled before prompt")
+    const submit = async () => {
+      const restoreReserve = reserveIncoming(s.session, data, 图)
+      return s.session.prompt(data, {
+        ...(图 ? { images: 图 } : {}),
+        preflightResult: ok => {
+          restoreReserve?.()
+          起跑了()
+          // Pi can finish preflight after aborting auto-compaction and start
+          // a fresh agent run. Stop before it resets the abort flag.
+          if (ok && (s.停止代 !== stopEpoch || this.停中.has(sessionId) || this.sessions.get(sessionId) !== s)) {
+            throw cancelled
+          }
+        },
+      })
+    }
+    const run = submit()
       .catch((err: unknown) => {
         if (s.skillResources) s.dispatchedInputs.length = 0
+        if (err === cancelled) return
         const msg = err instanceof Error ? err.message : String(err)
         /**
          * **这一轮没做成**（2026-09-28 审查）：走带 `failed` 的 notice，不走 `output`——
@@ -3589,7 +3603,7 @@ ${描述}`
       ...(sample.contextWindow!==undefined?{contextWindow:sample.contextWindow}:{}),
       ...used,
       ...(() => {
-        // 自动压缩线：上限 − 留给摘要的那份（pi 的 `shouldCompact`：`contextTokens > contextWindow - reserveTokens`）
+        // 自动压缩线：上限 − 预留空间（pi 的 `shouldCompact`：`contextTokens > contextWindow - reserveTokens`）
         if (sample.contextWindow===undefined) return {}
         const 设 = s.session.settingsManager.getCompactionSettings(s.session.model)
         return 设.enabled ? { compactAt: Math.max(0, sample.contextWindow - 设.reserveTokens) } : {}
@@ -3938,6 +3952,7 @@ ${描述}`
       try {
         await s.session.setModel(model, { persist: true })
         s.response.modelChanged()
+        configureCompaction(s.session, this.opts.compaction)
       } catch (error) {
         sdkError = error
       } finally {

@@ -4,6 +4,7 @@ import {
   clampThinkingLevel, getCurrentTools, getSupportedThinkingLevels,
   type Api, type Model, type SimpleStreamOptions, type TranscriptContext,
 } from '@earendil-works/pi-ai'
+import { SUMMARY_OUTPUT_LIMIT } from './compaction-policy.js'
 import type {AgentSession, AgentSessionEvent} from '@earendil-works/pi-coding-agent'
 import {withTools} from './tool-demand.js'
 
@@ -114,6 +115,9 @@ export function responsePolicy(
   let eligible = false
 
   agent.streamFunction = (model, context, options) => {
+    if (session.isCompacting && options?.maxTokens && options.maxTokens > SUMMARY_OUTPUT_LIMIT) {
+      options = { ...options, maxTokens: SUMMARY_OUTPUT_LIMIT }
+    }
     const first = eligible
     eligible = false
     const canNarrow = localChat && !requiresTools()
