@@ -3,7 +3,7 @@ import type { Cell } from '../../protocol/notebook-cells.js'
 import type { KernelVariableContext } from '../../protocol/kernel-variable-context.js'
 import { atom, computed } from 'nanostores'
 import { t, tf } from '../i18n/index.js'
-import { isAbsoluteFilePath } from '../file-navigation.js'
+import { isAbsoluteFilePath, relativeFilePath } from '../file-navigation.js'
 import { scriptRuntimeIssue } from '../editor-runtime-diagnostic.js'
 import type { EditorCodeQuote, KernelPlotQuote } from './selection-quotes.js'
 import { plotRedrawSource, plotStyleSignature } from '../plot-redraw.js'
@@ -46,7 +46,14 @@ export type EditorTabLayout = {
   split?: EditorSplit | undefined
 }
 export const EMPTY_EDITOR_TAB_LAYOUT: EditorTabLayout = { pinned: [], hidden: [], order: [] }
+export function matchesScript(doc: CodeDocument, script: string | undefined): boolean {
+  if (!script || !doc.path) return false
+  return doc.path === script || doc.workspacePath === script ||
+    (!!doc.scope.cwd && relativeFilePath(doc.scope.cwd, doc.path) === script)
+}
+
 export interface CodeDocument {
+  workspacePath?: string | undefined
   id: string
   scope: EditorScope
   path?: string | undefined
@@ -79,7 +86,7 @@ interface EditorLocation { documentId: string; line: number; column: number }
 export interface EditorServices {
   read: (scope: EditorScope, path: string) => Promise<{ path: string; text: string; version: string }>
   save: (scope: EditorScope, path: string, text: string, expectedVersion: string | null) => Promise<{ path: string; version: string; bytes: number }>
-  run: (scope: EditorScope, language: 'python' | 'R', code: string, guard?: KernelVariableContext, expectedCellId?: string) => Promise<{ cellId: string }>
+  run: (scope: EditorScope, language: 'python' | 'R', code: string, guard?: KernelVariableContext, expectedCellId?: string, evidence?: {inputPaths: string[]} | {previewOnly: true}) => Promise<{ cellId: string }>
 }
 
 export function matchesRepairDraft(before: CodeDocument, live?: CodeDocument) {
@@ -411,7 +418,7 @@ export function createCodeEditorStore(services: EditorServices) {
       const canReload = !existing || (initial.get(id) === existing && !existing.saving && !existing.running && existing.text === existing.savedText)
       verify?.(!canReload && existing ? existing.text : loaded.text)
       if (canReload) {
-        put({ id, scope, path: loaded.path, text: loaded.text, savedText: loaded.text, version: loaded.version, language: pathLanguage(loaded.path), saving: false, running: false, outputOpen: existing?.outputOpen ?? false, lastRun: existing?.lastRun, lastEditLine: existing?.lastEditLine, reloadRevision: existing ? (existing.reloadRevision ?? 0) + 1 : 0 })
+        put({ id, scope, path: loaded.path, workspacePath: isAbsoluteFilePath(path) ? existing?.workspacePath : path, text: loaded.text, savedText: loaded.text, version: loaded.version, language: pathLanguage(loaded.path), saving: false, running: false, outputOpen: existing?.outputOpen ?? false, lastRun: existing?.lastRun, lastEditLine: existing?.lastEditLine, reloadRevision: existing ? (existing.reloadRevision ?? 0) + 1 : 0 })
       }
       if (requests.get(scope.key) === request) select(scope.key, id)
       return id
@@ -461,7 +468,7 @@ export function createCodeEditorStore(services: EditorServices) {
       patch(id, { saving: true, error: undefined })
       try {
         const result = await services.save(before.scope, path, before.text, before.version)
-        patch(id, { path: result.path, version: result.version, savedText: before.text, saving: false, language: before.path ? get(id).language : pathLanguage(result.path) })
+        patch(id, { path: result.path, workspacePath: before.path ? before.workspacePath : path, version: result.version, savedText: before.text, saving: false, language: before.path ? get(id).language : pathLanguage(result.path) })
       } catch (error) { patch(id, { saving: false, error: message(error) }); throw error }
     },
     async run(id: string, selection?: CodeSelection, ...guards: [guard?: KernelVariableContext, expectedCellId?: string]) {
@@ -481,7 +488,12 @@ export function createCodeEditorStore(services: EditorServices) {
       const start = performance.now()
       patch(id, { running: true, error: undefined, lastRun, outputOpen: true })
       try {
-        const result = await services.run(before.scope, before.language, code, ...guards)
+        // Selections and unsaved drafts cannot supersede a verified full run.
+        const evidence = selected || (before.path && before.savedText !== code)
+          ? { previewOnly: true as const } : before.path ? { inputPaths: [before.path] } : undefined
+        const result = evidence && !before.scope.owner.connectionId
+          ? await services.run(before.scope, before.language, code, guards[0], guards[1], evidence)
+          : await services.run(before.scope, before.language, code, ...guards)
         patch(id, { running: false, lastRun: { ...lastRun, cellId: result.cellId } })
         const execution: EditorExecution = {
           documentId: id, scopeKey: before.scope.key, cellId: result.cellId, language: before.language, at,

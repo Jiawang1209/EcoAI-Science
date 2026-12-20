@@ -1,3 +1,6 @@
+import { useContext as useAnalysisContext } from "react"
+import { AnalysisContext, interpretResult, StepOutputs } from "./analysis-steps.js"
+import { matchesScript } from "./state/code-editor.js"
 import { EditorCodeRename, type PreviewEditorRename } from './editor-code-rename.js'
 import { EditorCodeDebug, type DebugEditorScript } from './editor-code-debug.js'
 import { EditorCodeAnalysis, type AnalyzeEditorDraft } from './editor-code-analysis.js'
@@ -310,6 +313,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
   onInterrupt?: ((language: 'python' | 'R') => Promise<unknown>) | undefined
 }) {
   useStore($lang)
+  const analysis = useAnalysisContext(AnalysisContext)
   const docs = useStore(store.$documents), active = useStore(store.$active)
   const layouts = useStore(store.$tabLayouts)
   const wordWrap = useStore(store.$wordWrap)
@@ -386,6 +390,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
   const recoveryOpen = canRecover && openRecoveryFor === doc.id
   const rangeCount = doc.selection?.rangeCount ?? 1
   const multipleRanges = rangeCount > 1
+  const step = analysis?.steps.find(item => matchesScript(doc, item.script))
   const selected = !multipleRanges && Boolean(doc.selection && doc.selection.to > doc.selection.from)
   const runSelection = selected || multipleRanges
   const language = doc.language === 'python' || doc.language === 'R' ? doc.language : undefined
@@ -499,7 +504,20 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
         selection = execution.range
         next = execution.next
       }
-      await store.run(id, selection)
+      const whole = !selection || selection.from === selection.to
+      const source = analysis?.steps.find(item => matchesScript(draft, item.script))
+      if (analysis && whole && draft.path && (source || (draft.savedText === draft.text && /(?:^|\/)analysis\/scripts\/[^/]+\.(py|r)$/i.test(draft.path)))) {
+        if (!analysis.active() || draft.saving) throw Error(t("请在当前对话空闲时操作"))
+        if (draft.text !== draft.savedText) await store.save(id)
+        const disk = await store.readDisk(id)
+        const current = store.current(scopeKey)
+        if (!analysis.active() || current?.id !== id || current.text !== draft.text ||
+            current.savedText !== current.text || current.version !== disk.version || current.running || current.saving)
+          throw Error(t("文件内容或状态已变，请重新生成建议"))
+        await store.run(id)
+        const updated = (await analysis.refresh()).find(item => matchesScript(current, item.script))
+        if (updated && updated.execution !== source?.execution) void interpretResult(analysis, updated)
+      } else await store.run(id, selection)
       if (next !== undefined && view && state && currentScope.current === scopeKey && store.current(scopeKey)?.id === id &&
           views.current.get(id)?.current === view && view.state.doc === state.doc && view.state.selection.eq(state.selection)) {
         view.dispatch({ selection: EditorSelection.cursor(next), scrollIntoView: true })
@@ -958,6 +976,9 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
     {doc.outputOpen ? <section className="code-editor-output" aria-label={t("运行结果")}>
       <header>{doc.running && doc.lastRun && onInterrupt ? <Button size="sm" onClick={() => void onInterrupt(doc.lastRun!.language).catch(error => { if (currentId.current === doc.id) setLocalError(String(error)) })}>{t("中断")}</Button> : null}</header>
       {doc.running ? <p role="status">{t("正在当前会话内核中执行…")}</p> : null}
+      {analysis && step && !step.failed && doc.savedText === doc.text && !doc.running && !step.stale &&
+        step.version === doc.version && !doc.lastRun?.selection ?
+        <div className="ce-results"><StepOutputs key={step.execution} links={analysis} step={step} /></div> : null}
       <ScriptExecutionHistory key={doc.id} store={store} documentId={doc.id} cells={cells} />
       {!doc.lastRun ? <p className="hint">{t("运行后在这里查看输出")}</p> : null}
       <KernelPlotGallery key={scopeKey} cells={cells} />

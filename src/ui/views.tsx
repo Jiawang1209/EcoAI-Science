@@ -113,7 +113,8 @@ import { t, tf, msgid, $lang } from "./i18n/index.js"
 import { SideSash } from "./sash.js"
 import { EnhanceControl, type EnhanceMode, type EnhanceOutcome } from "./enhance.js"
 import { 按类分组 } from "./agent-groups.js"
-import { GeneratedStrip, 本轮产物, type 轮产物 } from "./generated-strip.js"
+import { AnalysisRows } from "./analysis-steps.js"
+import { toolsForReply, GeneratedStrip, 本轮产物, type 轮产物 } from "./generated-strip.js"
 import { 分组转录, 汇总工具组, 工具组人话 } from "./tool-group.js"
 import { 会话提到的案例, type 本轮案例 } from "./case-cards.js"
 import { 案例卡片们 } from "./case-cards-view.js"
@@ -5231,7 +5232,7 @@ export function ConversationView({
                       onPickCase: 行回调.onPickCase,
                     })}
                 {...(artifacts && onOpenArtifact && item.type === "turn" && item.who === "agent" && item.final
-                  ? { generated: 本轮产物(items, item.id, artifacts, session.kind, 下标), onOpenArtifact, turnReview }
+                  ? { analysisTools: artifacts.analysisSteps?.length ? toolsForReply(items, item.id, 下标) : undefined, generated: 本轮产物(items, item.id, artifacts, session.kind, 下标), onOpenArtifact, turnReview }
                   : {})}
                 {...(disabled
                   ? {}
@@ -6210,6 +6211,9 @@ function 行props相同(a: 行Props, b: 行Props): boolean {
   for (const k of 键) {
     if (k === "generated") {
       if (!同产物(a.generated, b.generated)) return false
+    } else if (k === "analysisTools") {
+      if (a.analysisTools?.size !== b.analysisTools?.size) return false
+      if (a.analysisTools) for (const id of a.analysisTools) if (!b.analysisTools?.has(id)) return false
     } else if (k === "cases") {
       if (!同案例(a.cases, b.cases)) return false
     } else if (a[k] !== b[k]) return false
@@ -6255,6 +6259,7 @@ function TranscriptRowImpl({
   rewindBlocked,
   onOpenWeb,
   generated,
+  analysisTools,
   onOpenArtifact,
   turnReview,
   loadLocalImage,
@@ -6294,6 +6299,7 @@ function TranscriptRowImpl({
   /** 「照这篇做」替人发的那句话。**不给 = 此刻不能发**（agent 在忙 / 只读）——按钮照画、灰着 */
   onPickCase?: ((text: string) => void) | undefined
   /** 这一轮的产物（2026-08-26）：只有说完的 agent 轮才有；两个一起给才画产物条 */
+  analysisTools?: Set<string> | undefined
   generated?: 轮产物 | undefined
   onOpenArtifact?: ((path: string) => void) | undefined
   turnReview?: import("./turn-changes.js").TurnReview | undefined
@@ -6630,6 +6636,7 @@ function TranscriptRowImpl({
          */}
       </div>
       {/** **这一轮生成了什么**（2026-08-26）：紧贴气泡下面，点一条进坞的「产物」格 */}
+      {analysisTools && <AnalysisRows tools={analysisTools} />}
       {generated && onOpenArtifact ? <GeneratedStrip 产物={generated} onOpen={onOpenArtifact} review={turnReview} /> : null}
       {mine && (回显 || !item.final) ? <div className="turn-actions">{时间}</div> : null}
 

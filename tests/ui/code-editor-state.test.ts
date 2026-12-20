@@ -58,10 +58,21 @@ describe('conversation code document lifecycle', () => {
     expect(api.save).toHaveBeenCalledWith(scope, 'analysis.py', 'print(42)', null)
   })
 
+  it('only links a whole saved script to its analysis evidence', async () => {
+    const api = services(), store = createCodeEditorStore(api)
+    const id = await store.openFile(scope, 'a.py')
+    const doc = store.current(scope.key)!
+    await store.run(id)
+    expect(api.run).toHaveBeenLastCalledWith(scope, 'python', doc.text, undefined, undefined, {inputPaths:[doc.path]})
+    store.edit(id,'print(2)')
+    await store.run(id)
+    expect(api.run).toHaveBeenLastCalledWith(scope, 'python', 'print(2)', undefined, undefined, {previewOnly:true})
+  })
+
   it('runs only selected code in the original session and preserves the exact executed snapshot', async () => {
     const api = services(), store = createCodeEditorStore(api), id = store.openSource(scope, 'c', 'x = 1\nprint(x)', 'python')
     await store.run(id, { from: 6, to: 14, text: 'print(x)' })
-    expect(api.run).toHaveBeenCalledWith(scope, 'python', 'print(x)')
+    expect(api.run).toHaveBeenCalledWith(scope, 'python', 'print(x)', undefined, undefined, {previewOnly:true})
     expect(store.current(scope.key)?.lastRun).toMatchObject({ cellId: 'cell-a', code: 'print(x)', snapshot: 'x = 1\nprint(x)', selection: true })
     store.edit(id, 'x = 2\nprint(x)')
     expect(store.current(scope.key)?.lastRun?.snapshot).toBe('x = 1\nprint(x)')

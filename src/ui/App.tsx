@@ -1,3 +1,5 @@
+import { AnalysisContext, $readings, type AnalysisSession } from "./analysis-steps.js"
+import { matchesScript } from "./state/code-editor.js"
 import { PublishAnalysis } from "./publish-analysis.js"
 import { isProjectScript } from '../protocol/script-content-search.js'
 import { 待存附件, 换写附件引用 } from '../files/attachment-names.js'
@@ -3980,7 +3982,8 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   const codeEditor = useMemo(() => createCodeEditorStore({
     read: (scope, path) => client.get('readCodeDocument', { ...scope.owner, path: editorDocumentPath(scope, path) }),
     save: (scope, path, text, expectedVersion) => client.get('saveCodeDocument', { ...scope.owner, path: editorDocumentPath(scope, path), text, expectedVersion }),
-    run: (scope, language, code, variableGuard, expectedCellId) => client.get('runInKernel', {
+    run: (scope, language, code, variableGuard, expectedCellId, evidence) => client.get('runInKernel', {
+      ...evidence,
       sessionId: scope.sessionId!, language, code, ...(variableGuard ? { variableGuard } : {}),
       ...(expectedCellId !== undefined ? { expectedCellId } : {}),
     }),
@@ -4010,7 +4013,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   const editorScope: EditorScope | undefined = browserOwner ? {
     key: JSON.stringify([sessionId, projectId, 文件所在?.connectionId, 文件所在?.cwd, 当前工作区路径 ?? currentWorkspace]),
     owner: browserOwner, sessionId, kind: session?.kind,
-    label: 文件所在?.label ?? t("本机"), cwd: 文件所在?.cwd,
+    label: 文件所在?.label ?? t("本机"), cwd: 文件所在 ? 文件所在.cwd : 当前工作区路径,
   } : undefined
   const editorScopeRef = useRef(editorScope); editorScopeRef.current = editorScope
   const currentRepairCell: ChatResultRepairPort['current'] = cell => {
@@ -4316,6 +4319,24 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
    * 切换单双栏时保留阅读位置、搜索与 PDF 实例。
    */
   // 宽窄只改变布局；同一 owner 的阅读与滚动状态应继续留在原面板中。
+  const readingJobs = useStore($readings)
+  const analysis: AnalysisSession | undefined = editorScope && sessionId && session?.kind === "native" &&
+    !文件所在 && projects.some(p => p.projectId === projectId && !p.temporary) ? {
+      store: codeEditor, scope: editorScope, steps: artifacts?.analysisSteps ?? [], read: 读产物,
+      active: () => editorScopeRef.current?.key === editorScope.key &&
+        $activeSessionId.get() === sessionId && !$回合进行中.get(),
+      refresh: async () => {
+        if (editorScopeRef.current?.key !== editorScope.key) return []
+        await loadArtifacts(client, sessionId)
+        return editorScopeRef.current?.key === editorScope.key ? $artifacts.get()?.analysisSteps ?? [] : []
+      },
+      interpret: async execution => {
+        await client.get("interpretAnalysis", {sessionId, execution})
+        if (editorScopeRef.current?.key !== editorScope.key) return
+        void loadContextUsage(client, sessionId)
+        await loadArtifacts(client, sessionId)
+      },
+    } : undefined
   const 造文件面板 = (铺开: boolean) => (
     <CodeEditingContext.Provider value={codeEditing}>
       <FileTurnContext.Provider value={fileTurn}>
@@ -4324,13 +4345,13 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           (artifacts?.hasProjectAnalysis || artifacts?.analysisSteps?.length) &&
           projects.some(p => p.projectId === projectId && !p.temporary) ?
           <PublishAnalysis key={sessionId} stale={!!artifacts?.analysisSteps?.some(step => step.stale)}
-            disabled={busy || session.state === "exited" || Boolean(sessionRecovery[sessionId]?.pending || sessionRecovery[sessionId]?.error)}
+            disabled={busy || !!artifacts.analysisSteps?.some(step => readingJobs[step.execution]?.pending) || session.state === "exited" || Boolean(sessionRecovery[sessionId]?.pending || sessionRecovery[sessionId]?.error)}
             generate={async () => {
               if (editorScopeRef.current?.key !== editorScope.key || $activeSessionId.get() !== sessionId) return
               for (const doc of Object.values(codeEditor.$documents.get())) {
                 if (doc.scope.key !== editorScope.key) continue
                 if (doc.running || doc.saving || (doc.path && doc.text !== doc.savedText &&
-                    artifacts.analysisSteps?.some(step => step.script && absoluteFilePath(step.script, browserProjectPath) === absoluteFilePath(doc.path!, browserProjectPath))))
+                    artifacts.analysisSteps?.some(step => matchesScript(doc, step.script) || (step.script && absoluteFilePath(step.script, browserProjectPath) === absoluteFilePath(doc.path!, browserProjectPath)))))
                   throw Error(t("代码或输入已修改，结果待更新"))
               }
               const { path } = await client.get<{path:string}>("generateAnalysisReport", { sessionId })
@@ -5978,7 +5999,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 设向导中(false)
               }}
             />) : null
-  return (<PdfReadingProvider client={client} scope={pdfReadingScope} root={ownerWorkspacePath} sessionId={sessionId} onMainAsk={askPdfInMain} onSideAsk={askSelectionInSide} onOpen={path => { if (selectedBrowserPath === path && fileContent?.kind === "pdf") { 点开文件面板(); setFilePreviewOpen(true) } else openBrowserFile(path) }} onError={fail}><>
+  return (<AnalysisContext.Provider value={analysis}><PdfReadingProvider client={client} scope={pdfReadingScope} root={ownerWorkspacePath} sessionId={sessionId} onMainAsk={askPdfInMain} onSideAsk={askSelectionInSide} onOpen={path => { if (selectedBrowserPath === path && fileContent?.kind === "pdf") { 点开文件面板(); setFilePreviewOpen(true) } else openBrowserFile(path) }} onError={fail}><>
     {appPage === 'home' ? <div className="app-shell app-home-shell" inert={显示向导} aria-hidden={显示向导}>
       <AppHome client={client} projects={projects} connections={connections} onProjectsLoaded={setProjects} ready={ready}
         onCreateProject={() => setHomeProjectDialog({ revision: appPageRevision() })}
@@ -7409,5 +7430,5 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
       />
     </div>
     {setupWizard}
-  </></PdfReadingProvider>)
+  </></PdfReadingProvider></AnalysisContext.Provider>)
 }

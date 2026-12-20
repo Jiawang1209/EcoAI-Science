@@ -33,15 +33,10 @@ export type 轮产物 =
   | { kind: "unknown"; reason: "invisible_agent" | "not_observed" | "load_failed"; error?: string }
   | { kind: "some"; artifacts: Artifact[]; unknownCount: number; changes?: TurnChange[] }
 
-/** `endIndex`：调用方在 `items.map` 里已经知道下标时传进来，省一次 `findIndex`；给错了（那一格不是这条 turn）就回退去找 */
-export function 本轮产物(items: readonly TranscriptItem[], agentTurnId: string, list: ArtifactList, sessionKind: string, endIndex?: number): 轮产物 {
-  // pty / cli 的工具不经我们的包装器，看不见；acp 借手时走我们的工具，按账本算
-  if (sessionKind === "pty" || sessionKind === "cli") return { kind: "unknown", reason: "invisible_agent" }
-  // 清单取失败时 `sync.ts` 落的是空清单 + error：空清单是「确认没有」，这里不能照它算成 none
-  if (list.error !== undefined) return { kind: "unknown", reason: "load_failed", error: list.error }
+export function toolsForReply(items: readonly TranscriptItem[], agentTurnId: string, endIndex?: number) {
   // `endIndex` 只用来省一次 findIndex 定位这条 agent turn；段的扫描本来就是线性的，没有对应的优化可省
   const idx = endIndex !== undefined && items[endIndex]?.id === agentTurnId ? endIndex : items.findIndex((i) => i.id === agentTurnId)
-  if (idx < 0) return { kind: "none" }
+  if (idx < 0) return new Set<string>()
 
   // 段边界：上一条 user turn（不含）到下一条 user turn（不含）或数组末尾
   let segStart = -1
@@ -70,13 +65,23 @@ export function 本轮产物(items: readonly TranscriptItem[], agentTurnId: stri
       break
     }
   }
-  if (lastAgentIdx !== idx) return { kind: "none" }
+  if (lastAgentIdx !== idx) return new Set<string>()
 
   const 本轮工具 = new Set<string>()
   for (let i = segStart + 1; i < segEnd; i++) {
     const it = items[i]!
     if (it.type === "tool") 本轮工具.add(it.id)
   }
+  return 本轮工具
+}
+
+/** `endIndex`：调用方在 `items.map` 里已经知道下标时传进来，省一次 `findIndex`；给错了（那一格不是这条 turn）就回退去找 */
+export function 本轮产物(items: readonly TranscriptItem[], agentTurnId: string, list: ArtifactList, sessionKind: string, endIndex?: number): 轮产物 {
+  // pty / cli 的工具不经我们的包装器，看不见；acp 借手时走我们的工具，按账本算
+  if (sessionKind === "pty" || sessionKind === "cli") return { kind: "unknown", reason: "invisible_agent" }
+  // 清单取失败时 `sync.ts` 落的是空清单 + error：空清单是「确认没有」，这里不能照它算成 none
+  if (list.error !== undefined) return { kind: "unknown", reason: "load_failed", error: list.error }
+  const 本轮工具 = toolsForReply(items, agentTurnId, endIndex)
   if (本轮工具.size === 0) return { kind: "none" }
   const artifacts = list.artifacts.filter((a) => a.bornToolCallId && 本轮工具.has(a.bornToolCallId))
   const unknownCount = list.unknown.filter((u) => u.toolCallId && 本轮工具.has(u.toolCallId)).length
