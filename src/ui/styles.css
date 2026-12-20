@@ -11204,3 +11204,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 
 .code-selection-actions .btn { white-space: nowrap; }
 .code-explanation { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 34vh; overflow: auto; }
+
+.ce-deps { border-top: var(--dawn-hairline) solid var(--dawn-stroke-4); }
+.ce-deps > div,.ce-deps strong { flex-basis: 100%; overflow-wrap: anywhere; }
+.ce-deps strong { color: var(--dawn-warning); }

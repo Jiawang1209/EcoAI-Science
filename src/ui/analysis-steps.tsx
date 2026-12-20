@@ -99,3 +99,62 @@ export function StepOutputs({step,links}:{step:AnalysisStep;links:AnalysisSessio
       <tbody>{f.table.rows.slice(0,8).map((row,k)=><tr key={k}>{row.map((v,j)=><td key={j}>{v}</td>)}</tr>)}</tbody>
     </table>{(f.table.rows.length>8||f.table.truncated) && <p className="hint">{t("仅展示部分数据")}</p>}</div> : null)}</>
 }
+
+export function affectedSteps(step:AnalysisStep, steps:readonly AnalysisStep[]) {
+  const affected = new Set([step.execution])
+  return steps.filter(next => {
+    if (!next.stale || !next.dependencies.some(id => affected.has(id))) return false
+    affected.add(next.execution)
+    return true
+  })
+}
+
+export async function updateDependencies(api: AnalysisSession, pending: readonly AnalysisStep[]) {
+  const {store,scope} = api
+  const changed = () => Error(t("下游脚本已修改，请先核对并单独运行"))
+  const incomplete = () => Error(t("步骤未完成，已停止后续更新"))
+  const checkActive = () => { if (!api.active()) throw Error(t("请在当前对话空闲时操作")) }
+  checkActive()
+  let steps = await api.refresh()
+  for (const next of pending) {
+    checkActive()
+    const current = steps.find(s => s.execution === next.execution)
+    if (!current || !next.script || !next.version || current.script !== next.script || current.version !== next.version) throw changed()
+    // A rerun can restore the exact original bytes and make later results current again.
+    if (!current.stale) continue
+    if (current.dependencies.some(id => !steps.some(s => s.execution === id && !s.stale && !s.failed))) throw incomplete()
+    const id = await store.openFile(scope, next.script, undefined, false)
+    const doc = store.$documents.get()[id]
+    if (!doc || doc.version !== next.version || doc.text !== doc.savedText || doc.running || doc.saving ||
+        (await store.readDisk(id)).version !== next.version || store.$documents.get()[id] !== doc) throw changed()
+    checkActive()
+    await store.run(id)
+    checkActive()
+    steps = await api.refresh()
+    const updated = steps.find(s => s.script === next.script)
+    if (!updated || updated.execution === next.execution || updated.failed || updated.stale) throw incomplete()
+    void interpretResult(api, updated)
+  }
+}
+
+export function Dependencies({step, api, disabled}: {step: AnalysisStep; api: AnalysisSession; disabled: boolean}) {
+  const [running, setRunning] = useState(false)
+  const [error, setError] = useState("")
+  const pending = affectedSteps(step, api.steps)
+  if (!pending.length && !error && !running) return null
+  return <div className="ce-deps">
+    {pending.length > 0 && <>
+      <strong>{t("待更新")}</strong>
+      {pending.map(s => <div key={s.execution}>{s.script ?? s.title}</div>)}
+      <Button size="sm" disabled={disabled || running || pending.some(s => !s.script || !s.version)}
+        onClick={async () => {
+          setRunning(true)
+          setError("")
+          try { await updateDependencies(api, pending) }
+          catch (e) { setError(e instanceof Error ? e.message : String(e)) }
+          finally { setRunning(false) }
+        }}>{running ? t("正在更新步骤…") : t("更新受影响的步骤")}</Button>
+    </>}
+    {error && <p role="alert">{error}</p>}
+  </div>
+}

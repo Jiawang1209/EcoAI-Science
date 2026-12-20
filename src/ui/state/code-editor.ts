@@ -412,8 +412,8 @@ export function createCodeEditorStore(services: EditorServices) {
       }
       return get(before.id)
     },
-    async openFile(scope: EditorScope, path: string, verify?: (text: string) => void) {
-      const request = ticket(scope.key)
+    async openFile(scope: EditorScope, path: string, verify?: (text: string) => void, activate = true) {
+      const request = activate ? ticket(scope.key) : requests.get(scope.key)
       const initial = new Map(Object.values($documents.get()).filter(d => d.scope.key === scope.key).map(d => [d.id, d]))
       const loaded = await services.read(scope, path)
       const existing = Object.values($documents.get()).find(d => d.scope.key === scope.key && d.path === loaded.path)
@@ -425,7 +425,7 @@ export function createCodeEditorStore(services: EditorServices) {
       if (canReload) {
         put({ id, scope, path: loaded.path, workspacePath: isAbsoluteFilePath(path) ? existing?.workspacePath : path, text: loaded.text, savedText: loaded.text, version: loaded.version, language: pathLanguage(loaded.path), saving: false, running: false, outputOpen: existing?.outputOpen ?? false, lastRun: existing?.lastRun, lastEditLine: existing?.lastEditLine, reloadRevision: existing ? (existing.reloadRevision ?? 0) + 1 : 0 })
       }
-      if (requests.get(scope.key) === request) select(scope.key, id)
+      if (activate && requests.get(scope.key) === request) select(scope.key, id)
       return id
     },
     edit(id: string, text: string, lastEditLine?: number) {

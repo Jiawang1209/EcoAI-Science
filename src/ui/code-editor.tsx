@@ -1,6 +1,6 @@
 import { CodeSelectionActions, type SelectionCommands } from "./code-selection-actions.js"
 import { useContext as useAnalysisContext } from "react"
-import { AnalysisContext, interpretResult, StepOutputs } from "./analysis-steps.js"
+import { AnalysisContext, Dependencies, interpretResult, StepOutputs } from "./analysis-steps.js"
 import { matchesScript } from "./state/code-editor.js"
 import { EditorCodeRename, type PreviewEditorRename } from './editor-code-rename.js'
 import { EditorCodeDebug, type DebugEditorScript } from './editor-code-debug.js'
@@ -996,6 +996,8 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
       {analysis && step && !step.failed && doc.savedText === doc.text && !doc.running && !step.stale &&
         step.version === doc.version && !doc.lastRun?.selection ?
         <div className="ce-results"><StepOutputs key={step.execution} links={analysis} step={step} /></div> : null}
+      {analysis && step && <Dependencies key={doc.id} api={analysis} step={step}
+        disabled={step.failed || step.stale || doc.saving || doc.running || doc.text !== doc.savedText || doc.version !== step.version} />}
       <ScriptExecutionHistory key={doc.id} store={store} documentId={doc.id} cells={cells} />
       {!doc.lastRun ? <p className="hint">{t("运行后在这里查看输出")}</p> : null}
       <KernelPlotGallery key={scopeKey} cells={cells} />
