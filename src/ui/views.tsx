@@ -5191,6 +5191,8 @@ export function ConversationView({
                         onOpenFile={onOpenReference} onOpenArtifact={onOpenArtifact}/> : undefined}/>
                   }}/>
               </> : null
+              const previous = 可见块[visibleIndex - 1]
+              const priorOutput = previous?.kind === "item" && previous.item.type === "kernelOutput" ? previous.item : undefined
               const body = 块.kind === "group" ? (
                 <ToolGroupRow
                   tools={块.tools}
@@ -5201,6 +5203,9 @@ export function ConversationView({
                 item={item}
                 {...(item.type === "turn" && 思考归属.has(item.id) ? { hideThinking: true } : {})}
                 {...(item.type === "turn" && item.who === "agent" && 可见过程.some(group => group.agentTurnIds.includes(item.id)) ? { hideIdentity: true } : {})}
+                {...(item.type === "kernelOutput" && priorOutput && item.id !== 搜索命中id &&
+                  item.language === priorOutput.language && item.kernelInstanceId === priorOutput.kernelInstanceId &&
+                  item.kernelRevision === priorOutput.kernelRevision ? {continuedOutput: true} : {})}
                 {...(item.id === 搜索命中id ? { 搜索命中: true } : {})}
                 agentId={agentLabel ? agentLabel(session.agentId) : session.agentId}
                 currentKernel={kernelInstanceId}
@@ -6243,6 +6248,7 @@ function TranscriptRowImpl({
   currentKernels,
   onResend,
   hideThinking,
+  continuedOutput,
   hideIdentity,
   onBranch,
   onRewind,
@@ -6306,6 +6312,7 @@ function TranscriptRowImpl({
   onResend?: ((text: string, original?: string) => void) | undefined
   /** 已完成轮在简洁模式收纳思考时使用；只隐藏过程字段，答复正文仍留在行内 */
   hideThinking?: boolean | undefined
+  continuedOutput?: boolean
   hideIdentity?: boolean | undefined
   /**
    * 回到这句之前（2026-09-27）。**不给就不画**；给了就每句自己说的话下面常驻一颗，**带字**——悬停才出现的等于不存在，
@@ -6342,7 +6349,7 @@ function TranscriptRowImpl({
     return <SubagentChips item={item} onOpen={onOpenSubagent ? (i) => onOpenSubagent(toolCallId, i) : undefined} />
   }
   if (item.type === "kernelOutput") {
-    return <KernelOutputRow item={item} currentKernel={currentKernel} currentKernels={currentKernels} />
+    return <KernelOutputRow item={item} showSource={!continuedOutput} currentKernel={currentKernel} currentKernels={currentKernels} />
   }
   // 笔记本（2026-08-26）：笔记本里有完整 cell，对话里只留一行痕迹（没有不可见的行动）
   if (item.type === "cell") {
@@ -6777,11 +6784,13 @@ function CellNoteRow({ item }: { item: Extract<TranscriptItem, { type: "cell" }>
  * **ANSI 字节流里的输出不可查询、不可溯源、不可审计**。
  */
 export function KernelOutputRow({
+  showSource = false,
   item,
   currentKernel,
   currentKernels,
   interrupted,
 }: {
+  showSource?: boolean
   item: Extract<TranscriptItem, { type: "kernelOutput" }>
   currentKernel?: string | undefined
   currentKernels?: readonly KernelState[] | undefined
@@ -6805,23 +6814,11 @@ export function KernelOutputRow({
     ? currentKernels?.find(k => k.language === item.language)?.kernelInstanceId
     : currentKernel
   const stale = instance !== undefined && item.kernelInstanceId !== instance
-  /**
-   * **这条输出是哪台内核吐的**（②，作者要的徽标）。
-   *
-   * 只有「普通对话挂内核」那条路会带 `language`——一段对话可以同时挂
-   * Python 与 R，不标的话两台的输出混在一起就没有判据。
-   * **`kind: kernel` 那条既有的路不填，于是这里什么都不画**，与从前一模一样。
-   */
-  const 来源 =
-    item.language === "python" ? (
-      <span className="kout-lang" title={t("Python 内核")}>
-        <Python图标 className="kout-lang-icon" />
-      </span>
-    ) : item.language === "R" ? (
-      <span className="kout-lang" title={t("R 内核")}>
-        <R图标 className="kout-lang-icon" />
-      </span>
-    ) : null
+  const 来源 = showSource && item.language ? (
+    <div className="kout-lang" title={item.language === "R" ? t("R 内核") : t("Python 内核")}>
+      {tf("{0} 内核输出", item.language === "R" ? "R" : "Python")}
+    </div>
+  ) : null
 
   const 陈旧记号 = stale ? (
     <p className="kout-stale">
