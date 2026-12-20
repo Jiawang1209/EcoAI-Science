@@ -6363,7 +6363,10 @@ function TranscriptRowImpl({
   }
   // 笔记本（2026-08-26）：笔记本里有完整 cell，对话里只留一行痕迹（没有不可见的行动）
   if (item.type === "cell") {
-    return <CellNoteRow item={item} />
+    return <>
+      <CellNoteRow item={item} />
+      {item.runId && item.status !== "running" && <AnalysisRows run={item.runId} />}
+    </>
   }
   // 压缩标记（2026-09-27，spec §2.3）：一条分界线，不是发言、不是工具
   if (item.type === "compaction") {

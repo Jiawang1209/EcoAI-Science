@@ -63,13 +63,16 @@ function Reading({step,links}:{step:AnalysisStep;links:AnalysisSession}) {
 }
 
 
-export function AnalysisRows({tools}: {tools: Set<string>}) {
+// A saved script started in the editor has no tool call. Keep its first
+// notebook run as the anchor even when a later execution replaces the result.
+export function AnalysisRows(anchor: {tools: Set<string>} | {run: string}) {
   const api = useContext(AnalysisContext)
   const editing = useContext(CodeEditingContext)
   if (!api || !editing) return null
   return <>{api.steps.map(step => {
     const { script, tool } = step
-    if (!script || !tool || !tools.has(tool)) return null
+    if (!script) return null
+    if ("tools" in anchor ? !tool || !anchor.tools.has(tool) : tool || step.run !== anchor.run) return null
     return <section className="conversation-script" key={step.execution}>
       <Button className="conversation-script-head" variant="ghost" onClick={() => editing.openFile(script)}>
         <代码文件图标/><strong>{script.split("/").pop()}</strong>
