@@ -24,6 +24,7 @@ export async function openEditorFile(store: CodeEditorStore, scope: EditorScope,
 
 /** Association survives closing the editor; entering another script editor replaces its target. */
 export function LinkedScript({ store, scopeKey, onOpen, onEnd, placement = 'editor' }: { store: CodeEditorStore; scopeKey: string; onOpen: () => void; onEnd?: (() => void) | undefined; placement?: 'editor' | 'header' | undefined }) {
+  const active = useStore(store.$active)
   const links = useStore(store.$linkedScripts)
   const docs = useStore(store.$documents)
   const requests = useStore(store.$editRequests)
@@ -35,6 +36,7 @@ export function LinkedScript({ store, scopeKey, onOpen, onEnd, placement = 'edit
   const draft = doc?.scope.sessionId ? drafts[doc.scope.sessionId] ?? '' : ''
   const matches = pendingScriptEdits(requests, scopeKey, draft)
   const pending = matches.length === 1 ? matches[0] : undefined
+  const compact = placement === 'editor' && active[scopeKey] === link.documentId && !pending
   const label = pending?.label ?? doc?.path ?? (doc?.draftPath?.trim() || link.label)
   return <div className={`linked-script linked-script--${placement}`} aria-label={t("会话关联脚本")} aria-description={t("发送时附上最新草稿 · 修改先审阅")}>
     {placement === 'editor' ? <span>{t("正在修改")}</span> : null}
@@ -49,7 +51,9 @@ export function LinkedScript({ store, scopeKey, onOpen, onEnd, placement = 'edit
         onOpen()
       }
       catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)) }
-    }}>{label.split(/[\\/]/).pop() || t("未保存脚本")}{pending ? ' · L' + (pending.selection.fromLine ?? 1) : ''}</Button>
+    }}>{compact && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5m2 6a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/>
+    </svg>}<span className={compact ? "sr-only" : undefined}>{label.split(/[\\/]/).pop() || t("未保存脚本")}{pending ? ' · L' + (pending.selection.fromLine ?? 1) : ''}</span></Button>
     {placement === 'editor' ? <Button variant="ghost" size="inline" onClick={() => { store.unlinkScript(scopeKey); setError(undefined); onEnd?.() }}>{t("结束脚本联动")}</Button> : null}
     {error ? <p className="field-error" role="alert">{error}</p> : null}
   </div>
