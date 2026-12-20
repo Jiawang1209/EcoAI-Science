@@ -11037,3 +11037,25 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 }
 .change-hover p { margin: var(--dawn-space-3); }
 .change-hover .diff { overflow: auto; overscroll-behavior: contain; border-radius: 0; font-size: var(--dawn-fs-sub); }
+
+.files-where .project-actions .row-more { opacity: 1; }
+.files-where > [role="group"]:has(> .project-actions) { margin-inline-start: auto; }
+.layout-empty { padding-block: var(--dawn-space-3); }
+.layout-dialog .project-target { margin: 0 0 var(--dawn-space-3); }
+.layout-dialog .field-error { overflow-wrap: anywhere; }
+.layout-notes:not(:has(details)) { display: none; }
+.layout-notes { border-top: var(--dawn-hairline) solid var(--dawn-stroke-3); padding-top: var(--dawn-space-2); margin: var(--dawn-space-3) 0 var(--dawn-space-1); }
+.layout-notes summary { color: var(--dawn-text-2); font-size: var(--dawn-fs-sub); cursor: pointer; padding-block: var(--dawn-space-1); overflow-wrap: anywhere; }
+.layout-notes pre { font-size: var(--dawn-fs-meta); color: var(--dawn-text-2); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; line-height: 1.65; padding: var(--dawn-space-3); border-radius: var(--dawn-radius-sm); background: var(--dawn-surface-input); }
+.layout-paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: var(--dawn-space-3); font-size: var(--dawn-fs-sub); margin: var(--dawn-space-3) 0; }
+.layout-paths section { min-width: 0; }
+.layout-paths ul { list-style: none; margin: var(--dawn-space-2) 0 0; padding: 0; }
+.layout-paths li, .layout-ready { display: flex; align-items: center; gap: var(--dawn-space-2); padding-block: var(--dawn-space-1); }
+.layout-paths code { overflow-wrap: anywhere; font-size: var(--dawn-fs-sub); color: var(--dawn-text-2); }
+.layout-paths svg, .layout-ready { flex-shrink: 0; color: var(--dawn-accent); }
+@media (max-height: 840px) {
+  .project-dialog:has(.project-science-trigger[aria-expanded="true"]) { padding-block: var(--dawn-space-4); }
+  .project-dialog:has(.project-science-trigger[aria-expanded="true"]) .field { margin-bottom: var(--dawn-space-2); }
+  .project-science-preview { padding: var(--dawn-space-3); margin-top: var(--dawn-space-2); }
+  .project-science-preview-head { margin-bottom: var(--dawn-space-2); }
+}

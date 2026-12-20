@@ -205,6 +205,7 @@ describe("操作注册表", () => {
         "setSessionArchived",
         "setSessionPinned",
         "initScienceLayout",
+        "previewScienceLayout",
         "getPermissionMode",
         "setPermissionMode",
         "getCapabilities",
@@ -246,7 +247,7 @@ describe("操作注册表", () => {
   })
 
   it("读写分明：只读操作不得标为 mutating", () => {
-    for (const name of ["getRunOverview", "getCapabilities", "listProjects", "listSessions", "listRuns", "getRun", "getProvenance", "listArtifacts", "deletionImpact", "listDirectory", "listCredentials", "getProviders", "listTemporarySessions", "getPermissionMode", "sampleVariable"]) {
+    for (const name of ["previewScienceLayout", "getRunOverview", "getCapabilities", "listProjects", "listSessions", "listRuns", "getRun", "getProvenance", "listArtifacts", "deletionImpact", "listDirectory", "listCredentials", "getProviders", "listTemporarySessions", "getPermissionMode", "sampleVariable"]) {
       expect(isMutating(name), `${name} 应为只读`).toBe(false)
     }
     for (const name of ["createTask", "setTaskWorkspace", "deleteTask", "setPermissionMode", "initScienceLayout",

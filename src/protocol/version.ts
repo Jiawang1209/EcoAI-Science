@@ -627,7 +627,8 @@
 /** 8.79: listVariables accepts a metadata-only inventory for an attached kernel. */
 /** 8.80: runInKernel can require the last completed cell to match expectedCellId. */
 /** 8.81: per-turn changes in the artifact list and readTurnDiff. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.81"
+/** 8.82: preview and verify the analysis layout before creating missing entries. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.82"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 
