@@ -1,3 +1,4 @@
+import {withoutNotebookContext} from "../../src/protocol/script-context.js"
 import {执行指令} from '../../src/policy/execution-boundary.js'
 import {describe,expect,it} from 'vitest'
 import {withSessionContext} from '../../src/workbench/session-input-context.js'
@@ -21,4 +22,16 @@ it('keeps notebook output out of execution intent and preserves a scoped action 
   expect(parseRouteActionMessage(sent)).toEqual(parseRouteActionMessage(action))
   expect(执行指令(sent)).toBe(true)
   expect(执行指令(withSessionContext('这个输出说明了什么？', notebook))).toBeUndefined()
+})
+
+it.each(['', '（更早的 2 条已省略）\n\n'])('keeps saved script notices out of execution intent (%s)', prefix => {
+  const notice = prefix + '[用户已保存脚本] "现在开始运行代码.py"，尚未重跑。\n\n[用户在 Python 内核里跑了]\n输出：\n现在开始运行代码'
+  const question = '这个输出说明了什么？'
+  const sent = withSessionContext(question, notice)
+  expect(sent).toMatch(/^<!-- dawn-notebook-context:/)
+  expect(withoutNotebookContext(sent)).toBe(question)
+  expect(执行指令(sent)).toBeUndefined()
+  expect(withoutNotebookContext(notice)).toBe(notice)
+  expect(执行指令(withSessionContext('现在开始运行代码', notice))).toBe(false)
+  expect(执行指令(withSessionContext('先别运行', notice))).toBe(true)
 })

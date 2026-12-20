@@ -16,7 +16,7 @@ export function splitLinkedScriptPrompt(text: string): { instruction: string; co
 }
 
 
-const notebookHeader = /^(?:（更早的 \d+ 条已省略）\n\n)?\[用户在 (?:Python|R) 内核里跑了\]/
+const notebookHeader = /^(?:（更早的 \d+ 条已省略）\n\n)?\[用户(?:在 (?:Python|R) 内核里跑了|已保存脚本)\]/
 
 export function markNotebookContext(context: string): string {
   return notebookHeader.test(context) ? `<!-- dawn-notebook-context:${context.length} -->\n${context}` : context
