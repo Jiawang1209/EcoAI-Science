@@ -22,7 +22,7 @@ import { hasScriptEditContext, referencedSelection, referencedScriptRequestId, r
 import { followEditorScript, LinkedScript, openEditorFile } from './linked-script.js'
 import { CodeEditingContext, useStableCodeEditing } from './code-editing-context.js'
 import type { ChatResultRepairPort } from './chat-result-repair.js'
-import { createCodeEditorStore, editorDocumentPath, type CodeDocument, type EditorScope } from './state/code-editor.js'
+import { createCodeEditorStore, editorDocumentPath, editorSearchRoot, type CodeDocument, type EditorScope } from './state/code-editor.js'
 import { watchDraftRecovery } from './code-draft-recovery.js'
 import { enabledProjectRules } from './project-research-rules.js'
 import type { ProjectResearchRule } from '../protocol/project-research-context.js'
@@ -6933,7 +6933,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                   return client.get<import("../protocol/script-content-search.js").ScriptContentResult>("searchScriptContent", { sessionId, projectId, query, excludePaths })
                 } : undefined}
                 findProjectScripts={editorScope ? async query => {
-                  const found = await searchFiles(query, editorScope.cwd ?? "")
+                  const found = await searchFiles(query, editorSearchRoot(editorScope))
                   return { paths: found.matches.filter(file => file.kind === 'file' && isProjectScript(file.path)).map(file => file.path),
                     incomplete: Boolean(found.truncated || found.unreadable) }
                 } : undefined}

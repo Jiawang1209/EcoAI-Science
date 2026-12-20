@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Cell } from '../../src/protocol/notebook-cells.js'
-import { createCodeEditorStore, editorDocumentPath, type EditorScope, type EditorServices } from '../../src/ui/state/code-editor.js'
+import { createCodeEditorStore, editorDocumentPath, editorSearchRoot, type EditorScope, type EditorServices } from '../../src/ui/state/code-editor.js'
 
 const scope: EditorScope = { key: 'session-a', sessionId: 'session-a', kind: 'native', owner: { sessionId: 'session-a' }, label: '本机' }
 const services = (): EditorServices => ({
@@ -11,6 +11,11 @@ const services = (): EditorServices => ({
 function deferred<T>() { let resolve!: (v: T) => void; const promise = new Promise<T>(r => { resolve = r }); return { promise, resolve } }
 
 describe('conversation code document lifecycle', () => {
+  it('keeps local search relative when analysis scripts have absolute file identities', () => {
+    expect(editorSearchRoot({...scope, cwd:'/private/workspace'})).toBe('')
+    expect(editorSearchRoot({...scope, owner:{connectionId:'remote'}, cwd:'/home/team'})).toBe('/home/team')
+  })
+
   it('preserves canonical document paths and anchors remote relative drafts to their session cwd', () => {
     expect(editorDocumentPath(scope, '/work/a.py')).toBe('/work/a.py')
     expect(editorDocumentPath(scope, 'C:/project/a.py')).toBe('C:/project/a.py')

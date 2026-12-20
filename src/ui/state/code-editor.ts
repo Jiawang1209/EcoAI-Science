@@ -102,6 +102,11 @@ export function codeLanguage(language: string): string {
 }
 export function pathLanguage(path: string): string { return codeLanguage(path.split('.').at(-1) ?? '') }
 
+/** Local search starts at a workspace-relative root. Remote search needs the session directory. */
+export function editorSearchRoot(scope: EditorScope): string {
+  return scope.owner.connectionId ? scope.cwd ?? '' : ''
+}
+
 /** Browser-picked absolute identities stay intact; remote draft paths belong to the session cwd. */
 export function editorDocumentPath(scope: EditorScope, path: string): string {
   if (!path || path.includes('\0')) throw new Error(t("请先填写脚本保存路径"))
