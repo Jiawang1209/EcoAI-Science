@@ -158,3 +158,19 @@ it("Escape收起档位后，浮层复位产生的悬停不立即重开；离开�
   fireEvent.mouseEnter(mode)
   expect(screen.getByRole("menu", { name: "选档位" })).toBeTruthy()
 })
+
+it("会话用量区分未上报与零值，只为完整的输入和缓存数据计算命中率", () => {
+  const usage = (...values: {input?: number; output?: number; cacheRead?: number}[]) =>
+    <ConversationView session={session} onSend={vi.fn()} items={values.map((value, i) =>
+      ({type: "turn" as const, id: String(i), who: "agent" as const, text: "结果", final: true, usage: value}))} />
+  const { container, rerender } = render(usage({output: 5}))
+  const totals = () => container.querySelector(".session-usage")?.textContent
+  expect(totals()).toContain("输入 — · 输出 5 · 缓存 —")
+  rerender(usage({input: 10, cacheRead: 10}, {input: 0, output: 0}))
+  expect(totals()).toContain("输入 10 · 输出 0 · 缓存 10")
+  expect(totals()).not.toContain("命中")
+  rerender(usage({input: 10, cacheRead: 10}, {input: 20, cacheRead: 0}))
+  expect(totals()).toContain("输入 30 · 输出 — · 缓存 10 · 命中 25%")
+  rerender(usage({}))
+  expect(totals()).toBeUndefined()
+})
