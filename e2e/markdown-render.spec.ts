@@ -120,6 +120,14 @@ test("表格工具栏单击复制 Excel 可用的行列，下载直接生成 CSV
   expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(2)
   const download = tools.getByRole("button", { name: "导出 CSV" })
   const tip = page.getByRole("tooltip")
+  // A hover that scrolls the transcript can dispatch scroll after pointerover.
+  // That scroll intentionally cancels the pending hint. Finish it before entry.
+  await download.scrollIntoViewIfNeeded()
+  await download.evaluate(async () => {
+    await new Promise(requestAnimationFrame)
+    await new Promise(requestAnimationFrame)
+  })
+  await expect(download).toBeInViewport({ ratio: 1 })
   await download.hover()
   await expect(tip).toHaveText("导出 CSV")
   expect(await download.evaluate(button => getComputedStyle(button, "::after").content)).toBe("none")
