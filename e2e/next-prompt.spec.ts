@@ -11,6 +11,8 @@ test('灰色建议不是草稿；Enter 不接受，Tab 接受后才可发送', a
   await expect(input).toHaveAttribute('data-ghost', 'true')
   await expect(input).toHaveValue('')
   await expect(input).toHaveAttribute('placeholder', suggestion)
+  await 等进了对话(page)
+  await expect(input).toHaveAttribute('data-ghost', 'true')
   expect(dawn.chatRequests).toHaveLength(1)
   const background = dawn.requests.filter(request => !dawn.chatRequests.includes(request))
   expect(background).toHaveLength(1)
