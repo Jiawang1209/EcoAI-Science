@@ -26,7 +26,7 @@ describe('user browser protocol', () => {
     expect(init.safeParse({ remoteSessionId: 's', path: '/', revision: 'r' }).success).toBe(false)
   })
   it('registers the browser operations with one explicit owner', () => {
-    expect(WORKBENCH_PROTOCOL_VERSION).toBe('8.86')
+    expect(WORKBENCH_PROTOCOL_VERSION).toBe('8.87')
     for (const op of ['browseDirectory', 'readBrowserFile', 'searchBrowserFiles'] as const) {
       const request = OPERATIONS[op].request
       const fields = { path: '/tmp/data.txt', ...(op === 'searchBrowserFiles' ? { query: 'data' } : {}) }
@@ -58,7 +58,7 @@ describe('user browser protocol', () => {
 
 describe('code document protocol', () => {
   it('requires one explicit owner, full text and expected version; blocks saves in readonly mode', () => {
-    expect(WORKBENCH_PROTOCOL_VERSION).toBe('8.86')
+    expect(WORKBENCH_PROTOCOL_VERSION).toBe('8.87')
     for (const owner of [{ projectId: 'p' }, { sessionId: 's' }, { connectionId: 'c' }]) {
       expect(OPERATIONS.readCodeDocument.request.safeParse({ ...owner, path: '/tmp/x.py' }).success).toBe(true)
       expect(OPERATIONS.saveCodeDocument.request.safeParse({ ...owner, path: 'x.py', text: '', expectedVersion: null }).success).toBe(true)

@@ -8142,6 +8142,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .side-chat .conv-head-text { display: contents; }
 .side-chat .conv-head > * { grid-row: 1; margin-left: var(--dawn-space-2); }
 .side-chat .conv-head .side-chat-head { grid-row: 1; grid-column: 1; }
+/* Keep the title and actions reachable even for a long host and project path. */
+.side-chat .conv-head > .conv-remote { grid-row: 2; grid-column: 1 / -1; margin: 0; }
+.side-chat .conv-remote-host { max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-chat-caveat { margin: 0; padding: 0 var(--dawn-space-3) var(--dawn-space-1); font-size: var(--dawn-fs-meta); color: var(--dawn-text-3); }
 /* 坞窄（最窄 280）：主区那几档 32px 的左右留白在这里吃掉太多行宽，收成 12 */
 .side-chat .conversation { flex: 1; min-height: 0; --dawn-thread-inset-left: var(--dawn-space-3); --dawn-thread-inset-right: var(--dawn-space-3); }
@@ -8595,10 +8598,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .sidebar .side-section .side-bulk,
 .sidebar .side-section .server-bulk { width: max-content; min-width: var(--dawn-space-8); flex: 0 0 auto; justify-content: center; }
 .sidebar .side-section .server-add { width: var(--dawn-space-8); flex: 0 0 var(--dawn-space-8); justify-content: center; }
-/* 导航图标统一跟随外观强调色；状态圆点仍由各自状态规则管理。 */
+/* 导航图标跟随外观强调色；服务器及其项目另按连接状态着色。 */
 .sidebar .side-section .side-section-icon,
 .sidebar .proj-head .row-icon,
-.sidebar .server-navigation .side-subhead > svg:not(.twisty),
 .sidebar .side-bottom .side-action-schedule .row-icon,
 .sidebar .side-bottom .side-action-archive .row-icon,
 .sidebar .side-bottom .panel-entry .row-icon { color: var(--dawn-accent); }
@@ -8641,11 +8643,42 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .sidebar .server-navigation .side-subhead-row { margin-inline: 0; padding-right: var(--dawn-space-1); border-radius: var(--dawn-radius-row); background: transparent; }
 .sidebar .server-navigation .side-subhead { min-height: 48px; padding-left: var(--dawn-space-2); padding-right: 0; font-weight: var(--dawn-weight-medium); background: transparent; }
 .sidebar .server-navigation .side-subhead-row:hover { background: var(--dawn-row-hover); }
+/* 仅给机器和文件夹着色，保留会话、连接错误和操作按钮各自的状态提示。 */
+.sidebar .side-server {
+  --server-icon: var(--dawn-text-3);
+  --server-label: var(--dawn-text-2);
+}
+/* 无彩色主题下用在线指示灯的绿色，避免连接前后都是灰色。 */
+.sidebar .server-navigation[data-neutral-accent] { --server-online: var(--dawn-success); }
+.sidebar .side-server[data-state="ready"] {
+  --server-icon: var(--server-online, var(--dawn-live));
+  --server-label: color-mix(in srgb, var(--server-icon) 75%, var(--dawn-text-1));
+  --server-highlight: color-mix(in srgb, var(--server-icon) var(--mix-accent-soft), transparent);
+}
+.sidebar .side-server .side-subhead > svg:not(.twisty),
+.sidebar .side-server .proj-head .row-icon { color: var(--server-icon); }
+.sidebar .side-server .remote-label,
+.sidebar .side-server .proj-head > .row { color: var(--server-label); }
+.sidebar .side-server .proj-head:has(> .row.active) {
+  background: var(--server-highlight, var(--dawn-row-active));
+}
 /* remote-row 已缩进 28px；子任务只补剩余距离，与全局 33px 会话列表对齐。 */
 /* 父机器行已留右侧12px：内层会话补回宽度，时间/菜单才与项目和普通会话同列。 */
 .sidebar .server-navigation .server-session-list {
   padding-left: calc(33px - var(--dawn-space-3) - var(--dawn-space-4));
   width: calc(100% + var(--dawn-space-3));
+}
+/* Project rows share the local actions column. Only their children get a third indent. */
+.sidebar .server-projects { overflow: visible; padding: 0; margin: 0; }
+.sidebar .server-project .proj-head { margin-inline: var(--dawn-space-4) 0; }
+.sidebar .server-project .proj-head > .row { min-height: 38px; }
+.sidebar .server-project .server-session-list { padding-left: 36px; }
+.sidebar .server-project .sess-title { min-width: 0; }
+.sidebar .server-project .proj-head .row-actions { flex-shrink: 0; }
+.project-info-description { overflow-wrap: anywhere; white-space: pre-wrap; max-height: 5em; overflow: auto; }
+@container dawn-server (max-width: 200px) {
+  .sidebar .server-project .proj-head { margin-left: var(--dawn-space-2); }
+  .sidebar .server-project .server-session-list { padding-left: 24px; }
 }
 /* 窄栏先收起时间，状态与管理入口保持同排；完整时间仍可在名称悬停中读取。 */
 @container dawn-server (max-width: 240px) {
@@ -8725,6 +8758,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 
 /* 项目菜单挂在页面层，避免被侧栏滚动区裁切。 */
 .project-actions-menu { position: fixed; z-index: var(--z-tooltip); display: flex; flex-direction: column; width: min(180px, calc(100vw - var(--dawn-space-6))); padding: var(--dawn-space-1); background: var(--dawn-surface-elevated); border: var(--dawn-hairline) solid var(--dawn-stroke-float); border-radius: var(--dawn-radius-md); box-shadow: var(--dawn-shadow-float); }
+.project-actions-menu .btn svg { width: 16px; height: 16px; flex: 0 0 16px; }
 .project-actions-menu .btn { justify-content: flex-start; min-height: 36px; font-size: var(--dawn-fs-sub); }
 
 .project-actions { flex: 0 0 auto; }

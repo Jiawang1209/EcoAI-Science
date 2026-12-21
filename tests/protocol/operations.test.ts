@@ -40,6 +40,7 @@ describe("操作注册表", () => {
 
         "interpretAnalysis", "generateAnalysisReport",
         "setRemoteProject", "createBrowserDirectory",
+        "assignRemoteProject", "updateRemoteProject", "removeRemoteProject",
         "listInstalledSkillFiles", "readInstalledSkillFile", "refreshSessionSkills", "setSkillTags", "setSkillsInvocation",
         "searchSkillCatalog", "inspectGithubSkills", "previewGithubSkill", "readSkillPreviewFile", "discardSkillPreview", "installGithubSkill", "getSkillOrigin",
         "getArtifactHistory", "getArtifactSource", "checkArtifactCurrent", "retainArtifactResults", "captureAndRetainCurrent", "listRetainedResults", "readRetainedArtifact", "deleteRetainedResult", "cancelArtifactRetention",

@@ -632,7 +632,8 @@
 /** 8.84: read-only code explanation for the active editor selection. */
 /** 8.85: per-question countdown, manual takeover and attributed defaults */
 /** 8.86: server home, project selection, folder creation and remote layout */
-export const WORKBENCH_PROTOCOL_VERSION = "8.86"
+/** 8.87: persistent server projects, descriptions and offline filing */
+export const WORKBENCH_PROTOCOL_VERSION = "8.87"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 
