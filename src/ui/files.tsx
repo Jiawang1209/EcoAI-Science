@@ -1140,9 +1140,10 @@ export function FilesView({
       const footer = el.querySelector<HTMLElement>(":scope > .files-transfers")
       const footerHeight = footer ? outerHeight(footer) : 0
       const details = footer?.querySelector<HTMLElement>(".transfer-scroll")
-      // 展开后至少留到首条任务进度线底部，避免5px的线只露出一部分。
-      // 通常占三分之一，必要时增长到一半；保留完整目录行和带内边距的预览。
-      const firstProgress = details?.querySelector<HTMLElement>(".transfer-job > .transfer-progress")
+      // 展开后至少留到首条任务的进度线和实时速度，窄窗需算上换行。
+      // 通常占三分之一，必要时增长到一半；仍给目录32px、带内边距的预览96px留空间。
+      const firstProgress = details?.querySelector<HTMLElement>(".transfer-job:first-child > .transfer-actions:has(.transfer-timing)")
+        ?? details?.querySelector<HTMLElement>(".transfer-job > .transfer-progress")
       const detailMinimum = details && firstProgress
         ? Math.ceil(firstProgress.getBoundingClientRect().bottom - details.getBoundingClientRect().top + details.scrollTop) + 1
         : 32
