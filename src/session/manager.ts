@@ -256,6 +256,7 @@ export class SessionManager {
       }
     }
 
+    if (opts.projectId && !existsSync(workspace)) throw new UserFacingError("项目文件夹不可用，请重新定位后继续")
     const sourcePath = source ? 续接哪份(join(source.sessionDir, "pi", "sessions")) : undefined
     const forkTranscript = opts.contextThroughEntryId ? readReplyFork(sourcePath, opts.contextThroughEntryId) : sourcePath
     const forkRoute = typeof forkTranscript === "string" ? 读最后模型切换(forkTranscript)
@@ -488,6 +489,7 @@ export class SessionManager {
     if (def.kind !== "native") {
       throw new UserFacingError(`「${rec.agentId}」这类会话还不支持接着上一次聊`)
     }
+    if (!existsSync(rec.workspace)) throw new UserFacingError("项目文件夹不可用，请重新定位后继续")
     const native = 读会话模型(rec.sessionDir) ?? { provider: def.provider, model: def.model }
     if (this.hasCredential && !this.hasCredential(native.provider)) {
       throw new UserFacingError(`provider "${native.provider}" 未配置凭证——请在设置里填写它的 API key`)
@@ -539,6 +541,8 @@ export class SessionManager {
     directUser = false,
   ): void {
     this.assertAdmission()
+    const record = this.store.get(sessionId)
+    if (record?.projectId && !record.connectionId && !existsSync(record.workspace)) throw new UserFacingError("项目文件夹不可用，请重新定位后继续")
     const lease = this.leases.current(sessionId)
     if (!lease || lease.holder !== as) {
       throw new Error(
