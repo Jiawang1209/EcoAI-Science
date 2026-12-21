@@ -178,7 +178,10 @@ test.describe("手动生成报告", () => {
     await page.keyboard.press("Enter")
     await expect(page.locator(".composer-card").getByRole("button",{name:"生成报告",exact:true})).toHaveCount(0)
     await more.click()
+    // Keep the same menu mounted while execution makes the report available.
+    const openMenu = await page.getByRole("menu", { name: "更多文件操作" }).elementHandle()
     await expect(publish).toBeEnabled({timeout: 15000})
+    expect(await openMenu.evaluate(menu => menu.isConnected)).toBe(true)
     await expect(publish).toBeInViewport()
     await expect(publish.locator("svg")).toBeVisible()
     const folders = page.getByRole("menuitem", {name:"初始化分析目录",exact:true})

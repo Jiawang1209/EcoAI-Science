@@ -4540,7 +4540,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
               目录批次完成()
               openBrowserFile(文件所在 ? path : absoluteFilePath(path, browserProjectPath))
             }
-        } : {scope:sessionId ?? projectId, unavailable:reportUnavailable ?? t("尚无可用的分析步骤")}}
+        } : {scope:JSON.stringify([sessionId ?? projectId,remoteReportScope]), unavailable:reportUnavailable ?? t("尚无可用的分析步骤")}}
         previewingReport={Boolean(selectedBrowserPath &&
           (文件所在?.projectPath ? relativeFilePath(文件所在.projectPath, selectedBrowserPath) : browserWorkspaceRelative(selectedBrowserPath)) === "results/reports/分析总报告.md" &&
           fileContent?.kind === "text" && fileContent.text.includes("<!-- dawn:analysis:start -->"))}
