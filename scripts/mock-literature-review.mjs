@@ -25,7 +25,7 @@ function turn(body) {
   const groups = [...new Set(missing.map(name => name.startsWith('xlsx_') ? 'excel'
     : name === 'pdf_read' ? 'pdf' : name === 'write' ? 'edit' : 'files'))]
   // Never ask for disabled plugins or repeat an unsuccessful discovery.
-  const load = !failed && !results.length && groups.length && groups.every(group => available.includes(group))
+  const load = !failed && results.every(r=>r.name==='todo_write') && groups.length && groups.every(group => available.includes(group))
   return {request, results, missing, failed, groups: load ? groups : undefined}
 }
 function material(results) {
@@ -57,6 +57,12 @@ function material(results) {
 export function reviewMockTool(body) {
   const t = turn(body)
   if (!t || t.failed || t.request.includes('只讨论')) return
+  if (t.missing.length && !t.results.length && body.tools?.some(tool=>tool.function?.name==='todo_write') && !body.tools.some(tool=>tool.function?.name==='load_tools')) {
+      return {toolName: 'todo_write', args: {todos: [
+        {content: '逐篇核对文献', status: 'in_progress'},
+        {content: '导出并核验对照表和总结', status: 'pending'},
+      ]}}
+    }
   if (t.groups) return {toolName: 'load_tools', args: {groups: t.groups}}
   if (t.missing.length) return
   const read = t.results.filter(r => r.name === 'pdf_read').length

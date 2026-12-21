@@ -1,6 +1,14 @@
 import { test, expect, 开一段临时会话, 展开过程 } from './fixtures.js'
 
 test.describe('Skill 检索与读取证据', () => {
+  test.use({ dawnOptions: { toolCall: [
+    { toolName: 'todo_write', args: { todos: [
+      { content: '检索 EDA 工作流', status: 'in_progress' },
+      { content: '读取技能说明', status: 'pending' },
+    ] } },
+    { toolName: 'search_skills', args: { query: 'EDA', limit: 3 } },
+    { toolName: 'use_skill', args: { name: 'dataset-first-look', limit: 4000 } },
+  ] } })
   test('检索后读取，折叠可见、展开指纹、重载恢复', async ({ dawn }) => {
     const { page } = dawn
     await 开一段临时会话(page)

@@ -26,7 +26,15 @@ export function scienceBatchScenario(mode='pass',options={}){
  }
  const startArgs=(route,executors)=>({routeId:route.routeId,revision:route.revision,stepId:'s',executors:executors??{check:{agent:'pipeline-check'},analyze:{agent:'pipeline-analyze'},review:{agent:'pipeline-review'}},instructions:'approved mean',template:{id:'tabular-ecology',version:1,language:'python',method:'mean',units:'m',missingValues:'block',...(numeric?{validation}:{})},items:[{id:'a',label:'样地 A',inputs:['in.csv'],...(numeric?{dataPath:'in.csv'}:{})},{id:'b',label:'样地 B',inputs:[independent?'other.csv':'in.csv'],...(numeric?{dataPath:independent?'other.csv':'in.csv'}:{})}],outputRoot:'results',maxRevisions:1,...(parallel?{concurrency:2}:{})})
  return{toolCall(body){const delegated=child.toolCall(body);if(delegated)return delegated
- const ms=body.messages??[],user=ms.findLastIndex(m=>m.role==='user'),prompt=text(ms[user]?.content),calls=ms.slice(user+1).flatMap(m=>m.role==='assistant'?m.tool_calls??[]:[]),last=calls.at(-1)
+ const ms=body.messages??[],user=ms.findLastIndex(m=>m.role==='user'),prompt=text(ms[user]?.content)
+ const turnCalls=ms.slice(user+1).flatMap(m=>m.role==='assistant'?m.tool_calls??[]:[])
+ if(!turnCalls.length && prompt.includes('科研批量验收') && body.tools?.some(t=>t.function?.name==='todo_write') && !body.tools.some(t=>t.function?.name==='load_tools')){
+  return {toolName:'todo_write',args:{todos:[
+   {content:'核查并分析样本',status:'in_progress'},
+   {content:'独立审阅并汇总结果',status:'pending'},
+  ]}}
+ }
+ const calls=turnCalls.filter(call=>call.function?.name!=='todo_write'),last=calls.at(-1)
  const replay=incremental&&prompt.includes('局部重跑')
  if(!replay&&!prompt.includes('科研批量验收'))return undefined
  if(botExecutors&&!calls.some(c=>c.function?.name==='bot_list'))return{toolName:'bot_list',args:{}}
