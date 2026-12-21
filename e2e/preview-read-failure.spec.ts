@@ -18,7 +18,7 @@ for(const superseded of [true,false])test(`actual file read failure is reported 
  await main.getByRole('textbox').fill('Generate both markdown preview fixtures.')
  await main.getByRole('button',{name:'发送',exact:true}).click()
  await expect(main.getByRole('button',{name:'发送',exact:true})).toBeEnabled()
- await 进坞(page,'产物')
+ await 进坞(page,'分析结果')
  await expect(page.getByRole('button',{name:'在文件里定位 old.md',exact:true})).toBeVisible()
  const owner=(await page.getByRole('tablist',{name:'同一处的会话'}).getByRole('tab',{selected:true}).getAttribute('data-session'))!
  const moved=join(dawn.workspace,'preserved-old.md'),old=join(dawn.workspace,'old.md'),fresh=join(dawn.workspace,'new.md')

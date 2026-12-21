@@ -6,6 +6,8 @@ import type { ProjectResearchRule } from '../protocol/project-research-context.j
 import { 安全文件名 as 可令牌名, 待存附件, 换写附件引用 } from '../files/attachment-names.js'
 import {autoArrangementRequestPrefix} from '../protocol/task-arrangement.js'
 import { ThinkingExpansionScope, useThinkingExpansion } from './thinking-expansion.js'
+import { ResultPreviews } from "./result-previews.js"
+import { isKernelPlotOutput } from "./kernel-plot-model.js"
 import { KernelPlotImage } from './kernel-plot-image.js'
 import { KernelTextActions } from './kernel-text-actions.js'
 import { isKernelPlotMediaType } from './kernel-plot-model.js'
@@ -14,7 +16,7 @@ import { SelectionQuoteCards } from './selection-quote-cards.js'
 import { type SelectionQuote } from '../protocol/selection-quotes.js'
 import { referencedScriptRequestId } from './code-editor-ai.js'
 import {formatConversationSelectionQuotes} from './selection-quote-prompt.js'
-import { $selectionQuotes, $selectionQuoteJump, selectionQuoteSourceHandled, acknowledgeSelectionQuoteSource, addSelectionQuote, removeSelectionQuote, takeSelectionQuotes, restoreSelectionQuotes, finishSelectionQuotes, isKernelPlotQuote, type ComposerQuote, type KernelPlotQuote } from './state/selection-quotes.js'
+import { $selectionQuotes, $selectionQuoteJump, selectionQuoteSourceHandled, acknowledgeSelectionQuoteSource, addSelectionQuote, removeSelectionQuote, takeSelectionQuotes, restoreSelectionQuotes, finishSelectionQuotes, isResultFigureQuote, isKernelPlotQuote, type ComposerQuote, type KernelPlotQuote } from './state/selection-quotes.js'
 import { splitLinkedScriptPrompt } from "./code-editor-ai.js"
 import {useComposerAttachments} from './use-composer-attachments.js'
 import { ProjectInfo } from './project-info.js'
@@ -40,7 +42,7 @@ import type { QuestionAction, QuestionAnswer } from "../protocol/index.js"
  * 当成了首页——但那是**偶尔查**的东西，不是**打开时要看**的东西。
  * 打开 app 时要做的事是跟 agent 说话。
  */
-import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { Fragment, useContext, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { dockTabOrder, useDockTabs } from "./dock-tabs.js"
 import ecoaiIcon from "../../packaging/brand/ecoai-mark.png"
@@ -97,7 +99,7 @@ import { 能进坞 } from "./state/side-chat.js"
 export type { 会话额外动作 } from "./session-menu-items.js"
 import { $待批准的会话, $跑着的会话, $未读, $artifacts, $cellCount, $projects, 是散的任务 } from "./state/catalog.js"
 import { 读收起的组, 记收起的组, 读项目展开, 记项目展开 } from "./state/sidebar.js"
-import { AgentMarkdown } from "./markdown.js"
+import { AgentMarkdown, ChatResultImages } from "./markdown.js"
 import { AnsiText } from "./ansi-text.js"
 import { stripAnsi } from "./ansi.js"
 import { 消息网页卡 } from "./web.js"
@@ -1145,7 +1147,7 @@ export { SideSash }
  */
 export function 房客名(who: 坞房客): string {
   if (who === 'code') return t("代码编辑")
-  return who === "route" ? t("路线") : who === "bot" ? "Bot" : who === "review" ? t("审阅") : who === "artifacts" ? t("产物") : who === "notebook" ? t("笔记本") : who === "web" ? t("网页") : who === "overview" ? t("概览") : who === "subagent" ? t("子 agent") : who === "team" ? t("团队") : who === "chat" ? t("对话") : t("文件")
+  return who === "route" ? t("路线") : who === "bot" ? "Bot" : who === "review" ? t("审阅") : who === "artifacts" ? t("分析结果") : who === "notebook" ? t("笔记本") : who === "web" ? t("网页") : who === "overview" ? t("概览") : who === "subagent" ? t("子 agent") : who === "team" ? t("团队") : who === "chat" ? t("对话") : t("文件")
 }
 
 /** Mac 用 ⌘，其余用 Ctrl。**打包成三平台的软件，符号不能写死** */
@@ -5510,7 +5512,7 @@ export function ConversationView({
           if (prepareMessage && !原话.startsWith("/")) {
             try {
               const staged = $selectionQuotes.get()[session.sessionId] ?? []
-              recentFigure = staged.length >= 5 || staged.some(quote => quote.source.kind === 'script' || isKernelPlotQuote(quote))
+              recentFigure = staged.length >= 5 || staged.some(quote => quote.source.kind === 'script' || isKernelPlotQuote(quote) || isResultFigureQuote(quote))
                 ? undefined : resolveRecentFigure?.(text)
               const quotes = recentFigure ? [...staged, recentFigure] : staged
               const prepared = quotes.length ? prepareMessage(text, quotes) : prepareMessage(text)
@@ -5540,7 +5542,7 @@ export function ConversationView({
           // An edit envelope already carries the selected code alongside the full snapshot.
           const 发送引用 = referencedScriptRequestId(text) ? 这次的引用.filter(quote => quote.source.kind !== 'script' && !isKernelPlotQuote(quote)) : 这次的引用
           const 这次的图 = 待发图
-          const 图形引用附件 = 这次的引用.flatMap(quote => isKernelPlotQuote(quote) && quote.image ?
+          const 图形引用附件 = 这次的引用.flatMap(quote => (isKernelPlotQuote(quote) || isResultFigureQuote(quote)) && quote.image ?
             [{ from: "bytes" as const, ...quote.image }] : [])
           const 这次的文件 = 待发文件
           设待发图([])
@@ -6310,7 +6312,7 @@ function 同产物(a: 轮产物 | undefined, b: 轮产物 | undefined): boolean 
     a.changes?.length === b.changes?.length &&
     (!a.changes || a.changes.every((x, i) => x === b.changes?.[i])) &&
     a.artifacts.length === b.artifacts.length &&
-    a.artifacts.every((x, i) => x === b.artifacts[i])
+    a.artifacts.every((x, i) => x.path === b.artifacts[i]?.path && x.exists === b.artifacts[i]?.exists && x.kind === b.artifacts[i]?.kind)
   )
 }
 
@@ -6653,6 +6655,7 @@ function TranscriptRowImpl({
          * 「短问句不该被折行」那条判据是量 `.turn.user .text` 的 `scrollHeight`，
          * 包一层就会把里面段落的外边距一起算进去。
          */}
+        <ChatResultImages.Provider value={generated?.kind==="some" ? [...generated.artifacts.map(f=>f.path), ...(generated.changes??[]).map(f=>f.path)] : []}>
         <AgentMarkdown
           sourceId={item.id}
           executable={!mine && item.final && !item.progress}
@@ -6661,6 +6664,7 @@ function TranscriptRowImpl({
           {...(mine ? { className: "text" } : {})}
           {...(onOpenWeb ? { onOpenLocal: onOpenWeb } : {})}
         />
+        </ChatResultImages.Provider>
         {linkedPrompt ? <details className="linked-script-snapshot">
           <summary aria-label={tf("本轮脚本快照：{0}", linkedPrompt.label)}>{tf("本轮脚本快照：{0}", linkedPrompt.label.split(/[\\/]/).pop() || linkedPrompt.label)}</summary>
           <pre>{linkedPrompt.context}</pre>
@@ -6888,6 +6892,8 @@ export function KernelOutputRow({
    */
   interrupted?: boolean | undefined
 }) {
+  const preview = useContext(ResultPreviews)
+  if (preview?.open && isKernelPlotOutput(item)) return null
   const o = item.output
   /**
    * **陈旧 = 这条输出是上一个内核算出来的**（S13）。

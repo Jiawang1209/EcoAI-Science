@@ -14,7 +14,7 @@ for(const failure of [false,true])test(`late artifact refresh cannot replace a n
  const main=page.locator('main.main'),dock=page.locator('aside.right-dock')
  async function send(text:string){await main.getByRole('textbox').fill(text);await main.getByRole('button',{name:'发送',exact:true}).click();await expect(main.getByRole('button',{name:'发送',exact:true})).toBeEnabled()}
  await send('FIRST_ARTIFACT: generate the first CSV.')
- await 进坞(page,'产物');await expect(dock.getByRole('button',{name:'outputs/first.csv',exact:true})).toBeVisible()
+ await 进坞(page,'分析结果');await expect(dock.getByRole('button',{name:'outputs/first.csv',exact:true})).toBeVisible()
  await app.evaluate(({ipcMain},{owner,failure})=>{
   const channel='dawn:workbench:invoke',handlers=(ipcMain as unknown as {_invokeHandlers:Map<string,(...args:unknown[])=>Promise<unknown>>})._invokeHandlers,original=handlers.get(channel)
   if(!original)throw Error('Missing actual IPC handler')

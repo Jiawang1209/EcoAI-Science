@@ -44,7 +44,7 @@ test('交付副本变成FIFO后明确部分交付且界面仍可使用', async (
     ;(globalThis as any).__ecoaiDeliveryCopyProbe = { observations, restore: () => { fs.openSync = original; modules.syncBuiltinESMExports() } }
   }, workspace)
   try {
-    await 进坞(page, '产物')
+    await 进坞(page, '分析结果')
     const panel = page.getByRole('region', { name: '分析交付', exact: true })
     await panel.getByLabel('产物操作菜单', { exact: true }).click()
     await panel.getByRole('button', { name: '整理交付', exact: true }).click()

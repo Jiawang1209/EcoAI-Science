@@ -14,7 +14,7 @@ test('actual Team notifications refresh accepted child artifacts and preserve th
  await auto.getByRole('textbox',{name:'任务目标',exact:true}).fill('清洗、建模并独立审阅 input.csv')
  await auto.getByRole('button',{name:'生成安排',exact:true}).click()
  await expect(auto.getByRole('status',{name:'任务块数',exact:true})).toHaveText('3 个任务块')
- await 进坞(page,'产物')
+ await 进坞(page,'分析结果')
  const owner=(await page.getByRole('tablist',{name:'同一处的会话'}).getByRole('tab',{selected:true}).getAttribute('data-session'))!
  const dock=()=>page.locator('aside.right-dock'),row=()=>dock().getByRole('button',{name:'model.csv',exact:true})
  const stateFile=join(workspace,'.dawn/sessions',owner,'orchestration/state.json')
@@ -59,7 +59,7 @@ test('actual Team notifications refresh accepted child artifacts and preserve th
   await app.evaluate(()=>(globalThis as typeof globalThis&{teamArtifactAudit?:Audit}).teamArtifactAudit?.restore());installed=false
   const requests=dawn.requests.length,receipt=JSON.stringify(child.result!.receipt)
   page=await dawn.重开()
-  await page.getByRole('button',{name:/^请为以下具体任务自动安排/}).click();await 进坞(page,'产物')
+  await page.getByRole('button',{name:/^请为以下具体任务自动安排/}).click();await 进坞(page,'分析结果')
   await expect(row()).toBeVisible()
   const after=state().children.find(c=>c.id===child.id)!
   expect(after.result!.receipt).toEqual(JSON.parse(receipt));expect(hash(output)).toBe(outputHash);expect(hash(input)).toBe(inputHash);expect(dawn.requests.length-requests).toBe(0)

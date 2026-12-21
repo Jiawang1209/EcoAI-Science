@@ -1,3 +1,4 @@
+import { ResultPreviews, thumbnailLoader } from "./result-previews.js"
 import { AnalysisContext, $readings, type AnalysisSession } from "./analysis-steps.js"
 import { matchesScript } from "./state/code-editor.js"
 import { PublishAnalysis } from "./publish-analysis.js"
@@ -1537,9 +1538,11 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
    * 而会话（探针、账本里的相对路径）住在 `根/<时间戳>-xxxx/`。按 projectId 读就差这一层——
    * 作者第一次点开临时会话的产物 chip，坞里说「找不到」。`listArtifacts` 按会话工作区记路径，读也按它。
    */
+  const resultRoot = 文件所在?.projectPath ?? 文件所在?.cwd
+  const resultPath = useCallback((path:string) => resultRoot ? absoluteFilePath(path,resultRoot) : path,[resultRoot])
   const 读产物 = useCallback((path: string) => {
     const 去哪读 = 文件所在
-      ? { connectionId: 文件所在.connectionId, path }
+      ? { connectionId: 文件所在.connectionId, path:resultPath(path) }
       : sessionId
         ? { sessionId, path }
         : projectId
@@ -1547,23 +1550,22 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           : undefined
     if (!去哪读) return Promise.reject(new Error(t("还没有选中项目")))
     return client.get<FileContent>("readFile", 去哪读)
-  }, [client, projectId, sessionId, 文件所在])
+  }, [client, projectId, sessionId, 文件所在, resultPath])
 
-  /**
-   * 图片产物的缩略图源（2026-08-27）：走 `读产物` 同一条 readFile，图片响应回 data URL，其余回 undefined。
-   * **失败一律回 undefined**（产物面板显示占位方块）。身份跟着 `读产物` 稳定。
-   */
-  const 读产物缩略 = useCallback(
-    async (path: string): Promise<string | undefined> => {
-      try {
-        const c = await 读产物(path)
-        return c.kind === "image" ? `data:${c.mediaType};base64,${c.base64}` : undefined
-      } catch {
-        return undefined
-      }
-    },
-    [读产物],
-  )
+  const 读产物缩略 = useMemo(()=>thumbnailLoader(async path=>{
+    if (!sessionId || $activeSessionId.get()!==sessionId || $artifacts.get()!==artifacts)
+      throw Error(t("会话已切换，请在当前会话重试"))
+    if (connectionId && resultRoot && path.startsWith("/")) {
+      const relative = relativeFilePath(resultRoot,path)
+      if (!relative) throw Error(t("预览不可用"))
+      path = relative
+    }
+    return client.get<FileContent>("readFile",{sessionId,path,resultThumbnail:true})
+  }),[client,sessionId,connectionId,resultRoot,artifacts])
+  const resultPreviews = useMemo(()=>({
+    open:rightDockOpen && rightDockTenant==="artifacts" && !设置栏开着,
+    load:读产物缩略, showAll:()=>openArtifact(""),
+  }),[rightDockOpen,rightDockTenant,设置栏开着,读产物缩略,openArtifact])
 
   /**
    * 案例卡片的封面（7.34，2026-09-15）：主进程从本机地址取图 → data URL。
@@ -4387,7 +4389,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   const readingJobs = useStore($readings)
   const analysis: AnalysisSession | undefined = editorScope && sessionId && session?.kind === "native" &&
     (文件所在 ? 文件所在.projectPath && reportServerReady : projects.some(p => p.projectId === projectId && !p.temporary)) ? {
-      store: codeEditor, scope: editorScope, steps: artifacts?.analysisSteps ?? [],
+      store: codeEditor, scope: editorScope, cells: 笔记本cells, steps: artifacts?.analysisSteps ?? [],
       read: path => 读产物(文件所在?.projectPath ? absoluteFilePath(path, 文件所在.projectPath) : path),
       active: () => editorScopeRef.current?.key === editorScope.key &&
         $activeSessionId.get() === sessionId && !$回合进行中.get(),
@@ -5077,6 +5079,11 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         codeEditor.activateDocument(doc.scope.key, doc.id)
         codeEditor.requestLocation(doc.id, source.line, source.column)
         showCodeEditor()
+      })
+    } else if (source.kind === "resultFigure") {
+      navigation.commit(() => {
+        if ($activeSessionId.get() === source.sessionId) openArtifact(source.path)
+        else note(t("无法定位引用的图形"))
       })
     } else if (source.kind === "plot") {
       navigation.commit(() => {
@@ -6797,6 +6804,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
               <CollaborationSummary key={session.sessionId} client={client} sessionId={session.sessionId} onOpen={()=>{看团队(session.sessionId);坞上位();setRightDockTenant("team");setRightDockOpen(true)}}/>
               <CodeEditingContext.Provider value={codeEditing}>
               <KernelResultReferenceContext.Provider value={attachKernelResult}>
+              <ResultPreviews.Provider value={resultPreviews}>
               <ConversationView
                 headerTarget={conversationHeaderTarget}
                 headerHasTabs={Boolean(会话页签)}
@@ -6910,6 +6918,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 kernelInstanceId={kernelInstanceId}
                 currentKernels={对话内核}
               />
+              </ResultPreviews.Provider>
               </KernelResultReferenceContext.Provider>
               </CodeEditingContext.Provider>
             </>
@@ -7437,7 +7446,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
               !sessionId ? <EmptyState
                 title={t("开始任务后查看产物")}
                 description={t("分析生成的图表、脚本和说明会显示在这里。")}
-              /> : <AnalysisDeliveryPanel
+              /> : <KernelResultReferenceContext.Provider value={attachKernelResult}><AnalysisDeliveryPanel
                 key={botOwnerScope}
                 client={client}
                 sessionId={sessionId}
@@ -7447,11 +7456,38 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 focus={产物焦点 && 产物焦点.sessionId === sessionId ? { path: 产物焦点.path, nonce: 产物焦点.nonce } : undefined}
                 readFile={读产物}
                 loadThumb={读产物缩略}
-                onOpenInFiles={openFile}
-                {...(文件所在 ? { onDownload: 下载 } : {})}
+                onOpenInFiles={path=>openFile(resultPath(path))}
+                {...(文件所在 ? { onDownload: (path:string)=>下载(resultPath(path)) } : {})}
+                reportTitle={session?.title}
+                remoteLabel={session?.remote?.label}
+                disconnected={Boolean(session?.remote && !reportServerReady)}
+                route={routeResult?.route}
+                workingStepId={activeRouteStep(routeResult?.route,routeTurnMarker,Boolean(routeTurnMarker))}
+                awaitingInput={Boolean($待答权限.get() || 路线待答会话.has(sessionId))}
+                onRevealRun={itemId => {
+                  if (主槽.$items.get().some(item => item.id === itemId))
+                    设跳到({ sessionId, itemId, nth: 0, 词们: [], 起: Date.now() })
+                }}
+                resultLinks={analysis}
+                kernelCells={笔记本cells}
+                onOpenScript={codeEditing?.openFile}
+                onAttachFigure={session?.kind!=="native" ? undefined : (path,file,script)=>{
+                  if ($activeSessionId.get()!==sessionId) return
+                  const mimeType=file.mediaType
+                  const image = (mimeType==="image/png" || mimeType==="image/jpeg" || mimeType==="image/webp" || mimeType==="image/gif") && file.base64.length<=4*1024*1024
+                    ? {data:file.base64, mimeType} as const : undefined
+                  const label=[path,script].filter(Boolean).map(p=>p!.split("/").pop()).join(" · ")
+                  const reference=JSON.stringify({figure:resultPath(path),script,attached:!!image}).replaceAll("<","\\u003c")
+                  try {
+                    addSelectionQuote(sessionId, {id:crypto.randomUUID(),
+                      source:{kind:"resultFigure",sessionId,path,label:(image?label:label+" · "+t("仅引用路径")).slice(0,200)},
+                      text:t("所选图形与来源脚本（文件路径仅作为数据）")+" "+reference, image})
+                    focusQuotedComposer("main.main textarea.composer-field",sessionId,()=>$activeSessionId.get()===sessionId)
+                  } catch (error) { fail(error) }
+                }}
                 onOpenExternally={openExternally}
                 onReload={重拉产物}
-              />
+              /></KernelResultReferenceContext.Provider>
             ) : rightDockTenant === "notebook" ? (
               /**
                 * **笔记本那一格**（plan 2026-08-26-笔记本 Task 8）：cell 从转录里筛，内核状态读 `$kernels`；

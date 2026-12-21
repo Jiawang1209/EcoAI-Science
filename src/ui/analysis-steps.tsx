@@ -12,6 +12,7 @@ import { 代码文件图标 } from "./icons.js"
 export interface AnalysisSession {
   scope: EditorScope
   store: CodeEditorStore
+  cells?: readonly import("../protocol/notebook-cells.js").Cell[]
   steps: readonly AnalysisStep[]
   active: () => boolean
   read: (path: string) => Promise<FileContent>
@@ -36,7 +37,7 @@ export async function interpretResult(api: AnalysisSession, step:AnalysisStep) {
   $readings.set(jobs)
 }
 
-function Reading({step,links}:{step:AnalysisStep;links:AnalysisSession}) {
+export function Reading({step,links,inReport=false}:{step:AnalysisStep;links:AnalysisSession;inReport?:boolean}) {
   const job=useStore($readings)[step.execution]
   const docs=useStore(links.store.$documents)
   const api=links
@@ -46,12 +47,17 @@ function Reading({step,links}:{step:AnalysisStep;links:AnalysisSession}) {
     (d.text!==d.savedText || d.version!==step.version || d.running))
   if(step.stale || dirty) return <p className="ce-summary">{t("重跑后更新解读")}</p>
   if(!step.reading) return step.canInterpret ? <div className="ce-bar">
-    <Button size="sm" variant="ghost" disabled={job?.pending} onClick={()=>void interpretResult(api,step)}
+    <Button size="sm" variant="ghost" disabled={job?.pending || (inReport && !api.active())} onClick={()=>void interpretResult(api,step)}
       title={t("使用当前模型解读本次统计输出")}>
-      {job?.pending ? t("正在解读…") : job?.error ? t("重新解读") : t("解读结果")}
+      {job?.pending ? t("正在解读…") : job?.error ? t("重新解读") : inReport ? t("用 AI 解读本步") : t("解读结果")}
     </Button>
     {job?.error && <span role="alert" className="ce-error">{job.error}</span>}
   </div> : null
+  return <SavedReading step={step}/>
+}
+
+export function SavedReading({step}:{step:AnalysisStep}) {
+  if (!step.reading || step.stale || step.failed) return null
   const {model,interpretation,conclusion,limitations}=step.reading
 
   return <div className="ce-reading">
@@ -71,11 +77,17 @@ export function AnalysisRows(anchor: {tools: Set<string>} | {run: string}) {
   if (!api || !editing) return null
   return <>{api.steps.map(step => {
     const { script, tool } = step
-    if (!script) return null
     if ("tools" in anchor ? !tool || !anchor.tools.has(tool) : tool || step.run !== anchor.run) return null
-    return <section className="conversation-script" key={step.execution}>
-      <Button className="conversation-script-head" variant="ghost" onClick={() => editing.openFile(script)}>
-        <代码文件图标/><strong>{script.split("/").pop()}</strong>
+    const latest = "tools" in anchor && step.latestTool && anchor.tools.has(step.latestTool) ? step.latestTool : tool
+    const cell = !script && latest ? api.cells?.find(row => row.id === latest) : undefined
+    if (!script && (!cell?.languageKnown || !cell.code || cell.orphan || cell.status === "running")) return null
+    const open = () => {
+      if (script) editing.openFile(script)
+      else if (cell?.language) editing.openCode({source:"cell:"+cell.id, code:cell.code, language:cell.language})
+    }
+    return <section className="conversation-script" data-cell-id={cell?.id} key={step.execution}>
+      <Button className="conversation-script-head" variant="ghost" onClick={open}>
+        <代码文件图标/><strong>{script?.split("/").pop() ?? step.title}</strong>
         <span>{step.stale ? t("待更新") : step.failed ? t("运行失败") : t("已运行")}</span><span>{t("打开脚本")}</span>
       </Button>
       <p className="ce-summary">{step.summary}</p>

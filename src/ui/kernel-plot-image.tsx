@@ -1,3 +1,4 @@
+import { useFigureMenu } from "./figure-menu.js"
 import { useStore } from '@nanostores/react'
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -33,6 +34,7 @@ export function KernelPlotImage({ mediaType, data, imageId, outputId = imageId, 
   navigation?: ReactNode
 }) {
   useStore($lang)
+  const figureMenu = useFigureMenu()
   const [expanded, setExpanded] = useState(false)
   const [zoom, setZoom] = useState<number>()
   const originalSize = zoom !== undefined
@@ -95,7 +97,7 @@ export function KernelPlotImage({ mediaType, data, imageId, outputId = imageId, 
     {feedback === 'exported' ? t("已发起图片导出") : feedback === 'copied' ? t("图片已复制") : t("复制失败，请导出图片")}
   </p>
 
-  const referenceButton = () => addToChat && <Button size="sm" variant="ghost" onClick={() => {
+  const attach = addToChat && (() => {
     setReferenceError(undefined)
     try {
       addToChat({ outputId, cellId, mediaType, data })
@@ -103,12 +105,14 @@ export function KernelPlotImage({ mediaType, data, imageId, outputId = imageId, 
     } catch (error) {
       setReferenceError(error instanceof Error ? error.message : String(error))
     }
-  }}>{t("添加到对话")}</Button>
+  })
+  const referenceButton = () => attach && <Button size="sm" variant="ghost" onClick={attach}>{t("添加到对话")}</Button>
   const referenceNotice = () => referenceError && <p className="kernel-plot-notice" role="alert">{referenceError}</p>
   return <div className="kernel-plot-image" data-output-id={outputId}>
     <div className="kernel-plot-actions">{navigation}{referenceButton()}{copyButton()}{exportButton()}</div>
     {!expanded ? referenceNotice() : null}
-    <Button ref={trigger} variant="ghost" size="inline" className="kernel-plot-trigger" aria-label={t("放大图形")} onClick={() => { setZoom(undefined); setExpanded(true) }}>
+    {figureMenu.menu}
+    <Button {...figureMenu.bind(attach)} ref={trigger} variant="ghost" size="inline" className="kernel-plot-trigger" aria-label={t("放大图形")} onClick={() => { setZoom(undefined); setExpanded(true) }}>
       <img className="kout-img" decoding="async" src={source} alt={t("内核输出的图")} />
     </Button>
     {!expanded ? imageNotice() : null}
@@ -131,7 +135,7 @@ export function KernelPlotImage({ mediaType, data, imageId, outputId = imageId, 
           <Button variant="ghost" size="icon" aria-label={t("关闭图形预览")} onClick={close}><关闭图标 /></Button>
         </div>
       </header>
-      <div key={imageId} className={`kernel-plot-stage${originalSize ? ' kernel-plot-original' : ''}`}
+      <div key={imageId} tabIndex={attach ? 0 : undefined} {...figureMenu.bind(attach)} className={`kernel-plot-stage${originalSize ? ' kernel-plot-original' : ''}`}
         onPointerDown={event => {
           if (!originalSize || event.button !== 0 || !event.isPrimary || !(event.target instanceof HTMLImageElement)) return
           const stage = event.currentTarget

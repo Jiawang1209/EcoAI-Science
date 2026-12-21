@@ -41,7 +41,20 @@ const kernelEnvironmentQuote = SelectionQuoteSchema.extend({
   }).strict(),
 })
 export type KernelEnvironmentQuote = z.infer<typeof kernelEnvironmentQuote>
-export type ComposerQuote = SelectionQuote | EditorCodeQuote | KernelPlotQuote | KernelEnvironmentQuote
+const resultFigureQuote = kernelPlotQuote.extend({
+  source: z.object({
+    kind: z.literal('resultFigure'), label: z.string().min(1).max(200),
+    sessionId: z.string().min(1), path: z.string().min(1),
+  }).strict(),
+  image: kernelPlotQuote.shape.image.unwrap().extend({
+    mimeType: z.enum(['image/png','image/jpeg','image/webp','image/gif']),
+  }).optional(),
+})
+export type ResultFigureQuote = z.infer<typeof resultFigureQuote>
+export function isResultFigureQuote(quote: ComposerQuote): quote is ResultFigureQuote {
+  return quote.source.kind === 'resultFigure'
+}
+export type ComposerQuote = ResultFigureQuote | SelectionQuote | EditorCodeQuote | KernelPlotQuote | KernelEnvironmentQuote
 export function isKernelPlotQuote(quote: ComposerQuote): quote is KernelPlotQuote {
   return quote.source.kind === 'plot'
 }
@@ -57,10 +70,11 @@ const same=(a:ComposerQuote,b:ComposerQuote)=>a.text===b.text&&JSON.stringify(a.
 export function addSelectionQuote(sessionId:string,quote:ComposerQuote){
   if(quote.text.length>20000)throw Error(t("选中文字超过 20000 字符，请缩小范围"))
   const schema = quote.source.kind === 'script' ? editorCodeQuote :
+    isResultFigureQuote(quote) ? resultFigureQuote :
     quote.source.kind === 'plot' ? kernelPlotQuote :
       quote.source.kind === 'environment' ? kernelEnvironmentQuote : SelectionQuoteSchema
   const value = schema.parse(quote)
-  if (isKernelPlotQuote(value) && value.source.sessionId !== sessionId) throw Error(t("图形引用的原会话已变化"))
+  if ((isKernelPlotQuote(value) || isResultFigureQuote(value)) && value.source.sessionId !== sessionId) throw Error(t("图形引用的原会话已变化"))
   if (value.source.kind === 'environment' && value.source.sessionId !== sessionId) throw Error(t("环境摘要的原会话已变化"))
   const current=$selectionQuotes.get()[sessionId]??[],sending=reserved.get(sessionId)??[]
   if([...current,...sending].some(x=>same(x,value)))return
