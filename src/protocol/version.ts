@@ -630,7 +630,8 @@
 /** 8.82: preview and verify the analysis layout before creating missing entries. */
 /** 8.83: analysis evidence, on-demand reports, per-step readings and usage ledger. */
 /** 8.84: read-only code explanation for the active editor selection. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.84"
+/** 8.85: per-question countdown, manual takeover and attributed defaults */
+export const WORKBENCH_PROTOCOL_VERSION = "8.85"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 
