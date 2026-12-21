@@ -33,3 +33,6 @@ say({
   item: { id: "item_1", type: "agent_message", text: (isResume ? "假 codex 续接：" : "假 codex 首轮：") + prompt + " argv=" + argv.join(" ") },
 })
 say({ type: "turn.completed", usage: { input_tokens: 1, output_tokens: 2 } })
+
+// Keep stdout open after turn.completed to exercise reply-before-close ordering.
+if (prompt === "延迟退出后保存线程号") setTimeout(() => {}, 1000)

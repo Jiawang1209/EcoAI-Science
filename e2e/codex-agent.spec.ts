@@ -53,14 +53,18 @@ test.describe("codex：一轮一进程 + 续接", () => {
   test("**thread_id 落库了** —— 重开应用后靠它接上", async ({ dawn }) => {
     const { page, dbPath } = dawn
     await startCodex(page)
-    await say(page, "你好")
+    await say(page, "延迟退出后保存线程号")
     await expect(page.getByText(/假 codex 首轮/)).toBeVisible({ timeout: 30_000 })
 
     const { default: Database } = await import("better-sqlite3")
     const db = new Database(dbPath, { readonly: true })
-    const row = db.prepare("SELECT cli_thread_id FROM sessions").get() as { cli_thread_id: string | null }
-    db.close()
-    expect(row.cli_thread_id).toBe("线程-e2e")
+    try {
+      // 回复来自 stdout，线程号在 CLI 子进程 close 后才写入。两者可能相隔一个事件循环。
+      const threadId = db.prepare("SELECT cli_thread_id FROM sessions").pluck()
+      await expect.poll(() => threadId.get()).toBe("线程-e2e")
+    } finally {
+      db.close()
+    }
   })
 
   test("**stderr 有噪声也不算失败** —— 实测 codex 每轮都打，而退出码是 0", async ({ dawn }) => {
