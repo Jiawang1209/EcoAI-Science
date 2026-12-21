@@ -6,8 +6,8 @@
  * 用户会以为自己的变量丢了——而那正是**把「我们没去问」说成
  * 「这里什么都没有」**。
  */
-import { describe, expect, it } from "vitest"
-import { render, screen } from "@testing-library/react"
+import { describe, expect, it, vi } from "vitest"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { VariablesPanel } from "../../src/ui/panels.js"
 
 describe("三态", () => {
@@ -20,6 +20,24 @@ describe("三态", () => {
     render(<VariablesPanel state={{ supported: false, reason: "这个内核的语言是 R" }} />)
     expect(screen.getByText(/看不到/)).toBeDefined()
     expect(screen.getByText(/这个内核的语言是 R/)).toBeDefined()
+  })
+
+  it("内核读取失败后能手动刷新，恢复时只显示新变量", () => {
+    const refresh = vi.fn()
+    const error = { supported: false as const, reason: "问了内核，但没拿到能解析的回答" }
+    const { rerender } = render(<VariablesPanel state={error} onRefresh={refresh} />)
+    expect(screen.queryByRole("button", { name: "刷新变量" })).toBeNull()
+    rerender(<VariablesPanel activeLanguage="python" state={error} onRefresh={refresh} />)
+    expect(screen.getByText(error.reason)).toBeDefined()
+    expect(refresh).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "刷新变量" }))
+    expect(refresh).toHaveBeenCalledOnce()
+    rerender(<VariablesPanel activeLanguage="python" state={{ supported: true, variables: [
+      { name: "df", type: "DataFrame", preview: "rows", previewTruncated: false },
+    ] }} onRefresh={refresh} />)
+    expect(screen.queryByText(error.reason)).toBeNull()
+    expect(screen.getByText("df")).toBeDefined()
+    expect(screen.getAllByRole("button", { name: "刷新变量" })).toHaveLength(1)
   })
 
   it("**支持且为空 → 那是真的没有**，措辞与「不支持」不同", () => {

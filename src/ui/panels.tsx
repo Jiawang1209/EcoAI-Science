@@ -694,6 +694,9 @@ export function VariablesPanel({
         </div>
       ) : null}
       <div hidden={Boolean(selection && loadSample)}>
+        {activeLanguage && state?.supported === false && onRefresh ? (
+          <Button size="sm" variant="ghost" onClick={onRefresh}>{t("刷新变量")}</Button>
+        ) : null}
         <VariableInventory state={state} onPreview={loadSample ? setSelection : undefined} actions={actions} onRefresh={onRefresh} />
       </div>
       {selection && loadSample ? (
