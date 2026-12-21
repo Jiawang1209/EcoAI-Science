@@ -637,7 +637,8 @@
 /** 8.89: version-checked remote script runs and live progress */
 /** 8.90: user-initiated file dock operations. */
 /** 8.91: project folder status, offline previews and relocation. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.91"
+/** 8.92: managed SSH terminal tabs and server picker before starting a conversation. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.92"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 

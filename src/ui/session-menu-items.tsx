@@ -52,7 +52,8 @@ export function SessionMenuItems({ pinned, unread, actions, onRename, onClose, o
 }
 
 /** 脱离滚动容器，并按渲染后的真实尺寸收进视口；短窗口通过内部滚动保持每项可达。 */
-export function SessionMenu({ label, position, onClose, restoreFocus, onContextMenu, children, portalRoot }: {
+export function SessionMenu({ label, position, onClose, restoreFocus, onContextMenu, children, portalRoot, focusFirst = true }: {
+  focusFirst?: boolean
   portalRoot?: HTMLElement
   label: string
   position: { top: number; left: number }
@@ -76,7 +77,10 @@ export function SessionMenu({ label, position, onClose, restoreFocus, onContextM
   }, [position.top, position.left])
   useEffect(() => {
     const element = menu.current
-    if (element) (element.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? element).focus()
+    if (focusFirst && element) (element.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? element).focus()
+    else element?.focus()
+  }, [focusFirst])
+  useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault()
@@ -94,7 +98,7 @@ export function SessionMenu({ label, position, onClose, restoreFocus, onContextM
       e.preventDefault()
       const items = [...menu.current!.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')]
       const index = items.indexOf(document.activeElement as HTMLElement)
-      const next = e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : (index + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length
+      const next = e.key === "Home" ? 0 : e.key === "End" || (index < 0 && e.key === "ArrowUp") ? items.length - 1 : (index + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length
       items[next]?.focus()
     }}>{children}</div>
   </>, portalRoot ?? document.body)

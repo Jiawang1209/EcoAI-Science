@@ -90,6 +90,10 @@ First launch introduces EcoAI through four centered cards: welcome, features, AI
 
 After onboarding, Home lists projects, recent conversations, and remote workspace addresses. Start a conversation, open or create a project, or enter the conversation/local terminal workspace. Returning Home and changing language preserve workspace state. In a remote conversation, open its terminal to share the original conversation, SSH connection, directory, and exported environment between Normal Shell and EcoAI mode. Returning to the conversation detaches the terminal presentation while active work continues; see [CLI usage](docs/CLI.md).
 
+终端模式支持先连服务器再创建会话。点击 **SSH** 或在本地 Shell 运行 `ecoai ssh [服务器名]`，确认服务器后在新标签里切换目录，进入 EcoAI 模式时再创建 AI 任务。具体操作见 [CLI 说明](docs/CLI.md#从终端连接-ssh-服务器)。
+
+In Terminal mode, select **SSH** or run `ecoai ssh [server name]` in the local shell. Confirm a server, choose a directory in the new tab, then enter EcoAI mode to start a task in that shell.
+
 新建项目可先查看保存路径和科研目录预览，目录已存在时保留原文件并提示打开项目。首页支持收藏、显示名称和说明；项目说明仅用于显示，不发送给 AI。工作台项目菜单可打开信息卡，查看目录和最近会话。修改显示名称不会重命名文件夹。
 
 New projects show the destination and optional research folder preview before creation. Existing folders are preserved and can be opened as projects. Home supports favorites, display names, and descriptions; descriptions stay out of AI context. Open project information from the workbench project menu to view its folder and recent conversations. Changing a display name does not rename the folder.
