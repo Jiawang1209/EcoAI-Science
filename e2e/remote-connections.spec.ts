@@ -325,7 +325,10 @@ test("**断开 → 连接 → 同一段会话里的命令仍然打到远端**", 
   await expect(row).toHaveAttribute("data-state", "ready", { timeout: 30_000 })
 
   // 同一段会话里再说一句：命令必须还是打到那台机器
-  await page.getByPlaceholder(/输入问题/).fill("再看一眼")
+  const followUp = page.locator("main.main .conversation textarea.composer-field")
+  await expect(followUp).toBeEditable()
+  await followUp.fill("再看一眼")
+  await expect(followUp).toHaveValue("再看一眼")
   await page.getByRole("button", { name: "发送", exact: true }).click()
   await expect(page.getByText(/假模型已应答/).nth(1)).toBeVisible({ timeout: 30_000 })
   await 展开过程(page.locator("main.main"), 1)
