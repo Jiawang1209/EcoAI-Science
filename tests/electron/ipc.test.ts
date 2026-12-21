@@ -28,6 +28,7 @@ function backend(): WorkbenchBackend {
     updateRemoteProject: async () => ({}),
     removeRemoteProject: async () => ({}),
     setRemoteProject: async ({ path }) => ({ path }),
+    manageBrowserEntry: async () => ({}),
     createBrowserDirectory: async () => ({}),
     ...createArtifactOperations({session:()=>undefined}),
     getTerminalAgentQuotes: async () => ({ revision: 0, pending: [] }),

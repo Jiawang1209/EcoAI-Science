@@ -24,6 +24,7 @@ import { createWorkbench, type Workbench } from "./wiring.js"
 import { CredentialStore, defaultCredentialFile, readOnlyCredentials } from "./credentials.js"
 import { 交接箱 } from "../update/交接.js"
 import { 本机机器id } from "../update/机器id.js"
+import { dockDesktop } from "./dock-desktop.js"
 import { 托盘图标 } from "./tray-icon.js"
 import { CHILD_ENTRY } from "../subagent/protocol.js"
 import {installAppExitDiagnostics} from "./exit-diagnostics.js"
@@ -804,6 +805,7 @@ app.whenReady().then(() => {
       },
       defaultWorkspace: DEFAULT_WORKSPACE,
       // **只有主进程碰得到 shell**。路径的合法性在后端已经校验过了
+      dockDesktop,
       openPath: (p: string) => shell.openPath(p),
       /**
        * 扔进废纸篓（批 5，2026-08-17）。**与 `openPath` 同一条注入缝。**

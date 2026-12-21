@@ -400,6 +400,24 @@ export function createCodeEditorStore(services: EditorServices) {
       }
       return { draft, from: run?.selection?.from ?? 0, create: true }
     },
+    // The same absolute path can be open in several conversations on this machine.
+    prepareRelocation(connectionId: string | undefined, source: string) {
+      const affected = Object.values($documents.get()).filter(doc =>
+        doc.scope.owner.connectionId === connectionId && doc.path && relativeFilePath(source, doc.path) !== undefined)
+      if (affected.some(doc => doc.running || doc.saving || doc.text !== doc.savedText))
+        throw new Error(t("请先保存脚本并等待运行结束，再移动或重命名"))
+      return (relocate: (path: string) => string) => {
+        if (!affected.length) return
+        const docs = { ...$documents.get() }
+        for (const original of affected) {
+          const doc = docs[original.id]
+          if (!doc?.path || doc.path !== original.path) continue
+          const path = relocate(doc.path)
+          docs[doc.id] = { ...doc, path, language: pathLanguage(path), workspacePath: relativeFilePath(doc.scope.cwd ?? "", path) ?? path }
+        }
+        $documents.set(docs)
+      }
+    },
     updateRepairDraft(before: CodeDocument, text: string, create = false) {
       const live = $documents.get()[before.id]
       if (create && !live) {
@@ -417,7 +435,9 @@ export function createCodeEditorStore(services: EditorServices) {
       const initial = new Map(Object.values($documents.get()).filter(d => d.scope.key === scope.key).map(d => [d.id, d]))
       const loaded = await services.read(scope, path)
       const existing = Object.values($documents.get()).find(d => d.scope.key === scope.key && d.path === loaded.path)
-      const id = existing?.id ?? JSON.stringify([scope.key, 'file', loaded.path])
+      // A relocated document keeps its editor identity, even if the old path is reused.
+      const key = JSON.stringify([scope.key, 'file', loaded.path])
+      const id = existing?.id ?? ($documents.get()[key] ? crypto.randomUUID() : key)
       if (requests.get(scope.key) !== request) return id
       // Never replace dirty or in-flight drafts when a file is opened again.
       const canReload = !existing || (initial.get(id) === existing && !existing.saving && !existing.running && existing.text === existing.savedText)

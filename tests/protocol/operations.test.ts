@@ -39,7 +39,7 @@ describe("操作注册表", () => {
         "readPdfRange", "closePdfRange", "getPdfTranslations", "translatePdfPassage", "cancelPdfResearch", "collectPdfLibrary", "listPdfLibrary", "updatePdfLibrary", "removePdfLibrary", "searchPdfLibrary", "exportPdfReading", "exportPdfTranslation",
 
         "interpretAnalysis", "generateAnalysisReport",
-        "setRemoteProject", "createBrowserDirectory",
+        "setRemoteProject", "manageBrowserEntry", "createBrowserDirectory",
         "assignRemoteProject", "updateRemoteProject", "removeRemoteProject",
         "listInstalledSkillFiles", "readInstalledSkillFile", "refreshSessionSkills", "setSkillTags", "setSkillsInvocation",
         "searchSkillCatalog", "inspectGithubSkills", "previewGithubSkill", "readSkillPreviewFile", "discardSkillPreview", "installGithubSkill", "getSkillOrigin",

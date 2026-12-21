@@ -595,6 +595,32 @@ test("远端树上，目录点得开，文件点了是预览", async ({ dawn }) 
   await expect(page.locator(".file-preview")).toContainText("3.14", { timeout: 30_000 })
 })
 
+test("服务器文件坞可移动、复制和重命名，不显示本机定位菜单", async ({ dawn }) => {
+  const { page } = dawn
+  await 展开远端(page)
+  await 加一台(page, { label: "假机器" })
+  await page.locator(".remote-row").first().getByRole("button", { name: "新建远端任务", exact: true }).click()
+  await page.getByRole("button", { name: "开始对话", exact: true }).click()
+  await expect(page.locator(".conv-remote")).toBeVisible({ timeout: 30_000 })
+  await 进坞(page, "文件")
+  const files = page.locator(".files-view")
+  const row = (name: string) => files.locator(`.tree-row[data-dock-path$="/${name}"]`)
+  const item = (name: string) => page.getByRole("menuitem", { name, exact: true })
+  await row("读我.md").dragTo(row("数据"))
+  await expect(row("数据/读我.md")).toBeVisible()
+  await row("数据/读我.md").click({ button: "right" })
+  await expect(item("打开所在文件夹")).toHaveCount(0)
+  await item("重命名").click()
+  await page.getByRole("textbox", { name: "新名称" }).fill("服务器报告.md")
+  await page.getByRole("button", { name: "确认重命名" }).click()
+  await row("数据/服务器报告.md").click({ button: "right" })
+  await item("复制").click()
+  await files.getByRole("button", { name: "粘贴到此处" }).click()
+  await expect(row("服务器报告.md")).toHaveCount(2)
+  await row("服务器报告.md").last().click()
+  await expect(files.locator(".file-preview")).toContainText("这是一台假服务器")
+})
+
 /** **远端也能按名字搜**（dock-polish ③）——走的是 SFTP 的 readdir，不靠那台机器上有没有 `find` */
 test("远端文件面板按名字搜，结果是那台机器上的", async ({ dawn }) => {
   const { page } = dawn
@@ -992,7 +1018,7 @@ test("删目录：「⋯」常驻可见，确认框说得出有多少个文件",
  *
  * 「真的拖一个文件上去」由真机那一轮的手工验证覆盖。
  */
-test("拖拽：落在哪一行就亮哪一行；拿不到本机路径要出声", async ({ dawn }) => {
+test("拖拽：落在哪一行就亮哪一行；拿不到本机路径要出声", async ({ dawn }, info) => {
   const { page } = dawn
   await 展开远端(page)
   await 加一台(page, { label: "假机器" })
@@ -1013,7 +1039,15 @@ test("拖拽：落在哪一行就亮哪一行；拿不到本机路径要出声",
   await 数据行.waitFor({ timeout: 30_000 })
 
   // ① 悬上去要亮，离开要灭
-  await 数据行.dispatchEvent("dragover", { dataTransfer: await page.evaluateHandle(() => new DataTransfer()) })
+  const bounds = (await 数据行.boundingBox())!
+  const transfer = await page.evaluateHandle(() => {
+    const dt = new DataTransfer()
+    dt.items.add(new File(["x"], "从浏览器拖来的.txt", { type: "text/plain" }))
+    return dt
+  })
+  await 数据行.dispatchEvent("dragover", { dataTransfer: transfer, clientX: bounds.x + 90, clientY: bounds.y + 15 })
+  await expect(面板.locator(".file-drop-hint")).toContainText("松开后确认上传到数据")
+  await page.screenshot({ path: info.outputPath("incoming-server.png"), scale: "css" })
   await expect(数据行).toHaveClass(/drop-on/)
   /**
    * **只有最里面那一行该亮。**
@@ -1027,15 +1061,10 @@ test("拖拽：落在哪一行就亮哪一行；拿不到本机路径要出声",
   ).not.toHaveClass(/drop-on/)
   await 数据行.dispatchEvent("dragleave")
   await expect(数据行).not.toHaveClass(/drop-on/)
+  await expect(面板.locator(".file-drop-layer")).toBeHidden()
 
   // ② 松手时那些拿不到本机路径的，要**说出来**
-  await 数据行.dispatchEvent("drop", {
-    dataTransfer: await page.evaluateHandle(() => {
-      const dt = new DataTransfer()
-      dt.items.add(new File(["x"], "从浏览器拖来的.txt", { type: "text/plain" }))
-      return dt
-    }),
-  })
+  await 数据行.dispatchEvent("drop", { dataTransfer: transfer })
   await expect(page.getByText(/拿不到本机路径/)).toBeVisible({ timeout: 15_000 })
 })
 

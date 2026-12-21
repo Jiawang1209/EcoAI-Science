@@ -2287,6 +2287,7 @@ textarea[data-moving-text] { cursor: move; }
  * 「看着这张图，再点下一张」是这一屏的主要动作。
  */
 .files-view {
+  position: relative;
   container: files / inline-size;
   --file-transfer-max-height: 33vh;
   --file-toolbar-max-height: none;
@@ -6762,8 +6763,20 @@ textarea[data-moving-text] { cursor: move; }
 }
 
 /* ── 文件面板 · 行菜单（dock-polish ⑤）。「⋯」的样式沿用上面 2026-08-18 那组 `.tree-node > .row-actions` ── */
-.tree-row-menu { min-width: 180px; }
+.tree-row-menu { min-width: 180px; max-height: calc(100vh - 16px); overflow-y: auto; }
+.tree-row-menu > .btn { flex-shrink: 0; min-height: 28px; padding-inline: var(--dawn-space-2); }
+.tree-row-menu [role="separator"] { border-top: var(--dawn-hairline) solid var(--dawn-stroke-3); margin-block: var(--dawn-space-1); }
+.files-view [data-dock-hover] { outline: 2px solid var(--dawn-accent); outline-offset: -2px; }
+.file-tree .tree-row { user-select: none; }
+.dock-drag-ghost {
+  position: fixed; pointer-events: none; z-index: var(--z-tooltip); max-width: 220px;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  background: var(--dawn-surface-panel); color: var(--dawn-text-1);
+  padding: var(--dawn-space-1) var(--dawn-space-2); box-shadow: var(--dawn-shadow-md);
+  border-radius: var(--dawn-radius-md); font-size: var(--dawn-fs-sub);
+}
 .files-row-note {
+  color: var(--dawn-text-2);
   margin: var(--dawn-space-1) var(--dawn-space-3);
   font-size: var(--dawn-fs-badge);
   overflow: hidden;
@@ -9545,7 +9558,35 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .transfer-entry-error { font-size: var(--dawn-fs-badge); color: var(--dawn-text-3); }
 .transfer-entry-error summary { cursor: pointer; }
 .transfer-empty { color: var(--dawn-text-3); font-size: var(--dawn-fs-meta); }
-.tree-upload-hint { display: block; padding: var(--dawn-space-1) var(--dawn-space-2); color: var(--dawn-accent); font-size: var(--dawn-fs-badge); }
+.file-drop-layer:not([hidden]) {
+  position: absolute; inset: var(--dawn-space-1); z-index: var(--z-sash);
+  pointer-events: none; border: 2px dashed var(--dawn-accent); border-radius: var(--dawn-radius-lg);
+  background: color-mix(in srgb, var(--dawn-accent) 4%, transparent);
+}
+.files-view[data-file-drop] > :not(.file-tree-box, .file-drop-layer),
+.files-view[data-file-drop] .tree-node:not(.drop-on) > :is(.tree-row, .row-actions, .tree-browse-button),
+.files-view[data-file-drop] :is(.tree-note, .files-search-results) {
+  filter: blur(1.5px); opacity: .48;
+}
+/* Other folders must stay legible while choosing a destination. */
+.files-view[data-file-drop] .tree-node:not(.drop-on) > .tree-row[data-dock-kind="dir"] {
+  filter: blur(.55px); opacity: .68;
+}
+.file-drop-hint {
+  --hint-width: min(224px, 100% - 24px);
+  position: absolute; width: var(--hint-width); display: flex; align-items: center;
+  gap: var(--dawn-space-3); padding: var(--dawn-space-3);
+  border: var(--dawn-hairline) solid var(--dawn-stroke-float); border-radius: var(--dawn-radius-lg);
+  background: var(--dawn-surface-elevated); box-shadow: var(--dawn-shadow-float);
+  color: var(--dawn-accent); font-size: var(--dawn-fs-sub);
+}
+.file-drop-hint > svg { width: 24px; height: 24px; flex: none; }
+.file-drop-hint > div { min-width: 0; display: grid; gap: var(--dawn-space-1); }
+.file-drop-hint strong { font-weight: var(--dawn-weight-semibold); }
+.file-drop-hint span {
+  color: var(--dawn-text-1); font-size: var(--dawn-ui-size);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .transfer-entry-name { grid-column: 1; min-width: 0; }
 .transfer-entry-name summary { cursor: pointer; list-style: none; }
 .transfer-entry-name summary::-webkit-details-marker { display: none; }
@@ -11313,12 +11354,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .files-where:has(.files-navigation-controls) .files-search { order: 1; flex-basis: 100%; }
 @container files (max-width: 300px) {
   .files-address-bar { gap: 0; }
+  .files-where:has(.files-navigation-controls) .files-command-row .files-where-name[data-hint-anchor] { min-width: 18px; }
 }
-@container files (max-width: 350px) {
+@container files (max-width: 374px) {
   .files-where:has(.files-navigation-controls) { column-gap: 0; padding-inline: var(--dawn-space-2); }
   .files-navigation-controls, .files-tools { gap: 0; }
 }
-@container files (max-width: 310px) {
+@container files (max-width: 326px) {
   .files-where:has(.files-navigation-controls) .btn-icon { min-width: 22px; padding-inline: 2px; }
 }
 @container file-list (max-width: 380px) {

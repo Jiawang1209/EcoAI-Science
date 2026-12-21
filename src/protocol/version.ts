@@ -635,7 +635,8 @@
 /** 8.87: persistent server projects, descriptions and offline filing */
 /** 8.88: register remote projects before creating sessions and publish verified remote reports */
 /** 8.89: version-checked remote script runs and live progress */
-export const WORKBENCH_PROTOCOL_VERSION = "8.89"
+/** 8.90: user-initiated file dock operations. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.90"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 
