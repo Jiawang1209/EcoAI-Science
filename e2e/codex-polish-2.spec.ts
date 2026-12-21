@@ -43,9 +43,9 @@ test.describe("⑦ 输入卡上的权限档", () => {
 
     await page.getByPlaceholder(/输入问题/).fill("去拉一下")
     await page.keyboard.press("Enter")
-    await expect(page.getByText("我去拉一下。").last()).toBeVisible({ timeout: 30_000 })
     // 工具行是失败的，理由里说的是「联网」
     await 展开过程(page.locator("main.main"))
+    await expect(page.locator("main.main").getByText("我去拉一下。").last()).toBeVisible()
     const 工具 = page.locator(".tool").last()
     await expect(工具).toHaveAttribute("data-status", "error", { timeout: 30_000 })
     await 工具.click()
