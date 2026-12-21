@@ -132,6 +132,12 @@ test('edits repeated selections after remount, undoes the edit, and only runs wi
   await expect(selectionCount).toBeVisible()
   await editor.press('Escape')
   await expect(selectionCount).toHaveCount(0)
+  // Escape keeps the primary selection. Close its actions before clicking the line under them.
+  const actions = pane.getByRole('toolbar', { name: 'AI 操作' })
+  await expect(actions).toBeVisible()
+  await editor.press('Escape')
+  await expect(actions).toBeHidden()
+  await expect(editor).toBeFocused()
   await editor.locator('.cm-line').nth(1).click({ modifiers: [mod] })
   await expect(pane.getByRole('status').filter({ hasText: '当前有 2 个光标或选区' })).toBeVisible()
   expect(readFileSync(path, 'utf8')).toBe(text)
