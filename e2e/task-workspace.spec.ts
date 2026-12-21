@@ -21,6 +21,7 @@
  *
  * 所以这里让 agent 真的往 cwd 里写一个文件，再去磁盘上看它落在哪。
  */
+import { randomUUID } from "node:crypto"
 import { existsSync, mkdirSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -255,7 +256,11 @@ test.describe("开场卡", () => {
  * **删掉一个能力时，必须同时说清替代路径还在**，否则下一个人会把它加回来。
  */
 test.describe("选好目录之后", () => {
-  test.use({ dawnOptions: { pickDirectory: 目标2 } })
+  // This suite also runs alone, after the opening-card fixture has cleaned up.
+  const 已选目录 = join(tmpdir(), `dawn-ws-e2e-已选目录-${randomUUID()}`)
+  test.use({ dawnOptions: { pickDirectory: 已选目录 } })
+  test.beforeAll(() => { mkdirSync(已选目录) })
+  test.afterAll(() => { rmSync(已选目录, { recursive: true, force: true }) })
 
   test("**对话里只剩「换一个目录」，没有「改回普通对话」**", async ({ dawn }) => {
     const { page } = dawn
@@ -274,6 +279,7 @@ test.describe("选好目录之后", () => {
       page.locator(".composer-card").getByRole("button", { name: "改回普通对话" }),
     ).toHaveCount(0)
 
+    expect(existsSync(已选目录)).toBe(true)
     // 开口 —— 从这一刻起它就是一个项目了
     await page.getByPlaceholder(/输入问题/).fill("开始干活")
     await page.getByRole("button", { name: "发送", exact: true }).click()
@@ -300,16 +306,16 @@ test.describe("选好目录之后", () => {
     await page.getByRole("menuitem", { name: "另选文件夹…" }).click()
 
     const 底栏 = page.locator(".composer-card")
-    const 名 = 目标2.split(/[\\/]/).pop()!
+    const 名 = 已选目录.split(/[\\/]/).pop()!
     const 标签 = 底栏.locator(".ws-chip-label").first()
     await expect(标签).toHaveText(名)
 
-    const chip = 底栏.getByRole("button", { name: `工作目录：${目标2}` })
+    const chip = 底栏.getByRole("button", { name: `工作目录：${已选目录}` })
     await expect(chip).toBeVisible()
     await chip.click()
     const 卡 = page.getByRole("dialog", { name: "工作目录" })
-    await expect(卡).not.toContainText(目标2)
-    await expect(卡.getByRole("menuitemradio", { name: 目标2, exact: true })).toHaveText(名)
+    await expect(卡).not.toContainText(已选目录)
+    await expect(卡.getByRole("menuitemradio", { name: 已选目录, exact: true })).toHaveText(名)
 
     // Esc 关得掉
     await page.keyboard.press("Escape")
