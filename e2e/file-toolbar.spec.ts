@@ -337,6 +337,12 @@ test("直接拖动文件坞分隔条，按可用宽度逐项展开，全部放�
   await expect(files.getByRole("button", { name: /在访达中显示|在文件资源管理器中显示/ })).toBeVisible()
   await capture(page, info, "local-expanded", 120)
   const group = files.locator(".files-command-group")
+  // Capacity uses the group stride. A different nested gap makes the last slot oscillate.
+  expect(await group.evaluate(el => {
+    const gap = getComputedStyle(el).columnGap
+    return [...el.querySelectorAll(".files-navigation-controls, .files-tools")]
+      .every(row => getComputedStyle(row).columnGap === gap)
+  })).toBe(true)
   const fullWidth = (await group.boundingBox())!.width
   const free = (await files.locator(".files-command-space").boundingBox())!.width - fullWidth
   const exact = Math.ceil(660 - free)

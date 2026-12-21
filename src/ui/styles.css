@@ -2505,7 +2505,8 @@ textarea[data-moving-text] { cursor: move; }
   display: flex; align-items: center; gap: 2px; flex: none;
   padding: 3px; border: 1px solid var(--dawn-stroke-3); border-radius: var(--dawn-radius-md);
 }
-.files-navigation-controls, .files-tools { display: flex; align-items: center; gap: inherit; }
+/* useCommandCapacity measures the group gap. Keep the same button stride in both nested rows. */
+.files-command-group :is(.files-navigation-controls, .files-tools) { display: flex; align-items: center; gap: inherit; }
 .markdown-table-divider, .files-navigation-controls::after, .files-command-group:has(.files-navigation-controls) .files-tools::before {
   content: ""; width: 1px; height: 18px; margin-inline: 3px; background: var(--dawn-stroke-3);
 }
@@ -11414,7 +11415,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .files-where:has(.files-navigation-controls) .files-search { order: 1; flex-basis: 100%; }
 @container files (max-width: 300px) {
   .files-where:has(.files-navigation-controls) { column-gap: 0; padding-inline: var(--dawn-space-2); }
-  .files-navigation-controls { gap: 0; }
   .files-address-bar { gap: 0; }
 }
 @container files (max-width: 380px) {
