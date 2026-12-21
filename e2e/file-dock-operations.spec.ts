@@ -1,5 +1,5 @@
 import { test, expect, 进坞, 在项目里开会话 } from "./fixtures.js"
-import { existsSync, mkdirSync, writeFileSync, readFileSync, realpathSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, writeFileSync, readFileSync, realpathSync } from "node:fs"
 import { join } from "node:path"
 
 test("文件坞拖入、移动、右键重命名、复制粘贴与回到项目", async ({ dawn }, info) => {
@@ -62,6 +62,77 @@ test("文件坞拖入、移动、右键重命名、复制粘贴与回到项目",
   await expect(files.locator('[aria-current="location"]')).toHaveText("workspace")
 })
 
+test("拖回原目录、拖到取消区或按 Esc 都不会生成副本", async ({ dawn }, info) => {
+  const { page, workspace } = dawn
+  mkdirSync(join(workspace, "目标"))
+  writeFileSync(join(workspace, "数据.csv"), "original")
+  const before = readdirSync(workspace)
+  await 进坞(page, "文件")
+  const files = page.locator(".files-view")
+  const row = (name: string) => files.locator(`.tree-row[data-dock-path$="/${name}"]`)
+  const ghost = page.locator(".dock-drag-ghost")
+  const cancel = files.locator(".dock-drag-cancel")
+  const start = async () => {
+    await row("数据.csv").hover()
+    await page.mouse.down()
+    await row("目标").hover()
+    await expect(ghost).toContainText("移动")
+  }
+  await start()
+  await page.keyboard.down("Alt")
+  await files.locator('[aria-current="location"]').hover()
+  await expect(ghost).toHaveText("松开取消", { timeout: 2000 })
+  await expect(files.locator("[data-dock-hover]")).toHaveCount(0)
+  await page.mouse.up()
+  await page.keyboard.up("Alt")
+  await start()
+  const bounds = (await files.boundingBox())!
+  const zone = (await cancel.boundingBox())!
+  expect(zone.y).toBeGreaterThan(bounds.y + bounds.height * 0.7)
+  await expect(cancel).toContainText("拖动到这里取消")
+  await expect(files.getByRole("button", { name: "搜文件名" })).toBeVisible()
+  await files.screenshot({ path: info.outputPath("dragging.png"), scale: "css" })
+  await cancel.hover()
+  await expect(cancel).toHaveAttribute("data-active", "")
+  await expect(ghost).toBeHidden()
+  await expect(files.locator("[data-dock-hover]")).toHaveCount(0)
+  await files.screenshot({ path: info.outputPath("cancel-drop.png"), scale: "css" })
+  await page.mouse.up()
+  await expect(cancel).toBeHidden()
+  await page.evaluate(() => document.documentElement.classList.add("dawn-dark"))
+  await start()
+  await cancel.hover()
+  await files.screenshot({ path: info.outputPath("cancel-dark.png"), scale: "css" })
+  await row("目标").hover()
+  await expect(ghost).toContainText("移动")
+  await expect(cancel).not.toHaveAttribute("data-active", "")
+  await page.keyboard.press("Escape")
+  await page.mouse.up()
+  await expect(ghost).toBeHidden()
+  await expect(cancel).toBeHidden()
+  expect(readdirSync(workspace)).toEqual(before)
+  expect(readdirSync(join(workspace, "目标"))).toEqual([])
+})
+
+test("长列表拖动时仍能在取消区上方滚动并放到末行", async ({ dawn }) => {
+  const { page, workspace } = dawn
+  for (let i = 100; i < 136; i++) mkdirSync(join(workspace, String(i)))
+  await 进坞(page, "文件")
+  const files = page.locator(".files-view")
+  const tree = files.locator(".file-tree")
+  const row = (name: string) => files.locator(`.tree-row[data-dock-path$="/${name}"]`)
+  await row("100").hover()
+  await page.mouse.down()
+  await row("101").hover()
+  const zone = (await files.locator(".dock-drag-cancel").boundingBox())!
+  await tree.evaluate(el => { el.scrollTop = el.scrollHeight })
+  const last = (await row("135").boundingBox())!
+  expect(last.y + last.height).toBeLessThanOrEqual(zone.y)
+  await row("135").hover()
+  await page.mouse.up()
+  await expect.poll(() => existsSync(join(workspace, "135", "100"))).toBe(true)
+})
+
 test("另存为、系统定位和向外拖拽只传递临时副本", async ({ dawn }) => {
   const { page, app, workspace, dir } = dawn
   const file = join(workspace, "source.txt"),
@@ -109,6 +180,23 @@ test("另存为、系统定位和向外拖拽只传递临时副本", async ({ da
   const staged = (await call("drag"))!
   expect(realpathSync(staged)).not.toBe(realpathSync(file))
   expect(readFileSync(staged, "utf8")).toBe("preserve")
+  // Simulate Finder handing the temporary copy back to the same file dock.
+  await page.evaluate(() => {
+    const input = document.createElement("input")
+    input.type = "file"
+    input.multiple = true
+    input.id = "returning-export"
+    input.hidden = true
+    document.body.append(input)
+  })
+  await page.locator("#returning-export").setInputFiles([file, staged])
+  await page.locator(".file-tree").evaluate(tree => {
+    const dataTransfer = new DataTransfer()
+    for (const item of document.querySelector<HTMLInputElement>("#returning-export")!.files!) dataTransfer.items.add(item)
+    tree.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer }))
+  })
+  await expect(page.locator(".files-row-note")).toHaveText("已取消拖放")
+  expect(readdirSync(workspace).filter(name => name.startsWith("source"))).toEqual(["source.txt"])
   writeFileSync(staged, "changed copy")
   expect(readFileSync(file, "utf8")).toBe("preserve")
 })

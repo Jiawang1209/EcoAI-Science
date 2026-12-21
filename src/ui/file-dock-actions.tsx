@@ -11,7 +11,7 @@ import {
 import { createPortal } from "react-dom"
 import type { DockFileCommand } from "../protocol/file-browser.js"
 import { relativeFilePath, parentFilePath } from "./file-navigation.js"
-import { 云上传图标, 下载图标, 复制图标, 文件夹描边图标 } from "./icons.js"
+import { 云上传图标, 下载图标, 关闭图标, 复制图标, 文件夹描边图标 } from "./icons.js"
 import { FolderDialog } from "./new-folder.js"
 import { Button } from "./primitives.js"
 import { t, tf } from "./i18n/index.js"
@@ -46,6 +46,7 @@ export function useDockActions({
   const shared = useStore($fileClipboard)
   const clipboard = shared?.scope === scope ? shared : undefined
   const [rename, setRename] = useState<Item>()
+  const cancelZone = useRef<HTMLDivElement>(null)
   const ghost = useRef<HTMLDivElement>(null)
   const [outgoing, setOutgoing] = useState<string>()
   const [pending, setPending] = useState(false)
@@ -61,7 +62,7 @@ export function useDockActions({
     const progress = window.setTimeout(() => setPending(true), 350)
     try {
       const result = await manage(command)
-      if (result.cancelled) return
+      if (result.cancelled) return false
       if (command.action === "move" || command.action === "rename") {
         const previous = $fileClipboard.get()
         if (previous?.scope === scope && relativeFilePath(command.source, previous.item.path) !== undefined)
@@ -80,6 +81,7 @@ export function useDockActions({
                 : tf("已重命名为 {0}", name),
         )
       }
+      return true
     } finally {
       window.clearTimeout(progress)
       setPending(false)
@@ -122,6 +124,7 @@ export function useDockActions({
     const container = event.currentTarget
     const { pointerId, clientX: x, clientY: y } = event
     const name = source.split("/").at(-1)!
+    const origin = parentFilePath(source)
     let dragging = false,
       outside = false,
       timer: number | undefined
@@ -143,6 +146,10 @@ export function useDockActions({
       }
       highlight(null)
       if (ghost.current) ghost.current.hidden = true
+      if (cancelZone.current) {
+        cancelZone.current.hidden = true
+        cancelZone.current.removeAttribute("data-active")
+      }
       setOutgoing(undefined)
       stop.current = () => {}
     }
@@ -156,11 +163,11 @@ export function useDockActions({
       const rect = container.getBoundingClientRect()
       return e.clientX < rect.left || e.clientX >= rect.right || e.clientY < rect.top || e.clientY >= rect.bottom
     }
-    const targetAt = (e: PointerEvent) => {
-      const el = document.elementFromPoint(e.clientX, e.clientY)
+    const targetAt = (el: Element | null) => {
       const target = destination(el, container)
       if (
         !target ||
+        (origin && relativeFilePath(origin, target.dataset.dockDir!) === "") ||
         el?.closest<HTMLElement>(".tree-row")?.dataset.dockPath === source ||
         relativeFilePath(source, target.dataset.dockDir!) !== undefined
       )
@@ -189,7 +196,12 @@ export function useDockActions({
         outside = leaving
         setOutgoing(outside ? name : undefined)
       }
-      const dest = outside ? null : targetAt(e)
+      const zone = cancelZone.current
+      if (zone) zone.hidden = outside
+      const el = outside ? null : document.elementFromPoint(e.clientX, e.clientY)
+      const cancelling = !!zone?.contains(el)
+      zone?.toggleAttribute("data-active", cancelling)
+      const dest = targetAt(el)
       if (dest !== hovered.current) {
         window.clearTimeout(timer)
         highlight(dest)
@@ -197,10 +209,11 @@ export function useDockActions({
           timer = window.setTimeout(() => expand?.(dest.dataset.dockDir!, true), 650)
       }
       const tree = container.querySelector(".file-tree")
-      if (tree && dest && tree.contains(dest)) {
+      if (tree && tree.contains(el)) {
         const rect = tree.getBoundingClientRect()
         if (e.clientY < rect.top + 22) tree.scrollTop -= 12
-        if (e.clientY > rect.bottom - 22) tree.scrollTop += 12
+        const bottom = Math.min(rect.bottom, zone?.getBoundingClientRect().top ?? rect.bottom)
+        if (e.clientY > bottom - 22) tree.scrollTop += 12
       }
       const label = dest
         ? copying(e)
@@ -210,10 +223,10 @@ export function useDockActions({
           ? remote
             ? tf("下载 {0}", name)
             : tf("复制 {0}", name)
-          : name
+          : t("松开取消")
       // Do not rerender the whole tree on every pointer move.
       if (ghost.current) {
-        ghost.current.hidden = false
+        ghost.current.hidden = cancelling
         ghost.current.textContent = label
         ghost.current.style.left = Math.min(e.clientX + 14, innerWidth - 230) + "px"
         ghost.current.style.top = Math.min(e.clientY + 14, innerHeight - 42) + "px"
@@ -228,9 +241,9 @@ export function useDockActions({
         download(source, row.dataset.dockKind === "dir")
         return
       }
-      const directory = dragging && targetAt(e)?.dataset.dockDir
+      const directory = dragging && targetAt(document.elementFromPoint(e.clientX, e.clientY))?.dataset.dockDir
       finish()
-      if (directory && (copying(e) || directory !== parentFilePath(source)))
+      if (directory)
         perform({ action: copying(e) ? "copy" : "move", source, directory })
     }
     stop.current()
@@ -311,11 +324,12 @@ export function useDockActions({
     }
     const { 有, 没有 } = paths(Array.from(e.dataTransfer.files))
     void (async () => {
-      let failed = 没有,
+      let imported = 0,
+        failed = 没有,
         first = ""
       for (const source of 有) {
         try {
-          await run({ action: "import", source, directory })
+          if (await run({ action: "import", source, directory })) imported++
         } catch (e) {
           failed++
           first ||= e instanceof Error ? e.message : String(e)
@@ -324,7 +338,9 @@ export function useDockActions({
       note(
         failed
           ? tf("有 {0} 项未导入：{1}", failed, first || t("无法读取本机路径"))
-          : tf("已导入 {0} 项，原件已保留", 有.length),
+          : imported
+            ? tf("已导入 {0} 项，原件已保留", imported)
+            : t("已取消拖放"),
       )
     })()
   }
@@ -392,6 +408,9 @@ export function useDockActions({
       ) : null,
     overlays: (
       <>
+        <div ref={cancelZone} hidden className="dock-drag-cancel">
+          <span><关闭图标 />{t("拖动到这里取消")}<kbd>Esc</kbd></span>
+        </div>
         <div className="file-drop-layer" hidden={!incoming && !outgoing}>
           {outgoing ? (
             <div key="export" className="file-drop-hint file-export-hint" role="status">
@@ -419,7 +438,7 @@ export function useDockActions({
             machine={machine}
             rename={rename}
             close={() => setRename(undefined)}
-            create={(source, name) => run({ action: "rename", source, name })}
+            create={async (source, name) => { await run({ action: "rename", source, name }) }}
           />
         )}
         {createPortal(<div ref={ghost} hidden className="dock-drag-ghost" />, document.body)}
