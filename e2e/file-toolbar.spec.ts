@@ -319,10 +319,14 @@ test("直接拖动文件坞分隔条，按可用宽度逐项展开，全部放�
   const sash = page.getByRole("separator", { name: "调整面板宽度", exact: true })
   const resize = async (width: number) => {
     const previous = Number(await sash.getAttribute("aria-valuenow"))
+    // aria-valuenow updates before the grid finishes moving. Wait for a stable,
+    // hittable separator before starting the next (sometimes one-pixel) drag.
+    await sash.hover()
     const rect = (await sash.boundingBox())!
-    const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2
+    const x = Math.round(rect.x + rect.width / 2), y = Math.round(rect.y + rect.height / 2)
     await page.mouse.move(x, y)
     await page.mouse.down()
+    await expect(sash).toHaveClass(/\bdragging\b/)
     await page.mouse.move(x + previous - width, y, { steps: 12 })
     await page.mouse.up()
     await expect(sash).toHaveAttribute("aria-valuenow", String(width))
