@@ -1254,7 +1254,7 @@ export function FilesView({
     <div
       ref={容器}
       {...dock?.handlers}
-      data-file-drop={dock?.incoming ? "" : undefined}
+      data-file-drop={dock?.outgoing ? "out" : dock?.incoming ? "in" : undefined}
       className={`files-view${铺开 ? " files-wide" : ""}${视觉文件 ? " files-view-visual" : ""}${readingExpanded ? " files-view-reading" : ""}${!previewOpen ? " files-preview-closed" : ""}`}
       /**
        * **树那一栏的尺寸由人拖**（2026-08-21，作者：*「面板中的文件和预览之间，应该可以挪动」*）。
@@ -1273,7 +1273,7 @@ export function FilesView({
       } as CSSProperties & { "--file-transfer-max-height": string; "--file-toolbar-max-height"?: string }}
     >
       {dock?.overlays}
-      <HoverCard 浮着的={浮着的} />
+      <HoverCard 浮着的={dock?.outgoing ? undefined : 浮着的} />
       <ButtonHintLayer root={容器} scope="files-view" />
       <div className="files-where" hidden={readingExpanded}>
         <div className="files-command-row">
