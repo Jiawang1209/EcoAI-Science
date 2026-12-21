@@ -36,7 +36,8 @@ test.describe('shared thought icon and execution details',()=>{
 
   test('conversation: only circuits flow; completion is static and both step levels toggle',async({dawn},info)=>{
     const {page}=dawn;await 开一段临时会话(page)
-    await page.getByPlaceholder(/输入问题/).fill('检查项目并验证')
+    // The mock emits two shell calls, without a planning tool. Give it one task.
+    await page.getByPlaceholder(/输入问题/).fill('检查项目状态')
     await page.getByRole('button',{name:'发送',exact:true}).click()
     const group=page.locator('.response-process').last(),head=group.locator('.response-phase-head'),icon=group.locator('.response-process-clock .brain-circuit-icon')
     await animated(page,icon);await expect(page.locator('.waiting')).toHaveCount(0)
@@ -56,6 +57,7 @@ test.describe('shared thought icon and execution details',()=>{
     await expect(whole.locator('.response-process-title')).toHaveText('执行过程')
     await expect(group.locator('.response-process-clock')).toContainText('总用时')
     await expect(group.locator('.tool')).toHaveCount(2)
+    await expect(group.locator('.tool[data-status=error]')).toHaveCount(0)
     await group.locator('.tool-head').first().click()
     await expect(group.locator('.tool-body').first()).toContainText('PROCESS_DETAIL_OK')
     await screenshot(page,info,'02-conversation-expanded')
