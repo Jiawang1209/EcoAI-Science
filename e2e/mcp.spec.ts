@@ -16,7 +16,7 @@
  * ② 按「试一次」→ 真的连上，**并把它有哪些工具列出来**
  * ③ 缺密钥 → **点名说缺哪个**，而不是笼统一句「没配好」
  */
-import { test, expect, 开一段临时会话, 在项目里开会话, 进审阅, 进设置 } from "./fixtures.js"
+import { test, expect, 展开过程, 开一段临时会话, 在项目里开会话, 进审阅, 进设置 } from "./fixtures.js"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
 import { existsSync, readFileSync, rmSync } from "node:fs"
@@ -253,6 +253,7 @@ agents:
     await page.getByPlaceholder(/输入问题/).fill("帮我记一笔")
     await page.getByRole("button", { name: "发送", exact: true }).click()
 
+    await 展开过程(page.locator("main.main"))
     await expect(page.getByText("我用那台服务器记一笔。")).toBeVisible({ timeout: 30_000 })
 
     /** **物证**：那个工具真的在子进程里跑了，并写了这一行 */
