@@ -2699,7 +2699,7 @@ export class NativeRuntime implements AgentRuntime {
     this.按标记设方案工具(spec.sessionId, session, 簿.阶段 === "planning")
 
     const response = responsePolicy(session, spec.sessionDir, !spec.bot && !spec.remote, hasSeparatePlan, readOnlyMcp,
-      () => this.progressBooks.get(spec.sessionId), requiresTools,
+      () => this.progressBooks.get(spec.sessionId), spec.remote?.cwd, requiresTools,
     )
     const unsubscribe = session.subscribe((raw) => {
       response.observe(raw)
@@ -4172,6 +4172,10 @@ ${描述}`
       if (s.modelSelection === operation) s.modelSelection = undefined
       gate.resolve()
     }
+  }
+
+  remoteProjectBusy(sessionId: string): boolean {
+    return !!this.goalBusy(sessionId) || this.botTeamWorking(sessionId) || this.sessionProgress(sessionId)?.goal?.phase === "active"
   }
 
   remoteContextOf(sessionId: string): SessionSpec["remote"] | undefined {

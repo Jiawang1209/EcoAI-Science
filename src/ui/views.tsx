@@ -185,20 +185,23 @@ function ComposerEnvironment({ children, remote }: {
   )
 }
 
-function WorkspaceEntry({ workspace, onPick, menu, onSelect }: {
+function WorkspaceEntry({ workspace, onPick, menu, onSelect, pickLabel }: {
+  pickLabel?: string | undefined
   workspace?: string | undefined
   onPick?: (() => void) | undefined
   menu?: WorkspaceMenuData | undefined
   onSelect?: ((path: string | undefined) => void | Promise<void>) | undefined
 }) {
   return menu && onSelect ? <WorkspaceMenu workspace={workspace} onPick={onPick} data={menu} onSelect={onSelect} />
-    : <WorkspacePathEntry workspace={workspace} onPick={onPick} />
+    : <WorkspacePathEntry workspace={workspace} onPick={onPick} pickLabel={pickLabel} />
 }
 
 function WorkspacePathEntry({
   workspace,
   onPick,
+  pickLabel,
 }: {
+  pickLabel?: string | undefined
   workspace?: string | undefined
   /** 去弹原生目录选择器（设一个 / 换一个）。**不给就只显示，不给「换」那一项** */
   onPick?: (() => void) | undefined
@@ -287,7 +290,7 @@ function WorkspacePathEntry({
                 onPick()
               }}
             >
-              {t("另选文件夹…")}
+              {pickLabel ?? t("另选文件夹…")}
             </Button>
           ) : null}
         </div>
@@ -5584,7 +5587,8 @@ export function ConversationView({
               <WorkspaceEntry key={session.sessionId}
                 {...(!session.remote ? { menu: workspaceMenu, onSelect: onSelectWorkspace } : {})}
                 {...(session.remote ? { workspace: session.remote.cwd } : workspace ? { workspace } : {})}
-                {...(!session.remote && onPickWorkspace ? { onPick: onPickWorkspace } : {})}
+                onPick={onPickWorkspace}
+                pickLabel={session.remote ? t("设置项目文件夹…") : undefined}
               />
             ) : null}
         </ComposerEnvironment>

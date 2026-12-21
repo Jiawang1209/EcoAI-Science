@@ -1,5 +1,8 @@
+import { validProjectFolderName } from './project-name.js'
 import { z } from 'zod'
 import { FileContentSchema } from './file-content.js'
+
+export const remoteProjectPath = z.string().startsWith('/').refine(path => !/[\0\r\n]/.test(path))
 
 const owner = {
   projectId: z.string().min(1).optional(),
@@ -43,6 +46,23 @@ export const fileBrowserOperations = {
     request: z.object({sessionId:z.string().min(1)}).strict(),
     response: z.object({path:z.string()}).strict(),
     mutating:true,
+  },
+  setRemoteProject: {
+    request: z.object({
+      sessionId: z.string().min(1),
+      connectionId: z.string().min(1),
+      path: remoteProjectPath,
+      expectedCwd: z.string().min(1),
+      expectedProject: z.string().min(1).nullable(),
+    }).strict(),
+    response: z.object({ path: z.string().min(1) }).strict(),
+    mutating: true,
+  },
+  createBrowserDirectory: {
+    request: z.object({ ...owner, path: z.string().min(1), name: z.string().refine(validProjectFolderName) })
+      .strict().refine(oneOwner, ownerMessage),
+    response: z.object({}).strict(),
+    mutating: true,
   },
   browseDirectory: {
     request: z.object({

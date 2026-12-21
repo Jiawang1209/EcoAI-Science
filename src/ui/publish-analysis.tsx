@@ -3,7 +3,22 @@ import { 分析报告图标 } from "./icons.js"
 import { Button } from "./primitives.js"
 import { t } from "./i18n/index.js"
 
-export function PublishAnalysis({disabled, stale, generate}: {
+export function PublishAnalysis(props: { unavailable: string } | {
+  disabled: boolean
+  stale: boolean
+  generate: () => Promise<void>
+}) {
+  if ("unavailable" in props) {
+    const label = t("生成报告")
+    return <div className="files-publish">
+      <Button variant="ghost" size="icon" aria-disabled="true" aria-label={label} aria-description={props.unavailable}
+        data-tooltip={label + " · " + props.unavailable}><分析报告图标 /></Button>
+    </div>
+  }
+  return <AvailableReport {...props} />
+}
+
+function AvailableReport({disabled, stale, generate}: {
   disabled: boolean
   stale: boolean
   generate: () => Promise<void>

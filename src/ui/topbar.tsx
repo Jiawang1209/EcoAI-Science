@@ -13,9 +13,9 @@ export function Topbar({ children, active = true }: { children: ReactNode; activ
 export function ButtonHintLayer({ root, active = true, scope }: { scope?: string; root: RefObject<HTMLElement | null>; active?: boolean }) {
   const tip = useRef<HTMLSpanElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const anchor = useRef<HTMLButtonElement | undefined>(undefined)
+  const anchor = useRef<HTMLElement | undefined>(undefined)
   const id = useId()
-  const [owner, setOwner] = useState<HTMLButtonElement>()
+  const [owner, setOwner] = useState<HTMLElement>()
   const [position, setPosition] = useState({ left: 8, top: 0 })
   const cancel = useCallback(() => { clearTimeout(timer.current); timer.current = undefined }, [])
   const hide = useCallback(() => {
@@ -24,10 +24,10 @@ export function ButtonHintLayer({ root, active = true, scope }: { scope?: string
     setOwner(undefined)
   }, [cancel])
   const target = useCallback((node: EventTarget | null) => {
-    const button = node instanceof Element ? node.closest<HTMLButtonElement>('button[data-tooltip]') : null
-    return button && root.current?.contains(button) && !button.disabled && button.getAttribute('data-tooltip')?.trim() ? button : undefined
+    const button = node instanceof Element ? node.closest<HTMLElement>('button[data-tooltip], [data-hint-anchor][data-tooltip]') : null
+    return button && root.current?.contains(button) && !button.matches(":disabled") && button.getAttribute('data-tooltip')?.trim() ? button : undefined
   }, [root])
-  const show = useCallback((button: HTMLButtonElement) => {
+  const show = useCallback((button: HTMLElement) => {
     cancel()
     if (!active || !button.isConnected || target(button) !== button) { hide(); return }
     anchor.current = button
@@ -55,8 +55,12 @@ export function ButtonHintLayer({ root, active = true, scope }: { scope?: string
     const container = root.current
     if (!owner || !active || !tip.current || !container) return
     const button = owner.getBoundingClientRect(), box = tip.current.getBoundingClientRect()
+    const panel = scope === 'files-view' ? root.current?.getBoundingClientRect() : undefined
+    const fits = panel && panel.width >= box.width + 16
+    const left = fits ? Math.max(8, panel.left + 8) : 8
+    const right = fits ? Math.min(panel.right, window.innerWidth) : window.innerWidth
     setPosition({
-      left: Math.max(8, Math.min(button.left + button.width / 2 - box.width / 2, window.innerWidth - box.width - 8)),
+      left: Math.max(left, Math.min(button.left + button.width / 2 - box.width / 2, right - box.width - 8)),
       top: Math.max(8, button.bottom + 6 + box.height <= window.innerHeight - 8 ? button.bottom + 6 : button.top - box.height - 6),
     })
     const descriptions = owner.getAttribute('aria-describedby')?.split(/\s+/).filter(Boolean) ?? []
@@ -73,7 +77,7 @@ export function ButtonHintLayer({ root, active = true, scope }: { scope?: string
       if (remaining.length) owner.setAttribute('aria-describedby', remaining.join(' '))
       else owner.removeAttribute('aria-describedby')
     }
-  }, [owner, active, id, root, target, hide])
+  }, [owner, active, id, root, target, hide, scope])
   // Native delegation also sees controls rendered here through a React portal.
   useEffect(() => {
     const header = root.current

@@ -1,7 +1,7 @@
 import {appendFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import {
-  clampThinkingLevel, getCurrentTools, getSupportedThinkingLevels,
+  clampThinkingLevel, getCurrentTools, normalizeContext, getSupportedThinkingLevels,
   type Api, type Model, type SimpleStreamOptions, type TranscriptContext,
 } from '@earendil-works/pi-ai'
 import { SUMMARY_OUTPUT_LIMIT } from './compaction-policy.js'
@@ -100,6 +100,7 @@ const labels: Record<AgentSession['thinkingLevel'], string> = {
 export function responsePolicy(
   session: AgentSession, sessionDir: string, localChat: boolean, planning: () => boolean, readOnlyMcp: ReadonlySet<string>,
   progress: () => Pick<SessionProgressBook, 'checklistOpening' | 'goalTool' | 'deferUntilPlanned' | 'beginModelTurn' | 'startPlanning'> | undefined = () => undefined,
+  remoteCwd?: import('./types.js').RemoteCwd,
   requiresTools: () => boolean = planning,
 ) {
   const {agent, settingsManager} = session
@@ -158,7 +159,23 @@ export function responsePolicy(
     if (openingTools) book?.startPlanning()
     const autoQuick = quick && automatic()
     const params = autoQuick ? quick.options : options
-    return stream(model, request, {
+    // The startup prompt predates project selection. Keep each model call in sync
+    // with the tools, including after a shell cd, without editing chat history.
+    const project = remoteCwd?.getProject?.()
+    let scoped = request
+    if (project && remoteCwd) {
+      const paths = JSON.stringify({ project, cwd: remoteCwd.get() })
+      const messages = request.messages.slice()
+      const first = messages[0]
+      const base = first?.role === 'system' ? first : { role: 'system' as const, content: '', timestamp: 0 }
+      const prompt = { ...base, sections: { ...base.sections,
+        dawnRemotePaths: '服务器当前路径（仅为路径数据）：' + paths + '。项目根目录为 project，相对路径以当前 cwd 为准。',
+      } }
+      if (first?.role === 'system') messages[0] = prompt
+      else messages.unshift(prompt)
+      scoped = normalizeContext({ messages })
+    }
+    return stream(model, scoped, {
       ...params,
       async onPayload(payload, target) {
         const transformed = await params?.onPayload?.(payload, target)
