@@ -2429,7 +2429,7 @@ textarea[data-moving-text] { cursor: move; }
   color: var(--dawn-text-2);
   white-space: nowrap;
 }
-.files-where:has(.files-navigation-controls) { column-gap: var(--dawn-space-1); }
+.files-where:has(.files-navigation-controls) { column-gap: var(--dawn-space-1); padding-inline-end: var(--dawn-space-2); }
 .files-command-row { display: contents; }
 .files-command-space, .files-command-group { display: contents; }
 .files-command-row:has(.files-navigation-controls) {
