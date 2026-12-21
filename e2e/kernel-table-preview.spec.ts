@@ -64,6 +64,11 @@ test('previews wide Python and R tables without changing the source objects', as
   await matrix.getByRole('button', { name: '1', exact: true }).click()
   await expect(matrix.locator('tbody td')).toHaveText(['-10', '-2', '0.1', '0.9', 'NA'])
   await page.getByRole('button', { name: '新建任务' }).click()
+  // Opening the setup dialog keeps the current session intact until the user confirms.
+  const start = page.getByRole('button', { name: '开始对话', exact: true })
+  await expect(start).toBeVisible()
+  await expect(matrix).toHaveCount(1)
+  await start.click()
   await expect(matrix).toHaveCount(0)
   await expect(opened.getByRole('button', { name: /预览数据：/ })).toHaveCount(0)
 })
