@@ -11,8 +11,8 @@ it('upgrades v19 project rows with safe defaults, enforces metadata constraints 
       CREATE TABLE projects (id TEXT PRIMARY KEY, name TEXT NOT NULL, workspace TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, temporary INTEGER NOT NULL DEFAULT 0);
       INSERT INTO projects VALUES ('old','Original','/legacy/work','2026-11-01T00:00:00Z',0);`)
     migrate(db)
-    expect(SCHEMA_VERSION).toBe(21)
-    expect(db.prepare("SELECT value FROM schema_meta WHERE key='version'").get()).toEqual({ value: '21' })
+    expect(SCHEMA_VERSION).toBe(23)
+    expect(db.prepare("SELECT value FROM schema_meta WHERE key='version'").get()).toEqual({ value: String(SCHEMA_VERSION) })
     expect(db.prepare('SELECT description,favorite FROM projects WHERE id=?').get('old')).toEqual({ description: '', favorite: 0 })
     const store = new ProjectStore(db)
     expect(store.get('old')).toEqual({ projectId:'old',name:'Original',workspace:'/legacy/work',createdAt:'2026-11-01T00:00:00Z' })
