@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest"
 import { fireEvent, render, screen } from "@testing-library/react"
 import { ProjectActions } from "../../src/ui/project-actions.js"
-import { FolderIssues } from "../../src/ui/project-recovery.js"
+import { FolderIssues, RecoverFolder } from "../../src/ui/project-recovery.js"
 
 it("服务器离线可从新对话和项目文件夹重连，确认目录丢失后禁用这两个入口", () => {
   const target = { path: "/data/project", connectionId: "server" }
@@ -65,4 +65,29 @@ it("点菜单外关闭，没有操作权限的项目不显示空菜单", () => {
   unmount()
   render(<ProjectActions name="土壤" />)
   expect(screen.queryByRole("button")).toBeNull()
+})
+
+it("项目正常时菜单先聚焦设置，目录丢失时优先提供重新定位", () => {
+  const recover = vi.fn()
+  const renderMenu = (missing: boolean) => (
+    <RecoverFolder.Provider value={recover}>
+      <FolderIssues.Provider value={missing ? [{ path: "/soil", reason: "missing" }] : []}>
+        <ProjectActions name="土壤" path="/soil" onEdit={vi.fn()} />
+      </FolderIssues.Provider>
+    </RecoverFolder.Provider>
+  )
+  const { rerender } = render(renderMenu(false))
+  const trigger = screen.getByRole("button", { name: "项目操作：土壤" })
+  fireEvent.keyDown(trigger, { key: "ArrowDown" })
+  expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "项目设置：土壤" }))
+  fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" })
+  expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "重新定位" }))
+  fireEvent.keyDown(document.activeElement!, { key: "Escape" })
+  expect(document.activeElement).toBe(trigger)
+  rerender(renderMenu(true))
+  fireEvent.click(trigger)
+  const relocate = screen.getByRole("menuitem", { name: "重新定位" })
+  expect(document.activeElement).toBe(relocate)
+  fireEvent.click(relocate)
+  expect(recover).toHaveBeenCalledWith({ path: "/soil", reason: "missing" })
 })
