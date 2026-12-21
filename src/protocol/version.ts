@@ -633,7 +633,8 @@
 /** 8.85: per-question countdown, manual takeover and attributed defaults */
 /** 8.86: server home, project selection, folder creation and remote layout */
 /** 8.87: persistent server projects, descriptions and offline filing */
-export const WORKBENCH_PROTOCOL_VERSION = "8.87"
+/** 8.88: register remote projects before creating sessions and publish verified remote reports */
+export const WORKBENCH_PROTOCOL_VERSION = "8.88"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 
