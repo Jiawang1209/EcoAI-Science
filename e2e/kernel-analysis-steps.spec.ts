@@ -14,12 +14,18 @@ for (const language of ['R', 'python'] as const) {
     ]
     test.use({ dawnOptions: {
       realKernels: true, reply: '## 分析方法\n准备样本并复核。\n## 结果解读\n修复后得到计算结果。\n## 主要结论\n复核值为 42。\n## 局限性\n仅作运行验证。',
-      toolCall: steps.map((code, index) => ({
-        toolName: 'run_code', args: {
-          language, code,
-          analysisStep: index === 0 ? { number: 1, plan: ['准备样本', '计算', '复核'] } : { number: index === 4 ? 3 : 2 },
-        },
-      })),
+      toolCall: [
+        { toolName: 'todo_write', args: { todos: [
+          { content: '准备样本并检查缺失值', status: 'in_progress' },
+          { content: '计算并复核结果', status: 'pending' },
+        ] } },
+        ...steps.map((code, index) => ({
+          toolName: 'run_code', args: {
+            language, code,
+            analysisStep: index === 0 ? { number: 1, plan: ['准备样本', '计算', '复核'] } : { number: index === 4 ? 3 : 2 },
+          },
+        })),
+      ],
     } })
     test('reports printed table quality and never replays a failed side effect', async ({ dawn }) => {
       const path = language === 'R' ? process.env.DAWN_TEST_R : process.env.DAWN_TEST_PYTHON
@@ -32,6 +38,7 @@ for (const language of ['R', 'python'] as const) {
       await input.fill('用 ' + language + ' 在笔记本中运行多步数据分析并核对结果')
       await input.press('Enter')
       const requests = () => JSON.stringify(dawn.chatRequests)
+      await expect.poll(requests).toContain('清单规划已结束')
       await expect.poll(requests, { timeout: 20000 }).toContain('缺失标记 1')
       await expect.poll(requests, { timeout: 15000 }).toContain('未重复执行')
       await expect.poll(requests, { timeout: 15000 }).toContain('计划步骤已执行完毕')

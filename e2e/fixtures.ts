@@ -983,6 +983,8 @@ export const test = base.extend<{ dawnOptions: DawnOptions; dawn: DawnFixture }>
         }
       }, { showSetup: Boolean(dawnOptions.showSetup), language: dawnOptions.uiLanguage ?? "zh", ...(dawnOptions.theme ? { theme: dawnOptions.theme } : {}) })
       // `addInitScript` 只对之后的导航生效，首帧已经画过了，所以要重来一次
+      // Avoid interrupting the initial Electron navigation before applying the test locale.
+      await p.waitForURL(url => url.protocol !== "about:", { waitUntil: "load" })
       await p.reload()
       if (!dawnOptions.showSetup && !dawnOptions.showHome) {
         await expect(p.locator('.app-shell:not([hidden])')).toBeVisible()
