@@ -2,7 +2,7 @@ import { useDockActions, type ManageEntry } from "./file-dock-actions.js"
 import { ButtonHintLayer } from "./topbar.js"
 import { FileTurnContext, useChangeHover } from "./change-hover.js"
 import { 行数统计 } from "./review.js"
-import { FileToolbar } from "./file-toolbar.js"
+import { FileMachine, FileToolbar } from "./file-toolbar.js"
 import { PublishAnalysis, type ReportOptions } from "./publish-analysis.js"
 import { FileUploadMenu } from "./file-upload-menu.js"
 import { FileNavigationBar } from "./file-navigation-bar.js"
@@ -806,6 +806,7 @@ export function FilesView({
   report,
   previewingReport,
   机器,
+  serverAddress,
   初始根,
   onDownload,
   onUploadDirectory,
@@ -854,15 +855,7 @@ export function FilesView({
   workingDirectoryOnly?: boolean
   onChooseProject?: ((path: string) => void) | undefined
   onInitLayout?: () => void
-  /**
-   * 这棵树长在哪台机器上（批 2，2026-08-17）。
-   *
-   * **硬要求，不是装饰**：不写的话本地与远端在屏幕上长得一模一样，
-   * 而那正是这一片此前坏掉的方式——远端会话里打开「文件」，
-   * 它安静地给你看本机的一个临时目录，你根本没机会发现。
-   *
-   * 现在只有「本机」一种（批 3 接远端），但**位置与措辞先立好**。
-   */
+  serverAddress?: string | undefined
   机器?: string
   /**
    * 树从哪儿开始（批 3，2026-08-17）。
@@ -1005,6 +998,9 @@ export function FilesView({
   const rootExpanded = useMemo(() => navigation && 展开 ? new Set([...展开, 根]) : 展开, [navigation, 展开, 根])
   // 仅作位置说明：本地操作仍传相对路径，远端仍传原绝对路径。
   const 根目录路径 = 路径?.(初始根 ?? "").绝对 || 初始根 || ""
+  const projectPath = navigation?.directory?.projectPath ?? 根目录路径
+  const remoteMachine = !!onUpload || serverAddress !== undefined
+  const machineAddress = remoteMachine ? serverAddress : projectPath
   const 根目录名称 = 根目录路径.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || 根目录路径
   const 上级目录名 = 根目录路径.replace(/[\\/]+$/, "").split(/[\\/]/).slice(0, -1).filter(Boolean).at(-1)
   const 路径分隔符 = 根目录路径.includes("\\") ? "\\" : "/"
@@ -1061,7 +1057,7 @@ export function FilesView({
     return () => clearTimeout(id)
   }, [行注])
   const dock = useDockActions({
-    scope: navigation?.identity ?? 根目录路径, manage: onManage, current: 根, project: navigation?.directory?.projectPath ?? 根目录路径,
+    scope: navigation?.identity ?? 根目录路径, manage: onManage, current: 根, project: projectPath,
     machine: 机器 ?? t("本机"), upload: onDropUpload, download: onDropDownload, note: 设行注, paths: 拖进来的本机路径, expand: onToggle,
   })
   const 操作: 行操作 | undefined = useMemo(
@@ -1281,8 +1277,8 @@ export function FilesView({
       <ButtonHintLayer root={容器} scope="files-view" />
       <div className="files-where" hidden={readingExpanded}>
         <div className="files-command-row">
-          <span className="files-where-name" data-hint-anchor={onUpload ? "" : undefined}
-            tabIndex={onUpload ? 0 : undefined} data-tooltip={onUpload ? 机器 : undefined}>{机器 ?? t("本机")}</span>
+          <FileMachine key={machineAddress} name={机器 ?? t("本机")} remote={remoteMachine}
+            target={machineAddress} note={设行注} />
           {navigation ? null : searchField ?? (
             <input
               className="control files-jump"
@@ -1360,7 +1356,7 @@ export function FilesView({
         {navigation && searchField}
         {navigation ? <FileNavigationBar
           path={navigation.directory?.path ?? ""}
-          projectPath={navigation.directory?.projectPath ?? 根目录路径}
+          projectPath={projectPath}
           navigate={navigation.navigate}
           workingDirectoryOnly={workingDirectoryOnly}
           pasteAction={dock?.paste}

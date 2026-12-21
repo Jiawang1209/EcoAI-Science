@@ -3,8 +3,66 @@ import type { DirectoryNavigation } from "./state/file-navigation.js"
 import { FileMoreMenu } from "./file-more-menu.js"
 import { FolderDialog } from "./new-folder.js"
 import { Button } from "./primitives.js"
-import { 返回图标, 上箭头图标, 刷新图标, 新增文件夹图标 } from "./icons.js"
-import { t } from "./i18n/index.js"
+import { 电脑图标, 服务器图标, 勾图标, 返回图标, 上箭头图标, 刷新图标, 新增文件夹图标 } from "./icons.js"
+import { t, tf } from "./i18n/index.js"
+
+export function FileMachine({
+  name,
+  remote,
+  target,
+  note,
+}: {
+  name: string
+  remote: boolean
+  target: string | undefined
+  note: (message: string) => void
+}) {
+  const [copied, setCopied] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useLayoutEffect(() => () => clearTimeout(timer.current), [])
+  const icon = remote ? <服务器图标 /> : <电脑图标 />
+  if (!target) {
+    const label = remote ? tf("服务器 {0}（地址不可用）", name) : name
+    return (
+      <span
+        className="files-machine"
+        role="img"
+        aria-label={label}
+        data-hint-anchor=""
+        tabIndex={0}
+        data-tooltip={label}
+      >
+        {icon}
+      </span>
+    )
+  }
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(target)
+      clearTimeout(timer.current)
+      setCopied(true)
+      timer.current = setTimeout(() => setCopied(false), 1800)
+    } catch (error) {
+      setCopied(false)
+      note(tf("复制不了：{0}", error instanceof Error ? error.message : String(error)))
+    }
+  }
+  return (
+    <Button
+      className="files-machine"
+      variant="ghost"
+      size="icon"
+      aria-label={remote ? tf("复制服务器地址（{0}）", name) : t("复制本机项目文件夹路径")}
+      aria-description={target}
+      data-tooltip={target}
+      onClick={copy}
+    >
+      {copied ? <勾图标 /> : icon}
+      {copied && <span className="sr-only" role="status">{t("已复制")}</span>}
+    </Button>
+  )
+}
 
 type Command = {
   id: "back" | "forward" | "parent" | "refresh" | "create"
@@ -35,7 +93,7 @@ interface ToolbarProps {
   legacy: ReactNode
 }
 
-// Measure the space left by the machine name. The frame, dividers and pinned
+// Measure the space left by the machine icon. The frame, dividers and pinned
 // controls stay mounted, so the capacity doesn't depend on the last layout.
 function useCommandCapacity(enabled: boolean) {
   const space = useRef<HTMLDivElement>(null)

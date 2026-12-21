@@ -55,6 +55,7 @@ it("远端根路径不拼接本机路径；项目栏切换路径后收起且不�
 
 it("没有真实根路径时不编造项目位置", () => {
   render(<FilesView {...props()} />)
+  expect(screen.queryByRole("button", { name: "复制本机项目文件夹路径" })).toBeNull()
   expect(screen.queryByRole("group", { name: "文件根目录" })).toBeNull()
   expect(screen.getByRole("button", { name: "／" })).toBeTruthy()
 })
@@ -144,4 +145,36 @@ it("keeps expanded descendants mounted when the current root refresh fails", asy
   fireEvent.click(screen.getByRole("button", { name: "刷新当前文件夹和文件内容" }))
   await waitFor(() => expect(screen.queryByRole("alert")).toBeNull())
   expect(screen.getByRole("button", { name: /a\.txt/ })).toBe(leaf)
+})
+
+it("服务器图标仅显示复制的地址，切换或缺失连接时不沿用旧地址", async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard")
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } })
+  try {
+    const base = { ...props(), 机器: "研究服务器", onUpload: vi.fn() }
+    const view = render(<FilesView {...base} serverAddress="research@192.0.2.8" />)
+    const icon = () => screen.getByRole("button", { name: "复制服务器地址（研究服务器）" })
+    expect(icon().getAttribute("data-tooltip")).toBe("research@192.0.2.8")
+    fireEvent.click(icon())
+    await screen.findByText("已复制")
+    expect(writeText).toHaveBeenCalledWith("research@192.0.2.8")
+    expect(icon().getAttribute("data-tooltip")).toBe("research@192.0.2.8")
+    view.rerender(<FilesView {...base} serverAddress="guest@192.0.2.8" />)
+    expect(icon().getAttribute("data-tooltip")).toBe("guest@192.0.2.8")
+    expect(screen.queryByText("已复制")).toBeNull()
+    view.rerender(<FilesView {...base} serverAddress="research@2001:db8::7" />)
+    expect(icon().getAttribute("data-tooltip")).toBe("research@2001:db8::7")
+    writeText.mockRejectedValueOnce(new Error("denied"))
+    fireEvent.click(icon())
+    expect(await screen.findByText(/复制不了.*denied/)).toBeTruthy()
+    expect(writeText).toHaveBeenLastCalledWith("research@2001:db8::7")
+    view.rerender(<FilesView {...base} 初始根="/srv/research" />)
+    expect(screen.queryByRole("button", { name: /复制服务器地址/ })).toBeNull()
+    expect(screen.queryByRole("button", { name: "复制本机项目文件夹路径" })).toBeNull()
+    expect(screen.getByRole("img", { name: /研究服务器.*地址不可用/ })).toBeTruthy()
+  } finally {
+    if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard)
+    else Reflect.deleteProperty(navigator, "clipboard")
+  }
 })
