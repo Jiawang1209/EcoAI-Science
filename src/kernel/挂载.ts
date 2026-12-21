@@ -39,8 +39,13 @@ export const 静默超时 = 5 * 60_000
 /** 目前支持的两门。**与 `kind: kernel` 那条用的是同一套内核** */
 export type 内核语言 = "python" | "R"
 
+type ExecutionEvidence = Pick<import("../artifacts/capture.js").CaptureRequest,
+  "toolCallId" | "runId" | "inputPaths" | "analysisStep" | "inspection"> & {
+  scriptVersion?: string | undefined
+}
+
 export interface 挂载选项 {
-  captureExecution?: (request: { sessionId: string; remoteCwd?: string; language: string; code: string; kernelId: string; sequence: number; toolCallId?: string | undefined; runId?: string | undefined; inputPaths?: string[] | undefined; analysisStep?: import("../artifacts/capture.js").AnalysisStep | undefined; inspection?: boolean | undefined }) => Promise<import('../artifacts/capture.js').CaptureHandle | undefined>
+  captureExecution?: (request: ExecutionEvidence & { sessionId: string; remoteCwd?: string; language: string; code: string; kernelId: string; sequence: number }) => Promise<import('../artifacts/capture.js').CaptureHandle | undefined>
   /**
    * 起内核用的运行时。**注入进来的**——测试塞 `FakeRuntime`，生产是 `KernelRuntime`。
    * 不在这里 `new` 一个：那会让这一层没法脱离真内核测试。
@@ -234,6 +239,13 @@ export class 对话内核 {
 
   归属(内核会话: SessionId): SessionId | undefined {
     return this.反查.get(内核会话)?.对话
+  }
+
+  // A starting or detached kernel still owns this language's interactive state.
+  hasContext(session: SessionId, language: 内核语言) {
+    const key = 对话内核.键(session, language)
+    const kernel = this.表.get(key)
+    return this.起中.has(key) || !!kernel && kernel.状态 !== "exited"
   }
 
   /** 这个对话名下每台内核现在的状态，**按起的先后**。没起过的不算 */
@@ -551,6 +563,7 @@ export class 对话内核 {
        * 「中断」要知道此刻在内核上跑的是哪一段——排着的那些不该被它标上。
        */
       开始了?: () => void
+      onPhase?: (phase:"starting"|"checking"|"executing"|"recording") => void
       /**
        * 这段还排着时被中止（停止 / 调整方向，2026-09-25）：轮到它时不写进内核，直接拒。
        * 已经在跑的那段归调用方去中断（`run_code` 收到中止信号时调 `中断`）——这里只管「还没开始的别开始」。
@@ -559,7 +572,7 @@ export class 对话内核 {
       cellId?: string | undefined
       expectedCellId?: string | undefined
       variableGuard?: KernelVariableContext | undefined
-      evidence?: { toolCallId?: string | undefined; runId?: string | undefined; inputPaths?: string[] | undefined; analysisStep?: import("../artifacts/capture.js").AnalysisStep | undefined; inspection?: boolean | undefined }
+      evidence?: ExecutionEvidence
     },
   ): Promise<{ 内核会话: SessionId; 语言: 内核语言; 输出: unknown[] }> {
     const 代 = this.清理代.get(对话) ?? 0
@@ -567,6 +580,7 @@ export class 对话内核 {
       if (this.全收中 || this.收中.has(对话) || (this.清理代.get(对话) ?? 0) !== 代)
         throw new Error("这段对话的内核已收掉，旧代码没有运行")
     }
+    if (!this.hasContext(对话,语言)) opts?.onPhase?.("starting")
     const expected = opts?.expectedCellId
     const stale = () => new Error("内核状态已变化，请手动重新运行")
     if (expected !== undefined && !this.核对执行来源(对话, 语言, expected)) throw stale()
@@ -610,15 +624,29 @@ export class 对话内核 {
       一.lastCellId = undefined
       let identity = this.evidenceKernels.get(一)
       if (!identity) { identity={id:globalThis.crypto.randomUUID(),sequence:0};this.evidenceKernels.set(一,identity) }
+      opts?.onPhase?.("checking")
       let capture: import('../artifacts/capture.js').CaptureHandle | undefined
       try { capture=await this.opts.captureExecution?.({sessionId:对话,language:语言,code:代码,kernelId:identity.id,sequence:++identity.sequence,
         ...(一.remoteCwd ? {remoteCwd:一.remoteCwd} : {}),...opts?.evidence}) }
-      catch(e) { console.error('[产物来源] 内核执行前采集失败',e instanceof Error?e.message:String(e)) }
+      catch(e) {
+        // A saved script's version check is mandatory even though general evidence is best effort.
+        if (opts?.evidence?.scriptVersion) {
+          if (一.排队中 === 0 && 一.状态 === "busy") this.置状态(一, "idle")
+          throw e
+        }
+        console.error('[产物来源] 内核执行前采集失败',e instanceof Error?e.message:String(e))
+      }
+      检查()
       // Cancellation can arrive during pre-execution hashing. Do not dispatch it.
-      if(opts?.signal?.aborted){await capture?.finish({failed:true});throw new Error('这一轮已经停了，这段没有跑')}
+      if(opts?.signal?.aborted){
+        if (一.排队中 === 0 && 一.状态 === "busy") this.置状态(一, "idle")
+        await capture?.finish({failed:true})
+        throw new Error('这一轮已经停了，这段没有跑')
+      }
       try {
-        const result=await this.真执行(一,语言,代码,()=>{capture?.dispatched();opts?.开始了?.()})
+        const result=await this.真执行(一,语言,代码,()=>{capture?.dispatched();opts?.onPhase?.("executing");opts?.开始了?.()})
         if (capture) {
+          opts?.onPhase?.("recording")
           const outputs = result.输出 as {kind?:string;stream?:string;text?:string;ename?:string;evalue?:string;traceback?:string[];mediaType?:string;data?:string}[]
           const text = (x: typeof outputs[number]) => {
             if (x.kind === "stream") return [x.text ?? ""]

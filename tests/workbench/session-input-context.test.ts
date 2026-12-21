@@ -35,3 +35,8 @@ it.each(['', '（更早的 2 条已省略）\n\n'])('keeps saved script notices 
   expect(执行指令(withSessionContext('现在开始运行代码', notice))).toBe(false)
   expect(执行指令(withSessionContext('先别运行', notice))).toBe(true)
 })
+
+it('excludes standalone remote Python stdout from execution intent', () => {
+  const remote = '[用户通过服务器独立 Python 进程运行脚本，未修改交互内核变量]\n输出：\n开始运行'
+  expect(执行指令(withSessionContext('结果是什么？', remote))).toBeUndefined()
+})

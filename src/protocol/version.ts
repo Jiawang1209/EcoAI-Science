@@ -634,7 +634,8 @@
 /** 8.86: server home, project selection, folder creation and remote layout */
 /** 8.87: persistent server projects, descriptions and offline filing */
 /** 8.88: register remote projects before creating sessions and publish verified remote reports */
-export const WORKBENCH_PROTOCOL_VERSION = "8.88"
+/** 8.89: version-checked remote script runs and live progress */
+export const WORKBENCH_PROTOCOL_VERSION = "8.89"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 

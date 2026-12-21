@@ -289,6 +289,22 @@ type ScriptTool =
   | { id: string; kind: 'imports'; source: CodeDocument; change: ImportSuggestion; lines: ScriptDiffLine[] }
   | { id: string; kind: 'selection-rewrite'; source: SelectionRewriteSource; mode: keyof SelectionCommands }
 
+function RemoteRunStatus({phase,since,script}:{phase:"saving"|"starting"|"checking"|"executing"|"recording";since:number;script:boolean}) {
+  const [now,setNow] = useState(Date.now)
+  useEffect(()=>{
+    const timer=setInterval(()=>setNow(Date.now()),500)
+    return ()=>clearInterval(timer)
+  },[])
+  const label = {
+    saving:t("保存并核对脚本"),starting:t("启动远端内核"),checking:t("检查项目文件"),
+    executing:script ? t("运行独立 Python 脚本") : t("在远端内核中执行"),
+    recording:t("保存分析记录"),
+  }[phase]
+  return <p role="status" className="code-editor-note" data-run-phase={phase}>
+    {label} · {Math.floor(Math.max(0,now-since)/1000)} s
+  </p>
+}
+
 export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuoteCode, onRedrawPlot, onAttachEnvironment, canAttachScript, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, previewFormat, findProjectScripts, findScriptContent, inlineCompletion, selectionRewrite, projectRewrite, kernelObjects }: {
   store: CodeEditorStore
   scopeKey: string
@@ -315,6 +331,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
 }) {
   useStore($lang)
   const analysis = useAnalysisContext(AnalysisContext)
+  const [preparing,setPreparing] = useState<{id:string;since:number}>()
   const docs = useStore(store.$documents), active = useStore(store.$active)
   const layouts = useStore(store.$tabLayouts)
   const wordWrap = useStore(store.$wordWrap)
@@ -450,7 +467,12 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
     view.focus()
     return true
   }
-  const cell = doc.lastRun?.cellId ? cells.find(c => c.id === doc.lastRun!.cellId) : undefined
+  const savingRun = preparing?.id===doc.id ? preparing : undefined
+  const inFlight = doc.running && doc.scope.owner.connectionId
+    ? cells.findLast(c=>c.who==='you' && c.status==='running' && c.language===doc.lastRun?.language && c.code===doc.lastRun?.code)
+    : undefined
+  const progress = inFlight?.progress
+  const cell = doc.running ? inFlight : doc.lastRun?.cellId ? cells.find(c => c.id === doc.lastRun!.cellId) : undefined
   const runtimeIssue = scriptRuntimeIssue(doc, cell)
   const recentRun = language && kernelObjects?.recentRuns[language]
   const runtimeRevision = language && kernelObjects && recentRun && recentRun.cellId === cell?.id &&
@@ -497,7 +519,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
   }
   const run = async (id = doc.id, mode?: ScriptRunMode) => {
     const draft = store.current(scopeKey)
-    if (draft?.id !== id || draft.running || (repairJob.current?.id === id && repairJob.current.scope === scopeKey)) return
+    if (draft?.id !== id || draft.running || preparing?.id === id || (repairJob.current?.id === id && repairJob.current.scope === scopeKey)) return
     setLocalError(undefined); setNotice(undefined)
     try {
       const view = views.current.get(id)?.current
@@ -516,8 +538,14 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
       const source = analysis?.steps.find(item => matchesScript(draft, item.script))
       if (analysis && whole && draft.path && (source || (draft.savedText === draft.text && /(?:^|\/)analysis\/scripts\/[^/]+\.(py|r)$/i.test(draft.path)))) {
         if (!analysis.active() || draft.saving) throw Error(t("请在当前对话空闲时操作"))
-        if (draft.text !== draft.savedText) await store.save(id)
-        const disk = await store.readDisk(id)
+        if (draft.scope.owner.connectionId) setPreparing({id,since:Date.now()})
+        let disk
+        try {
+          if (draft.text !== draft.savedText) await store.save(id, undefined, true)
+          disk = await store.readDisk(id)
+        } finally {
+          if (draft.scope.owner.connectionId) setPreparing(current => current?.id === id ? undefined : current)
+        }
         const current = store.current(scopeKey)
         if (!analysis.active() || current?.id !== id || current.text !== draft.text ||
             current.savedText !== current.text || current.version !== disk.version || current.running || current.saving)
@@ -730,7 +758,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
         <Button size="sm" variant="ghost" className="code-editor-wrap" aria-pressed={wordWrap} onClick={() => store.$wordWrap.set(!wordWrap)}>{t("自动换行")}</Button>
         <Button size="sm" variant="ghost" disabled={!language} aria-description={t("按语法整理选中行或整个脚本的缩进（Mod+Shift+F）")} onClick={() => { if (editor.current) tidyCodeIndentation(editor.current) }}>{t("整理缩进")}</Button>
         <Button size="sm" variant="ghost" aria-label={t("保存脚本")} disabled={doc.saving} onClick={() => void save()}>{doc.saving ? t("保存中…") : t("保存")}</Button>
-        <Button size="sm" variant="primary" aria-label={runSelection ? t("运行选区") : t("运行脚本")} disabled={doc.running || !!repairProgress || !!runReason || !doc.text.trim()} onClick={() => void run()}>{doc.running ? t("运行中…") : runSelection ? t("运行选区") : t("运行")}</Button>
+        <Button size="sm" variant="primary" aria-label={runSelection ? t("运行选区") : t("运行脚本")} disabled={!!savingRun || doc.running || !!repairProgress || !!runReason || !doc.text.trim()} onClick={() => void run()}>{doc.running ? t("运行中…") : runSelection ? t("运行选区") : t("运行")}</Button>
         <Button size="icon" variant="ghost" aria-label={t("收起代码编辑区")} onClick={onClose}><关闭图标 /></Button>
       </div>
     </header>
@@ -990,9 +1018,11 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
       <ConfirmDialog request={dataWriteback.request} onCancel={() => setDataWriteback(undefined)} />, document.body,
     ) : null}
     {doc.lastRun && doc.lastRun.snapshot !== doc.text ? <p className="code-editor-note code-editor-stale" role="status">{t("代码已修改，结果待更新")}</p> : null}
+    {savingRun && <RemoteRunStatus phase="saving" since={savingRun.since} script={false}/>}
+    {progress && <RemoteRunStatus phase={progress.phase} since={progress.since} script={progress.mode==="script"}/>}
     {doc.outputOpen ? <section className="code-editor-output" aria-label={t("运行结果")}>
-      <header>{doc.running && doc.lastRun && onInterrupt ? <Button size="sm" onClick={() => void onInterrupt(doc.lastRun!.language).catch(error => { if (currentId.current === doc.id) setLocalError(String(error)) })}>{t("中断")}</Button> : null}</header>
-      {doc.running ? <p role="status">{t("正在当前会话内核中执行…")}</p> : null}
+      <header>{doc.running && doc.lastRun && onInterrupt && progress?.phase !== "recording" ? <Button size="sm" onClick={() => void onInterrupt(doc.lastRun!.language).catch(error => { if (currentId.current === doc.id) setLocalError(String(error)) })}>{t("中断")}</Button> : null}</header>
+      {doc.running && !progress ? <p role="status">{t("正在当前会话内核中执行…")}</p> : null}
       {analysis && step && !step.failed && doc.savedText === doc.text && !doc.running && !step.stale &&
         step.version === doc.version && !doc.lastRun?.selection ?
         <div className="ce-results"><StepOutputs key={step.execution} links={analysis} step={step} /></div> : null}
@@ -1001,6 +1031,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
       <ScriptExecutionHistory key={doc.id} store={store} documentId={doc.id} cells={cells} />
       {!doc.lastRun ? <p className="hint">{t("运行后在这里查看输出")}</p> : null}
       <KernelPlotGallery key={scopeKey} cells={cells} />
+      {cell?.progress?.mode === "script" && <p className="hint">{t("独立 Python 脚本输出")}</p>}
       {cell?.outputs.filter(output => !isKernelPlotOutput(output)).map(output => <KernelOutputRow key={output.id} item={output} interrupted={cell.interrupted === true} />)}
       {runtimeRevision && runtimeIssue && language && cell && kernelObjects ? <ScriptRuntimeNameHints
         key={runtimeRevision} revision={runtimeRevision} language={language} code={cell.code}

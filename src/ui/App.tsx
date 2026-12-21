@@ -4028,7 +4028,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   const browserOwner = useMemo(() => 文件所在 ? {connectionId:文件所在.connectionId} : sessionId ? {sessionId} : projectId ? {projectId} : undefined, [文件所在?.connectionId, sessionId, projectId])
   const codeEditor = useMemo(() => createCodeEditorStore({
     read: (scope, path) => client.get('readCodeDocument', { ...scope.owner, path: editorDocumentPath(scope, path) }),
-    save: (scope, path, text, expectedVersion) => client.get('saveCodeDocument', { ...scope.owner, path: editorDocumentPath(scope, path), text, expectedVersion }),
+    save: (scope, path, text, expectedVersion, runSessionId) => client.get('saveCodeDocument', { ...scope.owner, path: editorDocumentPath(scope, path), text, expectedVersion, ...(runSessionId ? {runSessionId} : {}) }),
     run: (scope, language, code, variableGuard, expectedCellId, evidence) => client.get('runInKernel', {
       ...evidence,
       sessionId: scope.sessionId!, language, code, ...(variableGuard ? { variableGuard } : {}),

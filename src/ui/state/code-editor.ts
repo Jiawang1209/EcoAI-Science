@@ -85,8 +85,8 @@ interface EditorLocation { documentId: string; line: number; column: number }
 
 export interface EditorServices {
   read: (scope: EditorScope, path: string) => Promise<{ path: string; text: string; version: string }>
-  save: (scope: EditorScope, path: string, text: string, expectedVersion: string | null) => Promise<{ path: string; version: string; bytes: number }>
-  run: (scope: EditorScope, language: 'python' | 'R', code: string, guard?: KernelVariableContext, expectedCellId?: string, evidence?: {inputPaths: string[]} | {previewOnly: true}) => Promise<{ cellId: string }>
+  save: (scope: EditorScope, path: string, text: string, expectedVersion: string | null, runSessionId?: string) => Promise<{ path: string; version: string; bytes: number }>
+  run: (scope: EditorScope, language: 'python' | 'R', code: string, guard?: KernelVariableContext, expectedCellId?: string, evidence?: {inputPaths: string[]; scriptVersion?: string} | {previewOnly: true}) => Promise<{ cellId: string }>
 }
 
 export function matchesRepairDraft(before: CodeDocument, live?: CodeDocument) {
@@ -464,7 +464,7 @@ export function createCodeEditorStore(services: EditorServices) {
     },
     setSelection(id: string, selection: CodeSelection) { patch(id, { selection }) },
     toggleOutput(id: string) { patch(id, { outputOpen: !get(id).outputOpen }) },
-    async save(id: string, newPath?: string) {
+    async save(id: string, newPath?: string, forRun=false) {
       const before = get(id)
       if (before.saving) return
       const path = before.path ?? newPath?.trim()
@@ -472,7 +472,10 @@ export function createCodeEditorStore(services: EditorServices) {
       if (!before.path && (isAbsoluteFilePath(path) || /^[a-z][a-z0-9+.-]*:/i.test(path) || path.split(/[\\/]/).some(part => part === '..' || part === '.'))) throw new Error(t("新脚本请使用工作区内相对路径"))
       patch(id, { saving: true, error: undefined })
       try {
-        const result = await services.save(before.scope, path, before.text, before.version)
+        const session = forRun && before.path && before.version && before.scope.owner.connectionId &&
+          before.language==='python' && before.scope.sessionId
+        const result = session ? await services.save(before.scope,path,before.text,before.version,session)
+          : await services.save(before.scope, path, before.text, before.version)
         patch(id, { path: result.path, workspacePath: before.path ? before.workspacePath : path, version: result.version, savedText: before.text, saving: false, language: before.path ? get(id).language : pathLanguage(result.path) })
       } catch (error) { patch(id, { saving: false, error: message(error) }); throw error }
     },
@@ -495,8 +498,12 @@ export function createCodeEditorStore(services: EditorServices) {
       try {
         // Selections and unsaved drafts cannot supersede a verified full run.
         const evidence = selected || (before.path && before.savedText !== code)
-          ? { previewOnly: true as const } : before.path ? { inputPaths: [before.path] } : undefined
-        const result = evidence && !before.scope.owner.connectionId
+          ? { previewOnly: true as const } : before.path ? {
+              inputPaths: [before.path],
+              ...(before.scope.owner.connectionId && before.language === 'python' && before.version && !guards[0] && !guards[1]
+                ? {scriptVersion: before.version} : {}),
+            } : undefined
+        const result = evidence
           ? await services.run(before.scope, before.language, code, guards[0], guards[1], evidence)
           : await services.run(before.scope, before.language, code, ...guards)
         patch(id, { running: false, lastRun: { ...lastRun, cellId: result.cellId } })

@@ -319,3 +319,29 @@ it('prepares an edit for the referenced source and rejects a stale range even wh
   expect(() => store.prepareReferencedEdit(scope.key, quote, '修改这一行')).toThrow('选区已变化')
   expect(() => store.prepareReferencedEdit('another-scope', quote, '修改这一行')).toThrow('原会话已变化')
 })
+
+it('only sends a verified version for saved whole remote Python scripts',async()=>{
+  const api=services(),store=createCodeEditorStore(api)
+  const remote={...scope,owner:{connectionId:'server'},cwd:'/work'}
+  const id=await store.openFile(remote,'a.py')
+  await store.run(id)
+  await store.run(id,{from:0,to:1,text:'x'})
+  await store.run(id,undefined,undefined,'prior-cell')
+  store.edit(id,'x = 7')
+  await store.run(id)
+  expect(vi.mocked(api.run).mock.calls.map(call=>call[5])).toEqual([
+    {inputPaths:['/work/a.py'],scriptVersion:'v1'},{previewOnly:true},{inputPaths:['/work/a.py']},{previewOnly:true},
+  ])
+})
+
+it('only opts into a batched save when rerunning an existing remote Python file',async()=>{
+  const api=services(),store=createCodeEditorStore(api)
+  const remote={...scope,owner:{connectionId:'server'},cwd:'/work'}
+  const id=await store.openFile(remote,'a.py')
+  store.edit(id,'x = 2')
+  await store.save(id,undefined,true)
+  expect(api.save).toHaveBeenCalledWith(remote,'/work/a.py','x = 2','v1',scope.sessionId)
+  store.edit(id,'x = 3')
+  await store.save(id)
+  expect(api.save).toHaveBeenLastCalledWith(remote,'/work/a.py','x = 3','v2')
+})

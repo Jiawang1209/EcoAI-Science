@@ -2375,6 +2375,7 @@ export const OPERATIONS = {
   runInKernel: {
     request: z
       .object({
+        scriptVersion: z.string().regex(/^[a-f0-9]{64}$/).optional(),
         previewOnly: z.boolean().optional(),
         sessionId: z.string().min(1),
         language: z.enum(["python", "R"]),
