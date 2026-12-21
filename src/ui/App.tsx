@@ -3,7 +3,6 @@ import { $fileClipboard } from "./file-operation-items.js"
 import { ResultPreviews, thumbnailLoader } from "./result-previews.js"
 import { AnalysisContext, $readings, type AnalysisSession } from "./analysis-steps.js"
 import { matchesScript } from "./state/code-editor.js"
-import { PublishAnalysis } from "./publish-analysis.js"
 import { isProjectScript } from '../protocol/script-content-search.js'
 import { 待存附件, 换写附件引用 } from '../files/attachment-names.js'
 import { collectKernelPlots, isKernelPlotOutput } from './kernel-plot-model.js'
@@ -4514,10 +4513,11 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     <CodeEditingContext.Provider value={codeEditing}>
       <FileTurnContext.Provider value={fileTurn}>
       <FilesView
-        publishAction={!reportUnavailable && sessionId && editorScope && session && artifacts ?
-          <PublishAnalysis key={JSON.stringify([sessionId,remoteReportScope])} stale={!!artifacts?.analysisSteps?.some(step => step.stale)}
-            disabled={busy || !!artifacts.analysisSteps?.some(step => readingJobs[step.execution]?.pending) || session.state === "exited" || Boolean(sessionRecovery[sessionId]?.pending || sessionRecovery[sessionId]?.error)}
-            generate={async () => {
+        report={!reportUnavailable && sessionId && editorScope && session && artifacts ? {
+          scope:JSON.stringify([sessionId,remoteReportScope]),
+          stale:!!artifacts.analysisSteps?.some(step => step.stale),
+          disabled:busy || !!artifacts.analysisSteps?.some(step => readingJobs[step.execution]?.pending) || session.state === "exited" || Boolean(sessionRecovery[sessionId]?.pending || sessionRecovery[sessionId]?.error),
+          generate:async () => {
               if (editorScopeRef.current?.key !== editorScope.key || $activeSessionId.get() !== sessionId) return
               for (const doc of Object.values(codeEditor.$documents.get())) {
                 if (doc.scope.key !== editorScope.key) continue
@@ -4530,7 +4530,8 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
               void loadContextUsage(client, sessionId)
               目录批次完成()
               openBrowserFile(文件所在 ? path : absoluteFilePath(path, browserProjectPath))
-            }} /> : <PublishAnalysis unavailable={reportUnavailable ?? t("尚无可用的分析步骤")} />}
+            }
+        } : {scope:sessionId ?? projectId, unavailable:reportUnavailable ?? t("尚无可用的分析步骤")}}
         previewingReport={Boolean(selectedBrowserPath &&
           (文件所在?.projectPath ? relativeFilePath(文件所在.projectPath, selectedBrowserPath) : browserWorkspaceRelative(selectedBrowserPath)) === "results/reports/分析总报告.md" &&
           fileContent?.kind === "text" && fileContent.text.includes("<!-- dawn:analysis:start -->"))}
