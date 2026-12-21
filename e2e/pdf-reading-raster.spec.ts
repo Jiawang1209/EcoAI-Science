@@ -38,8 +38,13 @@ test('an image-heavy PDF renders actual raster pages and releases its worker on 
  await expect(page.locator('.pdf-page[data-page="12"] > canvas[role="img"][data-page="12"]')).toHaveAttribute('data-rendered','true')
  const rasterPixels=await page.locator('.pdf-page > canvas[role="img"][data-page]').evaluate(element=>{const canvas=element as HTMLCanvasElement,data=canvas.getContext('2d')!.getImageData(0,0,canvas.width,canvas.height).data;let count=0;for(let index=0;index<data.length;index+=4)if(Math.max(data[index]!,data[index+1]!,data[index+2]!)-Math.min(data[index]!,data[index+1]!,data[index+2]!)>30)count++;return count})
  expect(rasterPixels).toBeGreaterThan(10_000)
- const title=page.locator('.pdf-page .textLayer span').filter({hasText:'Synthetic raster page 12'}),bounds=(await title.boundingBox())!
- await page.mouse.move(bounds.x+.1,bounds.y+bounds.height/2);await page.mouse.down();await page.mouse.move(bounds.x+bounds.width-.1,bounds.y+bounds.height/2,{steps:12});await page.mouse.up()
+ const title=page.locator('.pdf-page[data-page="12"] .textLayer span').filter({hasText:'Synthetic raster page 12'})
+ await title.scrollIntoViewIfNeeded()
+ const bounds=(await title.boundingBox())!
+ // Chromium rounds mouse positions. Stay inside the first and last glyphs on fractional pixel boundaries.
+ const inset=Math.min(2,bounds.width/80),y=bounds.y+bounds.height/2
+ await page.mouse.move(bounds.x+inset,y);await page.mouse.down();await page.mouse.move(bounds.x+bounds.width-inset,y,{steps:12});await page.mouse.up()
+ expect(await page.evaluate(()=>window.getSelection()?.toString())).toContain('Synthetic raster page 12')
  await expect(page.locator('.pdf-selection-tools')).toBeVisible();await page.getByRole('button',{name:'向 AI 提问',exact:true}).click()
  await expect(page.locator('.selection-quote-cards')).toContainText('Synthetic raster page 12');await expect(page.locator('main.main .turn.user')).toHaveCount(0)
  await page.screenshot({path:info.outputPath('pdf-raster-heavy.png'),animations:'disabled'})
