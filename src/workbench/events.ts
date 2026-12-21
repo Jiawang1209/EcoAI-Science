@@ -184,6 +184,8 @@ interface Entry {
 
 export class SessionTranscripts {
   private readonly entries = new Map<SessionId, Entry>()
+  // Track provenance without changing the transcript format or retaining discarded sessions.
+  private readonly restoredTurns = new WeakSet<TranscriptItem>()
   private readonly subscribed = new Set<SessionId>()
   /**
    * **钉住的会话**（远程助理，2026-08-21）：界面订没订都推。
@@ -285,6 +287,10 @@ export class SessionTranscripts {
   /** 此刻的转录条目，**不订阅、不改状态**（提示词增强读对话历史用）。没追踪的回空 */
   peekItems(sessionId: SessionId): readonly TranscriptItem[] {
     return this.entries.get(sessionId)?.items ?? []
+  }
+
+  isRestoredTurn(item: TranscriptItem): boolean {
+    return this.restoredTurns.has(item)
   }
 
   /** 每一段会话、每一条更新，**不看订没订**。通知用 */
@@ -966,6 +972,7 @@ export class SessionTranscripts {
     // **已经有内容就不动**：这段对话本次运行里已经在说话了，
     // 拿一份历史盖上去会把刚说的那几句抹掉
     if (e.items.length > 0) return
+    for (const item of items) if (item.type === "turn") this.restoredTurns.add(item)
     e.items = items
     this.bump(sessionId, e, { type: "snapshot", snapshot: this.snapshot(sessionId, e) })
   }

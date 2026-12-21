@@ -6749,7 +6749,7 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): Workbench
       if (!rec || !askOnce || registry.agents[rec.agentId]?.kind !== "native") return { text: "" }
       const turns = events.peekItems(rec.id).filter((i): i is Extract<typeof i, { type: "turn" }> => i.type === "turn" && i.final && !!i.text.trim())
       const last = turns.at(-1)
-      if (!last || last.who !== "agent" || last.id !== turnId) return { text: "" }
+      if (!last || last.who !== "agent" || last.id !== turnId || events.isRestoredTurn(last)) return { text: "" }
       try {
         const text = await nextPrompt(turns, (req) => askOnce({ sessionId: rec.id }, req))
         const latest = events.peekItems(rec.id).filter((i) => i.type === "turn").at(-1)

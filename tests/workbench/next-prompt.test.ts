@@ -97,3 +97,21 @@ it("an unavailable suggestion does not break normal chat or borrow another model
     expect(warn).toHaveBeenCalled()
   } finally { warn.mockRestore() }
 })
+
+it("does not send restored history for suggestions, but still suggests after a fresh reply", async () => {
+  const ctx = make()
+  const sessionId = await ctx.开一段()
+  ctx.events.track(sessionId, "native")
+  ctx.events.restore(sessionId, [
+    { type: "turn", id: "old-question", who: "user", text: "查看历史", final: true },
+    { type: "turn", id: "old-answer", who: "agent", text: "之前的结果", final: true },
+  ])
+  expect(await ctx.backend.suggestNextPrompt({ sessionId, turnId: "old-answer" })).toEqual({ text: "" })
+  expect(ctx.askOnce).not.toHaveBeenCalled()
+  ctx.events.userTurn(sessionId, "继续分析")
+  ctx.events.ingest(sessionId, { kind: "output", sessionId, data: "已完成新的分析" })
+  ctx.events.ingest(sessionId, { kind: "turn_end", sessionId })
+  const turnId = ctx.events.peekItems(sessionId).at(-1)!.id
+  expect(await ctx.backend.suggestNextPrompt({ sessionId, turnId })).toEqual({ text: "检查缺失值" })
+  expect(ctx.askOnce).toHaveBeenCalledOnce()
+})
