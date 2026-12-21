@@ -178,6 +178,7 @@ interface 一台 {
   排队中: number
   变量实例: string
   变量版本: number
+  变量读取?: Promise<unknown>
   lastCellId?: string | undefined
   执行未完成: number
   /**
@@ -292,8 +293,18 @@ export class 对话内核 {
     // `variables` 不在 `AgentRuntime` 契约里（只有 KernelRuntime 有），所以按能力探测而不是硬转
     const rt: unknown = this.opts.runtime
     if (typeof rt === "object" && rt !== null && "variables" in rt && typeof rt.variables === "function") {
-      return await (rt.variables as (id: SessionId, name?: string, candidates?: KernelObjectCandidates) => Promise<unknown>)(
+      // 同一轮执行结束后，面板和操作确认可能同时读取整表。只共享在途请求，不缓存结果。
+      const share = symbol === undefined && candidates === undefined && !!this.变量上下文(对话, 语言)
+      if (share && 一.变量读取) return 一.变量读取
+      const pending = (rt.variables as (id: SessionId, name?: string, candidates?: KernelObjectCandidates) => Promise<unknown>)(
         一.内核会话, symbol, candidates)
+      if (!share) return pending
+      一.变量读取 = pending
+      try {
+        return await pending
+      } finally {
+        if (一.变量读取 === pending) delete 一.变量读取
+      }
     }
     return undefined
   }
@@ -325,6 +336,7 @@ export class 对话内核 {
    */
   private 置状态(一: 一台, 状态: 内核状态, reason?: string): void {
     if (一.状态 === 状态) return
+    delete 一.变量读取
     一.状态 = 状态
     const 远 = this.opts.remoteOf?.(一.对话)
     this.opts.状态变了?.(一.对话, {
@@ -466,6 +478,7 @@ export class 对话内核 {
         // 而 `拿` 只摘 exited——那台从此既摘不掉也起不了新的，这段对话再也跑不了代码
         if (一.状态 === "exited") return
         const 远 = this.opts.remoteOf?.(对话)
+        delete 一.变量读取
         一.状态 = "detached"
         this.opts.状态变了?.(对话, {
           language: 语言,
@@ -601,6 +614,7 @@ export class 对话内核 {
     }
     // 排队（见 `一台.队列`）：前一段失败了也不拖住后一段——失败是它自己的，队列只管顺序
     一.排队中++
+    delete 一.变量读取
     一.变量版本++
     一.执行未完成++
     const 跑 = 一.队列.then(async () => {

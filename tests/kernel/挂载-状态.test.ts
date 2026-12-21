@@ -248,6 +248,38 @@ describe("对话内核 · 状态（笔记本，2026-08-26）", () => {
     await expect(pB).resolves.toMatchObject({ 语言: "python" })
   })
 
+  it("同一空闲内核只共享尚未完成的整表读取，单个对象和后续刷新独立查询", async () => {
+    const { runtime, 问过变量 } = 假内核({ 带variables: true })
+    const k = 挂上(runtime)
+    await k.拿(c1, "python")
+    await k.拿(c1, "R")
+    await Promise.all([k.变量(c1, "python"), k.变量(c1, "python"), k.变量(c1, "R"),
+      k.变量(c1, "python", "score"), k.变量(c1, "python", undefined, "names")])
+    expect(问过变量).toEqual(["c1::python", "c1::R", "c1::python", "c1::python"])
+    await k.变量(c1, "python")
+    expect(问过变量).toHaveLength(5)
+  })
+
+  it("迟到的旧查询和失败都不影响新一轮变量读取", async () => {
+    const { runtime, 发 } = 假内核()
+    let finish!: (value: string) => void
+    const read = vi.fn().mockImplementationOnce(() => new Promise<string>(resolve => { finish = resolve }))
+      .mockRejectedValueOnce(new Error("unavailable")).mockResolvedValue("fresh")
+    Object.assign(runtime, { variables: read })
+    const k = 挂上(runtime)
+    await k.拿(c1, "python")
+    const old = k.变量(c1, "python")
+    const run = k.执行(c1, "python", "score = 101")
+    await new Promise(resolve => setTimeout(resolve, 0))
+    发("c1::python", { kind: "kernel_output", sessionId: "c1::python", entry: { kind: "status", state: "idle", provenance } })
+    await run
+    await expect(k.变量(c1, "python")).rejects.toThrow("unavailable")
+    finish("old")
+    await expect(old).resolves.toBe("old")
+    await expect(k.变量(c1, "python")).resolves.toBe("fresh")
+    expect(read).toHaveBeenCalledTimes(3)
+  })
+
   it("内核会话id() / 变量() 按对话+语言找到那台；没有就 undefined", async () => {
     const { runtime, 问过变量 } = 假内核({ 带variables: true })
     const k = 挂上(runtime)
