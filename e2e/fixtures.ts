@@ -348,6 +348,8 @@ export interface MockToolCallSpec {
   duringTask?:string
   toolName: string
   args: Record<string, unknown>
+  /** Stream the tool name before sending its arguments. */
+  argumentsDelayMs?: number
   /**
    * 调工具**之前先说的那一句**（2026-08-15）。
    *
@@ -600,6 +602,7 @@ function 一条的状态机(spec: MockToolCallSpec) {
     const call = () => ({
       toolName: spec.toolName,
       args: spec.args,
+      ...(spec.argumentsDelayMs ? { argumentsDelayMs: spec.argumentsDelayMs } : {}),
       ...(spec.say ? { say: spec.say } : {}),
       ...(spec.thinking ? { thinking: spec.thinking } : {}),
     })

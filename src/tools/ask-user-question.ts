@@ -7,12 +7,17 @@ export function createAskUserQuestionTool(ask: (id: string, questions: Question[
     // Pause subsequent tools in the same model message until the human answers.
     executionMode: "sequential" as const,
     label: ASK_USER_QUESTION,
-    description: "Ask 1–3 concise questions about missing information, preferences or choices before continuing. Offer options with descriptions or allow free text. A skipped or cancelled question is not permission. Use only when the answer materially affects the task.",
+    description: "当不同选择会改变核心结果，且用户尚未决定或授权自定时，在列清单前单独提问并等待回答。一次 1–3 题，每题一个决定，优先问影响最大的。可自行核实的事实和执行细节不问。" +
+      "每个选项都要符合用户已定的对象、数量、单位、范围和限制，不得扩大范围。已指定单次就只在单次内选择，不提供系列方案；不把人数改成组数。" +
+      "选项能覆盖主要情况时给出 2–4 个，说明差别。有依据才推荐，推荐项放在首位，注明理由。开放问题可自由填写。跳过或取消不代表授权。",
     promptSnippet: "ask_user_question: ask the human for missing information or a choice",
     promptGuidelines: ["需要用户决定的分析范围、分组或方法时，调用 ask_user_question；已有明确指示不重复询问。取消或跳过不代表批准；不得编造答案。"],
     parameters: Type.Object({ questions: Type.Array(Type.Object({
-      id: Type.String(), question: Type.String(), header: Type.Optional(Type.String()),
-      options: Type.Optional(Type.Array(Type.Object({ label: Type.String(), description: Type.Optional(Type.String()) }), { maxItems: 8 })),
+      id: Type.String({ description: "本批次内唯一，用于匹配回答" }), question: Type.String(), header: Type.Optional(Type.String()),
+      options: Type.Optional(Type.Array(Type.Object({
+        label: Type.String(),
+        description: Type.Optional(Type.String({ description: "选项的影响或推荐理由" })),
+      }, { additionalProperties: false }), { maxItems: 8 })),
       multi_select: Type.Optional(Type.Boolean()),
     }), { minItems: 1, maxItems: 3 }) }),
     async execute(id: string, params: { questions?: unknown }, signal?: AbortSignal) {
