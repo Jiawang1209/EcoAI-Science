@@ -123,15 +123,18 @@ test.describe("automatic artifact sources and explicit result retention", () => 
         actions = el
           .querySelector(".artifact-page-actions")!
           .getBoundingClientRect()
+      // The action row wraps below the title when the dock cannot fit both.
+      const contained = (box: DOMRect) =>
+        box.width > 0 && box.height > 0 &&
+        box.left >= h.left - 1 && box.right <= h.right + 1 &&
+        box.top >= h.top - 1 && box.bottom <= h.bottom + 1
       return {
-        titleRight: title.right,
-        actionsLeft: actions.left,
-        actionsRight: actions.right,
-        right: h.right,
+        titleFits: contained(title),
+        actionsFit: contained(actions),
+        separate: title.right <= actions.left + 1 || title.bottom <= actions.top + 1,
       }
     })
-    expect(headerFit.titleRight).toBeLessThanOrEqual(headerFit.actionsLeft + 1)
-    expect(headerFit.actionsRight).toBeLessThanOrEqual(headerFit.right + 1)
+    expect(headerFit).toEqual({ titleFits: true, actionsFit: true, separate: true })
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
