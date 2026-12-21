@@ -7,7 +7,7 @@ import { t, tf, $lang } from './i18n/index.js'
 import type { Cell } from '../protocol/notebook-cells.js'
 
 /** Mount with key={scopeKey} to isolate selection and open dialogs between conversations. */
-export function KernelPlotGallery({ cells }: { cells: readonly Cell[] }) {
+export function KernelPlotGallery({ cells, resultPanel = false }: { cells: readonly Cell[]; resultPanel?: boolean }) {
   useStore($lang)
   const plots = useMemo(() => collectKernelPlots(cells), [cells])
   // null follows the live tail. An explicitly selected older identity stays pinned as output streams in.
@@ -26,7 +26,7 @@ export function KernelPlotGallery({ cells }: { cells: readonly Cell[] }) {
   </>
   return <section className="kernel-plot-gallery" aria-label={t("会话图形历史")}>
     <header><span>{caption}</span><Button size="sm" variant="ghost" aria-expanded={historyOpen} onClick={() => setHistoryOpen(value => !value)}>{t("图形列表")}</Button></header>
-    <KernelPlotImage mediaType={plot.mediaType} data={plot.data} imageId={plot.id} outputId={plot.outputId} cellId={plot.cellId} caption={caption} navigation={navigation} />
+    <KernelPlotImage menuOnlyAttachment={resultPanel} mediaType={plot.mediaType} data={plot.data} imageId={plot.id} outputId={plot.outputId} cellId={plot.cellId} caption={caption} navigation={navigation} />
     {historyOpen ? <select className="control" aria-label={t("选择历史图形")} value={plot.id} onChange={event => select(plots.findIndex(plot => plot.id === event.target.value))}>
       {plots.map((plot, index) => <option key={plot.id} value={plot.id}>{tf("图形 {0} · 执行 {1} · {2}", index + 1, plot.n, plot.language ?? t("语言未记录"))}</option>)}
     </select> : null}

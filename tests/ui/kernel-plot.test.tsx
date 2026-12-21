@@ -1,3 +1,5 @@
+import { KernelResultReferenceContext } from "../../src/ui/kernel-result-reference.js"
+import { ArtifactsPanel } from "../../src/ui/artifacts.js"
 import { NotebookPanel } from '../../src/ui/notebook.js'
 import { $lang } from '../../src/ui/i18n/index.js'
 import { KernelPlotGallery } from '../../src/ui/kernel-plot-gallery.js'
@@ -269,4 +271,22 @@ it('waits to decode a large thumbnail while retaining immediate original export'
   } finally {
     vi.unstubAllGlobals()
   }
+})
+
+it('keeps the result panel attachment in the context menu without removing the editor shortcut', () => {
+  const plot = vi.fn()
+  const cells = [cell('plot-cell', 1, [rich('figure-output')])]
+  const wrap = (panel: boolean) => <KernelResultReferenceContext.Provider value={{ plot, text: vi.fn() }}>
+    {panel ? <ArtifactsPanel data={{ artifacts: [], unknown: [] }} kernelCells={cells}
+      readFile={vi.fn()} onOpenInFiles={vi.fn()} onOpenExternally={vi.fn()} /> : <KernelPlotGallery cells={cells} />}
+  </KernelResultReferenceContext.Provider>
+  const { container, rerender } = render(wrap(true))
+  const gallery = within(container.querySelector<HTMLElement>('.kernel-plot-gallery')!)
+  expect(gallery.queryByRole('button', { name: '添加到对话' })).toBeNull()
+  fireEvent.contextMenu(gallery.getByRole('img'))
+  fireEvent.click(screen.getByRole('menuitem', { name: '添加到对话' }))
+  expect(plot).toHaveBeenCalledWith(expect.objectContaining({ cellId: 'plot-cell', outputId: 'figure-output' }))
+  rerender(wrap(false))
+  fireEvent.click(screen.getByRole('button', { name: '添加到对话' }))
+  expect(plot).toHaveBeenCalledTimes(2)
 })

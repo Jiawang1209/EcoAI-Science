@@ -24,7 +24,8 @@ async function clipboardPng(source: string): Promise<Blob> {
 }
 
 /** Shared by transcript output and the editor's conversation gallery. */
-export function KernelPlotImage({ mediaType, data, imageId, outputId = imageId, cellId, caption, navigation }: {
+export function KernelPlotImage({ mediaType, data, imageId, outputId = imageId, cellId, caption, navigation, menuOnlyAttachment = false }: {
+  menuOnlyAttachment?: boolean
   mediaType: KernelPlotMediaType
   data: string
   imageId: string
@@ -106,7 +107,7 @@ export function KernelPlotImage({ mediaType, data, imageId, outputId = imageId, 
       setReferenceError(error instanceof Error ? error.message : String(error))
     }
   })
-  const referenceButton = () => attach && <Button size="sm" variant="ghost" onClick={attach}>{t("添加到对话")}</Button>
+  const referenceButton = () => !menuOnlyAttachment && attach && <Button size="sm" variant="ghost" onClick={attach}>{t("添加到对话")}</Button>
   const referenceNotice = () => referenceError && <p className="kernel-plot-notice" role="alert">{referenceError}</p>
   return <div className="kernel-plot-image" data-output-id={outputId}>
     <div className="kernel-plot-actions">{navigation}{referenceButton()}{copyButton()}{exportButton()}</div>

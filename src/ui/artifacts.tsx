@@ -248,7 +248,7 @@ export function ArtifactsPanel({
   const sections = useMemo(()=>resultSections(entries, progress.rows, plots.cells),
     [entries,progress,plots,language])
   const galleryFor = (cells: readonly Cell[]) => cells.length
-    ? <KernelPlotGallery cells={cells} /> : null
+    ? <KernelPlotGallery cells={cells} resultPanel /> : null
   const kernelGallery = galleryFor(plots.cells)
   const progressStrip = <ResultProgressStrip progress={progress} remoteLabel={remoteLabel}
     disconnected={disconnected} awaitingInput={awaitingInput} report={view==="report"}/>
