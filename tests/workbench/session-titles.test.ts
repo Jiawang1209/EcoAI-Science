@@ -36,7 +36,9 @@ function make(askOnce = vi.fn(async (_target: unknown, _req: unknown) => ({ text
   const scratch = mkdtempSync(join(tmpdir(), "dawn-scratch-"))
   const repo = mkdtempSync(join(tmpdir(), "dawn-next-prompt-"))
   dirs.push(scratch, repo)
+  const shutdown: Array<() => void | Promise<void>> = []
   const backend = createWorkbenchBackend({
+    注册收摊: f => shutdown.push(f),
     projects, projectStore: new ProjectStore(db), runs: runStore, sessions, credentials: memoryCredentials(), registry,
     askOnce, events, tasks: new TaskStore(db),
     scratchRoot: scratch,
@@ -47,9 +49,26 @@ function make(askOnce = vi.fn(async (_target: unknown, _req: unknown) => ({ text
     await backend.acquireLease({ sessionId, holder: "user" })
     return sessionId
   }
-  return { backend, runtime, events, askOnce, repo, 开一段, sessionStore }
+  return { backend, runtime, events, askOnce, repo, 开一段, sessionStore, shutdown, db }
 }
 
+
+it("工作台关闭时中止标题请求，迟到的模型结果不再读已关闭的 SQLite", async () => {
+  let finish!: (r: { text: string; model: string }) => void
+  const ask = vi.fn((_target: unknown, _req: unknown) => new Promise<{ text: string; model: string }>(resolve => { finish = resolve }))
+  const c = make(ask)
+  const id = await c.开一段()
+  await c.backend.writeToSession({ sessionId: id, data: "请核对实验样地的多年监测数据并生成统计表", as: "user" })
+  expect(ask).toHaveBeenCalledTimes(1)
+  const { signal } = ask.mock.calls[0]![1] as { signal: AbortSignal }
+  for (const stop of c.shutdown) await stop()
+  c.db.close()
+  const read = vi.spyOn(c.sessionStore, "get")
+  finish({ text: "迟到的标题", model: "test" })
+  await new Promise(resolve => setImmediate(resolve))
+  expect(read).not.toHaveBeenCalled()
+  expect(signal.aborted).toBe(true)
+})
 
 it("首条消息通过真实后端写入独立标题摘要，元信息推送不进入转录，手动改名优先", async () => {
   let finish!: (r: { text: string; model: string }) => void
