@@ -118,6 +118,7 @@ import { EnhanceControl, type EnhanceMode, type EnhanceOutcome } from "./enhance
 import { 按类分组 } from "./agent-groups.js"
 import { AnalysisRows } from "./analysis-steps.js"
 import { toolsForReply, GeneratedStrip, 本轮产物, type 轮产物 } from "./generated-strip.js"
+import { ChatResultFiles, type ChatFileActions } from "./chat-result-files.js"
 import { 分组转录, 汇总工具组, 工具组人话 } from "./tool-group.js"
 import { 会话提到的案例, type 本轮案例 } from "./case-cards.js"
 import { 案例卡片们 } from "./case-cards-view.js"
@@ -957,6 +958,18 @@ async function 文件们成图(files: readonly File[]): Promise<待发的图[]> 
     })
   }
   return 出
+}
+
+// A native export can come back anywhere in the window, alone or alongside
+// real attachments. Exclude only the staged file, never an external namesake.
+function externalDropFile(file: File) {
+  return !window.dawn?.isDragExport?.(file)
+}
+
+function droppedAttachments(e: DragEvent) {
+  const files = Array.from(e.dataTransfer?.files ?? [])
+  if (files.length) e.preventDefault()
+  return files.filter(externalDropFile)
 }
 
 /** 一次拖拽/粘贴里所有的图片文件。**`items` 与 `files` 都要看**，见下 */
@@ -3944,6 +3957,7 @@ export function ConversationView({
   onOpenWeb,
   artifacts,
   onOpenArtifact,
+  chatFileActions,
   turnReview,
   loadLocalImage,
   loadGalleryRoots,
@@ -4058,6 +4072,7 @@ export function ConversationView({
   /** 这段会话的产物清单（2026-08-26）。**缺省 = 不画产物条**，两条一起给才画 */
   artifacts?: ArtifactList | undefined
   onOpenArtifact?: ((path: string) => void) | undefined
+  chatFileActions?: ChatFileActions | undefined
   turnReview?: import("./turn-changes.js").TurnReview | undefined
   /** 案例卡片的封面源（7.34）：主进程从本机地址取图 → data URL；失败回 undefined */
   loadLocalImage?: ((url: string) => Promise<string | undefined>) | undefined
@@ -4424,9 +4439,8 @@ export function ConversationView({
       // 卡上已有自己的 onDrop（拖图那条老路）：它接住的（preventDefault 过）这里不再收，收两次 = 两个 chip
       if (e.defaultPrevented) return
       if (!归我(e)) return
-      const files = [...(e.dataTransfer?.files ?? [])]
+      const files = droppedAttachments(e)
       if (files.length === 0) return
-      e.preventDefault()
       const 图 = files.filter((f) => f.type.startsWith("image/"))
       const 其余 = files.filter((f) => !f.type.startsWith("image/"))
       if (图.length > 0 && session.kind === "native") {
@@ -5234,6 +5248,7 @@ export function ConversationView({
       {/* 轮次导航（2026-08-22，学自 dsh-codex-ui）：左缘一条刻度尺，一刻一轮你说的话 */}
       {/* 坞里也画（2026-09-25）；坞窄到放不下时 CSS 收起它，见 styles.css「坞里的对话」 */}
       <TurnNavigator items={items} 确保可见={行回调.确保可见} />
+      <ChatResultFiles actions={chatFileActions}>
       <StickToBottom className="turns" resize="smooth" initial="smooth" contextRef={贴底}>
         {/**
           * **宽度上限挂在这一层，不挂在 `.turn` 上**（2026-08-13，作者提：
@@ -5416,6 +5431,7 @@ export function ConversationView({
           */}
         <回到底部 />
       </StickToBottom>
+      </ChatResultFiles>
 
       {folderNotice ?? <form
         className={`composer${拖着 ? " dropping" : ""}`}
@@ -5439,7 +5455,7 @@ export function ConversationView({
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) 设拖着(false)
         }}
         onDrop={(e) => {
-          const 图们 = 捡出图片文件(e.dataTransfer)
+          const 图们 = 捡出图片文件(e.dataTransfer).filter(externalDropFile)
           设拖着(false)
           if (图们.length === 0) return // 拖的不是图：交给浏览器，我们不掺和
           e.preventDefault()
@@ -7696,9 +7712,8 @@ export function EmptyConversation({
       if (e.defaultPrevented) return
       // 落在坞里那段对话上的归它（侧边对话，2026-09-24）
       if (e.target instanceof Element && e.target.closest(".side-chat")) return
-      const files = [...(e.dataTransfer?.files ?? [])]
+      const files = droppedAttachments(e)
       if (files.length === 0) return
-      e.preventDefault()
       const 图 = files.filter((f) => f.type.startsWith("image/"))
       receive(图)
       空收(files.filter((f) => !f.type.startsWith("image/")))
@@ -7826,7 +7841,7 @@ export function EmptyConversation({
               if (!e.currentTarget.contains(e.relatedTarget as Node | null)) 设空态拖着(false)
             }}
             onDrop={(e) => {
-              const 图们 = 捡出图片文件(e.dataTransfer)
+              const 图们 = 捡出图片文件(e.dataTransfer).filter(externalDropFile)
               设空态拖着(false)
               if (图们.length === 0) return
               e.preventDefault()

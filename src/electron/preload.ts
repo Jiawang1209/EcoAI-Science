@@ -26,9 +26,14 @@ const IMAGE_THUMB = "dawn:shell:image-thumb"
 const WEB_CONTROL = "dawn:web:control"
 const WEB_STATE = "dawn:web:state"
 
+let lastDragExport: string | undefined
+ipcRenderer.on("dawn:drag-export", (_event, path: string) => { lastDragExport = path })
+
 contextBridge.exposeInMainWorld("dawn", {
   /** Available before the renderer's first frame; never waits for credentials or IPC. */
   installationId: process.argv.find(arg => arg.startsWith('--ecoai-installation-id='))?.slice('--ecoai-installation-id='.length),
+  cancelDragExport: () => ipcRenderer.send("dawn:cancel-drag-export"),
+  isDragExport: (file: File) => !!lastDragExport && webUtils.getPathForFile(file) === lastDragExport,
   invoke: (operation: string, request: unknown, requestId?: string) =>
     ipcRenderer.invoke(CHANNEL, operation, request, requestId),
 
