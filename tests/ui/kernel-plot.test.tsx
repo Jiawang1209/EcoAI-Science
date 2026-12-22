@@ -304,6 +304,9 @@ it('compares two distinct outputs, keeps each attachment identity, and clears a 
   expect(screen.getAllByRole('img')).toHaveLength(1)
   click('上一张图')
   expect(screen.getAllByRole('img')).toHaveLength(2)
+  expect(screen.getByText('当前图 · 执行 1')).toBeTruthy()
+  expect(screen.getByText('对照图 · 执行 2')).toBeTruthy()
+  expect(screen.getAllByRole('button', { name: '下一张图' })).toHaveLength(1)
   for (const image of screen.getAllByRole('img')) {
     fireEvent.contextMenu(image)
     fireEvent.click(screen.getByRole('menuitem', { name: '添加到对话' }))

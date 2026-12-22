@@ -65,6 +65,14 @@ for (const language of ['python', 'R'] as const) {
       expect(await figures.first().getAttribute('src')).not.toBe(latest)
       expect(await figures.last().getAttribute('src')).toBe(latest)
       await history.scrollIntoViewIfNeeded()
+      const sideBySide = () => figures.evaluateAll(nodes => {
+        const [left, right] = nodes.map(node => node.getBoundingClientRect())
+        return !!left && !!right && left.right <= right.left && Math.abs(left.top - right.top) < 3
+      })
+      await expect.poll(sideBySide).toBe(true)
+      await expect(figures.first()).toBeInViewport({ ratio: 0.98 })
+      await expect(figures.last()).toBeInViewport({ ratio: 0.98 })
+      await expect(history).toContainText('对照图 · 执行 2')
       await page.screenshot({ path: info.outputPath(language + '-pinned.png') })
       await history.getByRole('button', { name: '结束图形对照' }).click()
       await expect(figures).toHaveCount(1)

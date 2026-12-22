@@ -32,14 +32,31 @@ export function KernelPlotGallery({ cells, resultPanel = false, onLocate }: {
   const locate = source && source.languageKnown && source.code.trim() && (language === 'R' || language === 'python')
     ? () => onLocate({ ...source, language }) : undefined
   const caption = (item: typeof plots[number]) => tf("会话图形 · 执行 {0} · {1}", item.n, item.language ?? t("语言未记录"))
+  const paired = comparison && comparison.id !== plot.id ? comparison : undefined
   const navigation = <>
     <Button size="sm" variant="ghost" disabled={index === 0} onClick={() => select(index - 1)}>{t("上一张图")}</Button>
     <span className="kernel-plot-count">{index + 1} / {plots.length}</span>
     <Button size="sm" variant="ghost" disabled={index === plots.length - 1} onClick={() => select(index + 1)}>{t("下一张图")}</Button>
   </>
   return <section className="kernel-plot-gallery" aria-label={t("会话图形历史")}>
-    <header><span>{caption(plot)}</span><Button size="sm" variant="ghost" aria-expanded={historyOpen} onClick={() => setHistoryOpen(value => !value)}>{t("图形列表")}</Button></header>
-    <KernelPlotImage menuOnlyAttachment={resultPanel} mediaType={plot.mediaType} data={plot.data} imageId={plot.id} outputId={plot.outputId} cellId={plot.cellId} caption={caption(plot)} navigation={navigation} />
+    <header>
+      <span>{caption(plot)}</span>
+      {paired && <span className="kernel-plot-actions">{navigation}</span>}
+      <Button size="sm" variant="ghost" aria-expanded={historyOpen} onClick={() => setHistoryOpen(value => !value)}>{t("图形列表")}</Button>
+    </header>
+    <div className={paired ? 'kernel-plot-pair' : undefined}>
+      <div>
+        {paired && <span>{tf("当前图 · 执行 {0}", plot.n)}</span>}
+        <KernelPlotImage menuOnlyAttachment={resultPanel} mediaType={plot.mediaType} data={plot.data}
+          imageId={plot.id} outputId={plot.outputId} cellId={plot.cellId} caption={caption(plot)}
+          navigation={navigation} hideInlineNavigation={!!paired} />
+      </div>
+      {paired && <div>
+        <span>{tf("对照图 · 执行 {0}", paired.n)}</span>
+        <KernelPlotImage menuOnlyAttachment={resultPanel} mediaType={paired.mediaType} data={paired.data}
+          imageId={paired.id} outputId={paired.outputId} cellId={paired.cellId} caption={caption(paired)} />
+      </div>}
+    </div>
     {historyOpen ? <select className="control" aria-label={t("选择历史图形")} value={plot.id} onChange={event => select(plots.findIndex(plot => plot.id === event.target.value))}>
       {plots.map((plot, index) => <option key={plot.id} value={plot.id}>{tf("图形 {0} · 执行 {1} · {2}", index + 1, plot.n, plot.language ?? t("语言未记录"))}</option>)}
     </select> : null}
@@ -49,9 +66,6 @@ export function KernelPlotGallery({ cells, resultPanel = false, onLocate }: {
         {comparison ? t("结束图形对照") : t("固定此图以对照")}
       </Button>}
     </div> : null}
-    {comparison && comparison.id !== plot.id && <KernelPlotImage menuOnlyAttachment={resultPanel}
-      mediaType={comparison.mediaType} data={comparison.data} imageId={comparison.id}
-      outputId={comparison.outputId} cellId={comparison.cellId} caption={caption(comparison)} />}
     {plot.code ? <details className="kernel-plot-code"><summary>{t("查看绘图代码")}</summary><pre>{plot.code}</pre></details> : null}
   </section>
 }

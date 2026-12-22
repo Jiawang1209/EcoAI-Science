@@ -3942,6 +3942,8 @@ export const EN: Readonly<Record<string, string>> = {
   "下一张图": "Next figure",
   "会话图形历史": "Conversation figure history",
   "定位绘图片段": "Go to plot source",
+  "当前图 · 执行 {0}": "Current · Run {0}",
+  "对照图 · 执行 {0}": "Pinned · Run {0}",
   "结束图形对照": "End plot comparison",
   "固定此图以对照": "Pin plot for comparison",
   "图形列表": "Figure list",

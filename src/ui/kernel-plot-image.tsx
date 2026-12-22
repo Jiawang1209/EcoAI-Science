@@ -24,7 +24,8 @@ async function clipboardPng(source: string): Promise<Blob> {
 }
 
 /** Shared by transcript output and the editor's conversation gallery. */
-export function KernelPlotImage({ mediaType, data, imageId, outputId = imageId, cellId, caption, navigation, menuOnlyAttachment = false }: {
+export function KernelPlotImage({ mediaType, data, imageId, outputId = imageId, cellId, caption, navigation, hideInlineNavigation, menuOnlyAttachment = false }: {
+  hideInlineNavigation?: boolean
   menuOnlyAttachment?: boolean
   mediaType: KernelPlotMediaType
   data: string
@@ -110,7 +111,7 @@ export function KernelPlotImage({ mediaType, data, imageId, outputId = imageId, 
   const referenceButton = () => !menuOnlyAttachment && attach && <Button size="sm" variant="ghost" onClick={attach}>{t("添加到对话")}</Button>
   const referenceNotice = () => referenceError && <p className="kernel-plot-notice" role="alert">{referenceError}</p>
   return <div className="kernel-plot-image" data-output-id={outputId}>
-    <div className="kernel-plot-actions">{navigation}{referenceButton()}{copyButton()}{exportButton()}</div>
+    <div className="kernel-plot-actions">{!hideInlineNavigation && navigation}{referenceButton()}{copyButton()}{exportButton()}</div>
     {!expanded ? referenceNotice() : null}
     {figureMenu.menu}
     <Button {...figureMenu.bind(attach)} ref={trigger} variant="ghost" size="inline" className="kernel-plot-trigger" aria-label={t("放大图形")} onClick={() => { setZoom(undefined); setExpanded(true) }}>
