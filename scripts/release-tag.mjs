@@ -1,5 +1,5 @@
 /**
- * 发一版：改 `package.json` 的 version → 提交 → 打 tag。**推是人自己推**（作者定的纪律）。
+ * 发一版：同步清单和锁文件中的项目版本 → 提交 → 打 tag。**推是人自己推**（作者定的纪律）。
  *
  * 这一步以前只存在于文档的一句话里（「发版前改它并打 tag」），于是从 2026-08-28 之后
  * 一个 tag 都没再打过——**而 Release 只认 tag**。包因此从来没自动上过 GitHub。
@@ -39,26 +39,29 @@ if (sh("git", ["tag", "--list", tag])) {
 
 const p = resolve(ROOT, "package.json")
 const 原文 = readFileSync(p, "utf8")
-const 旧 = JSON.parse(原文).version
-if (旧 === 版本) {
-  console.log(`package.json 已经是 ${版本}，只打 tag`)
+const { name, version: 旧 } = JSON.parse(原文)
+const lockPath = resolve(ROOT, "package-lock.json")
+const lock = JSON.parse(readFileSync(lockPath, "utf8"))
+const root = lock.packages?.[""]
+if (!root || root.name !== name || (lock.name !== undefined && lock.name !== name)) {
+  throw new Error("package-lock.json 缺少对应的根包，请先核对锁文件")
+}
+if (旧 === 版本 && lock.version === 版本 && root.version === 版本) {
+  console.log(`清单和锁文件已经是 ${版本}，只打 tag`)
 } else {
-  // 只换 version 那一行，不重排整个 JSON——`JSON.stringify` 会把格式与键序全洗一遍
-  const 新文 = 原文.replace(/^(\s*"version"\s*:\s*")[^"]+(")/m, `$1${版本}$2`)
-  if (新文 === 原文) {
-    console.error("没能在 package.json 里替换 version 那一行，手动改吧")
-    process.exit(1)
+  if (旧 !== 版本) {
+    // 只替换项目版本，保留清单原有排版。
+    const 新文 = 原文.replace(/^(\s*"version"\s*:\s*")[^"]+(")/m, `$1${版本}$2`)
+    if (JSON.parse(新文).version !== 版本) throw new Error("没能替换 package.json 的项目版本")
+    writeFileSync(p, 新文)
   }
-  writeFileSync(p, 新文)
-  const lockPath = resolve(ROOT, "package-lock.json")
-  const lock = JSON.parse(readFileSync(lockPath, "utf8"))
   lock.version = 版本
-  lock.packages[""].version = 版本
+  root.version = 版本
   writeFileSync(lockPath, JSON.stringify(lock, null, 2) + "\n")
   sh(process.execPath, [resolve(ROOT, "scripts/verify-release.mjs")])
   sh("git", ["add", "package.json", "package-lock.json"])
   sh("git", ["commit", "-m", `chore(release): ${版本}`])
-  console.log(`package.json ${旧} → ${版本}，已提交`)
+  console.log(`清单和锁文件已同步到 ${版本}，已提交`)
 }
 
 sh(process.execPath, [resolve(ROOT, "scripts/verify-release.mjs")])
