@@ -1,3 +1,4 @@
+import { pictureFiles, externalDropFile } from "./transfer-files.js"
 import { ExecutionReproductionDialog } from './execution-reproduction-dialog.js'
 import { ChatResultRepair, type ChatResultRepairPort } from './chat-result-repair.js'
 import { canPackExecution, type ExecutionCell, type LoadExecutionEnvironment } from './execution-reproduction-pack.js'
@@ -928,14 +929,8 @@ function 报给协议(x: 待发的图) {
 async function 文件们成图(files: readonly File[]): Promise<待发的图[]> {
   const w = window as unknown as { dawn?: { pathForFile?: (f: File) => string } }
   const 出: 待发的图[] = []
-  const 见过 = new Set<string>()
   for (const blob of files) {
     if (!blob.type.startsWith("image/")) continue
-    // 两个来源可能指向同一张：**按「名字+大小」去重**，否则一次进来两张
-    const 记号 = `${blob.name}|${blob.size}|${blob.type}`
-    if (见过.has(记号)) continue
-    见过.add(记号)
-
     const path = w.dawn?.pathForFile?.(blob) ?? ""
     if (path) {
       出.push({ from: "path", path, 名: blob.name || 基名(path) })
@@ -960,12 +955,6 @@ async function 文件们成图(files: readonly File[]): Promise<待发的图[]> 
   return 出
 }
 
-// A native export can come back anywhere in the window, alone or alongside
-// real attachments. Exclude only the staged file, never an external namesake.
-function externalDropFile(file: File) {
-  return !window.dawn?.isDragExport?.(file)
-}
-
 // 主区、开场页和侧边对话各自接收落在本会话内的文件。React 的浮层
 // 也会沿组件树冒泡，要按实际 DOM 落点排除挂在会话外的菜单、弹窗。
 function conversationFileDrop(
@@ -985,22 +974,10 @@ function conversationFileDrop(
       if (e.defaultPrevented || !accepts(e)) return
       e.preventDefault()
       const files = Array.from(e.dataTransfer.files)
-      if (images) images(捡出图片文件(e.dataTransfer).filter(externalDropFile))
+      if (images) images(pictureFiles(e.dataTransfer).filter(externalDropFile))
       attach(files.filter(file => (!images || !file.type.startsWith("image/")) && externalDropFile(file)))
     },
   }
-}
-
-/** 一次拖拽/粘贴里所有的图片文件。**`items` 与 `files` 都要看**，见下 */
-function 捡出图片文件(dt: DataTransfer | null): File[] {
-  if (!dt) return []
-  return [
-    ...Array.from(dt.items)
-      .filter((it) => it.kind === "file" && it.type.startsWith("image/"))
-      .map((it) => it.getAsFile())
-      .filter((f): f is File => !!f),
-    ...Array.from(dt.files).filter((f) => f.type.startsWith("image/")),
-  ]
 }
 
 /**
@@ -1162,7 +1139,7 @@ function 接收粘贴附件(
   receive: (files: readonly File[]) => void,
   收文件: (files: readonly File[]) => void,
 ): boolean {
-  const images = 捡出图片文件(e.clipboardData)
+  const images = pictureFiles(e.clipboardData)
   const files = Array.from(e.clipboardData.files).filter(f => !f.type.startsWith("image/"))
   if (!images.length && !files.length) return false
   e.preventDefault()
@@ -4499,8 +4476,10 @@ export function ConversationView({
       if (e.defaultPrevented) return
       if (e.target instanceof Element && e.target.closest(".composer-box, input, textarea, [contenteditable=true]")) return
       if (!归我(e)) return
-      const files = [...(e.clipboardData?.files ?? [])]
-      if (files.length === 0) {
+      const files = Array.from(e.clipboardData?.files ?? [])
+      const 图 = pictureFiles(e.clipboardData)
+      const 其余 = files.filter(f => !f.type.startsWith("image/"))
+      if (!图.length && !其余.length) {
         if (从uri单收(e.clipboardData)) {
           e.preventDefault()
           return
@@ -4510,14 +4489,12 @@ export function ConversationView({
         return
       }
       e.preventDefault()
-      const 图 = files.filter((f) => f.type.startsWith("image/"))
-      if (图.length && 图.length === files.length) pasteImageText(输入框.current, e.clipboardData)
-      const 其余 = files.filter((f) => !f.type.startsWith("image/"))
+      if (图.length && !其余.length) pasteImageText(输入框.current, e.clipboardData)
       if (图.length > 0 && session.kind === "native") {
         receive(图)
         收外部文件(其余)
       } else {
-        收外部文件(files)
+        收外部文件(files.some(f => f.type.startsWith("image/")) ? files : [...files, ...图])
       }
     }
     document.addEventListener("paste", onPaste)
@@ -7696,8 +7673,10 @@ export function EmptyConversation({
       if (e.target instanceof Element && e.target.closest(".composer-box, input, textarea, [contenteditable=true]")) return
       // 落在坞里那段对话上的归它（侧边对话，2026-09-24）
       if (e.target instanceof Element && e.target.closest(".side-chat")) return
-      const files = [...(e.clipboardData?.files ?? [])]
-      if (files.length === 0) {
+      const files = Array.from(e.clipboardData?.files ?? [])
+      const 图 = pictureFiles(e.clipboardData)
+      const 其余 = files.filter(f => !f.type.startsWith("image/"))
+      if (!图.length && !其余.length) {
         if (空uri收(e.clipboardData)) {
           e.preventDefault()
           return
@@ -7706,10 +7685,9 @@ export function EmptyConversation({
         return
       }
       e.preventDefault()
-      const 图 = files.filter((f) => f.type.startsWith("image/"))
-      if (图.length && 图.length === files.length) pasteImageText(输入框.current, e.clipboardData)
+      if (图.length && !其余.length) pasteImageText(输入框.current, e.clipboardData)
       receive(图)
-      空收(files.filter((f) => !f.type.startsWith("image/")))
+      空收(其余)
     }
     document.addEventListener("paste", onPaste)
     return () => {
