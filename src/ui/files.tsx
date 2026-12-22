@@ -1437,7 +1437,7 @@ export function FilesView({
             刷新令牌={合令牌}
             {...(操作 ? { 操作 } : {})}
             浮={设浮着的}
-            dropDirectory={dock?.incoming}
+            dropDirectory={dock?.dropDirectory}
             {...(rootExpanded ? { 展开: rootExpanded } : {})}
             {...(onToggle ? { onToggle } : {})}
           />}
