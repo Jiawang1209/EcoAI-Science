@@ -219,7 +219,18 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
       : initial
     const view = new EditorView({ parent: host.current, state, ...(restore ? { scrollTo: restore.scroll } : {}) })
     editor.current = view
+    // A remounted dock can still be laying out when CodeMirror consumes its
+    // initial scroll target. Replay the snapshot only for an untouched draft
+    // still at the origin. An explicit jump or a new selection takes priority.
+    const restoreFrame = restore && text === document.text && !store.$location.get()
+      ? requestAnimationFrame(() => {
+          if (view.scrollDOM.scrollTop === 0 && view.scrollDOM.scrollLeft === 0 &&
+              view.state.doc === state.doc && view.state.selection.eq(state.selection) &&
+              !store.$location.get()) view.dispatch({ effects: restore.scroll })
+        })
+      : undefined
     return () => {
+      if (restoreFrame !== undefined) cancelAnimationFrame(restoreFrame)
       const histories = draftHistories.get(store) ?? new Map()
       draftHistories.set(store,histories)
       histories.set(document.id, {
