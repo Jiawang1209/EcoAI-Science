@@ -6285,7 +6285,10 @@ export function createWorkbenchBackend(opts: WorkbenchBackendOptions): DesktopBa
       const workspace = connectionId ? undefined : browserWorkspace({ projectId, sessionId })
       const executor = connectionId ? 连着的(connectionId) : undefined
       try {
-        return executor ? await readRemoteCodeDocument(executor, path) : await readLocalCodeDocument(workspace!, path)
+        if (executor) return await readRemoteCodeDocument(executor, path)
+        const document = await readLocalCodeDocument(workspace!, path)
+        const relative = scriptPath(workspace!, document.path)
+        return relative ? { ...document, workspaceRelativePath: relative.split(sep).join('/') } : document
       } catch (error) {
         if (error instanceof UserFacingError) throw error
         throw new UserFacingError(error instanceof Error ? error.message : String(error))

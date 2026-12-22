@@ -159,6 +159,22 @@ describe("真实后端 · 经服务端端到端", () => {
     ctx = make()
     repo = newRepo()
   })
+  it('maps a canonical document back into an aliased workspace only when its target belongs there', async () => {
+    const root = join(repo, 'original')
+    const alias = join(repo, 'alias')
+    mkdirSync(join(root, 'scripts'), { recursive: true })
+    symlinkSync(root, alias, 'junction')
+    writeFileSync(join(root, 'scripts/check.py'), 'print(1)')
+    writeFileSync(join(repo, 'outside.py'), 'print(2)')
+    const sessionId = await 开一段(alias)
+    const read = (path: string) => ctx.server.handle('readCodeDocument', { sessionId, path: realpathSync(path) })
+    expect(await read(join(alias, 'scripts/check.py'))).toMatchObject({
+      ok: true, data: { workspaceRelativePath: 'scripts/check.py', text: 'print(1)' },
+    })
+    const outside = await read(join(repo, 'outside.py'))
+    expect(outside).toMatchObject({ ok: true, data: { text: 'print(2)' } })
+    expect(outside).not.toHaveProperty('data.workspaceRelativePath')
+  })
   it('code documents resolve authoritative local owners, return complete text, detect conflicts and enforce readonly', async () => {
     const sid = await 开一段(repo)
     const owner = { sessionId: sid }

@@ -85,7 +85,7 @@ export interface ProjectDraftChange { id: string; before: string; after: string 
 interface EditorLocation { documentId: string; line: number; column: number }
 
 export interface EditorServices {
-  read: (scope: EditorScope, path: string) => Promise<{ path: string; text: string; version: string }>
+  read: (scope: EditorScope, path: string) => Promise<{ path: string; workspaceRelativePath?: string | undefined; text: string; version: string }>
   save: (scope: EditorScope, path: string, text: string, expectedVersion: string | null, runSessionId?: string) => Promise<{ path: string; version: string; bytes: number }>
   run: (scope: EditorScope, language: 'python' | 'R', code: string, guard?: KernelVariableContext, expectedCellId?: string, evidence?: {inputPaths: string[]; scriptVersion?: string} | {previewOnly: true}) => Promise<{ cellId: string }>
 }

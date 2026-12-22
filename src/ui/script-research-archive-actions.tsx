@@ -76,7 +76,7 @@ export function ScriptResearchArchiveActions({ onVerify, doc, store, cells, load
         setError(t('磁盘文件有变化或无法访问'))
         return
       }
-      onVerify(doc.path)
+      onVerify(disk.workspaceRelativePath ?? doc.path)
     } catch {
       if (!controller.signal.aborted) setError(t('磁盘文件有变化或无法访问'))
     } finally {
