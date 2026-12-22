@@ -4,7 +4,7 @@ import type { SessionSnapshot, TaskSummary } from '../src/protocol/index.js'
 
 for (const language of ['python', 'R'] as const) {
   test.describe(language + ' live script comparison', () => {
-    test.use({ dawnOptions: { reply: '```' + language + '\nprint(0)\n```', realKernels: true } })
+    test.use({ dawnOptions: { reply: '```' + language + '\nprint(0)\n```', realKernels: true, plotPython: language === 'python' ? process.env.DAWN_TEST_PYTHON : undefined } })
     test('compares code, output and both figures without running the script again', async ({ dawn }, info) => {
       const executable = language === 'python' ? process.env.DAWN_TEST_PYTHON : process.env.DAWN_TEST_R
       test.skip(!executable, '需要显式指定真实解释器')

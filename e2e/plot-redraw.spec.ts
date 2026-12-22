@@ -39,12 +39,16 @@ for (const language of languages) {
   let ready = false
   try {
     if (language.name === 'R') execFileSync(language.executable, ['--vanilla', '--slave', '-e', 'stopifnot(requireNamespace("IRkernel",quietly=TRUE))'], { stdio: 'ignore', timeout: 20_000 })
-    else execFileSync(language.executable, ['-c', 'import ipykernel, matplotlib, matplotlib_inline'], { stdio: 'ignore', timeout: 20_000 })
+    // Importing matplotlib_inline can enumerate system fonts during test discovery.
+    // Missing modules may skip this case. Broken imports must fail in the real run.
+    else execFileSync(language.executable, ['-B', '-c',
+      'from importlib.util import find_spec; raise SystemExit(not all(map(find_spec, ("ipykernel", "matplotlib", "matplotlib_inline"))))',
+    ], { stdio: 'ignore', timeout: 20_000 })
     ready = true
   } catch { /* This scenario explicitly needs a real local plotting kernel. */ }
   test.describe(`${language.name} source-bound figure changes`, () => {
     test.use({ dawnOptions: {
-      realKernels: true,
+      realKernels: true, plotPython: ready && language.name === 'python' ? language.executable : undefined,
       replyForPrompt: text => text.includes('<!-- dawn-script-edit:')
         ? ['```' + language.name, language.replacement, '```'].join('\n') : undefined,
     } })

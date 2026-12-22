@@ -18,6 +18,7 @@ import { startFakeScienceServer } from "../scripts/fake-science-server.mjs"
  * 两套 mock 会各自漂移，那时「本地是好的」就不再意味着什么。
  */
 import { test as base, expect, _electron, type ElectronApplication, type Locator, type Page } from "@playwright/test"
+import { plotFontCache } from "./plot-fonts.js"
 import { execFileSync } from "node:child_process"
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
 import { DEFAULT_CONFIG_YAML } from "../src/config/loader.js"
@@ -445,6 +446,8 @@ export interface DawnOptions {
    * 拿不到就跳过，并说清为什么**（跳过不出声等于假装跑过）。
    */
   realKernels?: boolean
+  /** Opt in only for tests measuring real Python plot interactions. */
+  plotPython?: string | undefined
   /**
    * 用那台**假服务器**代替真 SSH（②-B · R3）。
    *
@@ -657,12 +660,17 @@ function seedKernelSpec(dir: string): void {
   )
 }
 
-export const test = base.extend<{ dawnOptions: DawnOptions; dawn: DawnFixture }>({
+const prepareFonts = plotFontCache()
+export const test = base.extend<{ dawnOptions: DawnOptions; dawn: DawnFixture; plotFonts: [string, Buffer][] }>({
   // 用例侧：`test.use({ dawnOptions: { … } })`。**不写就是现状**，
   // 这是现有 10 个 spec 一行都不用改的原因
   dawnOptions: [{}, { option: true }],
 
-  dawn: async ({ dawnOptions }, use, testInfo) => {
+  plotFonts: [async ({ dawnOptions }, use) => {
+    await use(dawnOptions.plotPython ? prepareFonts(dawnOptions.plotPython) : [])
+  }, { timeout: 95_000 }],
+
+  dawn: async ({ dawnOptions, plotFonts }, use, testInfo) => {
     const science = dawnOptions.fakeScience ? await startFakeScienceServer() : undefined
     const crossref = dawnOptions.fakeCrossref ? await startFakeCrossrefServer() : undefined
     const openalex = dawnOptions.fakeOpenAlex ? await startFakeOpenAlexServer() : undefined
@@ -701,6 +709,11 @@ export const test = base.extend<{ dawnOptions: DawnOptions; dawn: DawnFixture }>
         : {}),
     })
     const dir = mkdtempSync(join(tmpdir(), "dawn-e2e-"))
+    const plotDir = join(dir, "matplotlib")
+    if (dawnOptions.plotPython) {
+      mkdirSync(plotDir)
+      for (const [name, bytes] of plotFonts) writeFileSync(join(plotDir, name), bytes)
+    }
     const workspace = join(dir, "workspace")
     mkdirSync(workspace, { recursive: true })
     seedKernelSpec(dir)
@@ -828,6 +841,7 @@ export const test = base.extend<{ dawnOptions: DawnOptions; dawn: DawnFixture }>
          * 开发机真实的配置与数据库。
          */
         ...(dawnOptions.env ?? {}),
+        ...(dawnOptions.plotPython ? { MPLCONFIGDIR: plotDir } : {}),
         ...(installationOverride ? { DAWN_ONBOARDING_INSTALLATION_ID: installationOverride } : {}),
         // **不写 DAWN_CONFIG 指向已有文件**：第一次启动应当自己写出默认配置。
         // 这条路径正是「装好了打不开」那个缺陷的所在，必须被真的走一遍

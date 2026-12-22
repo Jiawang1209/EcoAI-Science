@@ -9,7 +9,7 @@ import { replaceEditorSource } from './code-editor-helpers.js'
 for (const language of ['python', 'R'] as const) {
   test.describe(language + ' script archive', () => {
     const fence = String.fromCharCode(96).repeat(3)
-    test.use({ dawnOptions: { reply: fence + language + '\nprint(0)\n' + fence, realKernels: true } })
+    test.use({ dawnOptions: { reply: fence + language + '\nprint(0)\n' + fence, realKernels: true, plotPython: language === 'python' ? process.env.DAWN_TEST_PYTHON : undefined } })
     test('exports matching whole-script and selected executions with a source file and explicit inputs', async ({ dawn }, info) => {
       const interpreter = language === 'R' ? process.env.DAWN_TEST_R : process.env.DAWN_TEST_PYTHON
       test.skip(!interpreter, '需要真实测试解释器')
@@ -74,7 +74,7 @@ for (const language of ['python', 'R'] as const) {
       const command = language === 'R' ? join(dirname(interpreter!), 'Rscript') : interpreter!
       const args = language === 'R' ? ['--vanilla', manifest.script] : [manifest.script]
       const replayOutput = execFileSync(command, args, {
-        cwd: replay, encoding: 'utf8', timeout: 15_000, env: { ...process.env, MPLBACKEND: 'Agg' },
+        cwd: replay, encoding: 'utf8', timeout: 15_000, env: { ...process.env, MPLBACKEND: 'Agg', MPLCONFIGDIR: join(dawn.dir, 'matplotlib') },
       })
       expect(replayOutput).toContain('CURRENT-DRAFT')
       expect(replayOutput).toMatch(/^(?:\[1\] )?3$/m)

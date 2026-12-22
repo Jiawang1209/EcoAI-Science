@@ -236,7 +236,7 @@ test.describe('服务器项目', () => {
 
 
 test.describe("本地分析进度", () => {
-  test.use({ dawnOptions: { realKernels: true, toolCall: [resultPlan,...progressCalls], reply: "核对完成。" } })
+  test.use({ dawnOptions: { realKernels: true, plotPython: process.env.DAWN_E2E_PYTHON, toolCall: [resultPlan,...progressCalls], reply: "核对完成。" } })
   test.beforeEach(async ({ dawn }) => {
     const path = process.env.DAWN_E2E_PYTHON
     test.skip(!path)
@@ -260,7 +260,7 @@ test.describe("本地分析进度", () => {
       },
       progressCalls[1]!,
     ]
-    test.use({ dawnOptions: { realKernels: true, toolCall: [resultPlan,...calls], reply: "只执行前两步。" } })
+    test.use({ dawnOptions: { realKernels: true, plotPython: process.env.DAWN_E2E_PYTHON, toolCall: [resultPlan,...calls], reply: "只执行前两步。" } })
     test("第二步报错修复后只计算一次，不把后两步当作已完成", async ({ dawn }, info) => {
       const { page } = dawn
       await page.setViewportSize({ width: 1480, height: 960 })
