@@ -13,28 +13,41 @@ async function checkComposer(area: import('@playwright/test').Locator, requireSi
   await expect(card.locator('.composer-footer .composer-tools .perm-pill')).toBeVisible()
   await expect(card.locator('.composer-environment .ws-chip')).toBeVisible()
   await expect(card.locator('.composer-environment .composer-location')).toBeVisible()
-  const bounds = (await card.boundingBox())!
-  const environment = (await card.locator('.composer-environment').boundingBox())!
-  const input = (await card.locator('.composer-box').boundingBox())!
-  const footer = (await card.locator('.composer-footer').boundingBox())!
-  const send = (await card.locator('.send-btn').boundingBox())!
-  const add = (await card.locator('.attach-trigger').boundingBox())!
+  const modelSelector = '.composer-controls button.model-trigger, .composer-controls .agent-pill > button'
+  await expect(card.locator(modelSelector)).toHaveCount(1)
+  await expect(card.locator(modelSelector)).toBeVisible()
+  // A resize or a late session update can move the card between IPC calls.
+  // Read the card, all its children and the overflow metrics in one layout frame.
+  const {
+    bounds, environment, input, footer, send, add, tools, controls, permission, model,
+    containerWidth, follow, geometry, items,
+  } = await card.evaluate((el, modelSelector) => {
+    const rect = (node: Element) => {
+      const { x, y, width, height } = node.getBoundingClientRect()
+      return { x, y, width, height }
+    }
+    const box = (selector: string) => rect(el.querySelector(selector)!)
+    const row = el.querySelector('.composer-footer')!
+    const right = row.getBoundingClientRect().right
+    let parent = el.parentElement
+    while (parent && getComputedStyle(parent).containerType !== 'inline-size') parent = parent.parentElement
+    return {
+      bounds: rect(el), environment: box('.composer-environment'), input: box('.composer-box'),
+      footer: rect(row), send: box('.send-btn'), add: box('.attach-trigger'),
+      tools: box('.composer-tools'), controls: box('.composer-controls'),
+      permission: box('.composer-tools .perm-pill-trigger'), model: box(modelSelector),
+      containerWidth: parent?.clientWidth ?? window.innerWidth,
+      follow: row.getAttribute('data-follow-main'),
+      geometry: {
+        scroll: row.scrollWidth, width: row.clientWidth,
+        overflow: Array.from(row.querySelectorAll('*')).filter(c => c.getBoundingClientRect().right > right)
+          .map(c => ({ cls: c.className, right: c.getBoundingClientRect().right, width: c.getBoundingClientRect().width, visible: getComputedStyle(c).visibility })),
+      },
+      items: Array.from(el.querySelectorAll('.attach-trigger, .ws-chip, .perm-pill-trigger, .composer-controls'), rect),
+    }
+  }, modelSelector)
   expect(environment.y + environment.height).toBeLessThanOrEqual(input.y + 1)
   expect(input.y + input.height).toBeLessThanOrEqual(footer.y + 1)
-  const containerWidth = await card.evaluate(el => {
-    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
-      if (getComputedStyle(parent).containerType === 'inline-size') return parent.clientWidth
-    }
-    return window.innerWidth
-  })
-  const follow = await card.locator(".composer-footer").getAttribute("data-follow-main")
-  const tools = (await card.locator('.composer-tools').boundingBox())!
-  const controls = (await card.locator('.composer-controls').boundingBox())!
-  const permission = (await card.locator('.composer-tools .perm-pill-trigger').boundingBox())!
-  const modelButton = card.locator('.composer-controls button.model-trigger, .composer-controls .agent-pill > button')
-  await expect(modelButton).toHaveCount(1)
-  await expect(modelButton).toBeVisible()
-  const model = (await modelButton.boundingBox())!
   const center = (box: {y: number; height: number}) => box.y + box.height / 2
   expect(Math.abs(center(permission) - center(add))).toBeLessThanOrEqual(2)
   expect(Math.abs(center(send) - center(model))).toBeLessThanOrEqual(2)
@@ -51,13 +64,8 @@ async function checkComposer(area: import('@playwright/test').Locator, requireSi
   expect(send.y).toBeGreaterThanOrEqual(footer.y)
   expect(send.y + send.height).toBeLessThanOrEqual(footer.y + footer.height)
   expect(footer.y + footer.height).toBeLessThanOrEqual(bounds.y + bounds.height)
-  const geometry = await card.locator('.composer-footer').evaluate(el => ({
-    scroll: el.scrollWidth, width: el.clientWidth,
-    overflow: Array.from(el.querySelectorAll('*')).filter(c => c.getBoundingClientRect().right > el.getBoundingClientRect().right).map(c => ({ cls: c.className, right: c.getBoundingClientRect().right, width: c.getBoundingClientRect().width, visible: getComputedStyle(c).visibility })),
-  }))
   expect(geometry.scroll <= geometry.width, JSON.stringify(geometry)).toBe(true)
-  for (const item of await card.locator('.attach-trigger, .ws-chip, .perm-pill-trigger, .composer-controls').all()) {
-    const b = (await item.boundingBox())!
+  for (const b of items) {
     expect(b.x).toBeGreaterThanOrEqual(bounds.x)
     expect(b.x + b.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1)
     expect(b.y).toBeGreaterThanOrEqual(bounds.y)
