@@ -341,3 +341,18 @@ it('exposes stable conversation destinations for figure, stream and error output
   const panel = render(<>{items.map(item => <KernelOutputRow key={item.id} item={item} />)}</>)
   expect(Array.from(panel.container.querySelectorAll('.kout'), el => el.getAttribute('data-item-id'))).toEqual(['figure', 'stream', 'error'])
 })
+
+it('locates the last output of the current execution in the conversation, falling back to the cell', async () => {
+  const { store, id } = setup()
+  await store.run(id)
+  const reveal = vi.fn()
+  const view = (cells: Cell[]) => <CodeEditorPanel store={store} scopeKey="s" cells={cells} onClose={() => {}} onRevealRun={reveal} />
+  const panel = render(view([cell('other', 1, [rich('wrong')])]))
+  expect(screen.queryByRole('button', { name: '定位对话结果' })).toBeNull()
+  panel.rerender(view([cell('latest', 2, [])]))
+  fireEvent.click(screen.getByRole('button', { name: '定位对话结果' }))
+  expect(reveal).toHaveBeenLastCalledWith('latest')
+  panel.rerender(view([cell('latest', 2, [rich('first'), rich('last')]), cell('other', 3, [rich('wrong')])]))
+  fireEvent.click(screen.getByRole('button', { name: '定位对话结果' }))
+  expect(reveal).toHaveBeenLastCalledWith('last')
+})

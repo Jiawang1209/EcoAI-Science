@@ -522,6 +522,7 @@ export const EN: Readonly<Record<string, string>> = {
   "当前脚本有 {0} 条匹配的执行记录": "Recorded executions matching the current script: {0}",
   "关闭科研项目导出": "Dismiss research archive",
   "已生成脚本归档": "Script archive prepared.",
+  "定位对话结果": "Show output in chat",
   "准备独立验证": "Prepare independent verification",
   "独立验证需先保存到本地项目": "Save the script in a local project first",
   "磁盘文件有变化或无法访问": "The file changed on disk or cannot be read",

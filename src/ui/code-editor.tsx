@@ -316,7 +316,7 @@ function RemoteRunStatus({phase,since,script}:{phase:"saving"|"starting"|"checki
   </p>
 }
 
-export function CodeEditorPanel({ onVerify, store, scopeKey, cells, onClose, onAsk, onQuoteCode, onRedrawPlot, onAttachEnvironment, canAttachScript, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, previewFormat, findProjectScripts, findScriptContent, inlineCompletion, selectionRewrite, projectRewrite, kernelObjects }: {
+export function CodeEditorPanel({ onRevealRun, onVerify, store, scopeKey, cells, onClose, onAsk, onQuoteCode, onRedrawPlot, onAttachEnvironment, canAttachScript, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, previewFormat, findProjectScripts, findScriptContent, inlineCompletion, selectionRewrite, projectRewrite, kernelObjects }: {
   store: CodeEditorStore
   scopeKey: string
   cells: readonly Cell[]
@@ -333,6 +333,7 @@ export function CodeEditorPanel({ onVerify, store, scopeKey, cells, onClose, onA
   findProjectScripts?: FindProjectScripts | undefined
   findScriptContent?: FindProjectScriptContent | undefined
   loadExecutionEnvironment?: LoadExecutionEnvironment | undefined
+  onRevealRun?: ((itemId: string) => void) | undefined
   onVerify?: ((path: string) => void) | undefined
   onAsk?: ((text: string) => void) | undefined
   onQuoteCode?: ((quote: EditorCodeQuote) => void) | undefined
@@ -1045,7 +1046,10 @@ export function CodeEditorPanel({ onVerify, store, scopeKey, cells, onClose, onA
     {savingRun && <RemoteRunStatus phase="saving" since={savingRun.since} script={false}/>}
     {progress && <RemoteRunStatus phase={progress.phase} since={progress.since} script={progress.mode==="script"}/>}
     {doc.outputOpen ? <section className="code-editor-output" aria-label={t("运行结果")}>
-      <header>{doc.running && doc.lastRun && onInterrupt && progress?.phase !== "recording" ? <Button size="sm" onClick={() => void onInterrupt(doc.lastRun!.language).catch(error => { if (currentId.current === doc.id) setLocalError(String(error)) })}>{t("中断")}</Button> : null}</header>
+      <header>
+        {onRevealRun && cell && !doc.running ? <Button size="sm" variant="ghost"
+          onClick={() => onRevealRun(cell.outputs.at(-1)?.id ?? cell.id)}>{t("定位对话结果")}</Button> : null}
+        {doc.running && doc.lastRun && onInterrupt && progress?.phase !== "recording" ? <Button size="sm" onClick={() => void onInterrupt(doc.lastRun!.language).catch(error => { if (currentId.current === doc.id) setLocalError(String(error)) })}>{t("中断")}</Button> : null}</header>
       {doc.running && !progress ? <p role="status">{t("正在当前会话内核中执行…")}</p> : null}
       {analysis && step && !step.failed && doc.savedText === doc.text && !doc.running && !step.stale &&
         step.version === doc.version && !doc.lastRun?.selection ?

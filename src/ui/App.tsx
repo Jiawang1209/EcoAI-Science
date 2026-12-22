@@ -1629,6 +1629,11 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   }, [读产物, 当前工作区路径, 文件所在])
 
   const botOwnerScope = JSON.stringify([sessionId, 当前工作区路径, session?.projectId, session?.remote?.connectionId, session?.remote?.cwd])
+  const revealRun = (itemId: string) => {
+    if (sessionId && $activeSessionId.get() === sessionId && 主槽.$items.get().some(item => item.id === itemId)) {
+      设跳到({ sessionId, itemId, nth: 0, 词们: [], 起: Date.now() })
+    }
+  }
   const prepareAnalysisDelivery = !sessionId || session?.remote ? undefined : (paths:string[], verify = false) => {
     if($activeSessionId.get()!==sessionId)return
     try {
@@ -7354,7 +7359,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
             onClose={closeCodeEditor} onPick={setRightDockTenant}>
               <Suspense fallback={<Loader label={t("正在打开代码编辑器")} />}>
               <KernelResultReferenceContext.Provider value={attachKernelResult}>
-              <CodeEditorPanel onVerify={prepareAnalysisDelivery && (path => prepareAnalysisDelivery([path], true))}
+              <CodeEditorPanel onRevealRun={sessionId ? revealRun : undefined} onVerify={prepareAnalysisDelivery && (path => prepareAnalysisDelivery([path], true))}
                 store={codeEditor} scopeKey={editorScope?.key ?? ''} cells={笔记本cells} onClose={closeCodeEditor}
                 loadExecutionEnvironment={session?.kind === "native" ? loadExecutionEnvironment : undefined}
                 onAttachEnvironment={session?.kind === "native" && !session.remote ? referenceEnvironment : undefined}
@@ -7683,10 +7688,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 route={routeResult?.route}
                 workingStepId={activeRouteStep(routeResult?.route,routeTurnMarker,Boolean(routeTurnMarker))}
                 awaitingInput={Boolean($待答权限.get() || 路线待答会话.has(sessionId))}
-                onRevealRun={itemId => {
-                  if (主槽.$items.get().some(item => item.id === itemId))
-                    设跳到({ sessionId, itemId, nth: 0, 词们: [], 起: Date.now() })
-                }}
+                onRevealRun={revealRun}
                 resultLinks={analysis}
                 kernelCells={笔记本cells}
                 onOpenScript={codeEditing?.openFile}

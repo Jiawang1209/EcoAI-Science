@@ -34,6 +34,10 @@ for (const language of ['python','R'] as const) {
    const run=async(code:string)=>{await replaceEditorSource(editor, code);await pane.getByRole('button',{name:'运行脚本',exact:true}).click()}
    await run(language==='R'?'shared_editor_value <- 41\ncat(shared_editor_value + 1)':'shared_editor_value = 41\nprint(shared_editor_value + 1)')
    await expect(pane.locator('.kout-text')).toContainText('42',{timeout:45000})
+   await pane.getByRole('button',{name:'定位对话结果',exact:true}).click()
+   const highlighted=page.locator('.turns [data-search-hit="true"]')
+   await expect(highlighted).toContainText('42')
+   await expect(highlighted).toBeInViewport()
    await run(language==='R'?'stop("editor failure proof")':'raise RuntimeError("editor failure proof")')
    const output=pane.getByRole('region',{name:'运行结果',exact:true})
    await expect(output).toContainText('editor failure proof')
