@@ -12,7 +12,8 @@ export function 安全文件名(名: string): string {
 
 /** Only whole, intentional references keep queued files alive; preserve the disk-save order. */
 export function 待存附件<T extends { 令牌: string }>(text: string, files: readonly T[]): T[] {
-  const paths = new Set(扫引用(text, { 包含内核快捷: true }).map(r => r.path))
+  if (!files.length) return []
+  const paths = new Set(扫引用(text, { 重复: true, 包含内核快捷: true }).map(r => text.slice(r.start + 1, r.end)))
   return files.filter(f => paths.has(f.令牌))
 }
 
@@ -28,7 +29,7 @@ export function 换写附件引用(text: string, files: readonly { 令牌: strin
     queues.set(f.令牌, queue)
   })
   const replacements = 扫引用(text, { 重复: true, 包含内核快捷: true }).flatMap(r => {
-    const queue = queues.get(r.path)
+    const queue = queues.get(text.slice(r.start + 1, r.end))
     if (!queue?.length) return []
     const path = queue.length > 1 ? queue.shift()! : queue[0]!
     return [{ ...r, path }]

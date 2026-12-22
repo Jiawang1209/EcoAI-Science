@@ -7190,7 +7190,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 if (remoteDraft) {
                   if (!firstMessage?.trim() && !images?.length) return
                   if (openingRemote.current) throw new Error(t("正在创建会话，请稍后重试"))
-                  if (files?.some(f => firstMessage?.includes(`@${f.令牌}`)))
+                  if (待存附件(firstMessage ?? "", files ?? []).length)
                     throw new Error(t("请先从文件面板上传文件，再引用服务器上的路径。"))
                   if (!connections.some(c => c.id === remoteDraft.connectionId && c.projects?.some(p => p.path === remoteDraft.projectPath)))
                     throw new Error(t("服务器项目不存在，请刷新后重试"))

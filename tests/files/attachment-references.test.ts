@@ -36,3 +36,8 @@ describe('queued attachment references', () => {
     expect(() => 换写附件引用('@a.txt', [files[0]!], [])).toThrow()
   })
 })
+
+it('a directory with a trailing slash never selects a pending file with the same basename', () => {
+  expect(待存附件('@a.txt/', files)).toEqual([])
+  expect(换写附件引用('@a.txt/ @a.txt', [files[0]!], ['saved/a.txt'])).toBe('@a.txt/ @saved/a.txt')
+})

@@ -199,23 +199,23 @@ export interface ComposerFileAttachment {
   file?: File | undefined
   源路径?: string | undefined
 }
-type FailedDraft = { texts: readonly string[]; images: readonly ComposerImageAttachment[]; files: readonly ComposerFileAttachment[] }
-/** A failure may arrive after unmount or during IME. The original owner claims it once. */
-export const $failedDrafts = atom<Readonly<Record<string, FailedDraft>>>({})
+type FailedDraft = { text: string; images: readonly ComposerImageAttachment[]; files: readonly ComposerFileAttachment[] }
+/** Failed submissions can outlive their composer or finish during IME input. Claim each recovery once when the original session can accept it. */
+export const $failedDrafts = atom<Readonly<Record<string, readonly FailedDraft[]>>>({})
 
 export function restoreFailedDraft(sessionId: string, text: string, images: readonly ComposerImageAttachment[] = [], files: readonly ComposerFileAttachment[] = []): void {
-  const previous = $failedDrafts.get(), pending = previous[sessionId]
-  $failedDrafts.set({ ...previous, [sessionId]: { texts: [...(pending?.texts ?? []), text], images: [...(pending?.images ?? []), ...images], files: [...(pending?.files ?? []), ...files] } })
+  const previous = $failedDrafts.get()
+  const pending = previous[sessionId] ?? []
+  $failedDrafts.set({ ...previous, [sessionId]: [...pending, { text, images, files }] })
 }
 
-export function takeFailedDraft(sessionId: string): FailedDraft | undefined {
-  const previous = $failedDrafts.get(), failed = previous[sessionId]
+export function takeFailedDraft(sessionId: string): readonly FailedDraft[] | undefined {
+  const previous = $failedDrafts.get()
+  const failed = previous[sessionId]
   if (!failed) return undefined
   const next = { ...previous }
   delete next[sessionId]
   $failedDrafts.set(next)
-  // Called after IME commits its final DOM value. Preserve pasted-reference guards.
-  setDraft(sessionId, [...failed.texts, draftOf(sessionId)].filter(value => value.trim()).join("\n\n"))
   return failed
 }
 

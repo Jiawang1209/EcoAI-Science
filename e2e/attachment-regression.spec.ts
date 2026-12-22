@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { test, expect, 在项目里开会话 } from './fixtures.js'
 
@@ -104,7 +104,8 @@ for (const screen of ['welcome', 'conversation']) {
       document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
     }, names)
     const input = page.locator('.composer-box textarea').first()
-    await expect(input).toHaveValue(names.map(name => '@' + name).join(' ') + ' ')
+    await expect(input).toHaveValue('@R-2 @Py-2 @Python-2 @RPython-2 @same.txt @same-2.txt ')
+    await expect(page.locator('.at-rail-row')).toHaveCount(names.length)
     await input.fill((await input.inputValue()) + 'inspect reserved attachments')
     await page.getByRole('button', { name: '发送', exact: true }).click()
     await expect(page.getByText(/假模型已应答/).last()).toBeVisible()
@@ -163,4 +164,63 @@ test('attachment IPC rollback preserves a replacement batch and restores the dra
   expect(readFileSync(protectedFile,'utf8')).toBe('preserve this replacement')
   expect(JSON.stringify(dawn.requests)).toContain('rollback-proof.txt')
  }finally{await app.evaluate(({ipcMain})=>{ipcMain.emit('dawn:audit:restore-attachment-write')})}
+})
+
+for (const screen of ['welcome', 'conversation']) {
+  test(`移除同名附件中的一项，只保存实际引用的文件 · ${screen}`, async ({ dawn }) => {
+    const { page } = dawn
+    if (screen === 'conversation') await 在项目里开会话(page)
+    await page.evaluate(() => {
+      const data = new DataTransfer()
+      for (const [name, content] of [['a.csv', 'removed'], ['a.csv.bak', 'backup'], ['a.csv', 'kept']] as const)
+        data.items.add(new File([content], name, { type: 'text/csv' }))
+      document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
+    })
+    await expect(page.locator('.at-rail-row')).toHaveCount(3)
+    await page.getByRole('button', { name: '不引用 a.csv', exact: true }).click()
+    await expect(page.locator('.at-rail-row')).toHaveCount(2)
+    await page.getByRole('button', { name: '发送', exact: true }).click()
+    await expect(page.getByText(/假模型已应答/).last()).toBeVisible()
+    const request = JSON.stringify(dawn.requests)
+    expect(request).toContain('/a.csv.bak')
+    expect(request).toContain('/a.csv')
+    expect(request).not.toContain('/a-2.csv')
+    const workspace = await page.evaluate(async () => {
+      const tasks = await window.dawn!.invoke('listTasks', {})
+      if (!tasks.ok) throw new Error(JSON.stringify(tasks.error))
+      const first = (tasks.data as { workspace?: string; scratchWorkspace?: string }[])[0]!
+      return first.workspace ?? first.scratchWorkspace
+    })
+    const root = join(workspace!, '.dawn', 'attachments')
+    const session = join(root, readdirSync(root)[0]!)
+    const batch = join(session, readdirSync(session)[0]!)
+    expect(readFileSync(join(batch, 'a.csv'), 'utf8')).toBe('kept')
+    expect(readFileSync(join(batch, 'a.csv.bak'), 'utf8')).toBe('backup')
+    expect(readdirSync(batch).filter(name => !name.startsWith('.')).sort()).toEqual(['a.csv', 'a.csv.bak'])
+  })
+}
+
+test('同名项目文件和外部附件保留两条独立引用及各自内容', async ({ dawn }) => {
+  const { page, workspace } = dawn
+  writeFileSync(join(workspace, 'a.csv'), 'project')
+  await 在项目里开会话(page)
+  const input = page.locator('main.main .composer textarea')
+  await input.fill('比较 @a.csv 和')
+  await page.evaluate(() => {
+    const data = new DataTransfer()
+    data.items.add(new File(['external'], 'a.csv', { type: 'text/csv' }))
+    document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
+  })
+  await expect(input).toHaveValue('比较 @a.csv 和 @a-2.csv ')
+  await input.press('Enter')
+  await expect(page.getByText(/假模型已应答/).last()).toBeVisible()
+  const root = join(workspace, '.dawn', 'attachments')
+  const owner = join(root, readdirSync(root)[0]!)
+  const external = join(owner, readdirSync(owner)[0]!, 'a.csv')
+  expect(readFileSync(join(workspace, 'a.csv'), 'utf8')).toBe('project')
+  expect(readFileSync(external, 'utf8')).toBe('external')
+  for (const path of ['a.csv', relative(workspace, external).split('\\').join('/')]) {
+    const ref = `<workspace-reference path="${path}" kind="file" />`
+    expect(JSON.stringify(dawn.requests)).toContain(JSON.stringify(ref).slice(1, -1))
+  }
 })
