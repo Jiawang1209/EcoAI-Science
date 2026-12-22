@@ -70,3 +70,16 @@ it('保留同份存储中的合法比例，无法保存时出声而不抛出', (
   expect(() => saveWorkbenchProportions({ dock: .4 })).not.toThrow()
   expect(error).toHaveBeenCalled()
 })
+
+it('splits the available space evenly by default without replacing a saved editor ratio', () => {
+  expect(resolveWorkbenchLayout({ viewportWidth: 1440, editing: true }).dockWidth).toBe(558)
+  expect(resolveWorkbenchLayout({ viewportWidth: 1440, editing: true, proportions: { editor: .6 } }).dockWidth).toBe(670)
+})
+
+it('leaves room to drag both sides in a narrow editing window', () => {
+  const layout = resolveWorkbenchLayout({viewportWidth:1000,editing:true})
+  expect(layout.sidebarMin).toBeLessThan(layout.sidebarWidth)
+  expect(layout.dockMin).toBeLessThan(layout.dockWidth)
+  expect(layout.dockMax).toBeGreaterThan(layout.dockWidth)
+  expect(resolveWorkbenchLayout({viewportWidth:1000,editing:true,proportions:{editor:.6}}).dockWidth).toBe(396)
+})

@@ -421,8 +421,9 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     return () => window.removeEventListener("resize", on)
   }, [])
   const [workbenchProportions, setWorkbenchProportions] = useState(readWorkbenchProportions)
+  const editing = rightDockOpen && rightDockTenant === 'code' && !设置栏开着
   const workbenchLayout = resolveWorkbenchLayout({ viewportWidth: 视口宽, sidebarWidth: legacySidebarWidth,
-    dockWidth: legacyDockWidth, sidebarCollapsed, proportions: workbenchProportions })
+    dockWidth: legacyDockWidth, sidebarCollapsed, editing, proportions: workbenchProportions })
   const { sidebarWidth, dockWidth: rightDockWidth } = workbenchLayout
   const rememberProportions = (next: typeof workbenchProportions, remember = true) => {
     setWorkbenchProportions(next)
@@ -434,8 +435,15 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     const max = column === 'sidebar' ? workbenchLayout.sidebarMax : workbenchLayout.dockMax
     const width = Math.min(max, Math.max(min, Math.round(px)))
     if (width <= 0) return
-    const next = { ...workbenchProportions, [column]: width / 视口宽 }
+    const next = column === 'dock' && editing
+      ? { ...workbenchProportions, editor: width / (workbenchLayout.dockMax + workbenchLayout.mainMin) }
+      : { ...workbenchProportions, [column]: width / 视口宽 }
     rememberProportions(next, remember)
+  }
+  const resetColumn = (column: keyof typeof workbenchProportions) => {
+    const next = { ...workbenchProportions }
+    delete next[column]
+    rememberProportions(next)
   }
   const resetWorkbenchDock = () => rememberProportions({ ...workbenchProportions, dock: workbenchLayout.dockDefaultRatio })
   /** Language changes rerender the shell without rebuilding the workspace.
@@ -4221,7 +4229,6 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   const showCodeEditor = () => {
     if ($rightDockTenant.get() !== 'code') editorReturnTenant.current = $rightDockTenant.get()
     坞上位(); setRightDockTenant('code'); setRightDockOpen(true)
-    if (rightDockWidth < workbenchLayout.dockDefault) resetWorkbenchDock()
   }
   const 取变量列 = async (row: KernelVariableLabel) => {
     if (!asksForColumns(row)) return undefined
@@ -4250,7 +4257,6 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
       },
     } : undefined
   const closeCodeEditor = () => { codeEditor.closeEditReview(); setRightDockOpen(false); setRightDockTenant(editorReturnTenant.current) }
-  const editing = rightDockOpen && rightDockTenant === 'code'
   const toggleIDE = () => {
     if (!ready || !editorScope || appPage !== 'workbench') return false
     if (editing) closeCodeEditor()
@@ -6895,6 +6901,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           */}
         {!sidebarCollapsed ? (
           <SideSash
+            onReset={() => resetColumn('sidebar')}
             width={sidebarWidth}
             min={workbenchLayout.sidebarMin}
             max={workbenchLayout.sidebarMax}
@@ -7318,6 +7325,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           />
         ) : rightDockOpen ? (
           <RightDock
+            onResetWidth={editing ? () => resetColumn('editor') : resetWorkbenchDock}
             tenant={rightDockTenant}
             width={rightDockWidth}
             minWidth={workbenchLayout.dockMin}

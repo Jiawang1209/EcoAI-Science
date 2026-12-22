@@ -82,3 +82,18 @@ describe("SideSash", () => {
     expect(onResize).not.toHaveBeenCalled()
   })
 })
+
+it("only explicit reset gestures restore the column, without resizing on IME Enter or a secondary click", () => {
+  const onResize = vi.fn(), onReset = vi.fn()
+  const { getByRole } = render(<SideSash width={300} min={100} max={800} onResize={onResize} onReset={onReset} />)
+  const sash = getByRole("separator")
+  fireEvent.pointerDown(sash, { clientX: 300, button: 2, pointerId: 1 })
+  fireEvent.pointerMove(sash, { clientX: 320, pointerId: 1 })
+  fireEvent.pointerUp(sash, { clientX: 320, pointerId: 1 })
+  fireEvent.keyDown(sash, { key: "Enter", isComposing: true })
+  expect(onResize).not.toHaveBeenCalled()
+  expect(onReset).not.toHaveBeenCalled()
+  fireEvent.doubleClick(sash)
+  fireEvent.keyDown(sash, { key: "Enter" })
+  expect(onReset).toHaveBeenCalledTimes(2)
+})

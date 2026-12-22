@@ -2707,6 +2707,7 @@ export const EN: Readonly<Record<string, string>> = {
   "在文件里定位 {0}": "Locate {0} in Files",
   "面板": "Panel",
   "面板：{0}": "Panel: {0}",
+  "左右拖动调整宽度，双击恢复默认": "Drag to resize. Double-click to restore the default width.",
   "调整面板宽度": "Resize panel",
   "关闭面板": "Close panel",
   "关闭提示：{0}": "Dismiss notification: {0}",
