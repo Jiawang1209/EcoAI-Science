@@ -189,3 +189,27 @@ it('selects individual script edits, disables an empty set and clears exclusions
   expect(confirm.disabled).toBe(false)
   expect((screen.getByRole('checkbox', { name: /采用第/ }) as HTMLInputElement).checked).toBe(true)
 })
+
+it('runs only on explicit request and names the actual reviewed range', () => {
+  const apply = vi.fn()
+  const preview = (canRun: boolean) => <CodeEditorDiff request={request} code={'print(42)\nprint(43)'} onApply={apply} onClose={vi.fn()} canRun={canRun} />
+  const panel = render(preview(false))
+  expect(screen.queryByRole('button', { name: /应用并运行/ })).toBeNull()
+  panel.rerender(preview(true))
+  expect(screen.getByRole('button', { name: '应用并运行整个脚本' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('radio', { name: '仅替换所选代码' }))
+  expect(apply).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: '应用并运行 L3–4' }))
+  expect(apply).toHaveBeenCalledWith('selection', false, [], true)
+})
+
+it('does not offer execution after excluding changes or in an existing redraw workflow', () => {
+  const code = revised.replace('library(ggplot2)', 'library(tidyverse)')
+  const view = (redraw: boolean) => <CodeEditorDiff request={request} code={code} onApply={vi.fn()} onClose={vi.fn()} canRun canRedraw={redraw} />
+  const panel = render(view(true))
+  expect(screen.queryByRole('button', { name: /应用并运行/ })).toBeNull()
+  panel.rerender(view(false))
+  expect(screen.getByRole('button', { name: /应用并运行/ })).toBeTruthy()
+  fireEvent.click(screen.getByRole('checkbox'))
+  expect(screen.queryByRole('button', { name: /应用并运行/ })).toBeNull()
+})

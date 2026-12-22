@@ -279,6 +279,23 @@ export function scriptEditResult(request: ScriptEditRequest, code: string, mode:
   return candidate
 }
 
+/** Use the exact replacement shown in the review, independent of the cursor
+ * after applying it. CodeMirror counts CRLF as a single character. */
+export function reviewedExecution(request: ScriptEditRequest, candidate: string, mode: 'document' | 'selection') {
+  if (request.redraw || request.referenceQuote?.source.kind === 'plot' || !candidate.trim()) return
+  if (mode === 'document' && request.source !== 'reference') return 'all' as const
+  const range = rawRange(request.baseline, request.selection)
+  const prefix = request.baseline.slice(0, range.from)
+  const suffix = request.baseline.slice(range.to)
+  if (!candidate.startsWith(prefix) || !candidate.endsWith(suffix)) return
+  const text = candidate.slice(prefix.length, candidate.length - suffix.length)
+  if (!text.trim() || text === request.selection.text) return
+  const from = request.selection.from
+  const fromLine = prefix.split('\n').length
+  const toLine = fromLine + text.replace(/\r?\n$/, '').split('\n').length - 1
+  return { from, to: from + text.replace(/\r\n/g, '\n').length, text, fromLine, toLine }
+}
+
 export function scriptEditDiff(before: string, after: string): ScriptDiffLine[] {
   if (before.length > MAX_SCRIPT_BYTES || after.length > MAX_SCRIPT_BYTES || encoder.encode(before).byteLength > MAX_SCRIPT_BYTES || encoder.encode(after).byteLength > MAX_SCRIPT_BYTES) {
     throw new Error(t("差异过大，请缩小修改范围后重试"))

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { scriptDiffBlockStarts, scriptEditDiff, scriptEditResult, type ScriptEditRequest, type ScriptDiffLine } from './code-editor-ai.js'
+import { reviewedExecution, scriptDiffBlockStarts, scriptEditDiff, scriptEditResult, type ScriptEditRequest, type ScriptDiffLine } from './code-editor-ai.js'
 import { Button } from './primitives.js'
 import { 关闭图标 } from './icons.js'
 import { t, tf } from './i18n/index.js'
@@ -103,10 +103,11 @@ export function DraftChangeReview({ title, detail, lines, confirmLabel, adopt, c
 
 
 /** Review changes to an existing draft and offer replay for eligible figure edits. */
-export function CodeEditorDiff({ request, code, onApply, onClose, problem, targetLabel, canRedraw }: {
+export function CodeEditorDiff({ request, code, onApply, onClose, problem, targetLabel, canRedraw, canRun }: {
   request: ScriptEditRequest
   code: string
-  onApply: (mode: 'document' | 'selection', redraw?: boolean, omitted?: number[]) => void
+  onApply: (mode: 'document' | 'selection', redraw?: boolean, omitted?: number[], execute?: boolean) => void
+  canRun?: boolean
   canRedraw?: boolean | undefined
   onClose: () => void
   problem?: string | undefined
@@ -135,6 +136,7 @@ export function CodeEditorDiff({ request, code, onApply, onClose, problem, targe
       const lines = scriptEditDiff(request.baseline, candidate)
       return {
         lines,
+        target: canRun && !canRedraw ? reviewedExecution(request, candidate, mode) : undefined,
         added: lines.filter(line => line.kind === 'add').length,
         deleted: lines.filter(line => line.kind === 'del').length,
         changed: candidate !== request.baseline,
@@ -142,8 +144,9 @@ export function CodeEditorDiff({ request, code, onApply, onClose, problem, targe
     } catch (error) {
       return { error: error instanceof Error ? error.message : String(error) }
     }
-  }, [request, code, mode])
+  }, [request, code, mode, canRun, canRedraw])
   const failure = problem ?? review.error
+  const target = omitted.length ? undefined : review.target
   const blockCount = review.lines ? scriptDiffBlockStarts(review.lines).length : 0
   const unavailable = Boolean(omitted.length >= blockCount || failure || !review.changed || !((review.added ?? 0) + (review.deleted ?? 0)))
   const fromLine = request.selection.fromLine ?? request.baseline.slice(0, request.selection.from).split('\n').length
@@ -182,9 +185,13 @@ export function CodeEditorDiff({ request, code, onApply, onClose, problem, targe
         decision: { omitted, update: setOmitted },
       } : {})} />
     </> : null}
-    <p className="hint">{t("确认差异后，修改将进入原脚本草稿；保存和运行仍由你操作。")}</p>
+    <p className="hint">{target ? t("运行使用当前内核，脚本不会自动保存。") : t("确认差异后，修改将进入原脚本草稿；保存和运行仍由你操作。")}</p>
     <footer>
       <Button variant="ghost" size="sm" onClick={onClose}>{t("暂不应用")}</Button>
+      {target && <Button size="sm" disabled={unavailable} onClick={() => onApply(mode, false, [], true)}>
+        {target === 'all' ? t("应用并运行整个脚本") : target.fromLine === target.toLine
+          ? tf("应用并运行 L{0}", target.fromLine) : tf("应用并运行 L{0}–{1}", target.fromLine, target.toLine)}
+      </Button>}
       <Button variant={canRedraw && !omitted.length ? "secondary" : "primary"} size="sm" disabled={unavailable} onClick={() => { if (!unavailable) omitted.length ? onApply(mode, false, omitted) : onApply(mode) }}>{t("应用到原脚本")}</Button>
       {canRedraw && !omitted.length ? <Button variant="primary" size="sm" disabled={unavailable} onClick={() => onApply(mode, true)}>{t("应用并重绘")}</Button> : null}
     </footer>

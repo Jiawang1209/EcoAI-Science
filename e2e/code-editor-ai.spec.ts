@@ -539,3 +539,36 @@ test.describe('removable script selection references', () => {
     await expect(dialog).toContainText('source-reference.py')
   })
 })
+
+for (const language of ['python', 'R'] as const) {
+  for (const selection of [true, false]) {
+    const first = language === 'python' ? 'raise Exception("outside selection")' : 'stop("outside selection")'
+    const draft = (selection ? first : 'x = 41') + '\nprint(0)'
+    const reply = selection ? 'print(42)' : 'x = 41\nprint(x + 1)'
+    test.describe('explicit reviewed execution ' + language + (selection ? ' selection' : ' script'), () => {
+      test.use({ dawnOptions: { reply: '```' + language + '\n' + reply + '\n```', realKernels: true } })
+      test('runs exactly the reviewed code without saving it', async ({ dawn }) => {
+        const executable = language === 'R' ? process.env.DAWN_TEST_R : process.env.DAWN_TEST_PYTHON
+        test.skip(!executable, '需要显式指定真实解释器')
+        test.setTimeout(100_000)
+        const { page, pane, editor, chat } = await openInitial(dawn, '确认修改后运行 ' + language)
+        expect((await page.evaluate(args => window.dawn!.invoke('setInterpreter', args), { language, path: executable! })).ok).toBe(true)
+        await replaceEditorSource(editor, draft)
+        const path = 'reviewed.' + (language === 'python' ? 'py' : 'R')
+        await pane.getByRole('textbox', { name: '脚本保存路径', exact: true }).fill(path)
+        await pane.getByRole('button', { name: '保存脚本', exact: true }).click()
+        const disk = () => readFileSync(join(dawn.workspace, path), 'utf8')
+        await expect.poll(() => existsSync(join(dawn.workspace, path)) && disk()).toBe(draft)
+        await (await attachAndSend(page, pane, editor, chat, draft)).click()
+        const dialog = page.getByRole('dialog', { name: '审阅脚本修改' })
+        if (selection) await dialog.getByRole('radio', { name: '仅替换所选代码' }).check()
+        await expect(pane.locator('.kout-text')).toHaveCount(0)
+        await dialog.getByRole('button', { name: selection ? '应用并运行 L2' : '应用并运行整个脚本', exact: true }).click()
+        await expect(pane.locator('.kout-text')).toContainText('42', { timeout: 45000 })
+        await expect.poll(() => source(editor)).toBe(selection ? first + '\n' + reply : reply)
+        await expect(pane.getByRole('alert')).toHaveCount(0)
+        expect(disk()).toBe(draft)
+      })
+    })
+  }
+}

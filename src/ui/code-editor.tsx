@@ -31,7 +31,7 @@ import { normalizeFilePath } from './file-navigation.js'
 import { canReplayPlot } from "./plot-redraw.js"
 import type { ScriptEditRequest } from "./code-editor-ai.js"
 import { CodeEditorDiff, DraftChangeReview } from "./code-editor-diff.js"
-import { scriptEditDiff, type ScriptDiffLine } from './code-editor-ai.js'
+import { reviewedExecution, scriptEditDiff, type ScriptDiffLine } from './code-editor-ai.js'
 import { suggestImports, type ImportSuggestion } from './code-import-suggestions.js'
 import { CodeDraftRecoveryPanel, recoveredDraftName, scriptDraftName } from './code-draft-recovery-panel.js'
 import { supportsDraftRecovery } from './code-draft-recovery.js'
@@ -665,7 +665,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
     } finally { setReadingEnvironment(false) }
   }
   const askAboutSelection = onQuoteCode ? quoteCode : onAsk ? () => ask() : undefined
-  const applyAI = (mode: 'document' | 'selection', redraw = false, omitted?: number[]) => {
+  const applyAI = (mode: 'document' | 'selection', redraw = false, omitted?: number[], execute = false) => {
     if (!editPreview) return
     const { request, code } = editPreview
     try {
@@ -684,7 +684,18 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
       setEditApplyError(undefined)
       setNotice(t("AI 修改已应用到原脚本草稿，可撤销；保存和运行仍由你操作"))
       const applied = store.$documents.get()[request.documentId]?.text
-      if (redraw && !omitted?.length && onRedrawPlot && applied !== undefined) {
+      if (execute && !redraw && !omitted?.length && !runReason && applied !== undefined &&
+          currentScope.current === scopeKey && store.current(scopeKey)?.id === request.documentId) {
+        const target = reviewedExecution(request, applied, mode)
+        if (target) {
+          // Run the reviewed in-memory source only. The normal analysis-step
+          // command can save a linked script before running it.
+          setNotice(undefined)
+          void store.run(request.documentId, target === 'all' ? undefined : target).catch(error => {
+            if (currentId.current === request.documentId) setLocalError(error instanceof Error ? error.message : String(error))
+          })
+        }
+      } else if (redraw && !omitted?.length && onRedrawPlot && applied !== undefined) {
         setNotice(t("已应用修改，正在重绘原图"))
         void onRedrawPlot(request, code, applied).then(() => {
           if (currentId.current === request.documentId) setNotice(t("已通过原内核重绘，可在图形历史中查看"))
@@ -1024,6 +1035,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
     }} /> : null}
     {notice ? <p className="code-editor-note" role="status">{notice}</p> : null}
     {editPreview && editPreview.request.scopeKey === scopeKey && editPreview.request.documentId === doc.id ? <CodeEditorDiff key={editPreview.request.id} request={editPreview.request} code={editPreview.code} targetLabel={doc.path ?? editPreview.request.label} onApply={applyAI}
+      canRun={!runReason && !savingRun && !doc.running && !doc.saving && !repairProgress}
       canRedraw={!!onRedrawPlot && canReplayPlot(editPreview.request, editPreview.code)} onClose={() => store.closeEditReview()} problem={store.editProblem(editPreview.request.id, scopeKey) ?? editApplyError} /> : null}
     {dataWriteback?.id === doc.id ? createPortal(
       <ConfirmDialog request={dataWriteback.request} onCancel={() => setDataWriteback(undefined)} />, document.body,
