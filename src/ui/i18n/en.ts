@@ -524,7 +524,7 @@ export const EN: Readonly<Record<string, string>> = {
   "已生成脚本归档": "Script archive prepared.",
   "定位对话结果": "Show output in chat",
   "准备独立验证": "Prepare independent verification",
-  "独立验证需先保存到本地项目": "Save the script in a local project first",
+  "独立验证需先保存到本地项目": "Verification requires a script saved in a local project",
   "磁盘文件有变化或无法访问": "The file changed on disk or cannot be read",
   "导出科研项目": "Research project export",
   "导出脚本与图形 ZIP": "Script and plots ZIP",

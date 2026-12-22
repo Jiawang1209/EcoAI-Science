@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createCodeEditorStore, type EditorScope } from '../../src/ui/state/code-editor.js'
 import { ScriptResearchArchiveActions } from '../../src/ui/script-research-archive-actions.js'
+import { $lang } from '../../src/ui/i18n/index.js'
 import { beginDelivery, deliveryView } from '../../src/ui/state/delivery.js'
 
 it('prepares validation only for the verified script and keeps ordinary delivery selection available', () => {
@@ -24,4 +25,20 @@ it('never prepares a different or changed draft while awaiting the disk read', a
   store.edit(doc.id, 'print(2)')
   await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy())
   expect(prepare).not.toHaveBeenCalled()
+})
+
+it('distinguishes the English verification hint from the Save action', () => {
+  const original = $lang.get()
+  try {
+    $lang.set('en')
+    const store = createCodeEditorStore({ read: vi.fn(), run: vi.fn(), save: vi.fn() })
+    const scope: EditorScope = { key: 's', owner: { sessionId: 's' }, sessionId: 's', kind: 'native', label: 'Local' }
+    store.openSource(scope, 'draft', 'print(1)', 'python')
+    render(<ScriptResearchArchiveActions doc={store.current('s')!} store={store} cells={[]} loadEnvironment={vi.fn()} onVerify={vi.fn()} />)
+    const prepare = screen.getByRole('button', { name: 'Prepare independent verification' }) as HTMLButtonElement
+    expect(prepare.disabled).toBe(true)
+    expect(prepare.dataset.tooltip).toBe('Verification requires a script saved in a local project')
+  } finally {
+    $lang.set(original)
+  }
 })
