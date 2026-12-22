@@ -16,8 +16,8 @@ export function ResponseIdentity({provider,label,model}: {provider?: string | un
   return <div className="response-identity"><ServiceMark provider={provider} label={label}/><span className="response-provider">{label}</span>{model ? <span className="response-model">{model}</span> : null}</div>
 }
 
-function ResponseThought({entry,fragmentKey}: {entry:Extract<PhaseEntry,{kind:'thought'}>;fragmentKey:string}) {
-  const [open,setOpen] = useResponseThoughtExpansion(fragmentKey,false)
+function ResponseThought({entry,fragmentKey,initiallyOpen}: {initiallyOpen:boolean;entry:Extract<PhaseEntry,{kind:'thought'}>;fragmentKey:string}) {
+  const [open,setOpen] = useResponseThoughtExpansion(fragmentKey,initiallyOpen)
   return <details className="response-thought" data-thought-id={entry.id} data-source-turn-id={entry.sourceTurnId??entry.turnId} open={open} onToggle={event => setOpen(event.currentTarget.open)}>
     <summary onClick={event => { event.preventDefault(); setOpen(!open) }}>
       <对话描边图标 className="response-row-icon"/>
@@ -115,10 +115,11 @@ export function ResponseToolFiles({file, artifacts, onOpenFile, onOpenArtifact}:
   </div>
 }
 
-function ResponseClock({timing, active, animated}: {
+function ResponseClock({timing, active, animated, children}: {
   timing: NonNullable<ResponseProcess['timing']>
   active: boolean
   animated: boolean
+  children?: ReactNode
 }) {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
@@ -126,14 +127,18 @@ function ResponseClock({timing, active, animated}: {
     setNow(Date.now())
     const timer = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(timer)
-  }, [active])
+  }, [active, timing.startedAt])
 
   const end = active ? now : timing.endedAt
   if (end === undefined) return null
-  const display = formatDuration(Math.max(0, end - timing.startedAt))
-  return <div className="response-process-clock" data-active={String(animated)}>
+  const elapsed = Math.max(0, end - timing.startedAt)
+  const display = formatDuration(active ? Math.floor(elapsed / 1000) * 1000 : elapsed)
+  const label = active ? tf("本轮用时 {0}", display) : tf("总用时 {0}", display)
+  // A completed thought keeps its circuit animation, but the clock is stopped.
+  return <div className="response-process-clock" data-active={String(active && animated)} data-inline={Boolean(children)}>
     <BrainCircuitIcon active={animated}/>
-    <span>{active ? tf("本轮用时 {0}", display) : tf("总用时 {0}", display)}</span>
+    {children}
+    <span className="response-elapsed" title={label}>{children ? (active && elapsed < 1000 ? null : display) : label}</span>
   </div>
 }
 
@@ -248,6 +253,7 @@ export function ResponseProcessView({process, open, onToggle, defaultPhaseOpen, 
   const thoughtKeys = new Map(process.entries.flatMap(entry => entry.kind === 'thought'
     ? [[entry, JSON.stringify([process.turnId, ordinal++])] as const] : []))
   const bodyId = useId()
+  const [expandedFragments, setExpandedFragments] = useState<ReadonlySet<string>>(() => new Set())
   const [phaseOverrides, setPhaseOverrides] = useState<Record<string, boolean>>({})
   const waiting = process.awaitingInput || waitingForPermission
   const ended = process.stopped || stopped
@@ -266,6 +272,42 @@ export function ResponseProcessView({process, open, onToggle, defaultPhaseOpen, 
   const showStandaloneStatus = hasStatus && (active ? sections.at(-1)?.kind !== 'phase' : !sections.length)
   if (!sections.length && !hasStatus && !process.timing) return null
 
+  // A plain reply needs just one disclosure, even in standard mode. Keep the
+  // same clock and the initial phase's manual choice as the stream grows.
+  // Keep per-fragment disclosure for absorbed turns even after tool rows are
+  // trimmed, so a saved quote can reveal just its own source.
+  const absorbed = process.entries.some(entry => entry.kind === 'thought' && entry.sourceTurnId && entry.sourceTurnId !== entry.turnId)
+  if (process.timing && !hasStatus && !absorbed && (active || process.entries.length > 0) &&
+      process.entries.every(entry => entry.kind === 'thought')) {
+    const thoughts = process.entries
+    const expanded = phaseOverrides.initial ?? false
+    const title = !active ? (thoughts.length ? t("思考过程") : t("已完成"))
+      : process.hasAnswer ? t("正在回复")
+      : thoughts.at(-1)?.active ? t("正在思考") : t("等待响应")
+    const label = <span className="response-process-title" role="status">{title}</span>
+    return <div className="response-process" data-complete={String(process.complete)}>
+      <ResponseClock timing={process.timing} active={active} animated={active || thoughts.length > 0}>
+        {thoughts.length ? <Button variant="ghost" size="inline"
+          className={active ? 'response-phase-head' : 'response-process-head'}
+          aria-expanded={expanded} aria-controls={bodyId}
+          onClick={() => {
+            // Carry the visible fragments into the tool phase if one arrives later.
+            setExpandedFragments(new Set(expanded ? [] : thoughts.map(entry => thoughtKeys.get(entry)!)))
+            setPhaseOverrides(previous => ({...previous, initial: !expanded}))
+          }}>
+          {label}
+          <span className={expanded ? 'caret open' : 'caret'} aria-hidden="true"/>
+        </Button> : label}
+      </ResponseClock>
+      {thoughts.length > 0 ? <div id={bodyId} hidden={!expanded} className="response-process-list" tabIndex={0}>
+        {expanded && thoughts.map(entry => <div key={entry.id} className="response-thought"
+          data-thought-id={entry.id} data-source-turn-id={entry.sourceTurnId ?? entry.turnId}>
+          <div className="response-thought-text">{entry.text}</div>
+        </div>)}
+      </div> : null}
+    </div>
+  }
+
   return <div className="response-process" data-complete={String(process.complete)}>
     {process.complete && sections.length > 0 ? <ProcessDisclosure title={t("执行过程")} bodyId={bodyId} open={open} onToggle={onToggle}>
       <ProcessStatus waiting={waiting} stopped={ended} failed={process.failed} failedRun={process.failedRun}/>
@@ -282,7 +324,7 @@ export function ResponseProcessView({process, open, onToggle, defaultPhaseOpen, 
         const ongoing = active && index === sections.length - 1
         const phaseOpen = phaseOverrides[section.id] ?? defaultPhaseOpen
         return <ResponsePhase key={section.id} entries={section.entries} renderTool={renderTool} workspace={workspace}
-          renderThought={entry => <ResponseThought entry={entry} fragmentKey={thoughtKeys.get(entry)!}/>}
+          renderThought={entry => <ResponseThought entry={entry} fragmentKey={thoughtKeys.get(entry)!} initiallyOpen={expandedFragments.has(thoughtKeys.get(entry)!)}/>}
           open={phaseOpen} onToggle={() => setPhaseOverrides(previous => ({ ...previous, [section.id]: !phaseOpen }))}
           ongoing={ongoing} waiting={ongoing && waiting} stopped={ongoing && ended} failedRun={ongoing && process.failedRun}/>
       }) : null}

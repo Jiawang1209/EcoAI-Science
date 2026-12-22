@@ -238,7 +238,7 @@ test.describe('running thinking quotation survives turn absorption',()=>{
     await expect(head).toBeVisible();await head.click()
     const thought=process.locator('.response-thought').first()
     await expect(thought.locator('.response-thought-text')).toContainText('RUNNING_THOUGHT_SOURCE')
-    if(!await thought.evaluate((element:HTMLDetailsElement)=>element.open))await thought.locator('summary').click()
+    await expect(thought.locator('.response-thought-text')).toBeVisible()
     const originalSource=await thought.getAttribute('data-source-turn-id')
     await expect(process.locator('.brain-circuit-icon')).toHaveAttribute('data-active','true')
     await input.fill('DRAFT_WITH_RUNNING_QUOTE')

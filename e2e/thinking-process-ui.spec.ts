@@ -19,7 +19,7 @@ async function animated(page:Page,icon:Locator){
 async function alignedProcess(page:Page){
   const identity=page.locator('.response-identity').last(),clock=page.locator('.response-process-clock').last()
   const logo=await identity.locator('.service-mark').boundingBox(),brain=await clock.locator('.brain-circuit-icon').boundingBox()
-  const name=await identity.locator('.response-provider').boundingBox(),title=await clock.locator('span').boundingBox()
+  const name=await identity.locator('.response-provider').boundingBox(),title=await clock.locator('span').first().boundingBox()
   expect(logo&&brain&&name&&title).toBeTruthy()
   expect(Math.abs(logo!.x-brain!.x),'process icons align with the model').toBeLessThan(1)
   expect(Math.abs(name!.x-title!.x),'process labels align with the model').toBeLessThan(1)
@@ -43,7 +43,7 @@ test.describe('shared thought icon and execution details',()=>{
     await animated(page,icon);await expect(page.locator('.waiting')).toHaveCount(0)
     if(await head.getAttribute('aria-expanded')==='false')await head.click()
     const thought=group.locator('.response-thought').last()
-    if(!await thought.evaluate((element:HTMLDetailsElement)=>element.open))await thought.locator('summary').click()
+    if (await thought.locator('summary').count() && !await thought.evaluate((element:HTMLDetailsElement)=>element.open)) await thought.locator('summary').click()
     await expect(thought.locator('.response-thought-text')).toBeVisible()
     await expect(group.locator('.response-thought-text').last()).toContainText('整理目录')
     await alignedProcess(page);await screenshot(page,info,'01-conversation-thinking')

@@ -27,7 +27,7 @@ describe("思考段落摘要组件", () => {
     const {container,rerender}=render(frame())
     const conversation=()=>container.querySelector('.conversation')!
     fireEvent.click(conversation().querySelector('.response-phase-head')!)
-    fireEvent.click(conversation().querySelector('.response-thought summary')!)
+    expect(conversation().querySelector('.response-thought-text')).toBeTruthy()
     const original=conversation().querySelector('.response-thought-text')!,range=document.createRange()
     range.selectNodeContents(original)
     range.getBoundingClientRect=()=>({left:10,top:100,width:80,height:20,right:90,bottom:120,x:10,y:100,toJSON(){}})
@@ -110,7 +110,7 @@ describe("思考段落摘要组件", () => {
     const frame=()=> <ConversationView session={session} items={[...hub.peekItems('absorption')]} onSend={()=>{}} />
     const {container,rerender}=render(frame())
     fireEvent.click(container.querySelector('.response-phase-head')!)
-    fireEvent.click(container.querySelector('.response-thought summary')!)
+    expect(container.querySelector('.response-thought-text')).toBeTruthy()
     const original=hub.peekItems('absorption').find(x=>x.type==='turn'&&x.who==='agent')?.id
     hub.ingest('absorption',{kind:'tool_start',sessionId:'absorption',toolCallId:'check',toolName:'bash',input:{command:'pwd'}})
     hub.ingest('absorption',{kind:'tool_end',sessionId:'absorption',toolCallId:'check',toolName:'bash',isError:false,text:'ok',truncated:false,bytes:2})
@@ -137,7 +137,7 @@ describe("思考段落摘要组件", () => {
     const user={type:'turn' as const,id:'user',who:'user' as const,text:'检查项目',final:true,responseTiming:{startedAt:Date.now()-1000}}
     const {container,rerender}=render(<ConversationView session={session} items={[user]} onSend={()=>{}} />)
     expect(container.querySelector('.waiting')).toBeNull()
-    expect(container.querySelector('.response-process-clock')?.textContent).toContain('本轮用时')
+    expect(container.querySelector('.response-process-clock')?.textContent).toContain('等待响应')
     const thought={type:'turn' as const,id:'thought',who:'agent' as const,text:'',thinking:'核查中',thinkingActive:true,final:false}
     rerender(<ConversationView session={session} items={[user,thought]} onSend={()=>{}} />)
     expect(container.querySelector('.waiting')).toBeNull()
