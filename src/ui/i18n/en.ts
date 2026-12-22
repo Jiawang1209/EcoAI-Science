@@ -853,6 +853,8 @@ export const EN: Readonly<Record<string, string>> = {
   "保存冲突：文件已改变或已存在，请重新打开后再保存": "Save conflict: the file changed or already exists. Reopen it before saving.",
   "没有会话，跑不了": "No conversation is available to run code",
   "脚本代码编辑器": "Script source editor",
+  "固定 IDE": "Pin IDE",
+  "取消固定 IDE": "Unpin IDE",
   "切换 IDE": "Toggle IDE",
   "代码编辑": "Code workspace",
   "收起代码编辑区": "Close source pane",

@@ -271,6 +271,7 @@ import {
   toggleSidebar,
   $rightDockOpen,
   $rightDockTenant,
+  $pinnedEditorScope,
   $rightDockWidth,
   setRightDockOpen,
   setRightDockTenant,
@@ -421,7 +422,18 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     return () => window.removeEventListener("resize", on)
   }, [])
   const [workbenchProportions, setWorkbenchProportions] = useState(readWorkbenchProportions)
-  const editing = rightDockOpen && rightDockTenant === 'code' && !设置栏开着
+  const pinnedScope = useStore($pinnedEditorScope)
+  const editing = rightDockOpen && (rightDockTenant === "code" || !!pinnedScope) && !设置栏开着
+  const floatingTool = editing && rightDockTenant !== 'code'
+  useEffect(() => {
+    if (!floatingTool) return
+    const dismiss = (event: PointerEvent) => {
+      if ((event.target as Element)?.closest?.('.body > main, .code-editor-panel') &&
+          !(event.target as Element).closest('.ide-floating, [role="dialog"], [role="menu"]')) setRightDockTenant('code')
+    }
+    document.addEventListener('pointerdown', dismiss, true)
+    return () => document.removeEventListener('pointerdown', dismiss, true)
+  }, [floatingTool])
   const workbenchLayout = resolveWorkbenchLayout({ viewportWidth: 视口宽, sidebarWidth: legacySidebarWidth,
     dockWidth: legacyDockWidth, sidebarCollapsed, editing, proportions: workbenchProportions })
   const { sidebarWidth, dockWidth: rightDockWidth } = workbenchLayout
@@ -4132,6 +4144,9 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
     owner: browserOwner, sessionId, kind: session?.kind,
     label: 文件所在?.label ?? t("本机"), cwd: 文件所在 ? 文件所在.cwd : 当前工作区路径,
   } : undefined
+  useLayoutEffect(() => {
+    if (pinnedScope && pinnedScope !== editorScope?.key) $pinnedEditorScope.set(undefined)
+  }, [pinnedScope, editorScope?.key])
   const editorScopeRef = useRef(editorScope); editorScopeRef.current = editorScope
   const currentRepairCell: ChatResultRepairPort['current'] = cell => {
     if (!sessionId || !editorScope || editorScopeRef.current?.key !== editorScope.key ||
@@ -4259,6 +4274,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   const closeCodeEditor = () => { codeEditor.closeEditReview(); setRightDockOpen(false); setRightDockTenant(editorReturnTenant.current) }
   const toggleIDE = () => {
     if (!ready || !editorScope || appPage !== 'workbench') return false
+    if (floatingTool) { setRightDockTenant('code'); return true }
     if (editing) closeCodeEditor()
     else {
       if (!codeEditor.current(editorScope.key)) codeEditor.openSource(editorScope, crypto.randomUUID(), '', 'python')
@@ -4590,7 +4606,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         }}
         key={文件面板身份}
         铺开={铺开}
-        {...(rightDockWidth > workbenchLayout.dockDefault
+        {...(floatingTool ? {} : rightDockWidth > workbenchLayout.dockDefault
           ? { onShrink: resetWorkbenchDock }
           : rightDockWidth < workbenchLayout.dockMax
             ? { onExpand: () => resizeWorkbench('dock', workbenchLayout.dockMax) }
@@ -6424,6 +6440,11 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           * 顶栏横跨整个窗口，**开着关着都在同一个位置**。
           */}
         <DockSwitch
+          pinned={!!pinnedScope}
+          onPin={() => {
+            if (floatingTool) setRightDockTenant('code')
+            $pinnedEditorScope.set(pinnedScope ? undefined : editorScope?.key)
+          }}
           onIDE={ready && editorScope ? toggleIDE : undefined}
           projectNotes={ready && appPage === "workbench" && view === "conversation" && 研究工作区 && sessionId ? (
             <ProjectResearchNotes key={JSON.stringify([研究工作区.key, sessionId])} scope={研究工作区}
@@ -6439,6 +6460,8 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           open={rightDockOpen}
           tenant={rightDockTenant}
           onToggle={() => {
+            if (floatingTool) { setRightDockTenant('code'); return }
+            if (editing) { setRightDockTenant(editorReturnTenant.current); return }
             // 这一下要是「开」，设置栏就得先让开（2026-09-16）——右边那一列只有一个位置，
             // 不顶掉它坞只会在状态里开着，屏幕上还是设置栏
             if (!rightDockOpen) 坞上位()
@@ -7053,7 +7076,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                   if (codeQuotes.length !== 1) throw new Error(t("请只保留一个要修改的代码引用"))
                   return codeEditor.prepareReferencedEdit(editorScope.key, codeQuotes[0]!, text)
                 } : undefined}
-                scriptContext={session.kind === "native" && editorScope && !(rightDockOpen && rightDockTenant === "code") ? <LinkedScript store={codeEditor} scopeKey={editorScope.key} placement="header" onOpen={showCodeEditor} /> : undefined}
+                scriptContext={session.kind === "native" && editorScope && !editing ? <LinkedScript store={codeEditor} scopeKey={editorScope.key} placement="header" onOpen={showCodeEditor} /> : undefined}
                 onNewSession={currentIssue?undefined:()=>openFromSession(session)}
                 progressDock={session.kind==="native" ? <SessionProgressDock key={session.sessionId} owner={session.sessionId}
                   onChange={async change=>{await client.get('controlGoal',{sessionId:session.sessionId,change})}}
@@ -7324,23 +7347,11 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
             onClose={关掉设置}
           />
         ) : rightDockOpen ? (
-          <RightDock
-            onResetWidth={editing ? () => resetColumn('editor') : resetWorkbenchDock}
-            tenant={rightDockTenant}
-            width={rightDockWidth}
-            minWidth={workbenchLayout.dockMin}
-            maxWidth={workbenchLayout.dockMax}
-            onWidth={(px: number, 记住: boolean) => resizeWorkbench('dock', px, 记住)}
-            onClose={() => setRightDockOpen(false)}
-            /**
-             * **点标签只换房客，不收起。**
-             *
-             * `点开房客` 那条「再点一次就收起」是给快捷键与侧栏入口用的；
-             * 一条标签条上点当前那一格却把面板收掉，是没人预期的。
-             */
-            onPick={setRightDockTenant}
-          >
-            {rightDockTenant === "code" ? (
+          <>
+          {editing && <RightDock tenant="code" onResetWidth={() => resetColumn('editor')}
+            width={rightDockWidth} minWidth={workbenchLayout.dockMin} maxWidth={workbenchLayout.dockMax}
+            onWidth={(px, remember) => resizeWorkbench('dock', px, remember)}
+            onClose={closeCodeEditor} onPick={setRightDockTenant}>
               <Suspense fallback={<Loader label={t("正在打开代码编辑器")} />}>
               <KernelResultReferenceContext.Provider value={attachKernelResult}>
               <CodeEditorPanel store={codeEditor} scopeKey={editorScope?.key ?? ''} cells={笔记本cells} onClose={closeCodeEditor}
@@ -7407,7 +7418,19 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
               />
               </KernelResultReferenceContext.Provider>
               </Suspense>
-            ) : rightDockTenant === "review" ? (
+          </RightDock>}
+          {rightDockTenant !== "code" && <RightDock
+            floating={floatingTool}
+            tenant={rightDockTenant}
+            onResetWidth={resetWorkbenchDock}
+            width={rightDockWidth}
+            minWidth={workbenchLayout.dockMin}
+            maxWidth={workbenchLayout.dockMax}
+            onWidth={(px, remember) => resizeWorkbench('dock', px, remember)}
+            onClose={() => floatingTool ? setRightDockTenant("code") : setRightDockOpen(false)}
+            onPick={setRightDockTenant}
+          >
+            {rightDockTenant === "review" ? (
               <>
                 {/**
                   * **「跟 git HEAD 比，改了什么」**（2026-08-18）。
@@ -7819,9 +7842,10 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 * 而人选的那个数本来就是宽度。
                 */
               // The file layout uses the same effective width as the grid and sash.
-              造文件面板(rightDockWidth >= RIGHT_DOCK_两栏起点)
+              造文件面板(!floatingTool && rightDockWidth >= RIGHT_DOCK_两栏起点)
             )}
-          </RightDock>
+          </RightDock>}
+          </>
         ) : null}
       </div>
 
