@@ -88,7 +88,7 @@ import { 方案卡 } from "./plan-card.js"
 import { AtMenu, AtRail, use艾特候选, 接管粘贴, type 引用文件源 } from "./at-menu.js"
 import { 剥掉粘贴标记 } from "../files/mentions.js"
 import { ComposerHighlight } from "./composer-highlight.js"
-import { 在打艾特, 艾特选完, 抠掉引用 } from "./at-file.js"
+import { 在打艾特, 艾特选完 } from "./at-file.js"
 import { TurnNavigator } from "./turn-navigator.js"
 import { 默认转录预算, transcriptStart } from "./transcript-budget.js"
 import { 是回显 } from "./state/transcript-slot.js"
@@ -4423,7 +4423,7 @@ export function ConversationView({
    * 裸文件名会被当普通文本粘进草稿，模型再去找这个名字当然找不到（2026-08-25 作者撞的）。
    */
   const 输入框 = useRef<HTMLTextAreaElement>(null)
-  const { update: 设待发文件, enqueue: 收外部文件, restore: restoreFiles } = useComposerFiles(待发文件, storeFiles, 输入框, 插令牌)
+  const { update: 设待发文件, enqueue: 收外部文件, restore: restoreFiles, remove: removeReference } = useComposerFiles(待发文件, storeFiles, 输入框, 插令牌)
   const 收源路径们 = 收外部文件
   const 从uri单收 = useCallback((dt: DataTransfer | null): boolean => {
     const 列 = (dt?.getData("text/uri-list") ?? "")
@@ -5223,7 +5223,7 @@ export function ConversationView({
       onOpen={设看大图}
       onRemove={i => 设待发图(前 => 前.filter((_, j) => j !== i))}
     >
-      <AtRail draft={draft} 正在打={艾特位?.start} onOpen={onOpenReference} onRemove={(p, kind) => setDraft(session.sessionId, 抠掉引用(draft, p, kind))} />
+      <AtRail draft={draft} 正在打={艾特位?.start} onOpen={onOpenReference} onRemove={(p, kind) => setDraft(session.sessionId, removeReference(draft, p, kind))} />
     </ComposerAttachments>
   )
   return (
@@ -7605,7 +7605,7 @@ export function EmptyConversation({
     设草稿((前) => (前 ? (/\s$/.test(前) ? `${前}${添}` : `${前} ${添}`) : 添))
   }, [])
   const [空态文件, storeWelcomeFiles] = useState<排队的外部文件[]>([])
-  const { update: 设空态文件, enqueue: 空收, restore: restoreWelcomeFiles } = useComposerFiles(空态文件, storeWelcomeFiles, 输入框, 空插令牌)
+  const { update: 设空态文件, enqueue: 空收, restore: restoreWelcomeFiles, remove: removeReference } = useComposerFiles(空态文件, storeWelcomeFiles, 输入框, 空插令牌)
   const 空源收 = 空收
   const welcomeRecoveries = useRef<{ text?: string | undefined; images: readonly 待发的图[]; files: readonly 排队的外部文件[] }[]>([])
   const flushWelcomeRecoveries = () => {
@@ -7707,7 +7707,7 @@ export function EmptyConversation({
       onOpen={设空看大图}
       onRemove={i => 设空态图(前 => 前.filter((_, j) => j !== i))}
     >
-      <AtRail draft={草稿} 正在打={艾特位?.start} onOpen={onOpenReference} onRemove={(p, kind) => 设草稿(抠掉引用(草稿, p, kind))} />
+      <AtRail draft={草稿} 正在打={艾特位?.start} onOpen={onOpenReference} onRemove={(p, kind) => 设草稿(removeReference(草稿, p, kind))} />
     </ComposerAttachments>
   )
   return (

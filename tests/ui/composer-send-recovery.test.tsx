@@ -305,3 +305,20 @@ it.each([true, false])('失败消息与新草稿合并时项目引用不变，�
   await submit(box().value)
   expect(send.mock.calls[1]![4][0].令牌).toBe('a-2.csv')
 })
+
+it.each(['welcome', 'conversation'])('明确移除外部附件后，再引用同名项目文件时不重新上传 · %s', async kind => {
+  const send = vi.fn()
+  const attachSave = vi.fn(async () => ({ 相对路径们: ['uploads/a.csv'] }))
+  window.dawn = { pathForFile: () => '/external/a.csv', attachSave } as unknown as NonNullable<typeof window.dawn>
+  render(kind === 'welcome'
+    ? <EmptyConversation agents={['ds-chat']} onStart={send} onOpenSettings={() => {}} />
+    : <ConversationView session={session} items={[]} workspace="/work" onSend={send} />)
+  await attach('a.csv', 'text/csv')
+  fireEvent.click(screen.getByRole('button', { name: '不引用 a.csv' }))
+  expect(box().value).toBe('')
+  await submit('读取项目中的 @a.csv')
+  expect(attachSave).not.toHaveBeenCalled()
+  expect(send).toHaveBeenCalledOnce()
+  expect(send.mock.calls[0]![kind === 'welcome' ? 1 : 0]).toBe('读取项目中的 @a.csv')
+  if (kind === 'welcome') expect(send.mock.calls[0]![4]).toBeUndefined()
+})

@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { test, expect, 在项目里开会话 } from './fixtures.js'
 
@@ -223,4 +223,26 @@ test('同名项目文件和外部附件保留两条独立引用及各自内容',
     const ref = `<workspace-reference path="${path}" kind="file" />`
     expect(JSON.stringify(dawn.requests)).toContain(JSON.stringify(ref).slice(1, -1))
   }
+})
+
+test('从引用栏移除外部文件后，重新输入同名项目路径不会恢复已移除的文件', async ({ dawn }) => {
+  const { page, workspace } = dawn
+  writeFileSync(join(workspace, 'local.csv'), 'project')
+  await 在项目里开会话(page)
+  await page.evaluate(() => {
+    const data = new DataTransfer()
+    data.items.add(new File(['removed'], 'local.csv', { type: 'text/csv' }))
+    document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
+  })
+  await page.getByRole('button', { name: '不引用 local.csv', exact: true }).click()
+  const input = page.locator('main.main .composer textarea')
+  await expect(input).toHaveValue('')
+  await input.fill('读取项目文件 @local.csv')
+  await page.getByRole('button', { name: '发送', exact: true }).click()
+  await expect(page.getByText(/假模型已应答/).last()).toBeVisible()
+  const requests = JSON.stringify(dawn.requests)
+  expect(requests).toContain(JSON.stringify('<workspace-reference path="local.csv" kind="file" />').slice(1, -1))
+  expect(requests).not.toContain('/attachments/')
+  expect(readFileSync(join(workspace, 'local.csv'), 'utf8')).toBe('project')
+  expect(existsSync(join(workspace, '.dawn', 'attachments'))).toBe(false)
 })

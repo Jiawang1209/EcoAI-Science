@@ -1,5 +1,6 @@
 import { useCallback, useRef, useLayoutEffect, type RefObject } from "react"
-import { 安全文件名, 换写附件引用 } from "../files/attachment-names.js"
+import { 安全文件名, 待存附件, 换写附件引用 } from "../files/attachment-names.js"
+import { 抠掉引用 } from "./at-file.js"
 import { 扫引用 } from "../files/mentions.js"
 import { 认内核快捷 } from "../kernel/shortcuts.js"
 import type { ComposerFileAttachment } from "./state/view.js"
@@ -75,5 +76,17 @@ export function useComposerFiles(
       return [...texts, latest].filter(value => value.trim()).join("\n\n")
     }
   }, [input, update])
-  return { update, enqueue, restore }
+  // 明确点击 × 移除最后一处引用时释放外部文件。之后再输入同名路径应引用项目文件。
+  const remove = useCallback((draft: string, path: string, kind: "kernel" | "file") => {
+    const text = 抠掉引用(draft, path, kind)
+    if (kind === "file" && text !== draft) {
+      const current = queue.current
+      const matching = current.filter(f => f.令牌 === path)
+      if (matching.length && !待存附件(text, matching).length) {
+        update(current.filter(f => f.令牌 !== path))
+      }
+    }
+    return text
+  }, [update])
+  return { update, enqueue, restore, remove }
 }
