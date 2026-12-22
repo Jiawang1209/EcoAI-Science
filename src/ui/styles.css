@@ -2218,6 +2218,13 @@ textarea[data-moving-text] { cursor: move; }
     & .conversation .turns { padding-block: 0; }
     & .conversation .composer { gap: 0; padding-block: 0; }
   }
+  @container (max-width: 360px) {
+    /* 带适配器设置的侧栏若强制跟随主区单行，设置按钮会被挤到零宽。 */
+    & .side-chat .composer-footer:has(.config-pill, .composer-status:not(:empty)) {
+      flex-wrap: wrap;
+      & .composer-controls { flex-basis: 100%; }
+    }
+  }
   @container (max-width: 350px) {
     /* 最窄的侧栏先截断模型名称，保留发送键与工具栏的位置。 */
     & .side-chat .composer-footer:not(:has(.config-pill, .composer-status:not(:empty))) .composer-controls {
@@ -9148,6 +9155,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .composer-tools .perm-pill-trigger > .icon:last-child { width: 12px; height: 12px; }
 .composer-tools .enhance-main { font-size: var(--dawn-fs-meta); }
 .composer-environment + .plan-band { border-radius: 0; }
+.composer-add-menu, .enhance-flyout {
+  --enhance-flyout-width: min(13rem, calc((100vw - var(--dawn-space-8)) / 2));
+}
 .composer-add-menu {
   position: fixed;
   bottom: auto;
@@ -9204,7 +9214,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
 .enhance-cascade-caret { transform: rotate(-90deg); width: 12px; height: 12px; }
 .enhance-cascade-hint { padding: var(--dawn-space-2) var(--dawn-space-3); color: var(--dawn-text-3); font-size: var(--dawn-fs-meta); }
 .enhance-mode[data-submenu="right"] svg { transform: rotate(-90deg); }
-.enhance-menu.enhance-flyout { position: fixed; bottom: auto; right: auto; z-index: var(--z-tooltip); width: min(13rem, calc((100vw - var(--dawn-space-8)) / 2)); min-width: 0; max-height: calc(100vh - var(--dawn-space-8)); overflow-y: auto; padding: var(--dawn-space-1); font-size: var(--dawn-fs-sub); animation: none; }
+.enhance-menu.enhance-flyout { position: fixed; bottom: auto; right: auto; z-index: var(--z-tooltip); width: var(--enhance-flyout-width); min-width: 0; box-sizing: border-box; max-height: calc(100vh - var(--dawn-space-8)); overflow-y: auto; padding: var(--dawn-space-1); font-size: var(--dawn-fs-sub); animation: none; }
 .enhance-flyout .sess { text-align: left; }
 .enhance-flyout .sub { white-space: normal; overflow-wrap: anywhere; }
 .enhance-flyout .row[aria-checked="true"] { color: var(--dawn-accent); background: var(--dawn-accent-soft); }

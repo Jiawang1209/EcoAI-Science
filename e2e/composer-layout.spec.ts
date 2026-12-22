@@ -48,7 +48,7 @@ test("首页添加菜单支持键盘，方案状态可见，草稿不丢失", as
   const { page } = dawn
   mkdirSync(shots, { recursive: true })
   const root = page.locator("main.main")
-  const input = root.getByPlaceholder(/输入问题/)
+  const input = root.locator("textarea.composer-field")
   await input.fill("请先检查数据，再提出分析方案")
   const add = root.getByRole("button", { name: "添加内容", exact: true })
   await add.focus()
@@ -114,7 +114,7 @@ test("项目目录、文件选择、方案提交、普通发送与亮暗主题",
   mkdirSync(shots, { recursive: true })
   await 在项目里开会话(page)
   const root = page.locator("main.main")
-  const input = root.getByPlaceholder(/输入问题/)
+  const input = root.locator("textarea.composer-field")
   await expect(root.locator(".composer-environment")).toContainText("workspace")
   await root.getByRole("button", { name: `工作目录：${workspace}`, exact: true }).click()
   await expect(page.getByRole("dialog", { name: "工作目录" })).not.toContainText(workspace)
@@ -190,8 +190,10 @@ test("主侧对话输入区在窄栏可操作且不横向溢出", async ({ dawn 
     await checkFit(page.locator("main.main"))
     await checkFit(side)
     await side.getByRole("button", { name: "添加内容", exact: true }).click()
-    await page.getByRole("menuitem", { name: "优化输入", exact: true }).click()
     const menu = page.getByRole("menu", { name: "添加内容" })
+    const before = await menu.evaluate(el => el.getBoundingClientRect().left)
+    await page.getByRole("menuitem", { name: "优化输入", exact: true }).click()
+    await expect.poll(() => menu.evaluate(el => el.getBoundingClientRect().left)).toBeCloseTo(before, 0)
     const bounds = (await menu.boundingBox())!
     const flyout = (await page.getByRole("menu", { name: "选档位", exact: true }).boundingBox())!
     expect(await page.getByRole("menuitem", { name: "上传文件", exact: true }).evaluate(el => {

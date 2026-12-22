@@ -777,7 +777,9 @@ function AttachButton({ workspace, onInsert, onAttachImages, ready, plan, enhanc
     const trigger = 扳机.current
     const place = () => {
       const rect = trigger.getBoundingClientRect()
-      menu.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - menu.offsetWidth - 8))}px`
+      // 悬停前预留二级菜单的宽度，否则主菜单左移会触发反复离开、重开并丢失键盘焦点。
+      const reserve = menu.querySelector('[data-submenu="right"]') ? "var(--enhance-flyout-width) + 7px" : "0px"
+      menu.style.left = `clamp(8px, ${rect.left}px, 100vw - ${menu.offsetWidth + 8}px - (${reserve}))`
       menu.style.top = `${Math.max(8, rect.top - menu.offsetHeight - 8)}px`
     }
     place()

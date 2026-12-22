@@ -35,6 +35,7 @@ test("280px侧栏同时有模型、推理和适配器配置时，按钮不压扁
   const bounds = (await side.locator('.composer-card').boundingBox())!
   const boxes = await controls.evaluateAll(els => els.map(el => { const r=el.getBoundingClientRect(); return { x:r.x,y:r.y,width:r.width,height:r.height } }))
   for (const b of boxes) {
+    expect(b.width).toBeGreaterThan(15)
     expect(b.x).toBeGreaterThanOrEqual(bounds.x - 1)
     expect(b.x+b.width).toBeLessThanOrEqual(bounds.x+bounds.width+1)
   }
@@ -53,6 +54,9 @@ test("280px侧栏同时有模型、推理和适配器配置时，按钮不压扁
   await side.locator('.composer-status .sess-config-trigger').click()
   await expect(side.getByRole('menu', { name: '会话设置', exact: true })).toBeVisible()
   await expect(side.getByRole('menuitemcheckbox')).toHaveCount(1)
+  const menu = (await side.getByRole('menu', { name: '会话设置', exact: true }).boundingBox())!
+  expect(menu.x).toBeGreaterThanOrEqual(bounds.x - 1)
+  expect(menu.x + menu.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1)
   const setting = side.getByRole('menuitemcheckbox')
   const checked = await setting.getAttribute('aria-checked')
   await setting.click()
