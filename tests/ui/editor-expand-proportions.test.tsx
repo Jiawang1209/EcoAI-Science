@@ -10,7 +10,7 @@ import {记跳过} from '../../src/ui/setup-wizard.js'
 import {清洗记忆,立刻写完} from '../../src/ui/state/files-memory.js'
 vi.mock('../../src/ui/terminal.js',()=>({TerminalPane:()=> <div/>}))
 const root='/fixture/work',time='2026-12-05T00:00:00Z'
-for(const ratio of [.2,.5])it(`editor opening preserves the intended proportion: ${ratio}`,async()=>{
+for(const ratio of [.2,.5])it(`editor opening and resizing leave the saved file pane ratio intact: ${ratio}`,async()=>{
   Object.defineProperty(window,'innerWidth',{configurable:true,value:1080})
   localStorage.setItem('dawn.global.workbench-proportions',JSON.stringify({dock:ratio}))
   立刻写完();记跳过(true);showWorkbench();setActiveProjectId('p');setActiveSessionId('owner');setRightDockOpen(true);setRightDockTenant('files')
@@ -44,8 +44,13 @@ for(const ratio of [.2,.5])it(`editor opening preserves the intended proportion:
   render(<App client={client}/>)
   fireEvent.click(await screen.findByRole('button',{name:'编辑脚本'}))
   await screen.findByRole('region',{name:'代码编辑区'})
-  const intended=ratio===.2?1/3:ratio
-  expect(JSON.parse(localStorage.getItem('dawn.global.workbench-proportions')!).dock).toBe(intended)
+  const proportions = () => JSON.parse(localStorage.getItem('dawn.global.workbench-proportions')!)
+  const width = () => document.querySelector<HTMLElement>('[style*="--dawn-dock-w"]')?.style.getPropertyValue('--dawn-dock-w')
+  expect(proportions()).toEqual({dock:ratio})
+  expect(width()).toBe('378px')
   act(()=>{Object.defineProperty(window,'innerWidth',{configurable:true,value:1920});window.dispatchEvent(new Event('resize'))})
-  await waitFor(()=>expect(document.querySelector('[style*="--dawn-dock-w"]')?.getAttribute('style')).toContain(`--dawn-dock-w: ${ratio===.2?640:960}px`))
+  await waitFor(()=>expect(width()).toBe('748px'))
+  act(()=>setRightDockTenant('files'))
+  await waitFor(()=>expect(width()).toBe(ratio === .2 ? '384px' : '960px'))
+  expect(proportions()).toEqual({dock:ratio})
 })
