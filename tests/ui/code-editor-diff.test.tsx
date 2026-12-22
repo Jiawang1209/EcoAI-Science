@@ -170,3 +170,22 @@ it('navigates separated changes and expands all omitted context without changing
   expect(dialog.querySelector('[data-current]')?.textContent).toContain('value_20 = 0')
   expect(apply).not.toHaveBeenCalled()
 })
+
+it('selects individual script edits, disables an empty set and clears exclusions on mode change', () => {
+  const apply = vi.fn()
+  const code = revised.replace('library(ggplot2)', 'library(tidyverse)')
+  render(<CodeEditorDiff request={request} code={code} onApply={apply} onClose={vi.fn()} canRedraw />)
+  const confirm = screen.getByRole('button', { name: '应用到原脚本' }) as HTMLButtonElement
+  const toggle = () => fireEvent.click(screen.getByRole('checkbox', { name: /采用第/ }))
+  toggle()
+  fireEvent.click(confirm)
+  expect(apply).toHaveBeenCalledWith('document', false, [0])
+  expect(screen.queryByRole('button', { name: '应用并重绘' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: '后一处变更' }))
+  toggle()
+  expect(confirm.disabled).toBe(true)
+  fireEvent.click(screen.getByRole('radio', { name: '仅替换所选代码' }))
+  fireEvent.click(screen.getByRole('radio', { name: '更新完整脚本' }))
+  expect(confirm.disabled).toBe(false)
+  expect((screen.getByRole('checkbox', { name: /采用第/ }) as HTMLInputElement).checked).toBe(true)
+})

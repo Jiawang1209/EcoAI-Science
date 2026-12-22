@@ -35,7 +35,7 @@ export function projectRevisions(raw: string, drafts: readonly CodeDocument[], l
   })
 }
 
-export function applyProjectBlocks(file: ProjectRevision, omitted: readonly number[]): string {
+export function applyProjectBlocks(file: Pick<ProjectRevision, "before" | "after" | "lines">, omitted: readonly number[]): string {
   if (!omitted.length) return file.after
   const excluded = new Set(omitted)
   const before = file.before.match(/[^\n]*\n|[^\n]+$/g) ?? []

@@ -8,7 +8,8 @@ import { scriptRuntimeIssue } from '../editor-runtime-diagnostic.js'
 import type { EditorCodeQuote, KernelPlotQuote } from './selection-quotes.js'
 import { plotRedrawSource, plotStyleSignature } from '../plot-redraw.js'
 import { isKernelPlotOutput } from '../kernel-plot-model.js'
-import { createLinkedScriptEditRequest, createScriptEditRequest, createScriptInsertRequest, pendingScriptEdits, protectScriptEditPrompt, referencedSelection, scriptEditResult, splitLinkedScriptPrompt, type ScriptEditRequest } from '../code-editor-ai.js'
+import { applyProjectBlocks } from '../editor-project-rewrite-model.js'
+import { scriptEditDiff, createLinkedScriptEditRequest, createScriptEditRequest, createScriptInsertRequest, pendingScriptEdits, protectScriptEditPrompt, referencedSelection, scriptEditResult, splitLinkedScriptPrompt, type ScriptEditRequest } from '../code-editor-ai.js'
 
 export type CodeOwner = { projectId?: string; sessionId?: string; connectionId?: string }
 export interface EditorScope {
@@ -268,10 +269,13 @@ export function createCodeEditorStore(services: EditorServices) {
       try { checkEdit(requestId, scopeKey); return undefined }
       catch (error) { return message(error) }
     },
-    applyEdit(requestId: string, scopeKey: string, code: string, mode: 'document' | 'selection', commit: (before: string, after: string) => void) {
+    applyEdit(requestId: string, scopeKey: string, code: string, mode: 'document' | 'selection', commit: (before: string, after: string) => void, omitted: readonly number[] = []) {
       const { request, doc } = checkEdit(requestId, scopeKey)
       if ($editPreview.get()?.request.id !== requestId || $editPreview.get()?.code !== code) throw new Error(t("请先查看这份修改的差异"))
-      const after = scriptEditResult(request, code, mode)
+      const candidate = scriptEditResult(request, code, mode)
+      const after = omitted.length ? applyProjectBlocks({
+        before: doc.text, after: candidate, lines: scriptEditDiff(doc.text, candidate),
+      }, omitted) : candidate
       if (after === doc.text) throw new Error(t("AI 回复与原脚本相同，没有可应用的修改"))
       commit(doc.text, after)
       if (get(doc.id).text !== after) throw new Error(t("编辑器未应用修改，已保留原请求"))

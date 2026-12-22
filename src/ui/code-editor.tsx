@@ -665,7 +665,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
     } finally { setReadingEnvironment(false) }
   }
   const askAboutSelection = onQuoteCode ? quoteCode : onAsk ? () => ask() : undefined
-  const applyAI = (mode: 'document' | 'selection', redraw = false) => {
+  const applyAI = (mode: 'document' | 'selection', redraw = false, omitted?: number[]) => {
     if (!editPreview) return
     const { request, code } = editPreview
     try {
@@ -679,12 +679,12 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
         view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: after }, selection: { anchor },
           effects: EditorView.scrollIntoView(anchor, { y: 'center' }), annotations: isolateHistory.of('full'), userEvent: 'input.aiEdit' })
         view.focus()
-      })
+      }, omitted)
       setLocalError(undefined)
       setEditApplyError(undefined)
       setNotice(t("AI 修改已应用到原脚本草稿，可撤销；保存和运行仍由你操作"))
       const applied = store.$documents.get()[request.documentId]?.text
-      if (redraw && onRedrawPlot && applied !== undefined) {
+      if (redraw && !omitted?.length && onRedrawPlot && applied !== undefined) {
         setNotice(t("已应用修改，正在重绘原图"))
         void onRedrawPlot(request, code, applied).then(() => {
           if (currentId.current === request.documentId) setNotice(t("已通过原内核重绘，可在图形历史中查看"))

@@ -106,7 +106,7 @@ export function DraftChangeReview({ title, detail, lines, confirmLabel, adopt, c
 export function CodeEditorDiff({ request, code, onApply, onClose, problem, targetLabel, canRedraw }: {
   request: ScriptEditRequest
   code: string
-  onApply: (mode: 'document' | 'selection', redraw?: boolean) => void
+  onApply: (mode: 'document' | 'selection', redraw?: boolean, omitted?: number[]) => void
   canRedraw?: boolean | undefined
   onClose: () => void
   problem?: string | undefined
@@ -114,7 +114,8 @@ export function CodeEditorDiff({ request, code, onApply, onClose, problem, targe
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [mode, setMode] = useState<'document' | 'selection'>('document')
-  useEffect(() => { setMode('document') }, [request.id, code])
+  const [omitted, setOmitted] = useState<number[]>([])
+  useEffect(() => { setMode('document'); setOmitted([]) }, [request.id, code])
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
     // Lazy highlighting can replace the trigger's inner subtree while this modal is open.
@@ -143,7 +144,8 @@ export function CodeEditorDiff({ request, code, onApply, onClose, problem, targe
     }
   }, [request, code, mode])
   const failure = problem ?? review.error
-  const unavailable = Boolean(failure || !review.changed || !((review.added ?? 0) + (review.deleted ?? 0)))
+  const blockCount = review.lines ? scriptDiffBlockStarts(review.lines).length : 0
+  const unavailable = Boolean(omitted.length >= blockCount || failure || !review.changed || !((review.added ?? 0) + (review.deleted ?? 0)))
   const fromLine = request.selection.fromLine ?? request.baseline.slice(0, request.selection.from).split('\n').length
   const toLine = request.selection.toLine ?? fromLine + request.selection.text.split('\n').length - 1
   return createPortal(<dialog ref={dialog} className="code-editor-diff" aria-label={t("审阅脚本修改")}
@@ -161,11 +163,11 @@ export function CodeEditorDiff({ request, code, onApply, onClose, problem, targe
     {!request.source ? <fieldset className="code-editor-diff-modes">
       <legend>{t("应用范围")}</legend>
       <label>
-        <input type="radio" name={`script-edit-mode-${request.id}`} checked={mode === 'document'} onChange={() => setMode('document')} />
+        <input type="radio" name={`script-edit-mode-${request.id}`} checked={mode === 'document'} onChange={() => { setOmitted([]); setMode('document') }} />
         {t("更新完整脚本")}
       </label>
       <label>
-        <input type="radio" name={`script-edit-mode-${request.id}`} checked={mode === 'selection'} onChange={() => setMode('selection')} />
+        <input type="radio" name={`script-edit-mode-${request.id}`} checked={mode === 'selection'} onChange={() => { setOmitted([]); setMode('selection') }} />
         {t("仅替换所选代码")}
       </label>
     </fieldset> : null}
@@ -176,13 +178,15 @@ export function CodeEditorDiff({ request, code, onApply, onClose, problem, targe
     {!failure && !review.changed ? <p role="status">{t("AI 回复与原脚本相同，没有可应用的修改")}</p> : null}
     {review.changed && review.lines ? <>
       <p className="code-editor-diff-meta">{tf("新增 {0} 行，删除 {1} 行", review.added!, review.deleted!)}</p>
-      <DiffLines key={mode} lines={review.lines} />
+      <DiffLines key={mode} lines={review.lines} {...(blockCount > 1 ? {
+        decision: { omitted, update: setOmitted },
+      } : {})} />
     </> : null}
     <p className="hint">{t("确认差异后，修改将进入原脚本草稿；保存和运行仍由你操作。")}</p>
     <footer>
       <Button variant="ghost" size="sm" onClick={onClose}>{t("暂不应用")}</Button>
-      <Button variant={canRedraw ? "secondary" : "primary"} size="sm" disabled={unavailable} onClick={() => { if (!unavailable) onApply(mode) }}>{t("应用到原脚本")}</Button>
-      {canRedraw ? <Button variant="primary" size="sm" disabled={unavailable} onClick={() => onApply(mode, true)}>{t("应用并重绘")}</Button> : null}
+      <Button variant={canRedraw && !omitted.length ? "secondary" : "primary"} size="sm" disabled={unavailable} onClick={() => { if (!unavailable) omitted.length ? onApply(mode, false, omitted) : onApply(mode) }}>{t("应用到原脚本")}</Button>
+      {canRedraw && !omitted.length ? <Button variant="primary" size="sm" disabled={unavailable} onClick={() => onApply(mode, true)}>{t("应用并重绘")}</Button> : null}
     </footer>
   </dialog>, document.body)
 }
