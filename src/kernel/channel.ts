@@ -161,7 +161,7 @@ function 等它真的退出(
 
 export function createKernelChannel(opts: KernelChannelOptions): KernelChannel & {
   /** 等握手完成。**必须 await 它之后再依赖 `send` 立刻发出** */
-  ready(): Promise<void>
+  ready(startup?: AbortSignal): Promise<void>
 } {
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)))
   const drainMs = opts.nativeDrainMs ?? DEFAULT_NATIVE_DRAIN
@@ -247,7 +247,7 @@ export function createKernelChannel(opts: KernelChannelOptions): KernelChannel &
   }
 
   /** 等一条以 `parentId` 为父的消息 */
-  const pendingProbes = new Set<() => void>()
+  const pendingWaiters = new Set<() => void>()
   class ReplyTimeout extends Error {}
 
   const waitFor = (parentId: string, replyType: string, timeoutMs: number, dispatch: () => void, parents?: ReadonlySet<string>): Promise<TaggedMessage> =>
@@ -256,7 +256,7 @@ export function createKernelChannel(opts: KernelChannelOptions): KernelChannel &
       const cleanup = () => {
         clearTimeout(timer)
         off()
-        pendingProbes.delete(cancel)
+        pendingWaiters.delete(cancel)
       }
       const cancel = () => {
         cleanup()
@@ -273,7 +273,7 @@ export function createKernelChannel(opts: KernelChannelOptions): KernelChannel &
         cleanup()
         resolve(m)
       }, internal)
-      if (internal) pendingProbes.add(cancel)
+      if (internal || parents) pendingWaiters.add(cancel)
       // Register before dispatch, but also release the waiter if sending throws.
       try { dispatch() } catch (error) { cleanup(); reject(error) }
     })
@@ -312,7 +312,13 @@ export function createKernelChannel(opts: KernelChannelOptions): KernelChannel &
   const 等iopub出过一声 = (timeoutMs: number): Promise<void> =>
     new Promise<void>((resolve, reject) => {
       let 完了 = false
+      const cancel = () => {
+        收摊()
+        reject(new Error("内核握手已取消"))
+      }
+      pendingWaiters.add(cancel)
       const 收摊 = () => {
+        pendingWaiters.delete(cancel)
         完了 = true
         offWelcome()
         offStatus()
@@ -365,16 +371,24 @@ export function createKernelChannel(opts: KernelChannelOptions): KernelChannel &
    */
   const ready = (() => {
     let started: Promise<void> | undefined
-    return (): Promise<void> => {
+    return (startup?: AbortSignal): Promise<void> => {
       if (started) return started
       const timeoutMs = opts.handshakeTimeoutMs ?? DEFAULT_HANDSHAKE_TIMEOUT
       started = (async () => {
+        startup?.throwIfAborted()
+        const abort = () => { for (const cancel of pendingWaiters) cancel() }
+        startup?.addEventListener("abort", abort, { once: true })
         // **两只耳朵都在发之前挂好**：握手自己的 status 也算证据，它可能比 reply 还早到
         const iopub活着 = 等iopub出过一声(timeoutMs)
         // **先兜一下**：shell 那边先失败时下面的 `await` 走不到，它就成了没人接的 rejection
         void iopub活着.catch(() => {})
-        await waitFor(opts.handshake.header.msg_id, "kernel_info_reply", timeoutMs, () => rawSend(opts.handshake), handshakeIds)
-        await iopub活着
+        try {
+          await waitFor(opts.handshake.header.msg_id, "kernel_info_reply", timeoutMs, () => rawSend(opts.handshake), handshakeIds)
+          await iopub活着
+          startup?.throwIfAborted()
+        } finally {
+          startup?.removeEventListener("abort", abort)
+        }
         handshaked = true
         // **补发攒下的**，顺序保持不变
         while (queued.length > 0) rawSend(queued.shift()!)
@@ -455,14 +469,14 @@ export function createKernelChannel(opts: KernelChannelOptions): KernelChannel &
       /** 只收一次；消息身份屏蔽独立于收集器的生命周期。 */
       const sub2 = opts.channel.subscribe(collect)
       const cancel = () => done(undefined, "closed")
-      pendingProbes.add(cancel)
+      pendingWaiters.add(cancel)
       const timer = setTimeout(() => done(undefined, "output-timeout"), timeoutMs)
       let settled = false
       function done(v: string | undefined, reason: ProbeFailure = "empty"): void {
         if (settled) return
         settled = true
         clearTimeout(timer)
-        pendingProbes.delete(cancel)
+        pendingWaiters.delete(cancel)
         sub2.unsubscribe()
         resolve(v)
         if (v === undefined) report?.(reason)
@@ -533,7 +547,7 @@ export function createKernelChannel(opts: KernelChannelOptions): KernelChannel &
     重问iopub = undefined
     if (closed) return
     closed = true
-    for (const cancel of pendingProbes) cancel()
+    for (const cancel of pendingWaiters) cancel()
     /**
      * **顺序在这里，别动。**
      *   ① 先停内核进程——它还活着的话，socket 关掉会让它对着断口写
@@ -641,8 +655,11 @@ function newInstanceId(kernelName: string): string {
 
 /** stderr 只留末尾这么多字节。**留尾不留头**：报错信息在最后 */
 const STDERR_TAIL = 4000
+const isBindCollision = (evidence: string) =>
+  /R_zmq_bind[\s\S]*Address already in use|zmq\.error\.ZMQError:[^\n]*Address already in use/i.test(evidence)
 
 export interface AttachOptions {
+  startup?: AbortSignal
   /** 端口是**本地**能连的（本机内核：进程自己写的；远端：隧道那头） */
   连接信息: KernelConnectionInfo
   process: KernelProcess
@@ -697,7 +714,7 @@ export async function attachKernelChannel(
     ...(opts.handshakeTimeoutMs ? { handshakeTimeoutMs: opts.handshakeTimeoutMs } : {}),
   })
   try {
-    await channel.ready()
+    await channel.ready(opts.startup)
   } catch (err) {
     await channel.close()
     const d = opts.diagnose?.(opts.evidence?.() ?? "")
@@ -830,10 +847,15 @@ async function launchKernelChannelOnce(
   }
 
   /** 攒着，**只在真失败时才拿它做判据**——很多内核平时就往 stderr 打噪声 */
+  // IRkernel may stay alive after a bind failure. Stop waiting only for a
+  // recognised startup error. The normal close/reap path still precedes retry.
+  const startup = new AbortController()
+  let starting = true
   let stderrTail = ""
   kernel.spawn.stderr?.setEncoding?.("utf8")
   kernel.spawn.stderr?.on("data", (d: string) => {
     stderrTail = (stderrTail + d).slice(-STDERR_TAIL)
+    if (starting && isBindCollision(stderrTail)) startup.abort()
   })
 
   /**
@@ -847,10 +869,12 @@ async function launchKernelChannelOnce(
   kernel.spawn.stdout?.setEncoding?.("utf8")
   kernel.spawn.stdout?.on("data", (d: string) => {
     stdoutTail = (stdoutTail + d).slice(-STDERR_TAIL)
+    if (starting && isBindCollision(stdoutTail)) startup.abort()
   })
 
   try {
     return await attachKernelChannel({
+      startup: startup.signal,
       连接信息: kernel.config as KernelConnectionInfo,
       process: kernel.spawn,
       language,
@@ -869,7 +893,7 @@ async function launchKernelChannelOnce(
     const evidence = `${stderrTail}\n${stdoutTail}`
     const rejectedHandshake = language === "R" &&
       /wire_to_msg\(parts\)\s*:\s*identical\(signature, expected_signature\) is not TRUE/.test(evidence)
-    const bindCollision = /R_zmq_bind[\s\S]*Address already in use|zmq\.error\.ZMQError:[^\n]*Address already in use/i.test(evidence)
+    const bindCollision = isBindCollision(evidence)
     if (!rejectedHandshake && !bindCollision) throw err
     const info = kernel.config as KernelConnectionInfo
     const ports = (["shell_port", "iopub_port", "stdin_port", "control_port", "hb_port"] as const)
@@ -879,6 +903,8 @@ async function launchKernelChannelOnce(
     if (attempt >= 3) throw new UserFacingError(`${diagnostic}；已停止失败实例，共尝试3次，未执行分析代码。`)
     console.warn(`${diagnostic}；已停止失败实例，重新分配端口启动。`)
     return launchKernelChannelOnce(opts, attempt + 1)
+  } finally {
+    starting = false
   }
 }
 

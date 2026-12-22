@@ -78,3 +78,20 @@ it.each(['R', 'python'] as const)('retries a rejected startup signature only for
     expect(state.attempts.flatMap(attempt => attempt.sent)).not.toContain('execute_request')
   } finally { warning.mockRestore() }
 })
+
+it('确认端口已被占用后立即结束握手等待，不等到超时再换端口', async () => {
+  state.errors = ['Error in R_zmq_bind: Address already in use']
+  const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const pending = launchKernelChannel({
+    interpreter: { path: '/fake-interpreter', language: 'R' }, handshakeTimeoutMs: 3000,
+  })
+  try {
+    await vi.waitFor(() => expect(state.attempts).toHaveLength(2), { timeout: 1500 })
+    expect(state.attempts[0]?.closed).toBe(true)
+    expect(state.attempts[0]?.sent).toEqual(['kernel_info_request'])
+    expect(warning).toHaveBeenCalledOnce()
+  } finally {
+    warning.mockRestore()
+    await (await pending).close()
+  }
+})
