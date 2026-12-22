@@ -10,7 +10,7 @@ for (const history of [false,true]) {
   await page.getByRole('menuitem',{name:/groq-mock/}).click()
   await expect(page.locator('.composer .model-pill')).toContainText('groq-mock')
   if(history){
-   await page.getByPlaceholder(/输入问题/).fill('重启前模型路由验证')
+   await page.locator("main.main textarea.composer-field").fill('重启前模型路由验证')
    await page.getByRole('button',{name:'发送',exact:true}).click()
    await expect(page.getByText(/假模型已应答/).last()).toBeVisible()
   }
@@ -19,12 +19,13 @@ for (const history of [false,true]) {
   page=await dawn.重开()
   await page.locator('.session-list .sess-item .row').first().click()
   await expect(page.locator('.composer .model-pill')).toContainText('groq-mock',{timeout:30000})
-  await page.getByPlaceholder(/输入问题/).fill('重启后继续使用所选模型')
+  await page.locator("main.main textarea.composer-field").fill('重启后继续使用所选模型')
   await page.getByRole('button',{name:'发送',exact:true}).click()
   await expect(page.locator('.turns')).toContainText('重启后继续使用所选模型')
   await expect(page.getByText(/假模型已应答/).last()).toBeVisible()
-  expect(dawn.requests.length).toBe(history?2:1)
-  expect(dawn.requests.map(r=>(r as {body:{model:string}}).body.model)).toEqual(history?['groq-mock','groq-mock']:['groq-mock'])
+  // Background prompt suggestions have their own model requests.
+  await expect.poll(() => dawn.chatRequests.length).toBe(history ? 2 : 1)
+  expect(dawn.chatRequests.map(r=>(r as {body:{model:string}}).body.model)).toEqual(history?['groq-mock','groq-mock']:['groq-mock'])
   await page.screenshot({path:info.outputPath('model-route-restored.png')})
  })
 }
