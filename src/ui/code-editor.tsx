@@ -316,7 +316,7 @@ function RemoteRunStatus({phase,since,script}:{phase:"saving"|"starting"|"checki
   </p>
 }
 
-export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuoteCode, onRedrawPlot, onAttachEnvironment, canAttachScript, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, previewFormat, findProjectScripts, findScriptContent, inlineCompletion, selectionRewrite, projectRewrite, kernelObjects }: {
+export function CodeEditorPanel({ onVerify, store, scopeKey, cells, onClose, onAsk, onQuoteCode, onRedrawPlot, onAttachEnvironment, canAttachScript, onInterrupt, scriptContext, loadExecutionEnvironment, analyzeCode, debugCode, previewRename, previewFormat, findProjectScripts, findScriptContent, inlineCompletion, selectionRewrite, projectRewrite, kernelObjects }: {
   store: CodeEditorStore
   scopeKey: string
   cells: readonly Cell[]
@@ -333,6 +333,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
   findProjectScripts?: FindProjectScripts | undefined
   findScriptContent?: FindProjectScriptContent | undefined
   loadExecutionEnvironment?: LoadExecutionEnvironment | undefined
+  onVerify?: ((path: string) => void) | undefined
   onAsk?: ((text: string) => void) | undefined
   onQuoteCode?: ((quote: EditorCodeQuote) => void) | undefined
   onRedrawPlot?: ((request: ScriptEditRequest, code: string, applied: string) => Promise<void>) | undefined
@@ -1027,7 +1028,7 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
         view.dispatch({ selection: EditorSelection.cursor(view.state.doc.line(line).from), scrollIntoView: true })
       }} /> : null}
     {loadExecutionEnvironment && !runReason ? <ScriptResearchArchiveActions key={'archive:' + doc.id} doc={doc} store={store}
-      cells={cells} loadEnvironment={loadExecutionEnvironment} /> : null}
+      cells={cells} onVerify={onVerify} loadEnvironment={loadExecutionEnvironment} /> : null}
     {recoveryOpen ? <CodeDraftRecoveryPanel key={'recovery:' + doc.id} doc={doc} onRestore={draft => {
       const id = store.openSource(doc.scope, crypto.randomUUID(), draft.text, draft.language)
       store.setDraftPath(id, recoveredDraftName(draft))

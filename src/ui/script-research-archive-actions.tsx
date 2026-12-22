@@ -10,14 +10,16 @@ import { matchingArchiveExecutions, packScriptArchive } from './script-research-
 import type { LoadExecutionEnvironment } from './execution-reproduction-pack.js'
 import type { CodeDocument, CodeEditorStore } from './state/code-editor.js'
 
-export function ScriptResearchArchiveActions({ doc, store, cells, loadEnvironment }: {
+export function ScriptResearchArchiveActions({ onVerify, doc, store, cells, loadEnvironment }: {
   doc: CodeDocument
   store: CodeEditorStore
   cells: readonly Cell[]
   loadEnvironment: LoadExecutionEnvironment
+  onVerify?: ((path: string) => void) | undefined
 }) {
   const [open, setOpen] = useState(false)
   const [packing, setPacking] = useState(false)
+  const [checking, setChecking] = useState(false)
   const [error, setError] = useState<string>()
   const [success, setSuccess] = useState(false)
   const request = useRef<AbortController | null>(null)
@@ -55,11 +57,42 @@ export function ScriptResearchArchiveActions({ doc, store, cells, loadEnvironmen
     setPacking(false)
     setError(undefined)
   }
-  const unavailable = packing || doc.running || !doc.text.trim()
+  const unavailable = packing || checking || doc.running || !doc.text.trim()
+  const saved = !!doc.path && doc.savedText === doc.text
+  const prepare = async () => {
+    if (!onVerify || !saved || !doc.path || unavailable || doc.saving || doc.scope.owner.connectionId) return
+    const controller = new AbortController()
+    request.current = controller
+    setChecking(true)
+    setError(undefined)
+    setSuccess(false)
+    try {
+      const disk = await store.readDisk(doc.id)
+      if (controller.signal.aborted) return
+      const live = store.current(doc.scope.key)
+      if (!live || live.id !== doc.id || live.path !== doc.path || live.text !== doc.text ||
+          live.savedText !== doc.text || live.version !== doc.version || live.saving || live.running ||
+          disk.path !== doc.path || disk.version !== doc.version || disk.text !== doc.text) {
+        setError(t('磁盘文件有变化或无法访问'))
+        return
+      }
+      onVerify(doc.path)
+    } catch {
+      if (!controller.signal.aborted) setError(t('磁盘文件有变化或无法访问'))
+    } finally {
+      if (request.current === controller) {
+        request.current = null
+        if (!controller.signal.aborted) setChecking(false)
+      }
+    }
+  }
   return <div className="script-archive-actions">
     <Button size="sm" variant="ghost" disabled={unavailable} onClick={() => void finish()}>{t('导出脚本与图形 ZIP')}</Button>
     {!doc.scope.owner.connectionId ? <Button size="sm" variant="ghost" disabled={unavailable}
       onClick={() => { setError(undefined); setSuccess(false); setOpen(true) }}>{t('导出科研项目')}</Button> : null}
+    {onVerify && !doc.scope.owner.connectionId ? <Button size="sm" variant="ghost" disabled={unavailable || doc.saving || !saved}
+      data-tooltip={!saved ? t('独立验证需先保存到本地项目') : undefined}
+      onClick={() => void prepare()}>{t('准备独立验证')}</Button> : null}
     {open ? <ScriptArchiveDialog count={runCount} packing={packing} error={error} success={success}
       onPack={inputs => void finish(inputs)} onClose={close} /> : <>
       {error ? <p className="field-error" role="alert">{error}</p> : null}

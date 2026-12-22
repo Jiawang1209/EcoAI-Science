@@ -68,9 +68,11 @@ export function setDeliveryView(
 export function beginDelivery(
   scope: string,
   paths: readonly string[] = [],
+  prepareVerification = false,
 ): void {
   setDeliveryView(scope, {
-    page: "select",
+    page: prepareVerification ? "options" : "select",
+    ...(prepareVerification ? { mode: "validate" as const } : {}),
     selected: [...new Set(paths)],
     candidates: [...new Set(paths)],
     retained: [],

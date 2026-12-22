@@ -1629,10 +1629,10 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   }, [读产物, 当前工作区路径, 文件所在])
 
   const botOwnerScope = JSON.stringify([sessionId, 当前工作区路径, session?.projectId, session?.remote?.connectionId, session?.remote?.cwd])
-  const prepareAnalysisDelivery = !sessionId || session?.remote ? undefined : (paths:string[]) => {
+  const prepareAnalysisDelivery = !sessionId || session?.remote ? undefined : (paths:string[], verify = false) => {
     if($activeSessionId.get()!==sessionId)return
     try {
-      beginDelivery(botOwnerScope,deliverySelectionPaths(paths,当前工作区路径))
+      beginDelivery(botOwnerScope,deliverySelectionPaths(paths,当前工作区路径), verify)
       坞上位();setRightDockTenant('artifacts');setRightDockOpen(true)
     } catch(error) { fail(error) }
   }
@@ -7354,7 +7354,8 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
             onClose={closeCodeEditor} onPick={setRightDockTenant}>
               <Suspense fallback={<Loader label={t("正在打开代码编辑器")} />}>
               <KernelResultReferenceContext.Provider value={attachKernelResult}>
-              <CodeEditorPanel store={codeEditor} scopeKey={editorScope?.key ?? ''} cells={笔记本cells} onClose={closeCodeEditor}
+              <CodeEditorPanel onVerify={prepareAnalysisDelivery && (path => prepareAnalysisDelivery([path], true))}
+                store={codeEditor} scopeKey={editorScope?.key ?? ''} cells={笔记本cells} onClose={closeCodeEditor}
                 loadExecutionEnvironment={session?.kind === "native" ? loadExecutionEnvironment : undefined}
                 onAttachEnvironment={session?.kind === "native" && !session.remote ? referenceEnvironment : undefined}
                 kernelObjects={sessionId && session?.kind === "native" && !session.remote ? {
