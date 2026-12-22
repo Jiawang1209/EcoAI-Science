@@ -62,7 +62,17 @@ for(const superseded of [true,false])test(`actual file read failure is reported 
   expect([input,moved,fresh].map(hash)).toEqual(before)
   expect(staleNotices).toBe(superseded?0:1)
   if(superseded)await expect(files().getByRole('heading',{name:'NEW_PREVIEW',exact:true})).toBeVisible()
-  else{await files().getByRole('button',{name:/^new\.md/}).click();await expect(files().getByRole('heading',{name:'NEW_PREVIEW',exact:true})).toBeVisible()}
+  else{
+   const preview=files().locator('.file-preview')
+   await expect(preview.getByRole('alert')).toContainText('文件读取失败')
+   await expect(preview.getByText('正在读文件')).toHaveCount(0)
+   writeFileSync(old,readFileSync(moved),{flag:'wx'})
+   await preview.getByRole('button',{name:'重试',exact:true}).click()
+   await expect(preview.getByRole('heading',{name:'OLD_PREVIEW',exact:true})).toBeVisible()
+   expect(hash(old)).toBe(before[1])
+   await files().getByRole('button',{name:/^new\.md/}).click()
+   await expect(files().getByRole('heading',{name:'NEW_PREVIEW',exact:true})).toBeVisible()
+  }
   await dawn.app.evaluate(()=>(globalThis as typeof globalThis&{previewReadAudit:Audit}).previewReadAudit.restore());installed=false
   const requests=dawn.requests.length
   page=await dawn.重开()

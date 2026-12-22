@@ -67,6 +67,11 @@ it('a current preview failure still announces the real error',async()=>{
   await act(async()=>h.reject(Error('CURRENT_PREVIEW_FAILURE')))
   expect($notes.get().some(n=>n.includes('CURRENT_PREVIEW_FAILURE'))).toBe(true)
   expect(screen.getByText(/CURRENT_PREVIEW_FAILURE/)).toBeTruthy()
+  expect(screen.queryByText('正在读文件')).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:'重试'}))
+  await screen.findByRole('heading',{name:'NEW_PREVIEW'})
+  expect(h.reads).toContainEqual({op:'readBrowserFile',path:'/fixture/work/old.md'})
+  expect(screen.queryByRole('button',{name:'重试'})).toBeNull()
 })
 it('a late old preview success cannot overwrite the newer content',async()=>{
   const h=await harness();await h.locate('new.md');await screen.findByRole('heading',{name:'NEW_PREVIEW'})

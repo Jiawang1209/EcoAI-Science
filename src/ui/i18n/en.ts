@@ -1806,6 +1806,7 @@ export const EN: Readonly<Record<string, string>> = {
   "选一个文件": "Pick a file",
   "预览：{0}": "Preview: {0}",
   "正在读文件": "Reading the file",
+  "文件读取失败": "Could not read the file",
   "已忽略 {0} 项（.git / node_modules 等）": "{0} entries ignored (.git / node_modules and the like)",
   "另有 {0} 项未列出（一层最多 1000）": "{0} more entries not listed (1000 per level at most)",
   "终端 {0}": "Terminal {0}",

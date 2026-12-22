@@ -1416,6 +1416,18 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
    * 切树记忆两处共用这一张票(它们改的是同一个 filePath/fileContent)。
    */
   const 读票 = useRef(0)
+  const [previewFailed, setPreviewFailed] = useState(false)
+  const receivePreview = useCallback(async (ticket: number, read: Promise<FileContent>) => {
+    setPreviewFailed(false)
+    try {
+      const content = await read
+      if (ticket === 读票.current) setFileContent(content)
+    } catch (error) {
+      if (ticket !== 读票.current) return
+      setPreviewFailed(true)
+      fail(error)
+    }
+  }, [])
 
   /**
    * 列一层目录。**失败要抛出去**——`DirNode` 接住之后显示原因，
@@ -1523,11 +1535,9 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
           : undefined
       if (!去哪读) return
       const 票 = ++读票.current
-      client.get<FileContent>("readFile", 去哪读)
-        .then((c) => { if (票 === 读票.current) setFileContent(c) })
-        .catch(error => { if (票 === 读票.current) fail(error) })
+      void receivePreview(票, client.get<FileContent>("readFile", 去哪读))
     },
-    [client, projectId, sessionId, 文件所在],
+    [client, projectId, sessionId, 文件所在, receivePreview],
   )
 
   /**
@@ -4095,15 +4105,13 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
       setFileContent(undefined)
       const 去哪读 = 文件所在 ? { connectionId: 文件所在.connectionId, path: m.selected } : sessionId ? { sessionId, path: m.selected } : projectId ? { projectId, path: m.selected } : undefined
       if (去哪读) {
-        client.get<FileContent>(isAbsoluteFilePath(m.selected) ? "readBrowserFile" : "readFile", 去哪读)
-          .then((c) => { if (票 === 读票.current) setFileContent(c) })
-          .catch(error => { if (票 === 读票.current) fail(error) })
+        void receivePreview(票, client.get<FileContent>(isAbsoluteFilePath(m.selected) ? "readBrowserFile" : "readFile", 去哪读))
       }
     } else {
       setFilePath(undefined)
       setFileContent(undefined)
     }
-  }, [文件面板身份, 树根, client, projectId, sessionId, 文件所在, readPanelMemory, 设树记忆])
+  }, [文件面板身份, 树根, client, projectId, sessionId, 文件所在, readPanelMemory, 设树记忆, receivePreview])
   useEffect(() => {
     记记忆(文件面板身份, 树记忆, 树根)
   }, [文件面板身份, 树记忆, 树根])
@@ -4386,15 +4394,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
   const selectedBrowserPath = 树记忆身份.current === 文件面板身份 && filePath ? absoluteFilePath(filePath, browserProjectPath) : undefined
   // Manual refresh keeps the previous preview visible while reading. Opening
   // another file or closing the preview invalidates the pending response.
-  const loadBrowserPreview = async (path: string) => {
-    const ticket = ++读票.current
-    try {
-      const content = await readBrowserFile(path)
-      if (ticket === 读票.current) setFileContent(content)
-    } catch (error) {
-      if (ticket === 读票.current) fail(error)
-    }
-  }
+  const loadBrowserPreview = (path: string) => receivePreview(++读票.current, readBrowserFile(path))
   const openBrowserFile = (path: string) => {
     点开文件面板()
     setFilePreviewOpen(true)
@@ -4664,6 +4664,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
         展开={展开集合}
         onToggle={切展开}
         content={fileContent}
+        previewFailed={previewFailed}
         loadDir={loadBrowserDirectory}
         readFile={readBrowserFile}
         search={browserSearch}

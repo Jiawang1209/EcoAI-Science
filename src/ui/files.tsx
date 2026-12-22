@@ -27,7 +27,7 @@ import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useStat
 import { createPortal } from "react-dom"
 import { 在组词 } from "./ime.js"
 import type { ResponseOf } from "../protocol/index.js"
-import { Button, EmptyState, Loader, Row } from "./primitives.js"
+import { Button, EmptyState, ErrorState, Loader, Row } from "./primitives.js"
 import { VisualFilePreview, type PreviewNavigation } from "./visual-file-preview.js"
 import { AgentMarkdown } from "./markdown.js"
 import { ScriptPreview } from "./script-preview.js"
@@ -791,6 +791,7 @@ function SearchResults({
 
 export function FilesView({
   previewOpen = true,
+  previewFailed,
   onClosePreview,
   onRefreshPreview,
   selected,
@@ -835,6 +836,7 @@ export function FilesView({
   navigation?: DirectoryNavigation | undefined
   canModifyPath?: ((path: string) => boolean) | undefined
   previewOpen?: boolean
+  previewFailed?: boolean
   onRefreshPreview?: (path: string) => Promise<void>
   onClosePreview?: (() => void) | undefined
   selected: string | undefined
@@ -1461,7 +1463,10 @@ export function FilesView({
         /> : null}
       </div>
       {previewOpen ? <section className="file-preview">
-        <FilePreview
+        {previewFailed && selected && !content ? <ErrorState
+          title={t("文件读取失败")}
+          action={onRefreshPreview && <Button variant="outline" size="sm" onClick={() => void onRefreshPreview(selected)}>{t("重试")}</Button>}
+        /> : <FilePreview
           reportAction={readingExpanded && previewingReport && report ? <PublishAnalysis key={report.scope} {...report} /> : null}
           path={selected}
           content={content}
@@ -1479,7 +1484,7 @@ export function FilesView({
           {...(onDownload ? { onDownload } : {})}
           {...(onDelete && (!selected || canModifyPath?.(selected) !== false) ? { onDelete } : {})}
           {...(进废纸篓 === undefined ? {} : { 进废纸篓 })}
-        />
+        />}
       </section> : null}
       {/** 传输固定在面板底部并独立于预览；没有选中文件、收起预览时也能查看任务。 */}
       {directoryTransfers ? <div className="files-transfers" data-tight={可用.transferTight ? "true" : undefined}>{directoryTransfers}</div> : null}
