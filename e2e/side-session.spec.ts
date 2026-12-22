@@ -456,20 +456,20 @@ for (const [宽, 高] of [[1280, 900], [1920, 1080], [1280, 480]] as const) {
         expect((await root.locator('.turns > div').first().boundingBox())!.height, "矮窗两处转录均须保留可读空间").toBeGreaterThan(48)
       }
     }
-    // 空占位文字不撑高；真实内容仍能增高，清空后收回。
+    // 双栏共用三行正文区，长草稿只在框内滚动。
     const input = 框(坞(page))
     const 空高 = await input.evaluate(el => el.getBoundingClientRect().height)
-    const 一行高度 = await input.evaluate(el => {
+    const 三行高度 = await input.evaluate(el => {
       const s = getComputedStyle(el)
-      return Math.max(44, parseFloat(s.lineHeight) + parseFloat(s.paddingTop) + parseFloat(s.paddingBottom))
+      return Math.max(44, 3 * parseFloat(s.lineHeight) + parseFloat(s.paddingTop) + parseFloat(s.paddingBottom))
     })
-    expect(空高).toBeCloseTo(一行高度, 1)
+    expect(空高).toBeCloseTo(三行高度, 1)
     expect(await input.evaluate(el => el.scrollHeight)).toBeLessThanOrEqual(
       await input.evaluate(el => el.clientHeight + 1),
     )
     await input.fill("第一行\n第二行\n第三行")
     await 坞(page).locator('.composer-footer .send-btn').click({trial:true})
-    await expect.poll(() => input.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThan(空高)
+    await expect.poll(() => input.evaluate(el => el.getBoundingClientRect().height)).toBe(空高)
     await input.fill("")
     await expect.poll(() => input.evaluate(el => el.getBoundingClientRect().height)).toBe(空高)
     await expect.poll(量).toEqual({ 正文高差: 0, 底差: 0, 宽栏高差: 0 })
@@ -477,10 +477,140 @@ for (const [宽, 高] of [[1280, 900], [1920, 1080], [1280, 480]] as const) {
   })
 }
 
-test("拖放只给落点所在的会话添加附件，其他区域取消", async ({ dawn }) => {
+for (const [宽, 高] of [[1280, 900], [1920, 1080]] as const) {
+  test(`**${宽} 宽：输入正文同高且底边对齐，拖动分栏仅允许极窄底栏折行**`, async ({ dawn }) => {
+    const { page, app } = dawn
+    await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0]!.setContentSize(w!, h!), [宽, 高])
+    await 开一段临时会话(page, "你好")
+    await 坞里另开一段(page)
+    const measure = (area: import("@playwright/test").Locator) => area.locator(".composer-card").evaluate(el => {
+      const card = el.getBoundingClientRect()
+      const footer = el.querySelector<HTMLElement>(".composer-footer")!
+      const foot = footer.getBoundingClientRect()
+      const field = el.querySelector<HTMLTextAreaElement>("textarea.composer-field")!
+      const body = el.querySelector<HTMLElement>(".composer-input-wrap")!
+      // Container queries use the nearest size container's content width, not the dock/screen width.
+      let container = footer.parentElement!
+      while (getComputedStyle(container).containerType === "normal") container = container.parentElement!
+      const style = getComputedStyle(container)
+      const width = container.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight)
+      const extraConfig = Boolean(footer.querySelector(".config-pill, .composer-status:not(:empty)"))
+      const mayWrap = width <= 320 || (width <= 360 && extraConfig)
+      const rows: { center: number; height: number }[] = []
+      for (const child of Array.from(footer.children)) {
+        const rect = child.getBoundingClientRect()
+        if (!rect.width || !rect.height) continue
+        const center = (rect.top + rect.bottom) / 2
+        const row = rows.find(row => Math.abs(row.center - center) <= 4)
+        if (row) row.height = Math.max(row.height, rect.height)
+        else rows.push({ center, height: rect.height })
+      }
+      const footStyle = getComputedStyle(footer)
+      const naturalHeight = rows.reduce((sum, row) => sum + row.height, 0) + Math.max(0, rows.length - 1) * Number.parseFloat(footStyle.rowGap)
+        + Number.parseFloat(footStyle.paddingTop) + Number.parseFloat(footStyle.paddingBottom)
+        + Number.parseFloat(footStyle.borderTopWidth) + Number.parseFloat(footStyle.borderBottomWidth)
+      const buttons = Array.from(footer.querySelectorAll("button")).map(button => button.getBoundingClientRect()).filter(rect => rect.width && rect.height)
+      return {
+        height: card.height, bottom: card.bottom, footerHeight: foot.height,
+        fieldHeight: field.getBoundingClientRect().height, bodyHeight: body.getBoundingClientRect().height,
+        width, rows: rows.length, mayWrap, naturalFooter: Math.round(foot.height - naturalHeight) === 0,
+        contained: buttons.length > 0 && buttons.every(rect => rect.left >= foot.left && rect.right <= foot.right && rect.top >= foot.top && rect.bottom <= foot.bottom)
+          && footer.scrollWidth <= footer.clientWidth && footer.scrollHeight <= footer.clientHeight,
+      }
+    })
+    const initial = await Promise.all([measure(主区(page)), measure(坞(page))])
+    const 量 = async () => {
+      const pair = await Promise.all([measure(主区(page)), measure(坞(page))])
+      const [主, 侧] = pair
+      return {
+        主体高差: Math.round(Math.abs((主.height - 主.footerHeight) - (侧.height - 侧.footerHeight))),
+        底差: Math.round(Math.abs(主.bottom - 侧.bottom)),
+        输入高度固定: pair.every((card, i) => card.fieldHeight === initial[i]!.fieldHeight && card.bodyHeight === initial[i]!.bodyHeight)
+          && 主.fieldHeight === 侧.fieldHeight && 主.bodyHeight === 侧.bodyHeight,
+        底栏合规: pair.every(card => card.contained && card.naturalFooter && (card.rows === 1 || (card.mayWrap && card.rows === 2))),
+        整卡同高: Math.round(Math.abs(主.height - 侧.height)) === 0,
+      }
+    }
+    const expectedGeometry = { 主体高差: 0, 底差: 0, 输入高度固定: true, 底栏合规: true, 整卡同高: true }
+    await expect.poll(量, { timeout: 10_000 }).toEqual(expectedGeometry)
+    const input = 框(坞(page))
+    const 空高 = await input.evaluate(el => el.getBoundingClientRect().height)
+    const 主高 = await 主区(page).locator("textarea.composer-field").evaluate(el => el.getBoundingClientRect().height)
+    expect(空高).toBe(主高)
+    for (const text of ["第一行\n第二行\n第三行", "移动分栏后文字继续换行".repeat(60), ""]) {
+      await input.fill(text)
+      expect(await input.evaluate(el => el.getBoundingClientRect().height)).toBe(空高)
+      await expect.poll(量).toEqual(expectedGeometry)
+    }
+    const sash = 坞(page).getByRole("separator", { name: "调整面板宽度" })
+    const dragTo = async (width: number) => {
+      // aria-valuenow updates before the grid transition finishes; hit the sash
+      // at its settled position rather than the preceding animation frame.
+      await page.locator(".body").evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {}))) })
+      const grip = (await sash.boundingBox())!
+      const previous = Number(await sash.getAttribute("aria-valuenow"))
+      const x = grip.x + grip.width / 2, y = grip.y + grip.height / 2
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x + previous - width, y, { steps: 8 })
+      await page.mouse.up()
+      await expect(sash).toHaveAttribute("aria-valuenow", String(width))
+    }
+    // Exercise the current viewport's usable maximum, including grid gaps/padding.
+    const maxWidth = Number(await sash.getAttribute('aria-valuemax'))
+    const widths = [...new Set([...([280, 360, 440, 600, 720].filter(w => w < maxWidth)), maxWidth])]
+    for (const sideWidth of widths) {
+      await dragTo(sideWidth)
+      await input.fill("只在侧边输入的长草稿".repeat(80))
+      await expect.poll(量).toEqual(expectedGeometry)
+      expect(await input.evaluate(el => el.getBoundingClientRect().height)).toBe(空高)
+      expect(await input.evaluate(el => el.scrollHeight)).toBeGreaterThan(空高)
+    }
+    await dragTo(480)
+    await input.fill("")
+    await expect.poll(量).toEqual(expectedGeometry)
+    await 主区(page).locator("textarea.composer-field").fill("主区与侧边保持相同高度，文字可以自动换行。")
+    await input.fill("侧边输入较长的文字，也在相同高度的框内换行和滚动。".repeat(12))
+    await input.evaluate(el => { el.scrollTop = 0; el.dispatchEvent(new Event("scroll", { bubbles: true })) })
+    const geometry = await page.locator(".composer-card").evaluateAll(cards => cards.map(card => {
+      const field = card.querySelector("textarea")!, rect = card.getBoundingClientRect()
+      return { width: rect.width, height: rect.height, fieldHeight: field.clientHeight, scrollHeight: field.scrollHeight }
+    }))
+    const geometryPath = test.info().outputPath("composer-geometry.json")
+    writeFileSync(geometryPath, JSON.stringify(geometry, null, 2))
+    await test.info().attach("composer-geometry", { path: geometryPath, contentType: "application/json" })
+    const clip = await page.locator(".composer-card").evaluateAll(cards => {
+      const boxes = cards.map(card => card.getBoundingClientRect())
+      const x = Math.min(...boxes.map(b => b.x)), y = Math.min(...boxes.map(b => b.y))
+      return { x, y, width: Math.max(...boxes.map(b => b.right)) - x, height: Math.max(...boxes.map(b => b.bottom)) - y }
+    })
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate(theme => { document.documentElement.classList.toggle("dawn-dark", theme === "dark"); document.documentElement.classList.toggle("dawn-light", theme === "light") }, theme)
+      const screenshotPath = test.info().outputPath(`composer-cards-${theme}.png`)
+      await page.screenshot({ path: screenshotPath, clip, animations: "disabled", scale: "css" })
+      await test.info().attach(`composer-cards-${theme}`, { path: screenshotPath, contentType: "image/png" })
+      await expect.poll(量).toEqual(expectedGeometry)
+    }
+    await test.info().attach("aligned-composers", { body: await page.screenshot(), contentType: "image/png" })
+  })
+}
+
+test("拖放只给落点所在的会话添加附件，其他区域取消，双栏输入卡始终对齐", async ({ dawn }) => {
   const { page } = dawn
+  await page.setViewportSize({ width: 1280, height: 808 })
   await 主区(page).locator(".composer-card").waitFor()
   await 坞里另开一段(page)
+  const cards = page.locator(".composer-card")
+  const geometry = () => cards.evaluateAll(nodes => nodes.map(node => {
+    const { top, height, bottom } = node.getBoundingClientRect()
+    const footer = node.querySelector(".composer-footer")!.getBoundingClientRect()
+    const field = node.querySelector("textarea.composer-field")!.getBoundingClientRect()
+    return { top, height, bottom, footerTop: footer.top, fieldTop: field.top, fieldHeight: field.height }
+  }))
+  const initial = (await geometry())[1]!
+  expect(initial.fieldHeight).toBeGreaterThanOrEqual(await 框(坞(page)).evaluate(el => 3 * parseFloat(getComputedStyle(el).lineHeight)))
+  const aligned = () => expect.poll(geometry, { timeout: 5_000 }).toEqual([initial, initial])
+  await aligned()
   const cdp = await page.context().newCDPSession(page)
   const image = join(dawn.dir, "图.png")
   writeFileSync(image, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64"))
@@ -512,9 +642,70 @@ test("拖放只给落点所在的会话添加附件，其他区域取消", async
   await expect(主区(page).locator(".attached-one")).toHaveCount(0)
   await expect(框(坞(page))).toHaveValue("@侧边.csv ")
   await expect(主区(page).locator("textarea.composer-field")).toHaveValue("")
+  await aligned()
+  const rail = 坞(page).locator(".composer-attachments")
+  const stacked = () => rail.evaluate(el => {
+    const card = el.closest("form")!.querySelector(".composer-card")!.getBoundingClientRect()
+    const rows = Array.from(el.querySelectorAll("li"), item => item.getBoundingClientRect())
+    return rows.length >= 2 && rows.every((row, index) =>
+      row.left === rows[0]!.left && (!index || row.top >= rows[index - 1]!.bottom))
+      && rows[1]!.bottom <= el.getBoundingClientRect().bottom
+      && el.getBoundingClientRect().bottom <= card.top
+      && el.scrollWidth <= el.clientWidth
+  })
+  await expect.poll(stacked).toBe(true)
+  await page.setViewportSize({ width: 1280, height: 530 })
+  const [shortMain, shortSide] = await geometry()
+  expect(shortSide).toEqual(shortMain)
+  expect(shortSide?.fieldHeight).toBe(initial.fieldHeight)
+  expect(shortSide!.bottom).toBeLessThanOrEqual(await 坞(page).locator(".conversation").evaluate(el => el.getBoundingClientRect().bottom))
+  await page.setViewportSize({ width: 1280, height: 808 })
+  await aligned()
+  await 坞(page).getByRole("button", { name: "看大图：图.png" }).click()
+  const preview = page.getByRole("dialog", { name: "图.png" })
+  await expect(preview).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(preview).toHaveCount(0)
+
+  const side = 框(坞(page))
+  await side.fill("@侧边.csv " + "仅在侧边填写很长的分析要求，检查自动换行。".repeat(30))
+  await aligned()
+  await side.evaluate(el => { el.scrollTop = 0 })
+  await side.hover()
+  await page.mouse.wheel(0, 160)
+  await expect.poll(() => side.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
+  await aligned()
+  await side.fill(Array.from({ length: 12 }, (_, i) => `@样地记录${i}.xlsx `).join(""))
+  await expect(rail.locator(".at-rail-row")).toHaveCount(12)
+  await expect.poll(stacked).toBe(true)
+  await rail.hover()
+  await page.mouse.wheel(0, 120)
+  await expect.poll(() => rail.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
+  await aligned()
+
+  await side.fill("@侧边.csv ")
   await drop("main .empty-conv .composer", "开场.csv")
   await expect(主区(page).locator(".attached-one")).toHaveCount(1)
   await expect(坞(page).locator(".attached-one")).toHaveCount(1)
   await expect(主区(page).locator("textarea.composer-field")).toHaveValue("@开场.csv ")
   await expect(框(坞(page))).toHaveValue("@侧边.csv ")
+  await aligned()
+
+  await 坞(page).getByRole("button", { name: "不发这张：图.png" }).click()
+  await aligned()
+  await 坞(page).getByRole("button", { name: "不引用 侧边.csv" }).click()
+  await expect(rail).toBeEmpty()
+  await aligned()
+
+  await page.setViewportSize({ width: 1280, height: 530 })
+  const [mainCard, sideCard] = await geometry()
+  expect(mainCard).toEqual(sideCard)
+  expect(mainCard?.height).toBe(initial.height)
+
+  // 回到单栏，附件回到原卡，开场草稿和图片都还在。
+  await page.setViewportSize({ width: 1280, height: 808 })
+  await 坞(page).getByRole("button", { name: "从坞里拿下" }).click()
+  await expect(主区(page).locator(".composer-box .attached-one")).toHaveCount(1)
+  await expect(主区(page).locator(".composer-box .at-rail-row")).toHaveCount(1)
+  await expect(框(主区(page))).toHaveValue("@开场.csv ")
 })
