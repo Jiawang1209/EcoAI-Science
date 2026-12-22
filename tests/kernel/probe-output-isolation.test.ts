@@ -63,3 +63,38 @@ describe('内部探测输出隔离', () => {
     await h.ch.close()
   })
 })
+
+describe('探测的等待期限与关停', () => {
+  for (const fallback of [false, true]) {
+    const phase = fallback ? 'output' : 'reply'
+    it(phase + ' 超时只报告等待阶段，不丢出内部代码或自动重试', async () => {
+      vi.useFakeTimers()
+      const h = harness()
+      try {
+        await h.ready()
+        const report = vi.fn()
+        const result = h.ch.probe('private-expression', 25, report)
+        if (fallback) h.incoming('execute_reply', h.sent.at(-1)!.header.msg_id, { user_expressions: {} })
+        await vi.advanceTimersByTimeAsync(25)
+        expect(await result).toBeUndefined()
+        expect(report.mock.calls).toEqual([[phase + '-timeout']])
+        expect(h.sent.filter(m => m.header.msg_type === 'execute_request')).toHaveLength(fallback ? 2 : 1)
+      } finally { await h.ch.close(); vi.useRealTimers() }
+    })
+    it(phase + ' 通道关闭立即结束等待，释放定时器', async () => {
+      vi.useFakeTimers()
+      const h = harness()
+      try {
+        await h.ready()
+        const report = vi.fn()
+        const result = h.ch.probe('private-expression', 10000, report)
+        if (fallback) h.incoming('execute_reply', h.sent.at(-1)!.header.msg_id, { user_expressions: {} })
+        await vi.advanceTimersByTimeAsync(0)
+        await h.ch.close()
+        expect(vi.getTimerCount()).toBe(0)
+        expect(await result).toBeUndefined()
+        expect(report.mock.calls).toEqual([['closed']])
+      } finally { vi.useRealTimers() }
+    })
+  }
+})

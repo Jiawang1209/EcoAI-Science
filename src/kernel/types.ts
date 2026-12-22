@@ -94,7 +94,7 @@ export interface KernelChannel {
    *
    * @returns `text/plain` 形式的结果；拿不到就是 `undefined`（**缺就是缺**）
    */
-  probe(expression: string, timeoutMs?: number): Promise<string | undefined>
+  probe(expression: string, timeoutMs?: number, report?: (reason: ProbeFailure) => void): Promise<string | undefined>
   /**
    * 打断正在执行的那一段。**不杀内核。**
    *
@@ -135,3 +135,6 @@ export interface KernelConnectionInfo {
   control_port: number
   hb_port: number
 }
+
+/** Safe diagnostic only. Never pass the expression, kernel response or transport error to logs. */
+export type ProbeFailure = "reply-timeout" | "output-timeout" | "closed" | "transport" | "empty"

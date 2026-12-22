@@ -47,7 +47,7 @@ import {
   parseEnvironmentFor,
   type EnvironmentSnapshot,
 } from "../kernel/environment.js"
-import type { KernelChannel } from "../kernel/types.js"
+import type { KernelChannel, ProbeFailure } from "../kernel/types.js"
 import { UserFacingError } from "../errors.js"
 import type { AgentEvent, AgentRuntime, EventSink, SessionHandle, SessionId, SessionSpec } from "./types.js"
 
@@ -823,14 +823,25 @@ export class KernelRuntime implements AgentRuntime {
     // **不支持的语言就不假装有快照。** 空快照会被读成「这个环境什么都没有」
     if (!expr) return
     try {
-      const snap = parseEnvironmentFor(live.language, await live.channel.probe(expr))
-      if (!snap) {
-        console.error(`[环境快照] ${sessionId}：解析不出内核的回答，这个会话没有环境证据`)
-        return
+      const started = Date.now()
+      const reasons: Record<ProbeFailure, string> = {
+        "reply-timeout": "等待 execute_reply 超时",
+        "output-timeout": "等待内核输出结束超时",
+        closed: "内核通道已关闭",
+        transport: "探测请求失败",
+        empty: "内核未返回内容",
       }
-      // 会话可能在探测期间就没了——**别把快照挂到一个已经死掉的会话上**
+      let failure = reasons.empty
+      const answer = await live.channel.probe(expr, undefined, reason => { failure = reasons[reason] })
+      // 关闭或替换旧会话之后，迟到的结果和诊断都不属于新会话。
       const still = this.sessions.get(sessionId)
       if (still !== live) return
+      const snap = parseEnvironmentFor(live.language, answer)
+      if (!snap) {
+        const reason = answer === undefined ? failure : "解析不出内核的回答"
+        console.error(`[环境快照] ${sessionId}：${reason}（${Date.now() - started}ms），这个会话没有环境证据`)
+        return
+      }
       // 远端内核：同一个 conda env 搬到另一台服务器，是另一份快照（指纹里带上是哪台）
       if (still.远端?.connectionId) snap.where = { connectionId: still.远端.connectionId }
       still.environment = snap

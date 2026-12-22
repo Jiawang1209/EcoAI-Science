@@ -5,6 +5,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { KernelRuntime } from "../../src/runtime/kernel.js"
+import type { KernelChannel } from "../../src/kernel/types.js"
 import type { AgentEvent, SessionId } from "../../src/runtime/types.js"
 
 /**
@@ -14,7 +15,7 @@ import type { AgentEvent, SessionId } from "../../src/runtime/types.js"
  */
 afterEach(() => void vi.useRealTimers())
 
-function 假件(选: { 远端活着?: () => boolean; 心跳口慢?: boolean } = {}) {
+function 假件(选: { 远端活着?: () => boolean; 心跳口慢?: boolean; probe?: KernelChannel['probe'] } = {}) {
   const 日志: string[] = []
   /**
    * 一次 `attach` 一条通道，**各自记住自己那个「远端进程」句柄**。
@@ -27,8 +28,8 @@ function 假件(选: { 远端活着?: () => boolean; 心跳口慢?: boolean } = 
     on: () => () => {},
     execute: () => "m1",
     // 环境探测：回一份能解析的（Python 那条是 base64 的 JSON）
-    probe: async () =>
-      Buffer.from(JSON.stringify({ version: "3.12.0", executable: "/opt/conda/bin/python" })).toString("base64"),
+    probe: 选.probe ?? (async () =>
+      Buffer.from(JSON.stringify({ version: "3.12.0", executable: "/opt/conda/bin/python" })).toString("base64")),
     interrupt: () => {},
     close: async () => {
       // 与真 `close()` 同一个顺序：先杀进程（远端那条会走 SSH），再关 socket
@@ -232,6 +233,27 @@ describe("KernelRuntime · 远端", () => {
 
     放行?.(new Error("握手没回音"))
     await expect(起着).rejects.toThrow()
+  })
+
+  it.each(["reply-timeout", "invalid"] as const)("快照只探测一次，区分超时和无效内容 %s", async kind => {
+    const probe = vi.fn<KernelChannel["probe"]>(async (_expr, _timeout, report) => {
+      if (kind === "invalid") return "opaque-private-data"
+      report?.("reply-timeout")
+      return undefined
+    })
+    const { 远端, executor } = 假件({ probe })
+    const rt = new KernelRuntime({ 远端: 远端 as never })
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+    try {
+      await rt.start(spec(executor) as never)
+      expect(await rt.waitForEnvironment("c1::python" as SessionId)).toBeUndefined()
+      expect(probe).toHaveBeenCalledTimes(1)
+      expect(log).toHaveBeenCalledWith(expect.stringContaining(kind === "invalid" ? "解析不出" : "等待 execute_reply 超时"))
+      expect(JSON.stringify(log.mock.calls)).not.toContain("opaque-private-data")
+    } finally {
+      log.mockRestore()
+      await rt.连接断了("conn-1")
+    }
   })
 
   it("环境快照带 where.connectionId —— 同一个 conda env 搬到另一台是另一份快照", async () => {

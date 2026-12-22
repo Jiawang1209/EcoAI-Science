@@ -52,6 +52,7 @@ import type {
   JupyterMessage,
   KernelChannel,
   KernelConnectionInfo,
+  ProbeFailure,
   Provenance,
   TaggedMessage,
   Unsubscribe,
@@ -246,21 +247,35 @@ export function createKernelChannel(opts: KernelChannelOptions): KernelChannel &
   }
 
   /** 等一条以 `parentId` 为父的消息 */
-  const waitFor = (parentId: string, replyType: string, timeoutMs: number, parents?: ReadonlySet<string>): Promise<TaggedMessage> =>
+  const pendingProbes = new Set<() => void>()
+  class ReplyTimeout extends Error {}
+
+  const waitFor = (parentId: string, replyType: string, timeoutMs: number, dispatch: () => void, parents?: ReadonlySet<string>): Promise<TaggedMessage> =>
     new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        off()
-        // **超时要说清等的是什么**，「超时」两个字帮不上任何人
-        reject(new Error(`等 ${replyType}（父消息 ${parentId}）超过 ${timeoutMs}ms 没有回音`))
-      }, timeoutMs)
-      const off = on(replyType, (m) => {
-        // **按 parent_header 配对，不按顺序**——并发请求时顺序会乱
-        const id = m.message.parent_header?.msg_id
-        if (id !== parentId && (!id || !parents?.has(id))) return
+      const internal = isInternal(parentId)
+      const cleanup = () => {
         clearTimeout(timer)
         off()
+        pendingProbes.delete(cancel)
+      }
+      const cancel = () => {
+        cleanup()
+        reject(new Error("内核通道已关闭"))
+      }
+      const timer = setTimeout(() => {
+        cleanup()
+        reject(new ReplyTimeout(`等 ${replyType}（父消息 ${parentId}）超过 ${timeoutMs}ms 没有回音`))
+      }, timeoutMs)
+      const off = on(replyType, (m) => {
+        // 按 parent_header 配对，并发请求的回复可能乱序。
+        const id = m.message.parent_header?.msg_id
+        if (id !== parentId && (!id || !parents?.has(id))) return
+        cleanup()
         resolve(m)
-      }, isInternal(parentId))
+      }, internal)
+      if (internal) pendingProbes.add(cancel)
+      // Register before dispatch, but also release the waiter if sending throws.
+      try { dispatch() } catch (error) { cleanup(); reject(error) }
     })
 
   const request = (
@@ -270,9 +285,7 @@ export function createKernelChannel(opts: KernelChannelOptions): KernelChannel &
     const replyType = o.replyType ?? defaultReplyType(message.header.msg_type)
     const timeoutMs = o.timeoutMs ?? DEFAULT_HANDSHAKE_TIMEOUT
     // **先挂监听再发**：回复可能比 await 更快到
-    const waiting = waitFor(message.header.msg_id, replyType, timeoutMs)
-    send(message)
-    return waiting
+    return waitFor(message.header.msg_id, replyType, timeoutMs, () => send(message))
   }
 
   /** iopub 还没证明活着时那根重问的定时器。**关通道要清掉它** */
@@ -360,9 +373,7 @@ export function createKernelChannel(opts: KernelChannelOptions): KernelChannel &
         const iopub活着 = 等iopub出过一声(timeoutMs)
         // **先兜一下**：shell 那边先失败时下面的 `await` 走不到，它就成了没人接的 rejection
         void iopub活着.catch(() => {})
-        const waiting = waitFor(opts.handshake.header.msg_id, "kernel_info_reply", timeoutMs, handshakeIds)
-        rawSend(opts.handshake)
-        await waiting
+        await waitFor(opts.handshake.header.msg_id, "kernel_info_reply", timeoutMs, () => rawSend(opts.handshake), handshakeIds)
         await iopub活着
         handshaked = true
         // **补发攒下的**，顺序保持不变
@@ -381,7 +392,7 @@ export function createKernelChannel(opts: KernelChannelOptions): KernelChannel &
    * **失败不抛**：变量面板取不到值时该显示「取不到」，
    * 而不是让整个界面炸掉——它只是一个观察窗，不是主路径。
    */
-  const probe = async (expression: string, timeoutMs = 10_000): Promise<string | undefined> => {
+  const probe = async (expression: string, timeoutMs = 10_000, report?: (reason: ProbeFailure) => void): Promise<string | undefined> => {
     try {
       /**
        * **两条路，因为内核的能力不一样。**
@@ -396,7 +407,7 @@ export function createKernelChannel(opts: KernelChannelOptions): KernelChannel &
        * 换的只是取回结果的通道，而「不弄脏 Console」这条保证一样成立。
        */
       // 已知不支持就直接走退路，不再白跑一次
-      if (userExprWorks === false) return await probeViaExecute(expression, timeoutMs)
+      if (userExprWorks === false) return await probeViaExecute(expression, timeoutMs, report)
 
       const viaUserExpr = internalRequest(opts.makeExecute("", {
         silent: true,
@@ -414,14 +425,15 @@ export function createKernelChannel(opts: KernelChannelOptions): KernelChannel &
         }
       }
       userExprWorks = false
-      return await probeViaExecute(expression, timeoutMs)
-    } catch {
+      return await probeViaExecute(expression, timeoutMs, report)
+    } catch (error) {
+      report?.(closed ? "closed" : error instanceof ReplyTimeout ? "reply-timeout" : "transport")
       return undefined
     }
   }
 
   /** 退路：普通执行 + 私下收 iopub，内部身份保证输出不外发。 */
-  const probeViaExecute = (expression: string, timeoutMs: number): Promise<string | undefined> =>
+  const probeViaExecute = (expression: string, timeoutMs: number, report?: (reason: ProbeFailure) => void): Promise<string | undefined> =>
     new Promise((resolve) => {
       const msg = internalRequest(opts.makeExecute(expression, { store_history: false }))
       const id = msg.header.msg_id
@@ -442,16 +454,20 @@ export function createKernelChannel(opts: KernelChannelOptions): KernelChannel &
       }
       /** 只收一次；消息身份屏蔽独立于收集器的生命周期。 */
       const sub2 = opts.channel.subscribe(collect)
-      const timer = setTimeout(() => done(undefined), timeoutMs)
+      const cancel = () => done(undefined, "closed")
+      pendingProbes.add(cancel)
+      const timer = setTimeout(() => done(undefined, "output-timeout"), timeoutMs)
       let settled = false
-      function done(v: string | undefined): void {
+      function done(v: string | undefined, reason: ProbeFailure = "empty"): void {
         if (settled) return
         settled = true
         clearTimeout(timer)
+        pendingProbes.delete(cancel)
         sub2.unsubscribe()
         resolve(v)
+        if (v === undefined) report?.(reason)
       }
-      send(msg)
+      try { send(msg) } catch { done(undefined, closed ? "closed" : "transport") }
     })
 
   /** 执行一段代码。**消息在这里造**——见 `types.ts` 里那段说明 */
@@ -517,6 +533,7 @@ export function createKernelChannel(opts: KernelChannelOptions): KernelChannel &
     重问iopub = undefined
     if (closed) return
     closed = true
+    for (const cancel of pendingProbes) cancel()
     /**
      * **顺序在这里，别动。**
      *   ① 先停内核进程——它还活着的话，socket 关掉会让它对着断口写
