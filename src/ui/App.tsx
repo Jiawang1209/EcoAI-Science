@@ -7650,7 +7650,7 @@ export function App({ client: injected }: { client?: WorkbenchClient }) {
                 canLocateTool={id => 主槽.$items.get().some(item => item.type === 'tool' && item.id === id)}
                 onTool={id => {
                   if (!主槽.$items.get().some(item => item.type === 'tool' && item.id === id)) return
-                  设跳到({ sessionId: session.sessionId, itemId: id, nth: 0, 词们: [], 起: 0 })
+                  设跳到({ sessionId: session.sessionId, itemId: id, nth: 0, 词们: [], 起: Date.now() })
                 }}
               />
             ) : rightDockTenant === "artifacts" ? (

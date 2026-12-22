@@ -6889,7 +6889,7 @@ function CellNoteRow({ item }: { item: Extract<TranscriptItem, { type: "cell" }>
   const 有更多 = 首行索引 >= 0 && 首行索引 < 代码行.length - 1
   const 语言名 = item.language === "R" ? "R" : "Python"
   return (
-    <div className="turn-cellnote" data-cell-id={item.id}>
+    <div className="turn-cellnote" data-item-id={item.id} data-cell-id={item.id}>
       {tf("你在 {0} 内核里跑了", 语言名)}{" "}
       <code>
         {首行}
@@ -6962,7 +6962,7 @@ export function KernelOutputRow({
 
   if (o.kind === "stream") {
     return (
-      <div className={`kout kout-${o.stream}${stale ? " kout-is-stale" : ""}`}>
+      <div data-item-id={item.id} className={`kout kout-${o.stream}${stale ? " kout-is-stale" : ""}`}>
         {mark}
         {/* stdout / stderr 里也会有颜色码（tqdm、warnings、R 的 message）——同一个解析器 */}
         <pre className="kout-text">
@@ -6981,12 +6981,12 @@ export function KernelOutputRow({
   }
 
   if (o.kind === "error") {
-    return <KernelErrorBlock o={o} stale={stale} mark={mark} interrupted={interrupted === true} />
+    return <KernelErrorBlock itemId={item.id} o={o} stale={stale} mark={mark} interrupted={interrupted === true} />
   }
 
   // result / display：按 mime 画
   return (
-    <div className={`kout kout-rich${stale ? " kout-is-stale" : ""}`}>
+    <div data-item-id={item.id} className={`kout kout-rich${stale ? " kout-is-stale" : ""}`}>
       {mark}
       {o.tooLarge ? (
         /* **不渲染，但要说清它有多大**——界面卡死比「这张图没显示」难查得多 */
@@ -7023,11 +7023,13 @@ export function KernelOutputRow({
  *   真报错照旧红。
  */
 function KernelErrorBlock({
+  itemId,
   o,
   stale,
   mark,
   interrupted,
 }: {
+  itemId: string
   o: Extract<Extract<TranscriptItem, { type: "kernelOutput" }>["output"], { kind: "error" }>
   stale: boolean
   mark: React.ReactNode
@@ -7041,7 +7043,7 @@ function KernelErrorBlock({
   const 有细节 = o.traceback.length > 0
   const 类 = `kout kout-error${停下的 ? " kout-interrupted" : ""}${open ? " open" : ""}${stale ? " kout-is-stale" : ""}`
   return (
-    <div className={类} data-interrupted={停下的 ? "true" : undefined}>
+    <div data-item-id={itemId} className={类} data-interrupted={停下的 ? "true" : undefined}>
       {mark}
       {有细节 ? (
         <Button

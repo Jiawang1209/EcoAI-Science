@@ -67,6 +67,10 @@ describe("取片段", () => {
 
 describe("定位命中（界面跳过去用）", () => {
   const 条们 = [话("a1", "user", "先读数据"), 话("a2", "user", "Cox 回归"), 工具("t9", "bash", { command: "echo cox" }), 话("a3", "agent", "cox 做完了")]
+  it("按执行记录的标识直接定位，空关键词不能回退到同序号的别条记录", () => {
+    expect(定位命中(条们, { itemId: "t9", nth: 0, 词们: [] })).toBe("t9")
+    expect(定位命中(条们, { itemId: "missing", nth: 0, 词们: [] })).toBeUndefined()
+  })
   it("先按 id：id 对得上、那条也确实命中 → 就是它", () => {
     expect(定位命中(条们, { itemId: "t9", nth: 0, 词们: ["cox"] })).toBe("t9")
   })

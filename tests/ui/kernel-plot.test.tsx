@@ -332,3 +332,12 @@ it('locates the selection in its historical source without changing or rerunning
   expect(store.$documents.get()[id]?.text).toBe('# newer draft')
   expect(run).toHaveBeenCalledOnce()
 })
+
+it('exposes stable conversation destinations for figure, stream and error outputs', () => {
+  const items: Cell['outputs'] = [rich('figure'),
+    { type: 'kernelOutput', id: 'stream', kernelInstanceId: 'k', kernelRevision: 1, output: { kind: 'stream', stream: 'stdout', text: '42' } },
+    { type: 'kernelOutput', id: 'error', kernelInstanceId: 'k', kernelRevision: 1, output: { kind: 'error', ename: 'Error', evalue: 'oops', traceback: [] } },
+  ]
+  const panel = render(<>{items.map(item => <KernelOutputRow key={item.id} item={item} />)}</>)
+  expect(Array.from(panel.container.querySelectorAll('.kout'), el => el.getAttribute('data-item-id'))).toEqual(['figure', 'stream', 'error'])
+})

@@ -168,6 +168,9 @@ export function 定位命中(
   目标: Pick<跳转目标, "itemId" | "nth" | "词们">,
 ): string | undefined {
   const 按id = items.find((x) => x.id === 目标.itemId)
+  // Run and tool links have an exact destination, without search terms.
+  // A missing id must never select a different execution by ordinal.
+  if (!目标.词们.length) return 按id?.id
   if (按id && 命中(按id, 目标.词们)) return 按id.id
   let 第 = 0
   for (const x of items) {
