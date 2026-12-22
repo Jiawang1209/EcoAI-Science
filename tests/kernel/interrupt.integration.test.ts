@@ -35,19 +35,28 @@ const KERNELS = [
   {
     name: "dawn-spike",
     语言: "Python",
-    死循环: "import time\nwhile True:\n    time.sleep(0.05)",
+    死循环: "import time\nprint('LOOP_STARTED', flush=True)\nwhile True:\n    time.sleep(0.05)",
     算一道: "print('ALIVE', 40 + 2)",
   },
   {
     name: "ir",
     语言: "R",
-    死循环: "while (TRUE) { Sys.sleep(0.05) }",
+    死循环: "cat('LOOP_STARTED\\n'); flush.console(); while (TRUE) { Sys.sleep(0.05) }",
     算一道: "cat('ALIVE', 40 + 2, '\\n')",
   },
 ] as const
 
 const req = (code: string): JupyterMessage => executeRequest(code) as unknown as JupyterMessage
-const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
+async function within<T>(promise: Promise<T>, ms: number, reason: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([promise, new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(reason)), ms)
+    })])
+  } finally {
+    clearTimeout(timer)
+  }
+}
 
 for (const k of KERNELS) {
   describe(`${k.语言}（${k.name}）`, () => {
@@ -65,17 +74,24 @@ for (const k of KERNELS) {
               res(String(m.message.content.status))
             })
           })
+          // Only signal a kernel that has actually entered this request.
+          // Kernel readiness alone does not prove that user code is running.
+          const started = new Promise<void>(resolve => {
+            let text = ""
+            const off = ch.on("stream", ({ message }) => {
+              if (message.parent_header?.msg_id !== loop.header.msg_id) return
+              text += String(message.content.text ?? "")
+              if (!text.includes("LOOP_STARTED")) return
+              off()
+              resolve()
+            })
+          })
           ch.send(loop)
-          await sleep(1500) // 让它真的跑起来，否则打断的是一个还没开始的东西
+          await within(started, 30_000, "长任务没有发出启动标记，尚未发送中断")
 
-          // ② 打断
+          // ② Python 可以返回 error，R 可以返回 abort。两者都必须收口。
           ch.interrupt()
-          const status = await Promise.race([
-            收口,
-            sleep(30_000).then(() => "（30s 内没有收到 execute_reply）"),
-          ])
-          // **status 只作诊断**：Python 是 error、R 是 abort，两个都合法
-          expect(status, "中断之后那一轮必须收口").not.toContain("没有收到")
+          await within(收口, 30_000, "中断之后 30s 内没有收到 execute_reply")
 
           // ③ **判据在这里**：再算一道题
           const 算 = req(k.算一道)
@@ -91,12 +107,7 @@ for (const k of KERNELS) {
             })
           })
           const reply = await ch.request(算, { timeoutMs: 30_000 })
-          await Promise.race([
-            出来了,
-            sleep(20_000).then(() => {
-              throw new Error(`中断之后内核没有再输出。收到的是 ${JSON.stringify(out)}`)
-            }),
-          ])
+          await within(出来了, 20_000, "中断之后内核没有再输出 ALIVE")
           expect(out).toMatch(/ALIVE\s*42/)
           expect(reply.message.content.status, "中断之后这一轮必须是成功的").toBe("ok")
 
