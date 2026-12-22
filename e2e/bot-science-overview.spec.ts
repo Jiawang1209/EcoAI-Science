@@ -14,7 +14,7 @@ test('real Bot science overview shows blocked numeric proof then historical reus
   return created.sort()
  })
  await 进坞(page,'Bot');await expect(page.locator('.bot-list li')).toHaveCount(3)
- const main=page.locator('main.main'),dock=page.locator('aside.right-dock'),box=main.getByPlaceholder(/输入问题/),send=main.getByRole('button',{name:'发送',exact:true})
+ const main=page.locator('main.main'),dock=page.locator('aside.right-dock'),box=main.locator('textarea.composer-field'),send=main.getByRole('button',{name:'发送',exact:true})
  await box.fill('科研批量验收：用专业 Bot 处理样地 A 和 B，结果须由宿主独立核验。');await send.click()
  await expect.poll(()=>readTeam()?.team.scienceBatch?.status,{timeout:45000}).toBe('blocked')
  await expect(send).toBeEnabled()
