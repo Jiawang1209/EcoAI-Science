@@ -55,24 +55,27 @@ test("pill 显示当前模型，且能列出同 provider 的其它模型", async
 })
 
 test("**换完之后，下一次请求真的打到新模型**", async ({ dawn }) => {
-  const { page, requests } = dawn
+  const { page, chatRequests } = dawn
   await start(page)
 
   await page.getByPlaceholder(/输入问题/).fill("第一句")
   await page.getByRole("button", { name: "发送", exact: true }).click()
   await expect(page.getByText(/假模型已应答/).last()).toBeVisible()
-  expect(modelsUsed(requests as never)).toEqual([A])
+  await expect(page.locator(".composer-field").first()).toHaveAttribute("data-ghost", "true")
+  expect(dawn.requests.length).toBeGreaterThan(chatRequests.length)
+  expect(modelsUsed(chatRequests as never)).toEqual([A])
 
   await page.locator(".composer .model-pill").getByRole("button").click()
   await page.getByRole("menuitem", { name: new RegExp(B) }).click()
   await expect(page.locator(".composer .model-pill")).toContainText(B)
 
-  await page.getByPlaceholder(/输入问题/).fill("第二句")
+  await page.locator("main.main textarea.composer-field").fill("第二句")
   await page.getByRole("button", { name: "发送", exact: true }).click()
   await expect(page.getByText(/假模型已应答/).nth(1)).toBeVisible()
 
   // **这一行才是 U2 的验收。** 界面说换了不算，后端收到的模型名说了算
-  expect(modelsUsed(requests as never)).toEqual([A, B])
+  expect(modelsUsed(chatRequests as never)).toEqual([A, B])
+  await expect(page.locator(".response-model")).toHaveText([A, B])
 })
 
 /**
