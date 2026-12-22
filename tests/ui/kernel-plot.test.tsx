@@ -290,3 +290,45 @@ it('keeps the result panel attachment in the context menu without removing the e
   fireEvent.click(screen.getByRole('button', { name: '添加到对话' }))
   expect(plot).toHaveBeenCalledTimes(2)
 })
+
+it('compares two distinct outputs, keeps each attachment identity, and clears a removed pin', () => {
+  const plot = vi.fn()
+  const first = cell('first', 1, [rich('a')])
+  const second = cell('second', 2, [rich('b', 'image/png', 'bmV3')])
+  const view = (cells: Cell[]) => <KernelResultReferenceContext.Provider value={{ plot, text: vi.fn() }}>
+    <KernelPlotGallery cells={cells} resultPanel />
+  </KernelResultReferenceContext.Provider>
+  const panel = render(view([first, second]))
+  const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+  click('固定此图以对照')
+  expect(screen.getAllByRole('img')).toHaveLength(1)
+  click('上一张图')
+  expect(screen.getAllByRole('img')).toHaveLength(2)
+  for (const image of screen.getAllByRole('img')) {
+    fireEvent.contextMenu(image)
+    fireEvent.click(screen.getByRole('menuitem', { name: '添加到对话' }))
+  }
+  expect(plot).toHaveBeenNthCalledWith(1, expect.objectContaining({ cellId: 'first', outputId: 'a' }))
+  expect(plot).toHaveBeenNthCalledWith(2, expect.objectContaining({ cellId: 'second', outputId: 'b' }))
+  click('结束图形对照')
+  expect(screen.getAllByRole('img')).toHaveLength(1)
+  click('固定此图以对照')
+  panel.rerender(view([second]))
+  panel.rerender(view([first, second]))
+  expect(screen.getByRole('button', { name: '固定此图以对照' })).toBeTruthy()
+})
+
+it('locates the selection in its historical source without changing or rerunning a newer draft', async () => {
+  const { store, id, run } = setup()
+  const text = '# original\nplot(1)'
+  store.edit(id, text)
+  await store.run(id, { from: 11, to: text.length, text: 'plot(1)', fromLine: 2 })
+  store.edit(id, '# newer draft')
+  render(<CodeEditorPanel store={store} scopeKey="s" cells={[cell('latest', 1, [rich('a')])]} onClose={() => {}} />)
+  const locate = vi.spyOn(store, 'openExecutionSource')
+  fireEvent.click(screen.getByRole('button', { name: '定位绘图片段' }))
+  expect(locate).toHaveBeenCalledOnce()
+  expect(store.current('s')?.text).toBe(text)
+  expect(store.$documents.get()[id]?.text).toBe('# newer draft')
+  expect(run).toHaveBeenCalledOnce()
+})

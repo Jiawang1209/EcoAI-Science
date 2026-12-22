@@ -1041,7 +1041,11 @@ export function CodeEditorPanel({ store, scopeKey, cells, onClose, onAsk, onQuot
         disabled={step.failed || step.stale || doc.saving || doc.running || doc.text !== doc.savedText || doc.version !== step.version} />}
       <ScriptExecutionHistory key={doc.id} store={store} documentId={doc.id} cells={cells} />
       {!doc.lastRun ? <p className="hint">{t("运行后在这里查看输出")}</p> : null}
-      <KernelPlotGallery key={scopeKey} cells={cells} />
+      <KernelPlotGallery key={scopeKey} cells={cells} onLocate={source => {
+        if (currentScope.current !== scopeKey) return
+        setTool(undefined)
+        store.openExecutionSource(doc.scope, source)
+      }} />
       {cell?.progress?.mode === "script" && <p className="hint">{t("独立 Python 脚本输出")}</p>}
       {cell?.outputs.filter(output => !isKernelPlotOutput(output)).map(output => <KernelOutputRow key={output.id} item={output} interrupted={cell.interrupted === true} />)}
       {runtimeRevision && runtimeIssue && language && cell && kernelObjects ? <ScriptRuntimeNameHints
