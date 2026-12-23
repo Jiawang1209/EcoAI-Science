@@ -63,7 +63,14 @@ for (const language of ['python', 'R'] as const) {
     await composer.fill('')
     await open(name)
     await item('运行统计摘要').click()
-    await expect(page.locator('.turns .kout-text').last()).toContainText('biomass')
+    const summary = page.locator('.turns .kernel-text-fold').filter({
+      has: page.getByRole('button', { name: (language === 'R' ? 'R' : 'Python') + ' 内核输出', exact: true }),
+    }).last()
+    const toggle = summary.getByRole('button', { expanded: false })
+    await expect(toggle).toBeVisible()
+    await expect(summary.locator('.kout-text')).toHaveCount(0)
+    await toggle.click()
+    await expect(summary.locator('.kernel-text-body')).toContainText('biomass')
 
     // Summary output may stream before the kernel is idle and its revision is available.
     const readGuard = () => page.evaluate(async args => {
