@@ -2338,6 +2338,7 @@ export const EN: Readonly<Record<string, string>> = {
   "步骤未完成，已停止后续更新": "Step incomplete. Stopped dependent updates.",
   "更新受影响的步骤": "Update affected steps",
   "正在更新步骤…": "Updating steps…",
+  "内核输出": "Kernel output",
   "{0} 内核输出": "{0} kernel output",
   "取消": "Cancel",
   "会停掉它的进程，并删掉这个会话与它的对话记录。":

@@ -43,7 +43,15 @@ for (const language of ['R', 'python'] as const) {
       await expect.poll(requests, { timeout: 20000 }).toContain('缺失标记 1')
       await expect.poll(requests, { timeout: 15000 }).toContain('未重复执行')
       await expect.poll(requests, { timeout: 15000 }).toContain('计划步骤已执行完毕')
-      await expect(page.locator('.conversation .kout-text').last()).toContainText('42', { timeout: 15000 })
+      const chat = page.locator('.conversation')
+      await expect(chat.locator('.kout-text')).toHaveCount(0)
+      const processView = chat.locator('.response-process').last()
+      await processView.locator('.response-process-head').click()
+      await processView.locator('.response-phase-head').last().click()
+      const run = processView.locator('[data-tool-name="run_code"]').last()
+      await run.locator('.tool-head').click()
+      await expect(run.locator('.kout-text').last()).toContainText('42')
+      await expect(run.getByRole('button', { name: '输出操作', exact: true }).last()).toBeVisible()
       const read = (path: string) => readFileSync(join(dawn.workspace, path), "utf8")
       const report = "results/reports/分析总报告.md"
       expect(existsSync(join(dawn.workspace, report))).toBe(false)
@@ -63,3 +71,37 @@ for (const language of ['R', 'python'] as const) {
     })
   })
 }
+
+test.describe('failed analysis with streamed output', () => {
+  test.use({ dawnOptions: {
+    realKernels: true,
+    toolCall: { toolName: 'run_code', args: {
+      language: 'python',
+      code: 'for i in range(12): print(f"S{i+1:02}    {18+i:.1f}")\nraise AttributeError("Legend has no attribute set_fontsize")',
+      description: '输出样地表格',
+    } },
+    reply: '已输出 12 行，设置图例字号时出错。',
+  } })
+  test('keeps failures visible and exports available from the grouped table', async ({ dawn }) => {
+    const { page } = dawn
+    const path = process.env.DAWN_TEST_PYTHON
+    test.skip(!path, '需要本机 Python 内核')
+    expect((await page.evaluate(path => window.dawn!.invoke('setInterpreter', { language: 'python', path }), path!)).ok).toBe(true)
+    await 在项目里开会话(page)
+    const chat = page.locator('.conversation')
+    const input = chat.locator('.composer textarea')
+    await input.fill('用 Python 输出样地表格')
+    await input.press('Enter')
+    await expect(chat.locator('.kout-ename')).toContainText('set_fontsize')
+    await expect(chat.getByText(/已输出 12 行/)).toBeVisible()
+    await expect(chat.locator('.kout-text')).toHaveCount(0)
+    await expect(chat.getByRole('button', {name: 'AI 修复', exact: true})).toBeVisible()
+    await chat.locator('.response-process-head').click()
+    await chat.locator('.response-phase-head').click()
+    const run = chat.locator('[data-tool-name="run_code"]')
+    await run.locator('.tool-head').click()
+    await expect(run.locator('.kout-text').last()).toContainText('S12')
+    await run.getByRole('button', { name: '输出操作', exact: true }).last().click()
+    await expect(page.getByRole('menuitem', {name: '导出当前输出'})).toBeVisible()
+  })
+})
