@@ -14,6 +14,7 @@ import { loadLang } from "./i18n/index.js"
 import { 装上补丢掉的抬起 } from "./mouse-stuck.js"
 import { 装上输入诊断, 输入诊断开着吗 } from "./ime-trace.js"
 import "./styles.css"
+import "./preview-surfaces.css"
 import "./agent-surfaces.css"
 import "./workbench-surfaces.css"
 
