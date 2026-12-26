@@ -1,3 +1,4 @@
+import { CodeLines } from "./code-lines.js"
 import { EditorSelection, EditorState } from '@codemirror/state'
 import { useEffect, useRef, useState } from 'react'
 import type { KernelVariableContext } from '../protocol/kernel-variable-context.js'
@@ -197,7 +198,7 @@ export function ChatResultRepair({ cell, port }: { cell: ExecutionCell; port: Ch
     </div>
     {proposal ? <details className="chat-repair-preview" open={!applied}>
       <summary>{t('查看修复片段')}</summary>
-      <pre>{proposal.selection.text}</pre>
+      <pre data-wrap="true"><code><CodeLines text={proposal.selection.text} /></code></pre>
     </details> : null}
     {notice ? <p className="hint" role="status">{notice}</p> : null}
   </div>

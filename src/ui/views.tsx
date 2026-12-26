@@ -106,6 +106,7 @@ export type { 会话额外动作 } from "./session-menu-items.js"
 import { $待批准的会话, $跑着的会话, $未读, $projects, 是散的任务 } from "./state/catalog.js"
 import { 读收起的组, 记收起的组, 读项目展开, 记项目展开 } from "./state/sidebar.js"
 import { AgentMarkdown, ChatResultImages } from "./markdown.js"
+import { CodeLines, ScriptSnapshot } from "./code-lines.js"
 import { AnsiText } from "./ansi-text.js"
 import { stripAnsi } from "./ansi.js"
 import { 消息网页卡 } from "./web.js"
@@ -6624,7 +6625,7 @@ function TranscriptRowImpl({
         </ChatResultImages.Provider>
         {linkedPrompt ? <details className="linked-script-snapshot">
           <summary aria-label={tf("本轮脚本快照：{0}", linkedPrompt.label)}>{tf("本轮脚本快照：{0}", linkedPrompt.label.split(/[\\/]/).pop() || linkedPrompt.label)}</summary>
-          <pre>{linkedPrompt.context}</pre>
+          <ScriptSnapshot text={linkedPrompt.context} />
         </details> : null}
         {/**
           * **消息底下那张「网页预览」卡**（批 2，形状照作者的截图）。
@@ -7041,6 +7042,30 @@ const TOOL_RESULT_HEAD_LINES = 12
 /** 入参摘要的字符上界 */
 const TOOL_INPUT_MAX = 200
 
+/** 仅在展开后拆分脚本与其他参数，命令输出和报错沿用原文。 */
+function ToolInput({ item, summary }: {
+  item: Extract<TranscriptItem, { type: "tool" }>
+  summary: ReturnType<typeof summarize>
+}) {
+  let details = summary
+  let script: string | undefined
+  if (processToolCommand(item) !== undefined) {
+    script = summary.text
+    details = { text: "", truncated: summary.truncated }
+  } else if (item.name === "run_code" && item.input && typeof item.input === "object" && "code" in item.input) {
+    const { code, ...params } = item.input
+    if (typeof code === "string" && code) {
+      script = code
+      details = summarize(Object.keys(params).length ? params : undefined)
+    }
+  }
+  return <>
+    {details.text ? <pre className="tool-input">{details.text}</pre> : null}
+    {details.truncated ? <span className="hint">{t("入参已截断")}</span> : null}
+    {script ? <pre className="tool-input tool-script" data-wrap="true"><code><CodeLines text={script} /></code></pre> : null}
+  </>
+}
+
 /**
  * 状态的**文字**标签。
  *
@@ -7280,8 +7305,7 @@ export function ToolRow({
         <div className="tool-body">
           {skillRead ? <SkillReadDetails receipt={skillRead} /> : null}
           {summary ? <p className="hint">{item.name}</p> : null}
-          {rawInput.text ? <pre className="tool-input">{rawInput.text}</pre> : null}
-          {rawInput.truncated ? <span className="hint">{t("入参已截断")}</span> : null}
+          <ToolInput item={item} summary={rawInput} />
 
           {item.resultTruncated ? (
             <p className="hint tool-spill">

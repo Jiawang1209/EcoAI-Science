@@ -34,22 +34,49 @@ test('word wrap fits long script lines and can be toggled without editing the sc
   await page.setViewportSize({ width: 1080, height: 900 })
   const pane = page.getByRole('region', { name: '代码编辑区', exact: true })
   const editor = pane.getByRole('textbox', { name: '脚本代码编辑器', exact: true })
-  const text = 'label = "' + 'a long scientific plot label '.repeat(15) + '"\nprint(label)'
+  const text = 'label = "' + 'a long scientific plot label '.repeat(15) + '"\n\nprint(label)'
   await replaceEditorSource(editor, text)
-  const toggle = pane.getByRole('button', { name: '自动换行', exact: true })
+  // CodeMirror also keeps a hidden measuring row in its gutter.
+  const numbers = pane.locator('.cm-lineNumbers .cm-gutterElement:visible')
+  const scroller = pane.locator('.cm-scroller')
+  const checkLineNumbers = async () => {
+    await expect(numbers).toHaveText(['1', '2', '3'])
+    await expect.poll(() => numbers.evaluateAll(labels => {
+      const lines = labels[0]?.closest('.cm-editor')?.querySelectorAll('.cm-line')
+      return lines?.length === labels.length && labels.every((label, i) =>
+        Math.abs(label.getBoundingClientRect().top - lines[i]!.getBoundingClientRect().top) < 1)
+    })).toBe(true)
+  }
+  const toggle = pane.getByRole('button', { name: '自动换行', exact: true, includeHidden: true })
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
   const lineHeight = () => pane.locator('.cm-line').first().evaluate(el => el.getBoundingClientRect().height)
-  const horizontalOverflow = () => pane.locator('.cm-scroller').evaluate(el => el.scrollWidth > el.clientWidth + 1)
+  const horizontalOverflow = () => scroller.evaluate(el => el.scrollWidth > el.clientWidth + 1)
   const source = () => pane.locator('.cm-content').evaluate(el => {
     const node = el as HTMLElement & { cmTile: { root: { view: { state: { sliceDoc(): string } } } } }
     return node.cmTile.root.view.state.sliceDoc()
   })
   await expect.poll(lineHeight).toBeGreaterThan(60)
   await expect.poll(horizontalOverflow).toBe(false)
+  await checkLineNumbers()
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-pressed', 'false')
   await expect.poll(lineHeight).toBeLessThan(40)
   await expect.poll(horizontalOverflow).toBe(true)
+  await checkLineNumbers()
+  const gutter = pane.locator('.cm-gutters')
+  const initialLeft = (await gutter.boundingBox())!.x
+  const lightColor = await gutter.evaluate(el => getComputedStyle(el).color)
+  await scroller.evaluate(el => { el.scrollLeft = el.scrollWidth })
+  await expect.poll(() => scroller.evaluate(el => el.scrollLeft)).toBeGreaterThan(0)
+  expect((await gutter.boundingBox())!.x).toBeCloseTo(initialLeft, 0)
+  await page.evaluate(() => document.documentElement.classList.replace('dawn-light', 'dawn-dark'))
+  await expect(gutter).not.toHaveCSS('color', lightColor)
+  await checkLineNumbers()
+  await numbers.last().click()
+  await expect.poll(() => page.evaluate(() => document.getSelection()?.toString())).toBe('print(label)')
+  await numbers.first().click({ modifiers: ['Shift'] })
+  await expect.poll(() => page.evaluate(() => document.getSelection()?.toString())).toBe(text.slice(0, text.indexOf('print(label)')))
+  await page.evaluate(() => document.documentElement.classList.replace('dawn-dark', 'dawn-light'))
   expect(await source()).toBe(text)
 
   await pane.getByRole('button', { name: '收起代码编辑区', exact: true }).click()
@@ -58,6 +85,7 @@ test('word wrap fits long script lines and can be toggled without editing the sc
   expect(await source()).toBe(text)
   await toggle.click()
   await expect.poll(horizontalOverflow).toBe(false)
+  await checkLineNumbers()
   expect(await source()).toBe(text)
   const controlsFit = await pane.locator('.code-editor-actions').evaluate(el => {
     const bounds = el.getBoundingClientRect()

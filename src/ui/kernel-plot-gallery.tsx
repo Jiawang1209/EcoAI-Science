@@ -1,5 +1,6 @@
 import { useStore } from '@nanostores/react'
 import { useEffect, useMemo, useState } from 'react'
+import { CodeLines } from './code-lines.js'
 import { Button } from './primitives.js'
 import { KernelPlotImage } from './kernel-plot-image.js'
 import { collectKernelPlots } from './kernel-plot-model.js'
@@ -66,6 +67,6 @@ export function KernelPlotGallery({ cells, resultPanel = false, onLocate }: {
         {comparison ? t("结束图形对照") : t("固定此图以对照")}
       </Button>}
     </div> : null}
-    {plot.code ? <details className="kernel-plot-code"><summary>{t("查看绘图代码")}</summary><pre>{plot.code}</pre></details> : null}
+    {plot.code ? <details className="kernel-plot-code"><summary>{t("查看绘图代码")}</summary><pre data-wrap="true"><code><CodeLines text={plot.code} /></code></pre></details> : null}
   </section>
 }

@@ -163,7 +163,17 @@ function CodeInput({ document, store, wordWrap, editorZoom, onSave, onRun, onCom
             (language !== 'python' && language !== 'R') || store.current(scope.key)?.id !== document.id) return undefined
           return { port: inline, automatic: autoInline, report: reportInline, language, sessionId: scope.sessionId }
         }),
-        lineNumbers(), history(), drawSelection(), highlightActiveLine(), highlightActiveLineGutter(),
+        lineNumbers({
+          domEventHandlers: { mousedown(view, block, event) {
+            const mouse = event as MouseEvent
+            if (mouse.button !== 0 || mouse.ctrlKey || mouse.metaKey || mouse.altKey) return false
+            const line = view.state.doc.lineAt(block.from)
+            const anchor = mouse.shiftKey ? view.state.selection.main.anchor : line.from
+            view.focus()
+            view.dispatch({selection: {anchor, head: anchor > line.to ? line.from : line.to}, userEvent: 'select.pointer'})
+            return true
+          } },
+        }), history(), drawSelection(), highlightActiveLine(), highlightActiveLineGutter(),
         bracketMatching(), closeBrackets(), foldGutter(), indentOnInput(), highlightSelectionMatches(),
         syntaxHighlighting(codeHighlighting), language,
         codeCompletion(document.language, editorKernelCompletion(document.language, () => objectQuery.current)),
