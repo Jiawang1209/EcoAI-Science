@@ -96,6 +96,8 @@ test.describe("笔记本 · 真内核链路", () => {
     await expect(cells).toHaveCount(2, { timeout: 60_000 })
     await expect(cells.nth(1).locator(".nb-code")).toContainText("print(x * 2)")
     await expect(cells.nth(1).locator(".kout-text")).toContainText("84", { timeout: 60_000 })
+    await expect(cells.nth(1).locator(".nb-code .dawn-code-line").first()).toHaveAttribute("data-line", "1")
+    await page.locator(".nb").screenshot({ path: info.outputPath("notebook-cells.png"), scale: "css", animations: "disabled" })
 
     // ⑤ 再对模型说一句——请求体里那条 user message 带前缀，转录里只显示「继续」
     const 之前 = dawn.requests.length

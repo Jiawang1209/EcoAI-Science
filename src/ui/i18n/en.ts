@@ -3442,7 +3442,6 @@ export const EN: Readonly<Record<string, string>> = {
   "中断": "Interrupt",
   "跑": "Execute",
   "运行中…": "Executing…",
-  "在 {0} 内核里跑一句…（⌘↩ 运行）": "Run a line in the {0} kernel… (⌘↩ to run)",
   "会记进对话，agent 下一轮知道": "Recorded in the chat; the agent sees it next turn",
   "变量 →": "Variables →",
   "导出 .ipynb": "Export .ipynb",
