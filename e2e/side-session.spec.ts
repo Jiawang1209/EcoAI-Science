@@ -221,6 +221,9 @@ test.describe("侧边对话 · native", () => {
       writeFileSync(test.info().outputPath('side-ruler-threshold.json'), JSON.stringify({ viewportWidth: 1280, min, max,
         wideContentWidth: wide, narrowContentWidth: narrow, widePaddingLeft: '32px', narrowPaddingLeft: 左,
         realSeparatorUsed: true, noDomWidthOverride: true }, null, 2) + '\n')
+      const head = 格.locator(".conv-head")
+      expect(await head.locator(".side-chat-title").evaluate(el => el.clientWidth)).toBeGreaterThan(100)
+      expect(await head.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
     })
   })
 
