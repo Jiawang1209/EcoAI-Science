@@ -755,6 +755,7 @@ export const EN: Readonly<Record<string, string>> = {
   "确认所选题录入库": "Import chosen bibliography entries",
   "放弃本次导入预览": "Discard import preview",
   "馆藏全文检索词": "Library full text query",
+  "每次最多移动或复制 {0} 条文献": "Move or copy up to {0} papers at a time.",
   "跨全部文献库": "Across all literature libraries",
   "检索馆藏全文": "Find in library full text",
   "定位馆藏原文": "Locate library passage",
