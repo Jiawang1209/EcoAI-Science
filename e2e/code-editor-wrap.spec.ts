@@ -34,6 +34,15 @@ test('word wrap fits long script lines and can be toggled without editing the sc
   await page.setViewportSize({ width: 1080, height: 900 })
   const pane = page.getByRole('region', { name: '代码编辑区', exact: true })
   const editor = pane.getByRole('textbox', { name: '脚本代码编辑器', exact: true })
+  await editor.press(process.platform === 'darwin' ? 'Meta+Shift+p' : 'Control+Shift+p')
+  const filter = pane.getByRole('combobox', {name: '筛选编辑命令'})
+  await expect(filter).toBeFocused()
+  await filter.press('ArrowDown')
+  const choice = pane.getByRole('option', {selected:true})
+  expect(await choice.getAttribute('id')).toBe(await filter.getAttribute('aria-activedescendant'))
+  await filter.press('Escape')
+  await expect(filter).toBeHidden()
+  await expect(editor).toBeFocused()
   const text = 'label = "' + 'a long scientific plot label '.repeat(15) + '"\n\nprint(label)'
   await replaceEditorSource(editor, text)
   // CodeMirror also keeps a hidden measuring row in its gutter.
@@ -72,7 +81,11 @@ test('word wrap fits long script lines and can be toggled without editing the sc
   await page.evaluate(() => document.documentElement.classList.replace('dawn-light', 'dawn-dark'))
   await expect(gutter).not.toHaveCSS('color', lightColor)
   await checkLineNumbers()
+  const run = pane.locator('.code-editor-run')
+  const initialWidth = (await run.boundingBox())!.width
   await numbers.last().click()
+  await expect(run).toHaveAccessibleName('运行选区')
+  expect((await run.boundingBox())!.width).toBeCloseTo(initialWidth, 0)
   await expect.poll(() => page.evaluate(() => document.getSelection()?.toString())).toBe('print(label)')
   await numbers.first().click({ modifiers: ['Shift'] })
   await expect.poll(() => page.evaluate(() => document.getSelection()?.toString())).toBe(text.slice(0, text.indexOf('print(label)')))

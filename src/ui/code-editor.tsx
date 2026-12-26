@@ -792,7 +792,7 @@ export function CodeEditorPanel({ onRevealRun, onVerify, store, scopeKey, cells,
         <Button size="sm" variant="ghost" className="code-editor-wrap" aria-pressed={wordWrap} onClick={() => store.$wordWrap.set(!wordWrap)}>{t("自动换行")}</Button>
         <Button size="sm" variant="ghost" disabled={!language} aria-description={t("按语法整理选中行或整个脚本的缩进（Mod+Shift+F）")} onClick={() => { if (editor.current) tidyCodeIndentation(editor.current) }}>{t("整理缩进")}</Button>
         <Button size="sm" variant="ghost" aria-label={t("保存脚本")} disabled={doc.saving} onClick={() => void save()}>{doc.saving ? t("保存中…") : t("保存")}</Button>
-        <Button size="sm" variant="primary" aria-label={runSelection ? t("运行选区") : t("运行脚本")} disabled={!!savingRun || doc.running || !!repairProgress || !!runReason || !doc.text.trim()} onClick={() => void run()}>{doc.running ? t("运行中…") : runSelection ? t("运行选区") : t("运行")}</Button>
+        <Button size="sm" variant="primary" className="code-editor-run" data-selection-label={t("运行选区")} aria-label={runSelection ? t("运行选区") : t("运行脚本")} disabled={!!savingRun || doc.running || !!repairProgress || !!runReason || !doc.text.trim()} onClick={() => void run()}><span>{doc.running ? t("运行中…") : runSelection ? t("运行选区") : t("运行")}</span></Button>
         <Button size="icon" variant="ghost" aria-label={t("收起代码编辑区")} onClick={onClose}><关闭图标 /></Button>
       </div>
     </header>
