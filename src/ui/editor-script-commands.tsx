@@ -1,3 +1,4 @@
+import { 在组词 } from "./ime.js"
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { Button } from './primitives.js'
 import { t } from './i18n/index.js'
@@ -22,7 +23,7 @@ export function EditorScriptCommands({ commands, close }: {
   }, [active, menu])
   const run = (command: ScriptCommand) => { close(); command.run() }
   const keys = (event: KeyboardEvent) => {
-    if (event.nativeEvent.isComposing || event.keyCode === 229) return
+    if (在组词(event)) return
     if (event.key === 'Escape') {
       event.preventDefault()
       event.stopPropagation()
