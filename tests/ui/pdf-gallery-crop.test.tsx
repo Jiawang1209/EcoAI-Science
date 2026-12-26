@@ -268,3 +268,19 @@ it.each(['update','remove','ask','open'].flatMap(action=>['other-library','retur
  if(destination==='unchanged'&&action==='open')expect($pdfJump.get()).not.toBe(jumpBefore)
  else expect($pdfJump.get()).toBe(jumpBefore)
 })
+
+it('keeps a caption across panel changes until the restored crop is cancelled in the viewport',async()=>{
+ const ui=mount();await openGallery()
+ fireEvent.click(screen.getByRole('button',{name:'框选当前 PDF 图表'}));await dragRegion()
+ const caption=()=>screen.getByRole('textbox',{name:'框选区域图注'}) as HTMLTextAreaElement
+ fireEvent.change(caption(),{target:{value:'仅当前文档的草稿'}})
+ fireEvent.click(screen.getByRole('button',{name:'收起文献图库'}))
+ await openGallery()
+ expect(caption().value).toBe('仅当前文档的草稿')
+ fireEvent.keyDown(screen.getByLabelText('PDF 阅读区域'),{key:'Escape'})
+ expect(screen.queryByAltText('待入库框选区域')).toBeNull()
+ fireEvent.click(screen.getByRole('button',{name:'收起文献图库'}))
+ await openGallery()
+ expect(screen.queryByAltText('待入库框选区域')).toBeNull()
+ expect(writes(ui.get)).toEqual([])
+})
