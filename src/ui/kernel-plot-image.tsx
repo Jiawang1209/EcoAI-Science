@@ -1,6 +1,7 @@
+import { imageShortcutTarget, useImageInspection } from "./image-inspection.js"
 import { useFigureMenu } from "./figure-menu.js"
 import { useStore } from '@nanostores/react'
-import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useContext, useLayoutEffect, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from './primitives.js'
 import { 关闭图标 } from './icons.js'
@@ -24,7 +25,7 @@ async function clipboardPng(source: string): Promise<Blob> {
 }
 
 /** Shared by transcript output and the editor's conversation gallery. */
-export function KernelPlotImage({ mediaType, data, imageId, outputId = imageId, cellId, caption, navigation, hideInlineNavigation, menuOnlyAttachment = false }: {
+export function KernelPlotImage({ mediaType, data, imageId, outputId = imageId, cellId, caption, navigation, onBrowse, hideInlineNavigation, menuOnlyAttachment = false }: {
   hideInlineNavigation?: boolean
   menuOnlyAttachment?: boolean
   mediaType: KernelPlotMediaType
@@ -33,12 +34,14 @@ export function KernelPlotImage({ mediaType, data, imageId, outputId = imageId, 
   outputId?: string | undefined
   cellId?: string | undefined
   caption?: string | undefined
+  onBrowse?: ((delta: number) => void) | undefined
   navigation?: ReactNode
 }) {
   useStore($lang)
   const figureMenu = useFigureMenu()
   const [expanded, setExpanded] = useState(false)
-  const [zoom, setZoom] = useState<number>()
+  const {zoom, setZoom, onKeyDown} = useImageInspection()
+  const stage = useRef<HTMLDivElement>(null)
   const originalSize = zoom !== undefined
   const drag = useRef<{ pointerId: number; left: number; top: number } | undefined>(undefined)
   const [nearViewport, setNearViewport] = useState(false)
@@ -50,6 +53,9 @@ export function KernelPlotImage({ mediaType, data, imageId, outputId = imageId, 
   activeImage.current = { imageId, data, mediaType }
   const trigger = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
+  useLayoutEffect(() => {
+    if (stage.current) stage.current.scrollLeft = stage.current.scrollTop = 0
+  }, [imageId])
   // Decoding large embedded images can be expensive even with native lazy loading.
   const deferred = data.length > 512 * 1024 && typeof IntersectionObserver !== 'undefined'
   useEffect(() => {
@@ -110,7 +116,16 @@ export function KernelPlotImage({ mediaType, data, imageId, outputId = imageId, 
   })
   const referenceButton = () => !menuOnlyAttachment && attach && <Button size="sm" variant="ghost" onClick={attach}>{t("添加到对话")}</Button>
   const referenceNotice = () => referenceError && <p className="kernel-plot-notice" role="alert">{referenceError}</p>
-  return <div className="kernel-plot-image" data-output-id={outputId}>
+  return <div className="kernel-plot-image" data-output-id={outputId} onKeyDown={event => {
+    if (!onBrowse || event.shiftKey || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return
+    const origin = imageShortcutTarget(event)
+    if (!origin || origin.closest("dialog") !== dialog.current || origin.closest(".kernel-plot-original")) return
+    event.preventDefault()
+    event.stopPropagation()
+    const target = stage.current ?? trigger.current
+    target?.focus({ preventScroll: true })
+    onBrowse(event.key === "ArrowLeft" ? -1 : 1)
+  }}>
     <div className="kernel-plot-actions">{!hideInlineNavigation && navigation}{referenceButton()}{copyButton()}{exportButton()}</div>
     {!expanded ? referenceNotice() : null}
     {figureMenu.menu}
@@ -118,7 +133,7 @@ export function KernelPlotImage({ mediaType, data, imageId, outputId = imageId, 
       <img className="kout-img" decoding="async" src={source} alt={t("内核输出的图")} />
     </Button>
     {!expanded ? imageNotice() : null}
-    {expanded ? createPortal(<dialog ref={dialog} className="kernel-plot-dialog" aria-label={t("图形预览")} onCancel={event => { event.preventDefault(); close() }} onClick={event => { if (event.target === event.currentTarget) close() }}>
+    {expanded ? createPortal(<dialog ref={dialog} className="kernel-plot-dialog" onKeyDown={onKeyDown} aria-label={t("图形预览")} onCancel={event => { event.preventDefault(); close() }} onClick={event => { if (event.target === event.currentTarget) close() }}>
       <header>
         <span>{caption ?? t("图形预览")}</span>
         <div className="kernel-plot-actions">
@@ -137,7 +152,7 @@ export function KernelPlotImage({ mediaType, data, imageId, outputId = imageId, 
           <Button variant="ghost" size="icon" aria-label={t("关闭图形预览")} onClick={close}><关闭图标 /></Button>
         </div>
       </header>
-      <div key={imageId} tabIndex={attach ? 0 : undefined} {...figureMenu.bind(attach)} className={`kernel-plot-stage${originalSize ? ' kernel-plot-original' : ''}`}
+      <div ref={stage} tabIndex={0} {...figureMenu.bind(attach)} className={`kernel-plot-stage${originalSize ? ' kernel-plot-original' : ''}`}
         onPointerDown={event => {
           if (!originalSize || event.button !== 0 || !event.isPrimary || !(event.target instanceof HTMLImageElement)) return
           const stage = event.currentTarget

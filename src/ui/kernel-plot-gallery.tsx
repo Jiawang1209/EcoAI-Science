@@ -27,7 +27,10 @@ export function KernelPlotGallery({ cells, resultPanel = false, onLocate }: {
   const index = pinned < 0 ? plots.length - 1 : pinned
   const plot = plots[index]
   if (!plot) return null
-  const select = (index: number) => setSelected(index === plots.length - 1 ? null : plots[index]!.id)
+  const select = (next: number) => {
+    const item = plots[next]
+    if (item) setSelected(next === plots.length - 1 ? null : item.id)
+  }
   const source = onLocate && cells.find(cell => cell.id === plot.cellId)
   const language = source?.language
   const locate = source && source.languageKnown && source.code.trim() && (language === 'R' || language === 'python')
@@ -35,9 +38,9 @@ export function KernelPlotGallery({ cells, resultPanel = false, onLocate }: {
   const caption = (item: typeof plots[number]) => tf("会话图形 · 执行 {0} · {1}", item.n, item.language ?? t("语言未记录"))
   const paired = comparison && comparison.id !== plot.id ? comparison : undefined
   const navigation = <>
-    <Button size="sm" variant="ghost" disabled={index === 0} onClick={() => select(index - 1)}>{t("上一张图")}</Button>
-    <span className="kernel-plot-count">{index + 1} / {plots.length}</span>
-    <Button size="sm" variant="ghost" disabled={index === plots.length - 1} onClick={() => select(index + 1)}>{t("下一张图")}</Button>
+    <Button size="sm" variant="ghost" aria-keyshortcuts="ArrowLeft" disabled={index === 0} onClick={() => select(index - 1)}>{t("上一张图")}</Button>
+    <span className="kernel-plot-count" aria-live="polite">{index + 1} / {plots.length}</span>
+    <Button size="sm" variant="ghost" aria-keyshortcuts="ArrowRight" disabled={index === plots.length - 1} onClick={() => select(index + 1)}>{t("下一张图")}</Button>
   </>
   return <section className="kernel-plot-gallery" aria-label={t("会话图形历史")}>
     <header>
@@ -50,7 +53,7 @@ export function KernelPlotGallery({ cells, resultPanel = false, onLocate }: {
         {paired && <span>{tf("当前图 · 执行 {0}", plot.n)}</span>}
         <KernelPlotImage menuOnlyAttachment={resultPanel} mediaType={plot.mediaType} data={plot.data}
           imageId={plot.id} outputId={plot.outputId} cellId={plot.cellId} caption={caption(plot)}
-          navigation={navigation} hideInlineNavigation={!!paired} />
+          navigation={navigation} onBrowse={plots.length > 1 ? delta => select(index + delta) : undefined} hideInlineNavigation={!!paired} />
       </div>
       {paired && <div>
         <span>{tf("对照图 · 执行 {0}", paired.n)}</span>
@@ -63,7 +66,7 @@ export function KernelPlotGallery({ cells, resultPanel = false, onLocate }: {
     </select> : null}
     {locate || plots.length > 1 ? <div className="kernel-plot-actions">
       {locate && <Button size="sm" variant="ghost" onClick={locate}>{t("定位绘图片段")}</Button>}
-      {plots.length > 1 && <Button size="sm" variant="ghost" onClick={() => setComparisonId(comparison ? undefined : plot.id)}>
+      {plots.length > 1 && <Button size="sm" variant="ghost" aria-pressed={!!comparison} onClick={() => setComparisonId(comparison ? undefined : plot.id)}>
         {comparison ? t("结束图形对照") : t("固定此图以对照")}
       </Button>}
     </div> : null}

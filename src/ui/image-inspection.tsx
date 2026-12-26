@@ -68,5 +68,5 @@ export function useImageInspection() {
     },
     onLostPointerCapture() { drag.current = null },
   }
-  return { controls, stage, fit, onKeyDown, original: zoom !== undefined, style: zoom === undefined ? undefined : { zoom: zoom / 100 } }
+  return { zoom, setZoom, controls, stage, fit, onKeyDown, original: zoom !== undefined, style: zoom === undefined ? undefined : { zoom: zoom / 100 } }
 }
