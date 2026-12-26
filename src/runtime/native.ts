@@ -5,7 +5,8 @@ import {appendResearchSummary} from './research-summary.js'
 import {needsApprovedReconciliation,supersededInCycle} from '../team/approved-revisions.js'
 import {sampleAgentContext,contextUsageAnchor,observeAgentContext} from './agent-context-sampler.js'
 import {currentExecutionContext,bindExecutionContextRoute} from '../orchestration/execution-context.js'
-import { draftForAdjustment, PlannerRun, type PlannerOptions } from "./planner-session.js"
+import { draftForAdjustment, PlannerRun, resolveRoleModel, validateRoleModels, type PlannerOptions } from "./planner-session.js"
+import { RoleModelsSchema, type RoleModels } from "../protocol/planner.js"
 import {captureEvidenceHandoff,handoffSources} from '../subagent/handoff-sources.js'
 import {isFourRoleRequest,assertFourRoleArrangement,autoArrangementRequestPrefix,validateArrangementEdit,parseTaskArrangement} from '../protocol/task-arrangement.js'
 import {assertApprovedPlanPaths,freezeApprovedPlan,materializeApprovedTeam,arrangementHash} from '../team/approved-plan.js'
@@ -1144,6 +1145,9 @@ export class NativeRuntime implements AgentRuntime {
    * 每个会话各建一个 ModelRuntime 就会把这个代价乘以会话数。
    */
   private modelRuntime: Promise<ModelRuntime> | undefined
+  // Fresh, isolated planning turns may select a provider added after the
+  // conversation was opened. Never replace the runtime of an in-flight turn.
+  private loadedCatalog: ModelRuntime | undefined
 
   constructor(private readonly opts: NativeRuntimeOptions = {}) {
     /**
@@ -1171,6 +1175,7 @@ export class NativeRuntime implements AgentRuntime {
    */
   resetModelCatalog(): void {
     this.modelRuntime = undefined
+    this.loadedCatalog = undefined
   }
 
   /**
@@ -1202,12 +1207,17 @@ export class NativeRuntime implements AgentRuntime {
   private modelsPath: string | undefined
 
   private runtime(): Promise<ModelRuntime> {
-    this.modelRuntime ??= ModelRuntime.create({
+    if (this.modelRuntime) return this.modelRuntime
+    const loading = ModelRuntime.create({
       ...(this.opts.credentials ? { credentials: this.opts.credentials } : {}),
       // 显式给 null 表示不落盘；给路径则由 pi 缓存远端模型目录
       modelsPath: this.modelsPath ?? null,
+    }).then(catalog => {
+      if (this.modelRuntime === loading) this.loadedCatalog = catalog
+      return catalog
     })
-    return this.modelRuntime
+    this.modelRuntime = loading
+    return loading
   }
 
   /**
@@ -2025,6 +2035,15 @@ export class NativeRuntime implements AgentRuntime {
     let projection:SciencePipelineProjection|undefined
     let 团队进展版本:string|undefined
     const 调度器 = new 团队调度器({
+      roleConnection: async (provider, model) => {
+        const runtime = await this.runtime()
+        resolveRoleModel(runtime, "Worker / Reviewer", {provider, model})
+        const credential = await this.opts.credentials?.read(provider)
+        return {
+          ...(this.modelsPath ? { modelsPath: this.modelsPath } : {}),
+          ...(credential?.type === "api_key" && credential.key ? { credentials: { [provider]: credential.key } } : {}),
+        }
+      },
       recordReceipt:receipt=>receipt.versions&&this.opts.artifactCapture?{...receipt,versions:this.opts.artifactCapture.recordTaskVersions(spec.sessionId,receipt.versions)}:receipt,
       prepareTask:(member,task)=>{
         if(spec.remote&&task?.contract)throw new Error('Remote strict task acceptance is unavailable')
@@ -2953,7 +2972,7 @@ export class NativeRuntime implements AgentRuntime {
    */
   private latestUsage(
     sessionId: SessionId,
-  ): { index: number; ts?: number; usage: { input?: number; output?: number; cacheRead?: number } } | undefined {
+  ): { index: number; ts?: number; model?: string; usage: { input?: number; output?: number; cacheRead?: number } } | undefined {
     const s = this.sessions.get(sessionId)
     /**
      * **一路都要防空。** 这里在每条事件上都会被调到，而事件可能早于
@@ -2976,7 +2995,9 @@ export class NativeRuntime implements AgentRuntime {
        */
       if ((u.input ?? 0) + (u.output ?? 0) === 0) continue
       const ts = msgs[i]?.["timestamp"]
-      return { index: i, ...(typeof ts === "number" ? { ts } : {}), usage: u }
+      const { provider, model } = msgs[i]!
+      return { index: i, ...(typeof ts === "number" ? { ts } : {}), usage: u,
+        ...(typeof provider === "string" && provider && typeof model === "string" && model ? { model: provider + "/" + model } : {}) }
     }
     return undefined
   }
@@ -3021,7 +3042,7 @@ export class NativeRuntime implements AgentRuntime {
     this.emit({
       kind: "turn_usage",
       // **谁答的就记谁**：`实际模型` 是 pi 回执里那个，不是我们设的那个
-      ...(s.实际模型 ? { model: s.实际模型 } : {}),
+      ...(latest.model || s.实际模型 ? { model: latest.model ?? s.实际模型! } : {}),
       sessionId,
       usage: {
         ...(u.input !== undefined ? { input: u.input } : {}),
@@ -3138,7 +3159,8 @@ export class NativeRuntime implements AgentRuntime {
     if (e.type === "message_end" && e.message?.provider && e.message.model) {
       const 实际 = `${e.message.provider}/${e.message.model}`
       const s2 = this.sessions.get(sessionId)
-      if (s2 && s2.实际模型 !== 实际) {
+      // Planner messages share history and usage, never the owner's selected model.
+      if (s2 && !s2.planner && s2.实际模型 !== 实际) {
         s2.实际模型 = 实际
         this.emit({
           kind: "model",
@@ -3279,12 +3301,15 @@ export class NativeRuntime implements AgentRuntime {
   private readonly replySource = new AsyncLocalStorage<string>()
   withTerminalReply<T>(sessionId: string, run: () => T): T { return this.replySource.run(sessionId, run) }
 
-  write(sessionId: SessionId, data: string, behavior?: 送法, queueId?: string, directUser = false): void {
+  write(sessionId: SessionId, data: string, behavior?: 送法, queueId?: string, directUser = false, roleModels?: RoleModels): void {
     this.validateRouteMessage(sessionId, data)
     const terminal = this.terminalInput.get(sessionId)
+    if (roleModels !== undefined && (terminal || behavior || directUser || !isFourRoleRequest(data))) {
+      throw new UserFacingError("角色模型只能用于团队中的四角色科研协作。")
+    }
     if (terminal?.text === data) data = terminalRequestMessage(data, terminal.id)
     const direct = directUser && !!queueId && !terminal && !behavior && this.canPlanRequest(sessionId, data)
-    this.送一轮(sessionId, data, undefined, behavior, queueId, undefined, direct ? 'direct' : undefined)
+    this.送一轮(sessionId, data, undefined, behavior, queueId, undefined, direct ? 'direct' : undefined, roleModels)
   }
 
   private readonly terminalInput = new Map<string, { id: string; text: string }>()
@@ -3521,6 +3546,7 @@ ${描述}`
     queueId?: string,
     replyTerminal = this.replySource.getStore() === sessionId,
     origin?: 'direct' | 'goal' | 'queued',
+    roleModels?: RoleModels,
   ): Promise<void> | undefined {
     if(this.方案答中.has(sessionId))throw new UserFacingError('正在处理方案，处理完再发送')
     if(this.停中.has(sessionId))throw new UserFacingError('会话正在停止，请等待收尾完成后再发送')
@@ -3539,6 +3565,16 @@ ${描述}`
     }
     if (planRequest && this.方案簿(sessionId).阶段 !== "planning") {
       throw new UserFacingError("自动安排需要先开启只读方案期，请重新发起安排")
+    }
+    if (roleModels !== undefined) {
+      if (!planRequest || !s.plannerOptions || !isFourRoleRequest(data) || replyTerminal || images || behavior || origin) {
+        throw new UserFacingError("角色模型只能用于本地四角色科研规划。")
+      }
+      if (s.inFlight || s.session.isStreaming || s.转述中 || s.回退中 || s.中止中 || this.停中.has(sessionId) || s.待发.length) {
+        throw new UserFacingError("会话正在处理其他任务，请等待完成后再安排角色模型。")
+      }
+      roleModels = RoleModelsSchema.parse(roleModels)
+      if (this.loadedCatalog) validateRoleModels(this.loadedCatalog, roleModels)
     }
     const priorDraft = planRequest ? draftForAdjustment(data, this.方案簿(sessionId).pendingPlan()) : undefined
     this.orchestrationControls.get(sessionId)?.delivery.resume()
@@ -3712,7 +3748,15 @@ ${描述}`
         },
       }
       if (planRequest && s.plannerOptions) {
-        const planner = new PlannerRun(s.session, s.plannerOptions, () => this.sessions.get(sessionId) === s && s.planner === planner, priorDraft)
+        let plannerOptions = s.plannerOptions
+        if (roleModels) {
+          const modelRuntime = this.loadedCatalog ?? await this.runtime()
+          validateRoleModels(modelRuntime, roleModels)
+          plannerOptions = {...plannerOptions, modelRuntime}
+        }
+        if (s.停止代 !== stopEpoch || s.中止中 || this.停中.has(sessionId) || this.sessions.get(sessionId) !== s) throw cancelled
+        const planner = new PlannerRun(s.session, plannerOptions, () => this.sessions.get(sessionId) === s && s.planner === planner, priorDraft,
+          roleModels, (model, usage) => this.emit({ kind: "turn_usage", sessionId, model, usage }))
         s.planner = planner
         try {
           const context = this.opts.subagentChildEntry && !this.opts.planningContracts ? this.planningContext(sessionId) : undefined
@@ -4804,7 +4848,30 @@ ${描述}`
     const planningContext=处.簿.assertPlanningSource(planId,sessionId,this.routeBooks.get(sessionId)?.book?.read())
     if(planningContext)assertPlanningArrangement(planningContext,arrangement.state==='valid'?arrangement.arrangement:undefined)
     if(arrangement.state==='valid'&&arrangement.arrangement.dispatch&&(!context||处.远端))throw new UserFacingError('当前会话不支持批准方案的严格执行绑定')
-    const activeModel=s.session.model,executionSnapshot=arrangement.state==='valid'&&arrangement.arrangement.dispatch?await freezeApprovedPlan({...(planningContext?{planningInstructions:planningContext.instructions}:{}),workspace:处.workspace,owner:sessionId,planId,planVersion:p.version,markdown:正文,definitions:context!.definitions(),tier:this.opts.permissionTier?.取(sessionId)??this.opts.permissionTier?.全局()??'ask-risky',model:activeModel?{provider:activeModel.provider,model:activeModel.id}:context!.model,signal}):undefined
+    const activeModel = s.session.model
+    let executionSnapshot: Awaited<ReturnType<typeof freezeApprovedPlan>> | undefined
+    if (arrangement.state === 'valid' && arrangement.arrangement.dispatch && context) {
+      const model = activeModel ? {provider:activeModel.provider, model:activeModel.id} : context.model
+      let modelsByTask: Record<string, typeof model> | undefined
+      if (p.planner?.mode === 'four-role') {
+        // Bind only to the validated stage, not a mutable label or agent name.
+        // Even unassigned roles use this session, overriding a persona's default.
+        const choices = p.planner.roleModels
+        const runtime = await this.runtime()
+        guard()
+        modelsByTask = Object.fromEntries(arrangement.arrangement.tasks.map(task => {
+          const route = (task.review ? choices?.reviewer : choices?.worker) ?? model
+          resolveRoleModel(runtime, task.review ? 'Reviewer' : 'Worker', route)
+          return [task.id, route]
+        }))
+      }
+      executionSnapshot = await freezeApprovedPlan({
+        ...(planningContext ? {planningInstructions:planningContext.instructions} : {}),
+        workspace:处.workspace, owner:sessionId, planId, planVersion:p.version, markdown:正文, definitions:context.definitions(),
+        tier:this.opts.permissionTier?.取(sessionId) ?? this.opts.permissionTier?.全局() ?? 'ask-risky',
+        model, ...(modelsByTask ? {modelsByTask} : {}), signal,
+      })
+    }
     if(executionSnapshot)for(const task of executionSnapshot.frozenTasks)await this.resolveModel(task.provider,task.model)
     guard()
     处.簿.assertPlanningSource(planId,sessionId,this.routeBooks.get(sessionId)?.book?.read())
@@ -4815,7 +4882,7 @@ ${描述}`
       workspace: 处.workspace,
       远端: 处.远端,
       名: 方案文件名(p.title, 时刻),
-      正文: 方案存档正文({ title: p.title, version: p.version, 正文, 改过, 时刻, sessionId, 模型: s.实际模型 ?? "" }),
+      正文: 方案存档正文({ title: p.title, version: p.version, 正文, 改过, 时刻, sessionId, 模型: p.planner ? p.planner.provider + '/' + p.planner.model : s.实际模型 ?? "" }),
     })
     /**
      * 批准事务落盘前失败时回收新文件/存档；已经提交的批准记录不因后续通知失败而删除产物。

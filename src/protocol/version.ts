@@ -639,7 +639,8 @@
 /** 8.91: project folder status, offline previews and relocation. */
 /** 8.92: managed SSH terminal tabs and server picker before starting a conversation. */
 /** 8.93: Persistent research summaries in the owning chat transcript. */
-export const WORKBENCH_PROTOCOL_VERSION = "8.93"
+/** 8.94: Optional per-role model selections for approved research. */
+export const WORKBENCH_PROTOCOL_VERSION = "8.94"
 
 const VERSION_RE = /^(\d+)\.(\d+)$/
 

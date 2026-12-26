@@ -18,6 +18,7 @@ import { TerminalQuotesSchema, TerminalQuoteUpdateSchema } from './selection-quo
 import { fileBrowserOperations, remoteProjectPath } from './file-browser.js'
 import {TaskArtifactSchema,TaskArtifactCheckSchema} from './task-artifacts.js'
 import {ToolRecordRequestSchema,ToolRecordResponseSchema} from './tool-record.js'
+import {RoleModelsSchema} from './planner.js'
 import {SubagentControlActionSchema,SubagentControlStateSchema} from './subagent-control.js'
 import {PlanningContractSelectionSchema,PlanningSourceStateSchema} from './planning-contract-source.js'
 import { codeDocumentOperations } from './code-document.js'
@@ -1901,6 +1902,8 @@ export const OPERATIONS = {
   },
   writeToSession: {
     request: z.object({
+      /** A single four-role planning request. Never part of user text or queued messages. */
+      roleModels: RoleModelsSchema.optional(),
       startGoal: z.literal(true).optional(),
       /** Main composer input only. Absent for generated turns and third-party messages. */
       directUser: z.literal(true).optional(),
