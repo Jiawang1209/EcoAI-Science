@@ -57,7 +57,7 @@ import { EditorScriptContextMenu } from './editor-script-context-menu.js'
 import type {EditorCodeQuote} from './state/selection-quotes.js'
 import { REPAIR_RETRIES, runScriptRepair, type RepairProgress } from './editor-script-repair.js'
 import { Button, EmptyState } from './primitives.js'
-import { 关闭图标 } from './icons.js'
+import { 代码文件图标, 关闭图标 } from './icons.js'
 import { KernelOutputRow } from './views.js'
 import { t, tf, msgid, $lang } from './i18n/index.js'
 import type { Cell } from '../protocol/notebook-cells.js'
@@ -777,7 +777,7 @@ export function CodeEditorPanel({ onRevealRun, onVerify, store, scopeKey, cells,
   const scopeDocuments = split ? Object.values(docs).filter(item => item.scope.key === scopeKey) : []
   return <section className="code-editor-panel" aria-label={t("代码编辑区")}>
     <header className="code-editor-header">
-      <span className="code-editor-name">{doc.path?.split('/').pop() ?? (doc.executionSnapshot ? t("执行快照") : t("未保存脚本"))}{doc.text !== doc.savedText ? <span className="code-editor-dirty" aria-label={t("未保存修改")}> •</span> : null}</span>
+      <span className="code-editor-name">{doc.path ? <代码文件图标 /> : null}<span title={doc.path}>{doc.path?.split('/').pop() ?? (doc.executionSnapshot ? t("执行快照") : t("未保存脚本"))}</span>{doc.text !== doc.savedText ? <span className="code-editor-dirty" aria-label={t("未保存修改")}> •</span> : null}</span>
       <div className="code-editor-actions">
         <Button size="sm" variant="ghost" className="code-editor-wrap" aria-pressed={wordWrap} onClick={() => store.$wordWrap.set(!wordWrap)}>{t("自动换行")}</Button>
         <Button size="sm" variant="ghost" disabled={!language} aria-description={t("按语法整理选中行或整个脚本的缩进（Mod+Shift+F）")} onClick={() => { if (editor.current) tidyCodeIndentation(editor.current) }}>{t("整理缩进")}</Button>
