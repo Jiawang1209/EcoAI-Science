@@ -2230,8 +2230,8 @@ export const EN: Readonly<Record<string, string>> = {
   "项目": "Projects",
   "会话": "Chats",
   "概览": "Overview",
-  "还没有选中会话。开一段对话，这里就是它的事实面：成本、上下文、变量、环境与账本。":
-    "No chat is selected. Start one and this becomes its fact sheet: cost, context, variables, environment and the ledger.",
+  "选择或开始一段会话，查看上下文、成本、变量、运行环境和历史记录。":
+    "Select or start a chat to see context, cost, variables, the runtime environment and history.",
   "文件": "Files",
   "设置": "Settings",
   "设置分类": "Settings sections",
