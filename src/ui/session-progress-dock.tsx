@@ -1,10 +1,18 @@
+import { computed } from 'nanostores'
 import { useId, useLayoutEffect, useRef, useState } from "react"
 import { useStore } from "@nanostores/react"
 import type { GoalChange, SessionProgress } from "../protocol/session-progress.js"
 import { $团队, 主槽 } from "./state/transcript.js"
+import { approvedPlanRows } from "./approved-plan-model.js"
+import type { WorkbenchClient } from "./client.js"
+import { SessionDiscussionLink } from "./session-discussion.js"
 import { Button } from "./primitives.js"
 import { 下拉图标 } from "./icons.js"
 import { t } from "./i18n/index.js"
+
+const $latestResearchSummary = computed(主槽.$items, items =>
+  items.findLast(item => item.type === "researchSummary")?.id,
+)
 
 function Glyph({ kind }: { kind: "list" | "target" | "pause" | "resume" | "edit" | "clear" }) {
   return (
@@ -172,10 +180,12 @@ function GoalStrip({ goal, running, onChange }: { goal: Goal; running: boolean; 
 
 export function SessionProgressDock({
   owner,
+  client,
   onChange,
   onTeam,
 }: {
   owner: string
+  client?: WorkbenchClient
   onChange: Change
   onTeam: () => void
 }) {
@@ -190,20 +200,26 @@ export function SessionProgressDock({
     !team.finishedAt &&
     team.approvedPlan?.owner === owner &&
     team.approvedPlan.teamId === team.id
+  const teamRows = !showTeam ? [] : team.approvedPlan?.reviewCycle
+    ? approvedPlanRows(team)
+    : team.tasks.map(task => ({task, accepted: task.receipt?.state === "accepted", returned: false, review: false}))
   const rows = showTeam
-    ? team.tasks.map((task) => ({
-        content: task.subject,
+    ? teamRows.map(({task, accepted, returned, review}) => ({
+        content: task?.subject ?? t("任务映射缺失"),
+        role: team.approvedPlan?.reviewCycle ? (review ? "Reviewer" : "Worker") : undefined,
         status:
+          !task ? "review" : returned ? "returned" :
           team.approvedPlanPaused && ["claimed", "in_progress"].includes(task.status)
             ? "paused"
             : task.status === "claimed"
               ? "in_progress"
-              : task.status === "completed" && task.receipt?.state !== "accepted"
+              : task.status === "completed" && !accepted
                 ? "review"
                 : task.status,
       }))
     : (progress?.todos ?? []).map((item) => ({
         ...item,
+        role: undefined,
         status: !running && item.status === "in_progress" ? "paused" : item.status,
       }))
   const list = useRef<HTMLUListElement>(null)
@@ -212,6 +228,12 @@ export function SessionProgressDock({
   const current = revealRepairs ? rows.findIndex((row) => row.status === "pending") : working
   // 折叠只属于这一份清单。换任务后第一份清单要可见，原任务更新时尊重手动折叠。
   const hasRows = rows.length > 0
+  const latest = useStore($latestResearchSummary)
+  const delivered = showTeam && latest === "research-summary:" + team.id + ":" + team.approvedPlan?.planVersion
+  // Make room for the automatic summary once, while preserving manual re-opening.
+  useLayoutEffect(() => {
+    if (delivered) setCollapsed(true)
+  }, [delivered, latest])
   useLayoutEffect(() => {
     if (!hasRows) setCollapsed(false)
   }, [hasRows])
@@ -233,6 +255,7 @@ export function SessionProgressDock({
     failed: t("执行失败"),
     cancelled: t("已取消"),
     review: t("待验收"),
+    returned: t("要求返工"),
   }
   const counts = Object.entries(labels).flatMap(([status, label]) => {
     const n = rows.filter((row) => row.status === status).length
@@ -242,7 +265,10 @@ export function SessionProgressDock({
   const visible = goal && goal.phase !== "complete"
   const stage = progress?.preparingChecklist ? "checklist" : progress?.planningStage
   const preparing = !showTeam && !hasRows && stage
-  if (!hasRows && !visible && !preparing) return null
+  const discussion = client && team?.captainSessionId === owner && !team.scienceBatch &&
+    (showTeam && team.approvedPlan?.reviewCycle || !hasRows && !preparing && (team.pipeline || team.approvedPlan?.reviewCycle))
+    ? <SessionDiscussionLink key={team.id} client={client} owner={owner} teamId={team.id} onTeam={onTeam}/> : null
+  if (!hasRows && !visible && !preparing && !discussion) return null
   return (
     <div className="session-progress">
       {preparing ? (
@@ -253,6 +279,7 @@ export function SessionProgressDock({
             : stage === "incorporating" ? t("正在根据回答整理步骤…") : t("正在整理步骤…")}</span>
         </div>
       ) : null}
+      {discussion && !hasRows ? <section className="progress-strip">{discussion}</section> : null}
       {rows.length ? (
         <section className="progress-strip">
           <Button
@@ -274,7 +301,7 @@ export function SessionProgressDock({
             </span>
             {collapsed && current >= 0 ? (
               <span className="progress-current" data-authored="1">
-                {rows[current]!.content}
+                {rows[current]!.role ? rows[current]!.role + " · " : null}{rows[current]!.content}
               </span>
             ) : null}
             {rows.length > 1 && rows.length <= 12 ? (
@@ -287,15 +314,16 @@ export function SessionProgressDock({
             <下拉图标 />
           </Button>
           <div id={id} hidden={collapsed}>
+            {discussion}
             <ul ref={list}>
               {rows.map((row, i) => (
                 <li key={i} data-state={row.status}>
                   <span className="progress-mark" role="img" aria-label={labels[row.status]} />
-                  <span data-authored="1">{row.content}</span>
+                  <span data-authored="1">{row.role ? <strong>{row.role} · </strong> : null}{row.content}</span>
                 </li>
               ))}
             </ul>
-            {showTeam ? (
+            {showTeam && !discussion ? (
               <Button size="xs" variant="ghost" onClick={onTeam}>
                 {t("查看协作记录")}
               </Button>

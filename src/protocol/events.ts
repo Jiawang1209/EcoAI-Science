@@ -1,3 +1,4 @@
+import { PlannerReceiptSchema } from "./planner.js"
 import {ApprovedPlanBindingSchema} from './approved-plan.js'
 import {PipelineSummarySchema} from './science-pipeline.js'
 import {ScienceBatchSummarySchema} from './science-batch.js'
@@ -445,7 +446,6 @@ export const PlanItemSchema = z
     /** `plan:<planId>`——与工具行的 id 分开，免得按 id 覆盖时撞上 */
     id: z.string().min(1),
     planId: z.string().min(1),
-    executionTeamId:z.string().min(1).optional(),
     version: z.int().min(1),
     title: z.string().min(1),
     markdown: z.string().min(1),
@@ -457,9 +457,20 @@ export const PlanItemSchema = z
     edited: z.literal(true).optional(),
     /** 工作区里那份此刻与批准时不一样：人在两轮之间自己改过（2026-09-28，D3）。**只在 true 时出现** */
     fileChanged: z.literal(true).optional(),
+    planner: PlannerReceiptSchema.optional(),
+    executionTeamId: z.string().min(1).optional(),
   })
   .strict()
 export type PlanItem = z.infer<typeof PlanItemSchema>
+
+/** Local Orchestrator receipt, independent of model replies and external notifications. */
+export const ResearchSummaryItemSchema = z.object({
+  type: z.literal("researchSummary"),
+  id: z.string().regex(/^research-summary:plan_[a-f0-9]{24}:[1-9]\d*$/),
+  text: z.string().min(1).max(128 * 1024),
+  at: z.int().nonnegative().max(8_640_000_000_000_000),
+}).strict()
+export type ResearchSummaryItem = z.infer<typeof ResearchSummaryItemSchema>
 
 export const TranscriptItemSchema = z.discriminatedUnion("type", [
   TurnItem,
@@ -470,6 +481,7 @@ export const TranscriptItemSchema = z.discriminatedUnion("type", [
   CellItem,
   CompactionItem,
   PlanItemSchema,
+  ResearchSummaryItemSchema,
   QuestionRecordSchema.safeExtend({ type: z.literal("question"), id: z.string().min(1) }),
 ])
 export type TranscriptItem = z.infer<typeof TranscriptItemSchema>

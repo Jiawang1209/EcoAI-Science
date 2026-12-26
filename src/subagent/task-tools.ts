@@ -1,13 +1,15 @@
 import {runControlledScience} from '../team/science-execution.js'
 import {taskPathIssue} from '../artifacts/task-paths.js'
-/** Frozen child capabilities around existing Pi tools. Arbitrary shell is never a path sandbox. */
+import {IsolatedExecution} from './isolated-execution.js'
+/** Frozen child capabilities. Only isolatedExecution confines arbitrary shell commands. */
 import {realpathSync,statSync} from 'node:fs'
 import {resolve,relative,isAbsolute,sep} from 'node:path'
-import {createReadToolDefinition,createWriteToolDefinition,createEditToolDefinition,createBashToolDefinition,createLocalBashOperations,createLsToolDefinition,createGrepToolDefinition,createFindToolDefinition} from '@earendil-works/pi-coding-agent'
+import {createReadToolDefinition,createWriteToolDefinition,createEditToolDefinition,createBashToolDefinition,createLocalBashOperations,createLsToolDefinition} from '@earendil-works/pi-coding-agent'
 import {看风险,照这一档,type 权限档} from '../policy/permissions.js'
 import {canonicalOutputPaths,outputReservationKey} from '../bot/output-locks.js'
 import {不自己下载} from '../runtime/no-tool-download.js'
 import {TaskSettingsSchema,type TaskContract,type TaskSettings,type TaskScope} from '../orchestration/task-contract.js'
+import {localSearchTools} from '../runtime/local-search.js'
 import type {RouteToolEvidence} from '../runtime/analysis-route-evidence.js'
 import {TaskSubmission,appendTaskEvidence} from '../orchestration/task-submission.js'
 const readers=new Set(['read','ls','grep','find','resource_search','resource_read','team_status','bot_say'])
@@ -49,35 +51,42 @@ export interface TaskTool {name:string;label:string;description:string;parameter
 export function createTaskTools(cwd:string,settings:TaskSettings,authorize?:(name:string,params:Record<string,unknown>,signal?:AbortSignal)=>Promise<string|undefined>){
  settings=TaskSettingsSchema.parse(structuredClone(settings))
  const records:RouteToolEvidence[]=[]
+ const isolated=settings.isolatedExecution?new IsolatedExecution(cwd,settings.scope.inputs):undefined
+ if(isolated)cwd=isolated.root
  const submission=settings.contract?new TaskSubmission(settings.contract,cwd,()=>records,settings.versions):undefined
  const labeled=<T extends {content:{type:string;text?:string}[]}>(result:T,record:RouteToolEvidence):T=>{
   if(!submission)return result
-  const labeled=appendTaskEvidence(result,record),hint=submission.deliveryHint(record)
+  const labeled=appendTaskEvidence(result,record,submission.shortRef(record)),hint=submission.deliveryHint(record)
   return hint?{...labeled,content:[...labeled.content,{type:'text',text:hint}]}:labeled
  }
  const shell=createLocalBashOperations()
- const definitions=[createReadToolDefinition(cwd),createWriteToolDefinition(cwd),createEditToolDefinition(cwd),createBashToolDefinition(cwd,{exposeSessionEnvironment:false}),createLsToolDefinition(cwd),不自己下载(createGrepToolDefinition(cwd),'rg'),不自己下载(createFindToolDefinition(cwd),'fd')] as TaskTool[]
+ // rg/fd would otherwise run as unconfined helpers and follow external ignore configuration.
+ const files=isolated?{operations:isolated.files}:undefined
+ const definitions=[createReadToolDefinition(cwd,files),createWriteToolDefinition(cwd,files),createEditToolDefinition(cwd,files),createBashToolDefinition(cwd,{exposeSessionEnvironment:false}),createLsToolDefinition(cwd),
+  ...(isolated?[]:localSearchTools(cwd))] as TaskTool[]
  const wrap=(def:TaskTool,observe=true):TaskTool=>({...def,async execute(id:string,params:Record<string,unknown>,signal?:AbortSignal,onUpdate?:unknown,ctx?:unknown){
   params=structuredClone(params)
   let release=()=>{}
   try{if(submission)release=submission.enter()}catch(error){return{content:[{type:'text',text:String(error)}],isError:true}}
   try{
-  let denial=taskToolDenial(settings.scope,cwd,def.name,params)
+  let denial:string|undefined
+  if(isolated&&typeof params.path==='string')try{isolated.checkPath(params.path)}catch(error){denial=String(error)}
+  denial??=taskToolDenial(settings.scope,cwd,def.name,params)
   if(!denial)denial=await authorize?.(def.name,params,signal)
   // Authorization may await a parent decision; physical paths must still match at dispatch.
   if(!denial)denial=taskToolDenial(settings.scope,cwd,def.name,params)
   if(signal?.aborted)denial='调用已中止'
   if(denial){const result={content:[{type:'text',text:denial}],isError:true},record:RouteToolEvidence={toolCallId:id,name:def.name,status:'error',result:denial,input:params,execution:'not_observed'};records.push(record);return labeled(result,record)}
   let observed=false
-  const actual=def.name==='bash'?createBashToolDefinition(cwd,{exposeSessionEnvironment:false,operations:{exec:async(command,directory,options)=>{
+  const actual=def.name==='bash'&&!isolated?createBashToolDefinition(cwd,{exposeSessionEnvironment:false,operations:{exec:async(command,directory,options)=>{
    const result=await shell.exec(command,directory,{...options,onData:data=>{if(data.length)observed=true;options.onData(data)}})
    if(typeof result.exitCode==='number')observed=true
    return result
   }}}) as TaskTool:def
   try{
-   const controlled=def.name==='bash'?await runControlledScience(settings.contract?.acceptance,cwd,params,signal,[...settings.scope.inputs,...settings.scope.outputs],()=>{const denial=taskToolDenial(settings.scope,cwd,def.name,params);if(denial)throw new Error(denial)}):undefined
-   if(controlled)observed=true
-   const result=controlled??await actual.execute(id,params,signal,onUpdate,ctx)
+   const controlled=def.name==='bash'?await runControlledScience(settings.contract?.acceptance,cwd,params,signal,[...settings.scope.inputs,...settings.scope.outputs],()=>{const denial=taskToolDenial(settings.scope,cwd,def.name,params);if(denial)throw new Error(denial)},isolated):undefined
+   const result:Awaited<ReturnType<TaskTool['execute']>>=controlled??(isolated&&def.name==='bash'?await isolated.bash(params,signal):await actual.execute(id,params,signal,onUpdate,isolated?undefined:ctx))
+   if(controlled||isolated&&def.name==='bash')observed=true
    if(observe)records.push({toolCallId:id,name:def.name,status:result.isError?'error':'done',input:params,result:result.content.map(c=>c.text??'').join('\n'),
     ...(controlled?.scienceExecution?{scienceExecution:controlled.scienceExecution}:{}),execution:def.name==='bash'&&observed?(result.isError?'failed':'ran'):'not_observed',
     ...(!result.isError&&['write','edit'].includes(def.name)&&typeof params.path==='string'?{filesWritten:[resolve(cwd,params.path)]}:{})})
@@ -90,5 +99,5 @@ export function createTaskTools(cwd:string,settings:TaskSettings,authorize?:(nam
  }})
  const tools:TaskTool[]=definitions.filter(t=>settings.scope.tools.includes('*')||settings.scope.tools.includes(t.name)).map(def=>wrap(def))
  if(submission)tools.push(submission.tool() as TaskTool,submission.checkpointTool() as TaskTool)
- return{tools,submission,evidence:()=>submission?.sealedEvidence()??structuredClone(records),guardExtras:(extra:TaskTool[])=>extra.map(def=>wrap(def,false))}
+ return{tools,submission,evidence:()=>submission?.sealedEvidence()??structuredClone(records),guardExtras:(extra:TaskTool[])=>extra.filter(def=>!isolated||['team_send','team_status','bot_message','bot_say'].includes(def.name)).map(def=>wrap(def,false))}
 }

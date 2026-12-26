@@ -1,8 +1,10 @@
-import {approvedTaskSettings} from './approved-plan.js'
+import {advanceApprovedReview,verifyRevisionTarget} from './approved-revisions.js'
+import {branchForTask} from '../protocol/review-cycle.js'
+import {approvedTaskSettings,assertBranchFiles} from './approved-plan.js'
 import {prepareApprovedReviewReservations,approvedReviewAdmission,resumeApprovedReviewReservations,releaseApprovedReviewReservations} from './approved-plan-budget.js'
 import {taskTrace} from '../orchestration/task-trace.js'
 import {childDiagnostics} from '../subagent/diagnostics.js'
-import {versionInputReceipt,finalizeTaskVersions,validateVersionReceipt} from '../artifacts/task-versions.js'
+import {assertFileVersions,versionInputReceipt,finalizeTaskVersions,validateVersionReceipt} from '../artifacts/task-versions.js'
 /**
  * 团队调度器（team-board，2026-08-22，学自 dsh-agent-teams `scheduler.ts`）。
  *
@@ -14,7 +16,8 @@ import {versionInputReceipt,finalizeTaskVersions,validateVersionReceipt} from '.
  * 一个会话一个调度器。旧子 agent 使用独立子进程；托管 Bot 使用注入的 Native 执行器与各自持久会话。
  */
 import {acceptTaskResult,taskInputReceipt,taskPrompt,TaskSettingsSchema,type TaskSettings} from "../orchestration/task-contract.js"
-import {taskOutputReservation} from "../bot/output-locks.js"
+import {prepareWorkerWorkspace, workerExecutionBrief} from './worker-workspace.js'
+import {isolatedWorkerReservation,taskOutputReservation} from "../bot/output-locks.js"
 import {reportExecutionStage} from '../orchestration/execution-context.js'
 import {advanceScienceBatch,recoverScienceBatch} from './science-batch.js'
 import {runScienceSummary} from './science-summary.js'
@@ -97,6 +100,7 @@ export class 团队调度器 {
     f(team)
     if(!team.scienceBatch||team.scienceBatch.concurrency!==2)advancePipeline(team,this.now())
     advanceScienceBatch(team,this.now())
+    advanceApprovedReview(team,this.now())
     reconcileBotExchanges(team, this.now())
     写团队(this.dir(teamId), team)
     // Persist the batch stop before aborting any backend, including hidden parallel items.
@@ -257,7 +261,7 @@ export class 团队调度器 {
       this.stoppedAttempts.add(`${teamId}/${task.id}/${task.attemptId}`)
     }
     this.改(teamId, team => {
-      if(team.approvedPlan){team.approvedPlanPaused=true;team.approvedPlanPauseReason='用户已停止执行；等待旧任务排空后，核对产物再继续。'}
+      if(team.approvedPlan&&(!team.approvedPlan.reviewCycle||team.tasks.some(t=>['pending','claimed','in_progress'].includes(t.status)))){team.approvedPlanPaused=true;team.approvedPlanPauseReason='用户已停止执行；等待旧任务排空后，核对产物再继续。'}
       recoverScienceBatch(team,this.now())
       recoverPipeline(team,this.now(),'执行已停止，流程已暂停；核对产物后显式恢复，未自动重放')
       for (const turn of team.conversationTurns ?? []) if (["queued", "working"].includes(turn.status)) { turn.status = "cancelled"; turn.updatedAt = this.now() }
@@ -293,6 +297,8 @@ export class 团队调度器 {
     if(!this.preparePipelineReviewReservations(teamId))return
     if(team.approvedPlan&&this.opts.orchestration){try{prepareApprovedReviewReservations(team,this.opts.orchestration)}catch(error){this.改(teamId,t=>{t.approvedPlanPaused=true;t.approvedPlanPauseReason=String(error).slice(0,8000);发消息(t,{from:'captain',to:'captain',content:t.approvedPlanPauseReason},this.now())});return}}
     for (const m of team.members) {
+      // A four-role turn can fail synchronously before reaching its first await.
+      if(team.approvedPlan?.reviewCycle&&this.stoppedTeams.has(teamId))return
       if (m.status === "removed") continue
       if (this.跑着.has(`${teamId}/${m.name}`)) continue
       if (this.跑着.size >= 团队上限.maxConcurrent) return
@@ -342,7 +348,7 @@ export class 团队调度器 {
           const 派单 = 派单文本(最新, 任务.id)
           void this.起一轮(teamId, m.name, { taskId: 任务.id, attemptId }, 派单)
         } catch (e) {
-          if(team.pipeline&&attemptId){
+          if((team.pipeline||team.approvedPlan?.reviewCycle)&&attemptId){
             // A claim can be durable even though its observer/read failed before admission.
             // No backend owns this token yet; keep all real siblings fenced until they drain.
             this.stoppedTeams.add(teamId)
@@ -353,7 +359,8 @@ export class 团队调度器 {
               if(claim?.status==='claimed'&&claim.attemptId===attemptId){
                 结算(paused,任务.id,attemptId,{ok:false,output:reason},this.now());delete claim.attemptId
               }
-              recoverScienceBatch(paused,this.now());recoverPipeline(paused,this.now(),reason)
+              if(paused.approvedPlan?.reviewCycle){paused.approvedPlanPaused=true;paused.approvedPlanPauseReason=reason.slice(0,8000)}
+              else {recoverScienceBatch(paused,this.now());recoverPipeline(paused,this.now(),reason)}
               if(!this.hasActiveTeam(teamId))recoverTeamExecution(paused)
               写团队(this.dir(teamId),paused)
               try{this.opts.onChange(paused)}catch(notification){console.error('[团队] 暂停通知失败',notification)}
@@ -401,7 +408,10 @@ export class 团队调度器 {
       const def = m.frozenAgentDefinition??this.opts.定义().find((d) => d.name === m.agent)
       this.opts.onTurn?.({ runId, team, member, taskId: 任务?.taskId, phase: "start" })
       let 结果: 成员轮结果
-      const backend = async (runSignal: AbortSignal): Promise<成员轮结果> => {
+      const isolated = !!(team.approvedPlan && assignment && !m.botId && settings?.scope.access === 'workspace-exec')
+      type WorkerCopy = Awaited<ReturnType<typeof prepareWorkerWorkspace>>
+      const backend = async (runSignal: AbortSignal, copy?: WorkerCopy): Promise<成员轮结果> => {
+        const privateRoot = copy?.root
         if(team.scienceBatch?.aggregateTaskId===任务?.taskId&&m.name==='aggregate'&&settings)return runScienceSummary(team,settings,this.workspace,runSignal)
         if (m.botId && this.opts.memberRunner) {
           try {
@@ -419,20 +429,24 @@ export class 团队调度器 {
           const 成员目录 = join(this.dir(teamId), m.sessionDir)
           return await 跑一轮(
             {
-              ...(settings?{settings}:{}),
+              ...(settings?{settings:privateRoot ? {...settings, isolatedExecution:true as const} : settings}:{}),
               definition: def,
               memberName: member,
               teamId,
               prompt,
-              systemPrompt: 成员人设(def.systemPrompt, team, m),
+              systemPrompt: [
+                成员人设(def.systemPrompt, team, m, settings?.contract?.submission),
+                ...(copy ? [workerExecutionBrief(copy.prepared, settings?.contract?.acceptance)] : []),
+              ].join('\n'),
               sessionDir: 成员目录,
-              resume: m.turns > 0,
+              // A review reads the current evidence in a fresh context, even during re-review.
+              resume: m.turns > 0 && settings?.contract?.resultType !== 'review',
               agentDir: join(成员目录, "agent", String(m.turns)),
               ...(m.provider && m.model ? { provider: m.provider, model: m.model } : {}),
             },
             {
               childOf: this.opts.跑.childOf,
-              context: routeContext,
+              context: privateRoot ? { ...routeContext, cwd: privateRoot } : routeContext,
               signal: runSignal,
               timeoutMs: this.opts.turnTimeoutMs ?? 30 * 60_000,
               onCall: (name, params) => this.答成员(teamId, member, name, params),
@@ -442,28 +456,56 @@ export class 团队调度器 {
       }
       const execute=async(runSignal:AbortSignal):Promise<成员轮结果>=>{
         const record=(result:成员轮结果):成员轮结果=>({...result,...(result.evidence?{trace:taskTrace(result.evidence)}:{}),...(result.receipt?.versions&&this.opts.recordReceipt?{receipt:this.opts.recordReceipt(result.receipt)}:{})})
-        const release=settings&&!m.botId?await taskOutputReservation(this.opts.跑.context.cwd,settings,runSignal):()=>{}
+        const release = settings && isolated
+          ? await isolatedWorkerReservation(this.workspace, settings.scope.inputs, settings.scope.outputs, runSignal)
+          : settings && !m.botId ? await taskOutputReservation(this.workspace,settings,runSignal) : ()=>{}
+        let copy: WorkerCopy | undefined
         let diagnostics:ReturnType<typeof childDiagnostics>={}
         try {
           reportExecutionStage('preflight')
           if(runSignal.aborted)return{ok:false,output:'',error:'已中止'}
+          if(team.approvedPlan?.reviewCycle?.additional)assertBranchFiles(team,this.workspace)
+          const revision = assignment && team.approvedPlan?.reviewCycle
+            ? await verifyRevisionTarget(team,assignment,this.workspace,runSignal) : undefined
           const inputProblem=settings?.contract?taskInputReceipt(settings.contract,this.opts.跑.context.cwd):undefined
           if(inputProblem)return{ok:false,output:'',error:inputProblem.reason??inputProblem.summary,receipt:inputProblem}
           const versionProblem=!m.botId?await versionInputReceipt(settings,this.opts.跑.context.cwd,runSignal):undefined
           if(versionProblem)return{ok:false,output:'',error:versionProblem.reason??versionProblem.summary,receipt:versionProblem}
+          if (isolated) {
+            if (!settings?.versions || !settings.contract) throw Error('独立执行需要已冻结的输入版本与契约')
+            copy = await prepareWorkerWorkspace(this.workspace,settings.versions.inputs,settings.scope.outputs,revision,runSignal)
+          }
           reportExecutionStage('execution')
-          const result=await backend(runSignal)
+          const reviewInputs=assignment&&team.approvedPlan?.reviewCycle&&settings?.contract?.resultType==='review'
+            ? branchForTask(team,assignment.id)!.approvedPlan!.externalInputs : undefined
+          if(reviewInputs)await assertFileVersions(this.workspace,reviewInputs,runSignal)
+          const result=await backend(runSignal,copy)
           diagnostics=childDiagnostics(result)
+          if(team.approvedPlan?.reviewCycle?.additional)assertBranchFiles(team,this.workspace)
+          if(reviewInputs)await assertFileVersions(this.workspace,reviewInputs,runSignal)
           if(result.ok&&settings?.contract&&!result.receipt){
             reportExecutionStage('acceptance')
-            const receipt=await finalizeTaskVersions(settings,acceptTaskResult(settings.contract,result.output,result.evidence??[],this.opts.跑.context.cwd),this.opts.跑.context.cwd,runSignal,{required:settings.contract.submission==='tool',submitted:result.versions,evidence:result.evidence??[]});return record({...result,receipt,ok:receipt.state==='accepted',...(receipt.state!=='accepted'?{error:receipt.reason??receipt.result?.blockers.join('；')??'未通过契约验收'}:{})})
+            const cwd = copy?.root ?? this.workspace
+            const receipt = await finalizeTaskVersions(settings,
+              acceptTaskResult(settings.contract,result.output,result.evidence??[],cwd),cwd,runSignal,
+              {required:settings.contract.submission==='tool',submitted:result.versions,evidence:result.evidence??[]})
+            if (copy && receipt.state === 'accepted') {
+              if (!receipt.versions || !任务) throw Error('缺少 Worker 交付版本，未发布')
+              await copy.publish(receipt.versions.outputs, () => {
+                const current = this.读(teamId)
+                const task = current.tasks.find(t=>t.id===任务.taskId)
+                return !ctrl.signal.aborted && !current.approvedPlanPaused && !current.finishedAt &&
+                  task?.status === 'in_progress' && task.attemptId === 任务.attemptId && task.assignee === member
+              })
+            }
+            return record({...result,receipt,ok:receipt.state==='accepted',...(receipt.state!=='accepted'?{error:receipt.reason??receipt.result?.blockers.join('；')??'未通过契约验收'}:{})})
           }
           if(result.receipt&&settings&&(settings.versions||settings.contract?.acceptance)){
             reportExecutionStage('acceptance')
             const receipt=validateVersionReceipt(settings,result.receipt);return record({...result,receipt,ok:result.ok&&receipt.state==='accepted',...(receipt.state!=='accepted'?{error:receipt.reason??receipt.summary}:{})})
           }
           return record(result)
-        }catch(error){return{ok:false,output:'',error:error instanceof Error?error.message:String(error),...diagnostics}}finally{release()}
+        }catch(error){return{ok:false,output:'',error:error instanceof Error?error.message:String(error),...diagnostics}}finally{try{copy?.dispose()}finally{release()}}
       }
       try {
         const coordinator = this.opts.orchestration
@@ -559,22 +601,32 @@ export class 团队调度器 {
       if(this.跑着.get(key)===ctrl){this.跑着.delete(key);this.botTurns.delete(key)}
       try{
         const paused=this.读(teamId)
-        if(paused.pipeline){
+        if(paused.pipeline||paused.approvedPlan?.reviewCycle){
           // This turn has drained, but its settlement may be the write that failed.
           // Close only its own still-current attempt; siblings stay live until they drain.
           const orphan=任务?paused.tasks.find(task=>task.id===任务.taskId):undefined
           if(orphan&&任务&&orphan.attemptId===任务.attemptId&&['claimed','in_progress'].includes(orphan.status)){
             结算(paused,任务.taskId,任务.attemptId,{ok:false,output:reason},this.now());delete orphan.attemptId
           }
-          recoverScienceBatch(paused,this.now())
-          recoverPipeline(paused,this.now(),'阶段保存或通知失败，流程已暂停；核对检查点后显式恢复')
+          if(paused.approvedPlan?.reviewCycle){
+            paused.approvedPlanPaused=true
+            paused.approvedPlanPauseReason=reason.slice(0,8000)
+            const drained=找成员(paused,member)
+            if(drained?.status==='working'&&!this.跑着.has(key))drained.status='idle'
+          }else{
+            recoverScienceBatch(paused,this.now())
+            recoverPipeline(paused,this.now(),'阶段保存或通知失败，流程已暂停；核对检查点后显式恢复')
+          }
           if(!this.hasActiveTeam(teamId))recoverTeamExecution(paused)
           写团队(this.dir(teamId),paused);snapshot=paused
           // Persist the pause independently of the observer which may have caused the failure.
           try{this.opts.onChange(paused)}catch(notification){console.error('[团队] 暂停通知失败',notification)}
         }
       }catch(pauseError){console.error('[团队] 暂停检查点未能保存，核对记录后需重开恢复',pauseError)}
-      if (snapshot && !ended) this.opts.onTurn?.({runId, team: snapshot, member, taskId: 任务?.taskId, phase: "end", ok: false, error: reason})
+      if (snapshot && !ended) {
+        try { this.opts.onTurn?.({runId, team: snapshot, member, taskId: 任务?.taskId, phase: "end", ok: false, error: reason}) }
+        catch(notification){if(!snapshot.approvedPlan?.reviewCycle)throw notification;console.error('[团队] 暂停通知失败',notification)}
+      }
     } finally {
       if (this.跑着.get(key) === ctrl) {this.跑着.delete(key); this.botTurns.delete(key)}
       try{this.releasePipelineReviewReservations(this.读(teamId))}catch(error){
@@ -730,15 +782,19 @@ function 派单文本(team: 团队, taskId: string): string {
 }
 
 /** 成员人设 = 名册里那份 + 团队规则（照 dsh-agent-teams 的 memberPersona 写） */
-export function 成员人设(定义提示: string, team: 团队, m: 成员): string {
+export function 成员人设(定义提示: string, team: 团队, m: 成员, submission?: 'tool'): string {
+  const delivery = submission === 'tool'
+    ? '按本轮契约用 submit_task_result 交付。先填写必填 summary 和 blockers，再按本角色要求填写 data 和证据。结论与发现简明扼要，勿逐行复述文件。工具成功后结束本轮，无需再发文字报告。'
+    : '派给你的任务做完之后，最后一条回复就是任务的结果（会原样记录，下游任务靠它）——写清做了什么、关键结论、产物在哪。**哪怕全文已经写进了文件，最后也必须回一段要点**：文件路径 + 三五条结论；什么都不说会被记成「没有文字结果」。'
+
   return `${定义提示}
 
 ---
 你现在是团队「${team.name}」的成员，名字叫 ${m.name}${m.role ? `，角色：${m.role}` : ""}。团队目标：${team.goal}
-队长（captain）带队；你是干活的成员。每条派单或消息都是新的一轮：照着做，做完用最后一条回复报告结果。
+队长（captain）带队；你是干活的成员。每条派单或消息都是新的一轮。
 
 工作规则：
-1. 派给你的任务做完之后，最后一条回复就是任务的结果（会原样记录，下游任务靠它）——写清做了什么、关键结论、产物在哪。**哪怕全文已经写进了文件，最后也必须回一段要点**：文件路径 + 三五条结论；什么都不说会被记成「没有文字结果」。
+1. ${delivery}
 2. 卡住了或发现问题，用 team_send 发给 captain；要问队友就 team_send 发给队友（to 填名字），不用经过队长。
 3. team_status 能看团队现状。
 4. 你是成员：不建团队、不建任务、不转派、不加减人——那是队长的事。

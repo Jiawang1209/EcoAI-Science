@@ -396,6 +396,8 @@ export interface DawnOptions {
   /** Resolve three explicitly named scientific roles through the real Bot registry. */
   scienceBatchBotExecutors?:boolean
   sciencePipeline?:'pass'|'revise'|'blocked'|'interrupt'|'observation'
+  fourRoleScience?: boolean
+  parallelResearch?: boolean
 
   /** 视觉基线固定软件光栅与 GPU 合成；保留毛玻璃材质。 */
   stableGpuRendering?: boolean
@@ -694,6 +696,8 @@ export const test = base.extend<{ dawnOptions: DawnOptions; dawn: DawnFixture; p
       toolCall: explicitToolCall,
       ...(dawnOptions.scienceBatch?{scenario:scienceBatchScenario(typeof dawnOptions.scienceBatch==='string'?dawnOptions.scienceBatch:'pass',{botExecutors:dawnOptions.scienceBatchBotExecutors})}:{}),
       ...(composedPipeline?{scenario:composedPipeline}:{}),
+      ...(dawnOptions.fourRoleScience ? { scenario: (await import('../tests/helpers/four-role-science.js')).pythonScienceScenario() } : {}),
+      ...(dawnOptions.parallelResearch ? { scenario: (await import('../tests/helpers/four-role-science.js')).parallelResearchScenario() } : {}),
       ...(dawnOptions.pdfReadingSources ? {scenario:pdfReadingScenario()} : {}),
       ...(dawnOptions.replyForPrompt ? {scenario:{toolCall: () => undefined, reply:(body: 请求体) => {
         const text = 最后一句用户话(body)

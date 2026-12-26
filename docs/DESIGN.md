@@ -629,3 +629,9 @@ Markdown 表格在对话、文件预览和全屏中都可复制或下载。复�
 ### 数学公式（2026-10-25）
 
 共享 Markdown 使用 Streamdown 官方数学插件和本地 KaTeX 字体/CSS。`$…$` 用于行内公式，独占行的 `$$` 用于独立公式；字面美元用 `\$` 转义，代码保持原文。公式按当前字号和主题显示，独立长公式只在自身盒内滚动，不能撑宽消息或文件坞。KaTeX 的 `.katex-display` 是它公开的 CSS 容器，不是 Streamdown 生成的 Tailwind 类；设计扫描只允许这一条精确的容器选择器，其他第三方类名规则保持。语法错误局部可见，不能丢失后文；原文复制和 Markdown 导出保留公式源码。
+
+### 四角色编排
+
+编排图随浅色和深色主题切换，使用 `--dawn-signal-bg` 作为绘图底色，`--dawn-signal-ink`、`--dawn-signal-mute` 区分主次文字。
+`--dawn-signal-flow` 表示正常交接，`--dawn-signal-return` 表示退回，`--dawn-signal-fix` 表示修正，`--dawn-signal-stop` 表示阻断。
+`--dawn-signal-analysis` 用于分析成员图标，`--dawn-signal-glow` 用于汇聚区背景。交接文字始终保留方向与结论，启用减少动态效果后不播放光点。

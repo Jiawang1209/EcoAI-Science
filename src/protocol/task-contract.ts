@@ -58,6 +58,26 @@ export function taskResultParameters(contract:TaskContract){
  execution.properties.toolCallIds!.description='For completed execution use only actual bash/powershell/run_code IDs with host execution=ran. Never cite write, edit, read or failed calls as completed execution.'
  verification.properties.toolCallIds!.description='For reviewed use only successful 本轮成功 read/look_at_image/bash/powershell/run_code IDs. Never include failed reads, write/edit or other tasks. Data-summary/review must read every declared input.'
  if(!contract.outputs.length)(properties.deliverables as Record<string,unknown>).maxItems=0
+ if(contract.submission==='tool' && contract.resultType){
+  // The transport accepts shorthand. prepareArguments expands it before the
+  // unchanged TaskResultSchema, evidence checks and version checks run.
+  const data=properties.data as {required:string[];properties:Record<string,Record<string,unknown>>}
+  const readOnly=contract.access==='read-only'
+  const review=readOnly && contract.resultType==='review'
+  data.required=data.required.filter(key=>key!=='kind' && !(review && key==='reviewedPaths'))
+  data.properties.kind!.description='Fixed by this contract. May be omitted.'
+  if(review){
+   data.properties.reviewedPaths!.description='Omit to bind all frozen input paths after successful read of each file. If given, supply exactly the declared set.'
+   data.properties.verdict!.description='Required independent decision. Always supply pass, revise, or blocked before findings.'
+   data.properties.revisionInstructions!.description='For revise, specify actionable corrections. Otherwise omit this field.'
+  }
+  if(readOnly && (review || contract.resultType==='data-summary'))
+   verification.properties.toolCallIds!.description+=' May be omitted when this turn has successful reads of all inputs.'
+  schema.required=schema.required!.filter(key=>!(readOnly && key==='execution') && !(key==='deliverables' && !contract.outputs.length))
+  // Put short required decisions ahead of potentially long lists of findings.
+  const {summary,blockers,data:shape,...other}=properties
+  schema.properties={summary:summary!,blockers:blockers!,data:shape!,...other}
+ }
  return schema
 }
 export const TaskResultParameters=z.toJSONSchema(TaskResultSchema,{io:'input',unrepresentable:'any'})
@@ -74,7 +94,7 @@ export const TaskScopeSchema=z.object({version:z.literal(1),tier:z.enum(['allow-
   pathBindings:z.array(z.object({path:WorkspaceRelativePathSchema,canonical:WorkspaceRelativePathSchema}).strict()).max(384).optional(),
 }).strict()
 export type TaskScope=z.infer<typeof TaskScopeSchema>
-export const TaskSettingsSchema=z.object({contract:TaskContractSchema.optional(),scope:TaskScopeSchema,versions:TaskInputVersionsSchema.optional()}).strict().superRefine(({contract,scope,versions},ctx)=>{
+export const TaskSettingsSchema=z.object({contract:TaskContractSchema.optional(),scope:TaskScopeSchema,versions:TaskInputVersionsSchema.optional(),isolatedExecution:z.literal(true).optional()}).strict().superRefine(({contract,scope,versions},ctx)=>{
   const readiness=scienceReadinessIssue(contract?.acceptance)
   if(readiness)ctx.addIssue({code:'custom',message:readiness})
   if(versions&&(!contract||versions.inputs.length!==contract.inputs.length||contract.inputs.some(p=>!versions.inputs.some(v=>v.path===p))||contract.inputs.length+contract.outputs.length>64))ctx.addIssue({code:'custom',message:'内容版本须覆盖全部契约输入，阶段文件总数不能超过 64'})

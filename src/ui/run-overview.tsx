@@ -8,6 +8,9 @@ import {rememberCollaborationReturn} from './state/collaboration-return.js'
 import {exactTaskObservationRun} from './agent-observation.js'
 import {OrchestrationAdvisor} from './orchestration-advisor.js'
 import {AgentObservation} from './agent-observation-view.js'
+import {BatchLiveGraph} from './batch-live-graph.js'
+import {DockPreparation,ResearchPreparation,ResearchNetwork} from './research-network.js'
+import {RoleSignal} from './role-signal.js'
 import {CollaborationOutcomePanel} from './collaboration-outcome-panel.js'
 import {selectCollaborationOutcome,type OutcomeAction} from './collaboration-outcome.js'
 import {CollaborationEvidence} from './collaboration-evidence.js'
@@ -16,7 +19,7 @@ import type {RunOverview as Snapshot} from '../protocol/run-overview.js'
 import type {WorkbenchClient} from './client.js'
 import {t,tf,$lang} from './i18n/index.js'
 import {Button} from './primitives.js'
-import {关闭图标} from './icons.js'
+import {关闭图标,下拉图标,放大预览图标,刷新图标} from './icons.js'
 import {RunHistory} from './run-explanation.js'
 import {RunBudgetPanel} from './run-budget.js'
 import {CollaborationHandoff} from './collaboration-handoff.js'
@@ -28,7 +31,7 @@ import {CollaborationWorkflow} from './collaboration-workflow.js'
 import {CollaborationTaskDetail} from './collaboration-task-detail.js'
 import {TaskTimeline,directTaskTimeline,teamTaskTimeline,type TimelineDestination} from './task-timeline.js'
 import {useCollaborationView} from './state/collaboration-view.js'
-export function RunOverview({client,sessionId,onView,team,onPrepare,onBot,autoArrangement}:{autoArrangement?:Omit<Parameters<typeof OrchestrationAdvisor>[0],'onGenerate'>&{onGenerate:Parameters<typeof OrchestrationAdvisor>[0]['onGenerate']}|undefined;onBot?:((owner:string,teamId:string,botId:string,isCurrent:()=>boolean)=>Promise<void>)|undefined;onPrepare?:((owner:string,text:string)=>boolean)|undefined;team?:TeamSnapshot|undefined;client:WorkbenchClient;sessionId?:string|undefined;onView?:((id:string)=>void)|undefined}){
+export function RunOverview({planningGoal,client,sessionId,onView,team,onPrepare,onBot,autoArrangement}:{planningGoal?:string|undefined;autoArrangement?:Omit<Parameters<typeof OrchestrationAdvisor>[0],'onGenerate'>&{onGenerate:Parameters<typeof OrchestrationAdvisor>[0]['onGenerate']}|undefined;onBot?:((owner:string,teamId:string,botId:string,isCurrent:()=>boolean)=>Promise<void>)|undefined;onPrepare?:((owner:string,text:string)=>boolean)|undefined;team?:TeamSnapshot|undefined;client:WorkbenchClient;sessionId?:string|undefined;onView?:((id:string)=>void)|undefined}){
  useStore($lang)
  const tabId=useId(),tabsRef=useRef<HTMLElement>(null),expandTrigger=useRef<HTMLButtonElement>(null)
  const topExpandTrigger=useRef<HTMLButtonElement>(null),openedFromTop=useRef(false)
@@ -101,15 +104,58 @@ export function RunOverview({client,sessionId,onView,team,onPrepare,onBot,autoAr
  const arrangement=autoArrangement?.plan?parseTaskArrangement(autoArrangement.plan.markdown):undefined
  const awaitingInformation=autoArrangement?.plan?.status==='proposed'&&arrangement?.state==='valid'&&arrangement.arrangement.questions.length>0
  const automatic=autoArrangement&&sessionId?<OrchestrationAdvisor key={sessionId} {...autoArrangement} client={client} ownerSessionId={sessionId} busy={autoArrangement.busy||current?.source==='live'&&runs.some(r=>r.phase==='running'||r.phase==='queued'||r.phase==='stopping')}/>:null
+ const proposal=autoArrangement?.plan
+ const Preparation=expanded?ResearchPreparation:DockPreparation
+ const preparing=!!(sessionId&&autoArrangement&&!autoArrangement.unsupported&&
+   (autoArrangement.busy&&autoArrangement.planning&&planningGoal||
+   proposal?.status==='proposed'&&proposal.planner?.mode==='four-role'&&arrangement?.state==='valid'&&
+      !awaitingInformation&&(arrangement.arrangement.tasks.length===6||!expanded&&arrangement.arrangement.tasks.length===3)&&arrangement.arrangement.maxRevisions!==undefined))
  const emptyWork=!runs.length&&!ownedTeam?.tasks.length
  const live=current?.source==='live'
  const count=current?collaborationCounts(current):undefined
- const content=<section ref={sectionRef} className="run-overview collaboration-panel" data-expanded={expanded} data-inspecting={inspecting} aria-label={t("运行总览")}>
-  <header className="collaboration-heading"><div><span className="collaboration-eyebrow">{t("对话协作台")}</span><h3>{expanded?t("流程工作台"):t("协作")}</h3></div><div className="collaboration-heading-actions"><Button ref={topExpandTrigger} variant="outline" size="sm" disabled={!sessionId} aria-label={expanded?t("返回 EcoAI 对话"):t("打开编排视图")} aria-expanded={expanded} onClick={()=>{if(!expanded)openedFromTop.current=true;setInspection(undefined);update({expanded:!expanded})}}>{expanded?t("返回 EcoAI 对话"):t("编排视图")}</Button><Button variant="ghost" size="sm" onClick={refresh}>{t("刷新运行记录")}</Button></div></header>
-  {!sessionId?<p className="hint">{t("开始任务后查看运行记录")}</p>:error?<p role="alert">{error}</p>:!current?<p className="hint">{t("正在读取运行记录")}</p>:current.source==='unsupported'?<><p className="hint">{t("当前运行时不支持子任务运行总览")}</p>{automatic}</>:<>
+ const hasCycle=!!(ownedTeam?.approvedPlan?.reviewCycle&&outcomeSnapshot&&outcome)
+ const roleView=expanded&&hasCycle
+ const batchView=!!(expanded&&ownedTeam?.scienceBatch?.concurrency===2&&ownedTeam.scienceBatch.taskIds?.length&&outcomeSnapshot)
+ const [detailsTeam,setDetailsTeam]=useState<string>()
+ useEffect(()=>{setDetailsTeam(undefined)},[sessionId,expanded,ownedTeam?.id])
+ const canFold=(roleView||batchView)&&!current?.teamIssue&&!current?.observationIssue&&(outcome?.state==='accepted'||outcome?.state==='history')
+ const folded=canFold&&!inspecting&&detailsTeam!==ownedTeam?.id
+ const dockChart=!expanded&&(hasCycle||preparing)
+ const content=<section data-role-view={hasCycle||preparing} ref={sectionRef} className="run-overview collaboration-panel" data-expanded={expanded} data-inspecting={inspecting} aria-label={t("运行总览")}>
+  <header className="collaboration-heading">
+   <div><span className="collaboration-eyebrow">{t("对话协作台")}</span><h3>{hasCycle||preparing?t("四角色编排"):expanded?t("流程工作台"):t("协作")}</h3></div>
+   <div className="collaboration-heading-actions">
+    <Button ref={topExpandTrigger} variant={dockChart?"ghost":"outline"} size="sm" disabled={!sessionId}
+      aria-label={expanded?t("返回 EcoAI 对话"):t("打开编排视图")} aria-expanded={expanded}
+      onClick={()=>{if(!expanded)openedFromTop.current=true;setInspection(undefined);update({expanded:!expanded})}}>
+     {dockChart?<放大预览图标/>:null}<span>{expanded?t("返回 EcoAI 对话"):t("编排视图")}</span>
+    </Button>
+    <Button variant="ghost" size={dockChart?"icon":"sm"} aria-label={t("刷新运行记录")} onClick={refresh}>
+     {dockChart?<刷新图标/>:t("刷新运行记录")}
+    </Button>
+   </div>
+  </header>
+  {!sessionId?<p className="hint">{t("开始任务后查看运行记录")}</p>:error?<p role="alert">{error}</p>:!current?<p className="hint">{t("正在读取运行记录")}</p>:<>
+   {!expanded&&hasCycle&&ownedTeam&&outcomeSnapshot&&outcome&&(!preparing||outcome.state==='active'||outcome.state==='stopping')?<ResearchNetwork compact key={ownedTeam.id} snapshot={outcomeSnapshot} team={ownedTeam} outcome={outcome}/>:null}
+   {preparing&&sessionId&&autoArrangement?<Preparation key={'prepare:'+sessionId+':'+(proposal?.planId??'')}
+     goal={autoArrangement.busy&&autoArrangement.planning?planningGoal:undefined}
+     plan={proposal} arrangement={arrangement?.state==='valid'?arrangement.arrangement:undefined}
+     busy={!!autoArrangement.busy||runs.some(r=>r.phase==='running'||r.phase==='queued'||r.phase==='stopping')}
+     onAnswer={async(action,text)=>{
+       if(!proposal||proposal.status!=='proposed'||navigationOwner.current!==sessionId||
+          (action!=='approve'&&action!=='discard'))return
+       const saved=await client.get<{executionTeamId?:string}>('answerPlan',{sessionId,planId:proposal.planId,action,...(text?{text}:{})})
+       if(action==='approve'&&saved.executionTeamId&&mounted.current&&navigationOwner.current===sessionId)
+         await client.get('answerPlan',{sessionId,planId:proposal.planId,action:'execute'})
+       if(mounted.current&&navigationOwner.current===sessionId)refresh()
+     }}/>:null}
    {!expanded&&(emptyWork||awaitingInformation)?automatic:null}
-   {outcome&&outcomeSnapshot?<CollaborationOutcomePanel deliveryNotice={taskDeliveryNotice(outcomeSnapshot,outcome?.actionTarget?.selectionKey)} snapshot={outcomeSnapshot} outcome={outcome} compact={expanded} onInspect={navigateOutcome}><Button ref={expandTrigger} variant="outline" size="sm" aria-expanded={expanded} onClick={()=>{if(!expanded)openedFromTop.current=false;setInspection(undefined);update({expanded:!expanded})}}>{expanded?t("返回对话协作台"):t("展开流程工作台")}</Button></CollaborationOutcomePanel>:null}
-   <p className="hint">{t("执行完成只表示后端返回；请核对实际产物。")}</p>
+   {!preparing&&batchView&&ownedTeam&&outcomeSnapshot?<BatchLiveGraph team={ownedTeam} snapshot={outcomeSnapshot}/>:null}
+   {!preparing&&roleView&&ownedTeam&&outcome&&outcomeSnapshot?ownedTeam.approvedPlan?.reviewCycle?.additional?<ResearchNetwork key={ownedTeam.id} snapshot={outcomeSnapshot} team={ownedTeam} outcome={outcome}/>:<RoleSignal snapshot={outcomeSnapshot} team={ownedTeam} outcome={outcome}/>:null}
+   {canFold?<Button className="signal-disclosure" variant="ghost" size="sm" aria-expanded={!folded} onClick={()=>{setInspection(undefined);setDetailsTeam(folded?ownedTeam?.id:undefined)}}>
+     <下拉图标/>{folded?t("展开讨论、任务与证据"):t("收起讨论、任务与证据")}
+   </Button>:null}
+   {!folded?<>{outcome&&outcomeSnapshot?<CollaborationOutcomePanel deliveryNotice={taskDeliveryNotice(outcomeSnapshot,outcome?.actionTarget?.selectionKey)} snapshot={outcomeSnapshot} outcome={outcome} compact={expanded} onInspect={navigateOutcome}>{!roleView&&!batchView?<Button ref={expandTrigger} variant="outline" size="sm" aria-expanded={expanded} onClick={()=>{if(!expanded)openedFromTop.current=false;setInspection(undefined);update({expanded:!expanded})}}>{expanded?t("返回对话协作台"):t("展开流程工作台")}</Button>:null}</CollaborationOutcomePanel>:null}
    <p className="hint collaboration-source">{live?(current.team===undefined&&ownedTeam?t("团队单独读取；并非同一快照"):t("来自当前会话的统一编排；每两秒刷新")):t("磁盘记录只读；查看不会启动或恢复任务")}</p>
    {current.teamIssue?<p role="alert" data-authored="1">{current.teamIssue}</p>:null}
    {current.observationIssue?<p role="alert" data-authored="1">{current.observationIssue}</p>:null}
@@ -169,7 +215,7 @@ export function RunOverview({client,sessionId,onView,team,onPrepare,onBot,autoAr
    <footer className="collaboration-footer">
     {current.budget&&sessionId?<details><summary>{t("查看额度")}</summary><RunBudgetPanel key={sessionId} client={client} sessionId={sessionId} budget={current.budget} live={live} onSaved={refresh}/></details>:null}
     <details ref={historyRef}><summary>{t("会话完整执行记录")}</summary><RunHistory snapshot={current}/></details>
-   </footer>
+   </footer></>:null}
   </>}
  </section>
  return expanded?<CollaborationExpanded key={sessionId} onClose={()=>update({expanded:false})} onRestoreFocus={()=>(openedFromTop.current?topExpandTrigger.current:expandTrigger.current)?.focus({preventScroll:true})}>{content}</CollaborationExpanded>:content
