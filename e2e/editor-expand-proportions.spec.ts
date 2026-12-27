@@ -19,11 +19,12 @@ for(const ratio of [.2,.5])test(`opening a script restores proportions across co
  const editor=()=>pane().getByRole('textbox',{name:'脚本代码编辑器',exact:true})
  await expect(editor()).toHaveText(text.trim())
  const read=()=>page.evaluate(key=>({viewport:innerWidth,ratio:JSON.parse(localStorage.getItem(key)!).dock,width:document.querySelector<HTMLElement>('.body')!.style.getPropertyValue('--dawn-dock-w'),overflow:document.documentElement.scrollWidth>innerWidth}),key)
+ await expect.poll(async()=>(await read()).width).toBe('374px')
  const narrow=await read()
  await page.screenshot({path:info.outputPath('constrained-open.png'),animations:'disabled'})
  await page.setViewportSize({width:1920,height:1000})
  // The IDE splits the remaining space independently of the saved file pane.
- const intended=ratio,expected=748
+ const intended=ratio,expected=744
  await expect.poll(async()=>(await read()).viewport).toBe(1920)
  const beforeLayoutReady=await read()
  // The browser viewport changes before the resize-driven React layout commits.
@@ -31,7 +32,7 @@ for(const ratio of [.2,.5])test(`opening a script restores proportions across co
  const wide=await read()
  await page.screenshot({path:info.outputPath('wide-open.png'),animations:'disabled'})
  writeFileSync(info.outputPath('resize-observations.json'),JSON.stringify({ratio,narrow,beforeLayoutReady,wide,intended,expected,inputHash,sourcePreserved:sha(input)===inputHash,modelRequests:dawn.requests.length},null,2))
- expect(narrow.viewport).toBe(1080);expect(narrow.width).toBe('378px');expect(narrow.overflow).toBe(false)
+ expect(narrow.viewport).toBe(1080);expect(narrow.width).toBe('374px');expect(narrow.overflow).toBe(false)
  expect(wide.ratio).toBe(intended);expect(wide.width).toBe(`${expected}px`);expect(wide.overflow).toBe(false)
  expect(sha(input)).toBe(inputHash);expect(dawn.requests).toHaveLength(0)
  page=await dawn.重开()

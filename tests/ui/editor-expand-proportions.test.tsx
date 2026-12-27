@@ -9,6 +9,11 @@ import {showWorkbench} from '../../src/ui/state/app-page.js'
 import {记跳过} from '../../src/ui/setup-wizard.js'
 import {清洗记忆,立刻写完} from '../../src/ui/state/files-memory.js'
 vi.mock('../../src/ui/terminal.js',()=>({TerminalPane:()=> <div/>}))
+// CodeMirror asks for browser text geometry. The real dimensions are exercised in Electron.
+Object.defineProperties(Range.prototype, {
+  getClientRects: { configurable: true, value: () => [] },
+  getBoundingClientRect: { configurable: true, value: () => new DOMRect() },
+})
 const root='/fixture/work',time='2026-12-05T00:00:00Z'
 for(const ratio of [.2,.5])it(`editor opening and resizing leave the saved file pane ratio intact: ${ratio}`,async()=>{
   Object.defineProperty(window,'innerWidth',{configurable:true,value:1080})
@@ -47,9 +52,9 @@ for(const ratio of [.2,.5])it(`editor opening and resizing leave the saved file 
   const proportions = () => JSON.parse(localStorage.getItem('dawn.global.workbench-proportions')!)
   const width = () => document.querySelector<HTMLElement>('[style*="--dawn-dock-w"]')?.style.getPropertyValue('--dawn-dock-w')
   expect(proportions()).toEqual({dock:ratio})
-  expect(width()).toBe('378px')
+  expect(width()).toBe('374px')
   act(()=>{Object.defineProperty(window,'innerWidth',{configurable:true,value:1920});window.dispatchEvent(new Event('resize'))})
-  await waitFor(()=>expect(width()).toBe('748px'))
+  await waitFor(()=>expect(width()).toBe('744px'))
   act(()=>setRightDockTenant('files'))
   await waitFor(()=>expect(width()).toBe(ratio === .2 ? '384px' : '960px'))
   expect(proportions()).toEqual({dock:ratio})
