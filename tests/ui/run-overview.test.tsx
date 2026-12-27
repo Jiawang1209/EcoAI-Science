@@ -79,6 +79,20 @@ it('unsupported runtimes are explicit and do not pretend to have an empty native
  await act(async()=>{})
  expect(screen.getByText('当前运行时不支持子任务运行总览')).toBeTruthy()
  expect(screen.queryByText('这段会话暂无子任务运行记录')).toBeNull()
+ expect(screen.queryByText(/磁盘记录只读/)).toBeNull()
+ expect(screen.queryByText(/这段会话没有团队/)).toBeNull()
+ act(()=>setLang('en'))
+ expect(screen.getByText('This runtime does not support a child run overview')).toBeTruthy()
+})
+
+it('separates execution from artifact verification for completed runs', async () => {
+ const data=snapshot('p')
+ data.runs[0]!.state='completed'
+ data.runs[0]!.phase='drained'
+ const client={get:vi.fn().mockResolvedValue(data)} as unknown as WorkbenchClient
+ render(<RunOverview client={client} sessionId="p"/>)
+ await act(async()=>{})
+ expect(screen.getByText(/执行完成只表示后端返回/)).toBeTruthy()
 })
 
 it('polls only while mounted and stops scheduling reads after the last cleanup', async () => {

@@ -135,7 +135,10 @@ export function RunOverview({planningGoal,client,sessionId,onView,team,onPrepare
     </Button>
    </div>
   </header>
-  {!sessionId?<p className="hint">{t("开始任务后查看运行记录")}</p>:error?<p role="alert">{error}</p>:!current?<p className="hint">{t("正在读取运行记录")}</p>:<>
+  {!sessionId?<p className="hint">{t("开始任务后查看运行记录")}</p>:error?<p role="alert">{error}</p>:!current?<p className="hint">{t("正在读取运行记录")}</p>:current.source==='unsupported'?<>
+   <p className="hint">{t("当前运行时不支持子任务运行总览")}</p>
+   {automatic}
+  </>:<>
    {!expanded&&hasCycle&&ownedTeam&&outcomeSnapshot&&outcome&&(!preparing||outcome.state==='active'||outcome.state==='stopping')?<ResearchNetwork compact key={ownedTeam.id} snapshot={outcomeSnapshot} team={ownedTeam} outcome={outcome}/>:null}
    {preparing&&sessionId&&autoArrangement?<Preparation key={'prepare:'+sessionId+':'+(proposal?.planId??'')}
      goal={autoArrangement.busy&&autoArrangement.planning?planningGoal:undefined}
@@ -156,6 +159,7 @@ export function RunOverview({planningGoal,client,sessionId,onView,team,onPrepare
      <下拉图标/>{folded?t("展开讨论、任务与证据"):t("收起讨论、任务与证据")}
    </Button>:null}
    {!folded?<>{outcome&&outcomeSnapshot?<CollaborationOutcomePanel deliveryNotice={taskDeliveryNotice(outcomeSnapshot,outcome?.actionTarget?.selectionKey)} snapshot={outcomeSnapshot} outcome={outcome} compact={expanded} onInspect={navigateOutcome}>{!roleView&&!batchView?<Button ref={expandTrigger} variant="outline" size="sm" aria-expanded={expanded} onClick={()=>{if(!expanded)openedFromTop.current=false;setInspection(undefined);update({expanded:!expanded})}}>{expanded?t("返回对话协作台"):t("展开流程工作台")}</Button>:null}</CollaborationOutcomePanel>:null}
+   {runs.some(r=>r.state==='completed')?<p className="hint">{t("执行完成只表示后端返回；请核对实际产物。")}</p>:null}
    <p className="hint collaboration-source">{live?(current.team===undefined&&ownedTeam?t("团队单独读取；并非同一快照"):t("来自当前会话的统一编排；每两秒刷新")):t("磁盘记录只读；查看不会启动或恢复任务")}</p>
    {current.teamIssue?<p role="alert" data-authored="1">{current.teamIssue}</p>:null}
    {current.observationIssue?<p role="alert" data-authored="1">{current.observationIssue}</p>:null}
