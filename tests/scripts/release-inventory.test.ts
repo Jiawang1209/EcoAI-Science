@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs"
+import { cpSync, readdirSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve, sep } from "node:path"
 import { spawnSync } from "node:child_process"
@@ -45,42 +45,40 @@ type ReleaseStep = {
 }
 
 it.each([suffixes.length, 8])("仓库已有截图和旧包时，只发布本次下载并核对的 %i 份安装包", count => {
-  const workflow = parse(readFileSync(".github/workflows/release.yml", "utf8"))
-  const steps: ReleaseStep[] = workflow.jobs.release.steps
+  const workflow = parse(readFileSync(".github/workflows/release-publish.yml", "utf8"))
+  const steps: ReleaseStep[] = workflow.jobs.reconcile.steps
   const download = steps.find(step => step.uses?.startsWith("actions/download-artifact@"))!
-  const check = steps.find(step => step.id === "inventory")!
-  const publish = steps.find(step => step.uses?.startsWith("softprops/action-gh-release@"))!
+  const check = steps.find(step => step.run === "node scripts/release/inventory.mjs")!
+  const publish = steps.find(step => step.id === "assets")!
   const root = mkdtempSync(join(tmpdir(), "ecoai release "))
   try {
     const checkout = join(root, "checkout")
     const temp = join(root, "runner temp")
-    const output = join(root, "outputs")
     mkdirSync(join(checkout, "artifacts/case-card-border"), { recursive: true })
+    writeFileSync(join(checkout, "package.json"), JSON.stringify({version: "1.0.1"}))
     if (count < suffixes.length) writeFileSync(join(checkout, "artifacts/EcoAI-Science-1.0.0-win-x64.exe"), "old")
-    mkdirSync(join(checkout, "scripts"))
-    copyFileSync("scripts/release-inventory.mjs", join(checkout, "scripts/release-inventory.mjs"))
+    cpSync("scripts/release", join(checkout, "scripts/release"), {recursive:true})
 
     const path = String(download.with!.path).replace("${{ runner.temp }}", temp)
     const dir = resolve(checkout, path)
     expect(dir.startsWith(root + sep)).toBe(true)
     mkdirSync(dir, { recursive: true })
-    const files = suffixes.slice(0, count).map(suffix => join(dir, `EcoAI-Science-1.0.1-${suffix}`))
-    for (const file of files) writeFileSync(file, "new")
+    const files = suffixes.slice(0, count).map(suffix => `EcoAI-Science-1.0.1-${suffix}`)
+    for (const [i, file] of files.entries()) {
+      const folder = join(dir, 'ecoai-installer-a1-r0-' + (i < 4 ? 'mac' : i < 6 ? 'win' : i < 8 ? 'linux-x64' : 'linux-arm64'))
+      mkdirSync(folder, { recursive: true })
+      writeFileSync(join(folder, file), "new")
+    }
     const result = spawnSync("bash", ["-eo", "pipefail", "-c", check.run!], {
       cwd: checkout, encoding: "utf8",
-      env: { ...process.env, RELEASE_DIR: dir, GITHUB_REF_NAME: "v1.0.1", GITHUB_OUTPUT: output },
+      env: { ...process.env, RUNNER_TEMP: temp, GITHUB_REF_NAME: "v1.0.1" },
     })
     expect(result.status, result.stderr).toBe(0)
     expect(dir.startsWith(temp + sep)).toBe(true)
-    expect(download.with).toMatchObject({ pattern: "ecoai-science-*", "merge-multiple": true })
-    expect(check.env?.RELEASE_DIR).toBe("${{ steps.download.outputs.download-path }}")
-    expect(download.id).toBe("download")
-    expect(publish.with).toMatchObject({
-      files: "${{ steps.inventory.outputs.files }}", body: "${{ steps.inventory.outputs.note }}",
-      fail_on_unmatched_files: true,
-    })
-    const outputs = readFileSync(output, "utf8")
-    expect(outputs.match(/^files<<([^\n]+)\n([\s\S]*?)\n\1$/m)?.[2]?.split("\n").sort()).toEqual(files.sort())
-    expect(outputs).toContain(count === suffixes.length ? "10 份附件齐全" : "linux-arm64.deb")
+    expect(download.with).toMatchObject({ pattern: "ecoai-installer-a*-r*-*", "merge-multiple": false })
+    expect(publish.run).toBe("node scripts/release/publish.mjs")
+    const staged = join(temp, 'ecoai-assets')
+    expect(readdirSync(staged).sort()).toEqual(files.sort())
+    for (const name of files) expect(readFileSync(join(staged,name), 'utf8')).toBe('new')
   } finally { rmSync(root, { recursive: true, force: true }) }
 })

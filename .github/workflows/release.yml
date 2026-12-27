@@ -1,106 +1,75 @@
-# 三平台四份打包矩阵（打包 spec §8）。
-# 触发：打 tag `v*` 自动打包并发正式 GitHub Release；手动触发只出 artifacts 不发。
-# 不签名（作者定的：先不花那 99 美元，用户右键打开）；有证书时在 electron-builder.yml 删 identity: null 并设 CSC_* secrets。
-# Linux 两种架构各在各自的 runner 上打——node-pty 没有 linux 预编译件，只能现场编本机那一种。
-#
-# 完整测试在 `ci.yml`。本工作流在打包后仅运行产物自测，确认名称、版本及原生模块可用。
-# 理由是踩出来的：测试与打包同在一个 job 时，Linux 那两台在测试步骤超时，
-# `release` 的 `needs: package` 于是永不满足——**mac 与 Windows 明明打成功了，产物却只留在
-# artifacts 里七天后自动删除，Release 一个都没出过**。验不该有权否决发。
+# One run, one commit. Only the reconciliation jobs can write releases.
+# A queued macOS job can be cancelled without ever running a single step.
 name: package
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   secrets:
     uses: ./.github/workflows/secrets.yml
   package:
     needs: secrets
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: macos-15, name: mac, cmd: "npx electron-builder --mac --publish never" }
-          - { os: windows-2022, name: win, cmd: "npx electron-builder --win --publish never" }
-          - { os: ubuntu-22.04, name: linux-x64, cmd: "npx electron-builder --linux --x64 --publish never" }
-          - { os: ubuntu-22.04-arm, name: linux-arm64, cmd: "npx electron-builder --linux --arm64 --publish never" }
-    runs-on: ${{ matrix.os }}
-    steps:
-      # Git must be configured before checkout, before a repository-local config exists.
-      - name: Enable Windows long paths
-        if: runner.os == 'Windows'
-        run: git config --global core.longpaths true
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - name: Linux 打包机依赖（node-pty 现场编译 + AppImage 工具）
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y build-essential python3 libfuse2 xvfb libgtk-3-0 libnss3 libgbm1 libasound2
-      - run: npm ci
-      # 打包前只做这一道静态检查：它几秒钟，且能挡住「构建产物根本编译不过」这类事。
-      # 完整测试在 ci.yml，不在这里——见文件头。
-      - run: npm run typecheck
-      # **tag 与 package.json 的版本必须一致**：不一致时打出来的文件名是旧版本号
-      # （`EcoAI-Science-<version>-…`），而 Release 的标题是 tag——发出去的包与它的名字对不上，
-      # 装到用户机器上「关于」里显示的还是旧版本。宁可在这里红，也不要发一套名字撒谎的包。
-      - name: 核对 EcoAI 品牌、版本、锁文件和标签
-        run: node scripts/verify-release.mjs
-      - run: npm run build
-      - run: ${{ matrix.cmd }}
-      - name: Verify Windows application icons and full product name
-        if: runner.os == 'Windows'
-        run: node scripts/verify-windows-branding.mjs
-      - name: Smoke test packaged CLI with system Node
-        run: node scripts/test-packaged-cli.mjs
-      - name: 运行打包后的应用自测（macOS / Windows）
-        if: runner.os != 'Linux'
-        run: npm run test:packaged
-      - name: 运行打包后的应用自测（Linux）
-        if: runner.os == 'Linux'
-        run: xvfb-run --auto-servernum npm run test:packaged
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ecoai-science-${{ matrix.name }}
-          path: |
-            release/*.dmg
-            release/*.zip
-            release/*.exe
-            release/*.AppImage
-            release/*.deb
-          if-no-files-found: error
-          retention-days: 7
+    uses: ./.github/workflows/release-build.yml
+    with:
+      round: 0
+
+  # Publish available packages immediately. Manual runs only produce artifacts.
   release:
-    needs: [package, secrets]
-    # **有一个平台没打出来也要发**（2026-09-05）：`needs` 只保证 package 全部结束，
-    # `always()` 让这一步在其中某个失败时照样跑。少一个平台的包，好过一个平台都没有——
-    # 下面「数一数收到几个」会把缺谁写在 Release 说明里，不蒙人。
-    if: always() && needs.secrets.result == 'success' && startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-22.04
-    permissions: { contents: write }
-    steps:
-      - uses: actions/checkout@v4
-      # 仓库的 artifacts/ 含回归截图，安装包必须在 checkout 之外单独汇总。
-      - uses: actions/download-artifact@v4
-        id: download
-        with:
-          pattern: ecoai-science-*
-          path: ${{ runner.temp }}/ecoai-release
-          merge-multiple: true
-      # 步骤 id 与 shell 变量名只能是 ASCII（actionlint / shellcheck 都会拒中文标识符）；
-      # 注释与给人看的话照旧中文。
-      - name: 收到哪些包、缺哪些
-        id: inventory
-        shell: bash
-        env:
-          RELEASE_DIR: ${{ steps.download.outputs.download-path }}
-        run: node scripts/release-inventory.mjs "$RELEASE_DIR" "$GITHUB_REF_NAME"
-      - uses: softprops/action-gh-release@v2
-        with:
-          # 推完即公开（作者 2026-09-05 定）：之前是草稿，而**不点那一下就等于没发**——
-          # 这正是「包为什么没自动上 GitHub」的三条原因之一。要改回人工过目，把它设回 true。
-          draft: false
-          generate_release_notes: true
-          body: ${{ steps.inventory.outputs.note }}
-          files: ${{ steps.inventory.outputs.files }}
-          fail_on_unmatched_files: true
+    needs: [secrets, package]
+    if: ${{ !cancelled() && needs.secrets.result == 'success' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+    permissions: { contents: write, actions: read, checks: read }
+    uses: ./.github/workflows/release-publish.yml
+    with:
+      round: 0
+
+  # The Linux reviewer waits before emitting next. An empty output ends the
+  # chain, while [] means retry the upload only, with no new build runners.
+  retry1:
+    needs: release
+    if: ${{ !cancelled() && needs.release.outputs.next != '' && needs.release.outputs.next != '[]' }}
+    uses: ./.github/workflows/release-build.yml
+    with:
+      round: 1
+      platforms: ${{ needs.release.outputs.next }}
+  release1:
+    needs: [release, retry1]
+    if: ${{ !cancelled() && needs.release.outputs.next != '' }}
+    permissions: { contents: write, actions: read, checks: read }
+    uses: ./.github/workflows/release-publish.yml
+    with:
+      round: 1
+
+  retry2:
+    needs: release1
+    if: ${{ !cancelled() && needs.release1.outputs.next != '' && needs.release1.outputs.next != '[]' }}
+    uses: ./.github/workflows/release-build.yml
+    with:
+      round: 2
+      platforms: ${{ needs.release1.outputs.next }}
+  release2:
+    needs: [release1, retry2]
+    if: ${{ !cancelled() && needs.release1.outputs.next != '' }}
+    permissions: { contents: write, actions: read, checks: read }
+    uses: ./.github/workflows/release-publish.yml
+    with:
+      round: 2
+
+  retry3:
+    needs: release2
+    if: ${{ !cancelled() && needs.release2.outputs.next != '' && needs.release2.outputs.next != '[]' }}
+    uses: ./.github/workflows/release-build.yml
+    with:
+      round: 3
+      platforms: ${{ needs.release2.outputs.next }}
+  release3:
+    needs: [release2, retry3]
+    if: ${{ !cancelled() && needs.release2.outputs.next != '' }}
+    permissions: { contents: write, actions: read, checks: read }
+    uses: ./.github/workflows/release-publish.yml
+    with:
+      round: 3

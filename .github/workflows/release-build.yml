@@ -1,0 +1,66 @@
+name: Build installers
+on:
+  workflow_call:
+    inputs:
+      round: { type: number, required: true }
+      platforms:
+        type: string
+        default: '["mac","win","linux-x64","linux-arm64"]'
+permissions:
+  contents: read
+
+jobs:
+  package:
+    # The retry planner matches this suffix, even if no runner was assigned.
+    name: installer-r${{ inputs.round }}-${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJSON(inputs.platforms) }}
+    runs-on: ${{ fromJSON('{"mac":"macos-15","win":"windows-2022","linux-x64":"ubuntu-22.04","linux-arm64":"ubuntu-22.04-arm"}')[matrix.platform] }}
+    steps:
+      - name: Enable Windows long paths
+        if: runner.os == 'Windows'
+        run: git config --global core.longpaths true
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm }
+      - name: Linux 打包机依赖（node-pty 现场编译 + AppImage 工具）
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y build-essential python3 libfuse2 xvfb libgtk-3-0 libnss3 libgbm1 libasound2
+      - run: npm ci
+      # 打包前只做这一道静态检查：它几秒钟，且能挡住「构建产物根本编译不过」这类事。
+      # 完整测试在 ci.yml，不在这里——见文件头。
+      - run: npm run typecheck
+      # **tag 与 package.json 的版本必须一致**：不一致时打出来的文件名是旧版本号
+      # （`EcoAI-Science-<version>-…`），而 Release 的标题是 tag——发出去的包与它的名字对不上，
+      # 装到用户机器上「关于」里显示的还是旧版本。宁可在这里红，也不要发一套名字撒谎的包。
+      - name: 核对 EcoAI 品牌、版本、锁文件和标签
+        run: node scripts/verify-release.mjs
+      - run: npm run build
+      - run: npx electron-builder ${{ fromJSON('{"mac":"--mac","win":"--win","linux-x64":"--linux --x64","linux-arm64":"--linux --arm64"}')[matrix.platform] }} --publish never
+      - name: Verify Windows application icons and full product name
+        if: runner.os == 'Windows'
+        run: node scripts/verify-windows-branding.mjs
+      - name: Smoke test packaged CLI with system Node
+        run: node scripts/test-packaged-cli.mjs
+      - name: 运行打包后的应用自测（macOS / Windows）
+        if: runner.os != 'Linux'
+        run: npm run test:packaged
+      - name: 运行打包后的应用自测（Linux）
+        if: runner.os == 'Linux'
+        run: xvfb-run --auto-servernum npm run test:packaged
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ecoai-installer-a${{ github.run_attempt }}-r${{ inputs.round }}-${{ matrix.platform }}
+          path: |
+            release/*.dmg
+            release/*.zip
+            release/*.exe
+            release/*.AppImage
+            release/*.deb
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

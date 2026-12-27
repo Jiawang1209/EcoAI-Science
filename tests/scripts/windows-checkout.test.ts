@@ -7,10 +7,11 @@ import { spawnSync } from 'node:child_process'
 
 type Step = { name?: string; uses?: string; if?: string; run?: string }
 const roots: string[] = []
+const build = () => parse(readFileSync('.github/workflows/release-build.yml', 'utf8'))
 const workflow = () => parse(readFileSync('.github/workflows/release.yml', 'utf8'))
 const command = /^git\s+config\s+--global\s+core\.longpaths\s+true$/
 function bootstrap() {
-  const steps = workflow().jobs.package.steps as Step[]
+  const steps = build().jobs.package.steps as Step[]
   const index = steps.findIndex(step => command.test(step.run?.trim() ?? ''))
   expect(index, 'Windows packaging needs the long-path bootstrap before checkout').toBeGreaterThanOrEqual(0)
   return { steps, index, step: steps[index]! }
@@ -62,9 +63,9 @@ it('runs the actual bootstrap with an owned global config and checks out a deep 
 }, 20_000)
 
 it('retains the platform matrix, EcoAI checks and secrets-gated partial release policy', () => {
-  const value = workflow(), steps = value.jobs.package.steps as Step[]
-  expect(value.jobs.package.strategy.matrix.include.map((row: { name: string }) => row.name)).toEqual(['mac', 'win', 'linux-x64', 'linux-arm64'])
-  expect(value.jobs.package.strategy.matrix.include.every((row: { cmd: string }) => row.cmd.endsWith('--publish never'))).toBe(true)
+  const value = workflow(), steps = build().jobs.package.steps as Step[]
+  expect(JSON.parse(build().on.workflow_call.inputs.platforms.default)).toEqual(['mac', 'win', 'linux-x64', 'linux-arm64'])
+  expect(steps.find(step => step.run?.startsWith('npx electron-builder '))?.run).toMatch(/--publish never$/)
   const runs = steps.map(step => step.run)
   expect(runs).toContain('node scripts/verify-release.mjs')
   expect(steps.find(step => step.run === 'node scripts/verify-windows-branding.mjs')?.if).toBe("runner.os == 'Windows'")
@@ -72,10 +73,17 @@ it('retains the platform matrix, EcoAI checks and secrets-gated partial release 
   expect(runs).toContain('npm run test:packaged')
   expect(runs).toContain('xvfb-run --auto-servernum npm run test:packaged')
   expect(value.jobs.package.needs).toBe('secrets')
-  expect(value.jobs.release.needs).toEqual(['package', 'secrets'])
-  expect(value.jobs.release.if).toContain('always()')
+  expect(value.jobs.release.needs).toEqual(['secrets', 'package'])
+  expect(value.jobs.release.if).toContain('!cancelled()')
   expect(value.jobs.release.if).toContain("needs.secrets.result == 'success'")
   expect(value.jobs.release.if).toContain("startsWith(github.ref, 'refs/tags/v')")
   expect(value.on.push.tags).toEqual(['v*'])
   expect(value.on).toHaveProperty('workflow_dispatch')
+})
+
+it('never publishes manual tag builds and retries only the missing platforms', () => {
+  const { jobs } = workflow()
+  expect(jobs.release.if).toContain("github.event_name == 'push'")
+  expect(jobs.retry1.with.platforms).toContain('needs.release.outputs.next')
+  expect(jobs.release1.if).toContain("needs.release.outputs.next != ''")
 })

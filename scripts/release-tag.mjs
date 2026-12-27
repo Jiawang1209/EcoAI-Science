@@ -73,5 +73,5 @@ console.log(`已打 tag ${tag}（指向 ${sh("git", ["rev-parse", "--short", "HE
     git push origin main
     git push origin ${tag}
 
-之后去 Actions 看 package 那条。跑完 Releases 里**直接就是正式的一版**（release.yml 里 draft: false）；
-某个平台打挂了照发其余的，缺谁会写在 Release 说明第一行。`)
+推送标签后可在 Actions 的 package 工作流查看进度。首批有效附件核对后公开发布。
+若有缺件，工作流会按平台列出并对可恢复的故障最多重试三轮。手动运行仅生成构建产物。`)
