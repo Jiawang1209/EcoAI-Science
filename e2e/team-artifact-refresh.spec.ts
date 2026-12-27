@@ -59,7 +59,11 @@ test('actual Team notifications refresh accepted child artifacts and preserve th
   await app.evaluate(()=>(globalThis as typeof globalThis&{teamArtifactAudit?:Audit}).teamArtifactAudit?.restore());installed=false
   const requests=dawn.requests.length,receipt=JSON.stringify(child.result!.receipt)
   page=await dawn.重开()
-  await page.getByRole('button',{name:/^请为以下具体任务自动安排/}).click();await 进坞(page,'分析结果')
+  const restored=page.getByRole('button',{name:/^清洗、建模并独立审阅 input\.csv/})
+  await expect(restored).toBeVisible()
+  await restored.click()
+  await expect(page.getByRole('tablist',{name:'同一处的会话'}).getByRole('tab',{selected:true})).toHaveAttribute('data-session',owner)
+  await 进坞(page,'分析结果')
   await expect(row()).toBeVisible()
   const after=state().children.find(c=>c.id===child.id)!
   expect(after.result!.receipt).toEqual(JSON.parse(receipt));expect(hash(output)).toBe(outputHash);expect(hash(input)).toBe(inputHash);expect(dawn.requests.length-requests).toBe(0)
