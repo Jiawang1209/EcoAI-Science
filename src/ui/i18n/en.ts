@@ -25,7 +25,7 @@ export const EN: Readonly<Record<string, string>> = {
   "{0} 条独立分支 · 全部审阅通过后汇总": "{0} independent branches · Results combined after all reviews pass",
   "分支 {0}": "Branch {0}",
   "每条分支最多返工 {0} 次。初次执行需要 {1} 个任务名额，每轮返工和复审另用 2 个。": "Up to {0} revisions per branch. Initial work needs {1} runs. Each revision and re-review uses two more.",
-  "完整讨论": "Discussion log",
+  "完整讨论": "Full thread",
   "规划中": "Planning",
   "等待方案": "Awaiting plan",
   "Planner 正在拆解研究任务": "Planner is breaking down the research task",

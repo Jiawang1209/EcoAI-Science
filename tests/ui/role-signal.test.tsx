@@ -1,3 +1,4 @@
+import { setLang } from '../../src/ui/i18n/index.js'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
@@ -387,7 +388,15 @@ it('inspects actual member messages and tasks without stopping the live transfer
   expect(pulse()).toBeNull()
   const reviewPulse = graph()!.querySelector('[data-transfer="review_r1"] .signal-pulse')
   expect(reviewPulse).toBeTruthy()
-  click('完整讨论')
+  // The full transcript action must be distinguishable from the team's Discussion tab.
+  try {
+    setLang('en')
+    view.rerender(signal(running(4)))
+    expect(screen.queryByRole('button', {name:/Discussion/})).toBeNull()
+    click('Full thread')
+  } finally {
+    setLang('zh')
+  }
   expect(sidebar().querySelectorAll('.signal-message')).toHaveLength(10)
   expect(graph()!.querySelector('[data-transfer="review_r1"] .signal-pulse')).toBe(reviewPulse)
   expectStep('live', 10, 'review')
