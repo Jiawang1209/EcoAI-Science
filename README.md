@@ -8,7 +8,7 @@
 
 从野外样方记录到群落分析，在同一项目里读论文、运行脚本，沿着图表回查代码和数据。
 
-[English](README.en.md) · [下载桌面版](https://github.com/Jiawang1209/EcoAI-Science/releases) · [快速开始](website/guide/start.md) · [使用手册](website/guide/index.md) · [科研示例](website/guide/biomass.md)
+[English](README.en.md) · [官网预览](website/) · [下载桌面版](https://github.com/Jiawang1209/EcoAI-Science/releases) · [快速开始](website/guide/start.md) · [使用手册](website/guide/index.md) · [科研示例](website/guide/biomass.md)
 
 </div>
 

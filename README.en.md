@@ -8,7 +8,7 @@
 
 Read a paper, run an analysis, review the code and trace a figure back to its source files in one desktop project.
 
-[简体中文](README.md) · [Download](https://github.com/Jiawang1209/EcoAI-Science/releases) · [Quick start](website/guide/quickstart-en.md) · [Handbook 中文](website/guide/index.md) · [Example data](website/examples/biomass/)
+[简体中文](README.md) · [Website preview](website/) · [Download](https://github.com/Jiawang1209/EcoAI-Science/releases) · [Quick start](website/guide/quickstart-en.md) · [Handbook 中文](website/guide/index.md) · [Field example](website/guide/biomass.md) · [Example data](website/examples/biomass/)
 
 </div>
 

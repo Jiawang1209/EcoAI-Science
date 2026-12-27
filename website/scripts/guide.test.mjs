@@ -1,4 +1,5 @@
 import { test } from 'node:test'
+import { releases, site } from '../src/frame.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 
@@ -16,7 +17,7 @@ test('The handbook lists each chapter exactly once and links to the English quic
     const source = read(file)
     assert.doesNotMatch(source, /DAWN-Science|DAWN Science|土壤 pH 与微生物多样性|iris 示例/)
     for (const [,link] of source.matchAll(/\]\(([^)]+)\)/g)) {
-      if (link.startsWith('https://')) assert.equal(link, 'https://github.com/Jiawang1209/EcoAI-Science/releases')
+      if (link.startsWith('https://')) assert.ok(link === releases || link.startsWith(site), link)
       else assert.ok(existsSync(new URL(link, guide)), file + ' -> ' + link)
     }
   }

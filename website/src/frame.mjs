@@ -1,6 +1,14 @@
 import { icon } from "./icons.mjs";
 export const repo = "https://github.com/Jiawang1209/EcoAI-Science";
 export const releases = repo + "/releases";
+export const site = "https://jiawang1209.github.io/EcoAI-Science/";
+
+// Keep published links usable in a file:// copy and under the project subpath.
+export function siteLink(path, base = "") {
+  if (!path.startsWith(site)) return path;
+  const target = path.slice(site.length);
+  return base + (!target || /^[?#]/.test(target) ? "index.html" : "") + target;
+}
 export const escape = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
 
 export function frame({ title, description, version, inside = false, en = false, content }) {

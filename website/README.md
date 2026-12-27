@@ -4,6 +4,8 @@
 
 官网和手册按 [VERSION](VERSION) 中指定的桌面版本编写，可以在发布前预览。网站独立构建，只需要 Node.js 22.22.2 或兼容的较新版本及 npm。阅读网站无需启动 Electron，也不需要模型密钥。
 
+![EcoAI-Science 官网首页预览](assets/homepage.png)
+
 ## 在本机预览
 
 在仓库根目录运行以下命令。
@@ -27,7 +29,7 @@ npm --prefix website run test:browser
 
 - 修改 `guide/` 中的 Markdown。新增中文章节时，在 [目录](guide/index.md) 的分组中加入相对链接，并在 `src/icons.mjs` 添加同名导航图标。网站导航、上一篇与下一篇、章节搜索索引据此生成。
 - 截图放在 `assets/`，使用隔离的演示项目和合成数据。检查项目名、用户名、会话文本、终端路径和凭据。新增文件需显式列入 `scripts/build.mjs`。
-- 更新文档版本时，用对应版本的隔离构建重新截取亮色和深色工作台、脚本绘图和 PDF 阅读界面。逐张核对右下角的版本号，修改 `website/VERSION` 不会更新图片。
+- 更新文档版本时，用对应版本的隔离构建重新截取亮色和深色工作台、脚本绘图和 PDF 阅读界面。逐张核对右下角的版本号，修改 `website/VERSION` 不会更新图片。构建网站后，同步更新本页的 `assets/homepage.png` 预览。
 - 官网示例使用 [两组模拟样地数据](examples/biomass/)。改动数据时同步修订教学简报、参考表、示例算式、正文和首页交互。使用练习目录的副本运行参考脚本。
 - 模板放在 `src/`，站内路径相对于当前页面。`npm --prefix website run build` 会重建 `website/dist/`。不要在生成目录里手改内容。
 - 准备新版文档时，将 `website/VERSION` 写成不带 `v` 的版本号，同步更新根目录中英文 README 标题、手册目录、快速开始和常见问题。运行 `npm --prefix website test` 核对版本。桌面端的 `release:tag` 命令只更新应用清单与锁文件、提交并打标签，不改动文档版本。
@@ -45,4 +47,4 @@ npm --prefix website run test:browser
 
 需要单独发布网站时，先确认公开范围、安装包和版本信息。在仓库的 **Settings → Pages** 中选择 **GitHub Actions**，并将 `github-pages` 环境限制为 `main`。仅在明确决定发布后，从 **Actions → EcoAI-Science Pages → Run workflow** 手动选择 `main`。检查通过后只上传 `website/dist/`。
 
-以工作流返回的实际网址为准。首次发布后核验项目子路径、手机菜单、手册搜索、图像预览、练习包及发行页链接，再更新对外入口。
+以工作流返回的实际网址为准。中英文 README 的「官网预览」在仓库内打开本目录，在网站和离线版中返回首页。首次部署后，先确认首页和手册地址均可访问，再把 README 页首的预览及手册入口改为正式网址。默认项目路径为 `https://jiawang1209.github.io/EcoAI-Science/`。如果使用自定义域名，请一并更新 `src/frame.mjs` 中的 `site`，以便离线构建把站内链接转回相对路径。首次发布后核验项目子路径、手机菜单、手册搜索、图像预览、练习包及发行页链接，再更新对外入口。

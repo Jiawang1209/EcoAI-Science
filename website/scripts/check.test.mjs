@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { readdirSync, readFileSync, existsSync, statSync } from "node:fs";
 import { dirname, resolve, sep } from "node:path";
 import JSZip from "jszip";
-import { repo, releases } from "../src/frame.mjs";
+import { repo, releases, site, siteLink } from "../src/frame.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const dist = resolve(root, "dist");
@@ -89,6 +89,10 @@ test("both READMEs and handbook links also resolve directly in a checkout", () =
   for (const file of docs) {
     const source = resolve(root, file);
     for (const [, link] of content(source).matchAll(/(?:\]\(|<img src=")([^")\s]+)/g)) {
+      if (link.startsWith(site)) {
+        checkLink("index.html", siteLink(link));
+        continue;
+      }
       if (link.startsWith("https://")) continue;
       assert.ok(existsSync(resolve(dirname(source), decodeURIComponent(link.split("#")[0]))), file + " -> " + link);
     }
@@ -153,4 +157,23 @@ test("Brand assets, language links and downloads stay with EcoAI", () => {
     assert.ok(html.includes('src="assets/ecoai-logo.png"'));
     assert.ok(html.includes('href="' + releases + '"'));
   }
+});
+
+test("Both language headers reach the offline home, guide and example pages", () => {
+  for (const lang of ["en", "zh"]) {
+    const header = read("readme-" + lang + ".html").split("<article>")[1].split("</div>")[0];
+    const start = lang === "en" ? "quickstart-en" : "start";
+    for (const path of ["index.html", "guide/index.html", "guide/" + start + ".html", "guide/biomass.html"]) {
+      assert.ok(header.includes(`href="${path}"`), lang + " -> " + path);
+    }
+    assert.ok(!header.includes(site));
+  }
+});
+
+test("Project Pages URLs are local at both document depths and other sites stay external", () => {
+  assert.equal(siteLink(site), "index.html");
+  assert.equal(siteLink(site + "#team", "../"), "../index.html#team");
+  assert.equal(siteLink(site + "guide/team.html#section-1", "../"), "../guide/team.html#section-1");
+  assert.equal(siteLink(releases), releases);
+  assert.equal(siteLink("https://jiawang1209.github.io/DAWN-Science/"), "https://jiawang1209.github.io/DAWN-Science/");
 });

@@ -48,9 +48,14 @@ try {
     await page.goto(base + "readme-zh.html");
     await page.locator('article a[href="readme-en.html"]').click();
     assert.equal(await page.locator("html").getAttribute("lang"), "en");
+    await page.locator('article a[href="guide/quickstart-en.html"]').first().click();
+    await page.waitForURL(base + "guide/quickstart-en.html");
+    await page.locator(".brand").click();
+    await page.waitForURL(base + "index.html");
+    await page.locator('footer a[href="readme-en.html"]').click();
     await page.locator('article a[href="readme-zh.html"]').click();
     assert.equal(await page.locator("html").getAttribute("lang"), "zh-CN");
-    await page.locator(".brand").click();
+    await page.locator('article a[href="index.html"]').click();
     await page.waitForURL(base + "index.html");
     assert.equal(await page.locator(".brand").innerText(), "EcoAI-Science");
     assert.ok((await page.locator("#download .btn").getAttribute("href")).endsWith("/EcoAI-Science/releases"));
