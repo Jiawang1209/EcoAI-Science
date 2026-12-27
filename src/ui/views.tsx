@@ -6621,7 +6621,7 @@ function TranscriptRowImpl({
           sourceId={item.id}
           executable={!mine && item.final && !item.progress}
           text={arranged ? `**${isFourRoleRequest(original) ? t("四角色科研协作") : t("自动安排")}**\n\n${arranged}`
-            : mine ? linkedPrompt ? displayRouteMessage(linkedPrompt.instruction) : displayRouteMessage(original) : item.text}
+            : mine ? linkedPrompt ? displayRouteMessage(linkedPrompt.instruction) : stripProjectResearchRules(displayRouteMessage(item.text)) : item.text}
           streaming={!mine && !item.final}
           {...(mine ? { className: "text" } : {})}
           {...(onOpenWeb ? { onOpenLocal: onOpenWeb } : {})}

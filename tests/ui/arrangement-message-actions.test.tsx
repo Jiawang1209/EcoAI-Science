@@ -1,3 +1,5 @@
+import { routeActionMessage } from '../../src/protocol/analysis-route.js'
+import { route } from './analysis-route-fixture.js'
 import { afterEach, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { autoArrangementPrompt } from '../../src/protocol/task-arrangement.js'
@@ -36,4 +38,13 @@ it.each([
   fireEvent.keyDown(input, {key: 'Enter'})
   expect(onResend).toHaveBeenCalledWith(expected, text)
   expect(item.text).toBe(text)
+})
+
+it('formats a route action without disclosing the host marker or project context', () => {
+  const text = withRules(routeActionMessage(route(), 'S1', 'view'))
+  const item = { type: 'turn', id: 'route', who: 'user', text, final: true } as const
+  const { container } = render(<TranscriptRow item={item} agentId="model" nameOf={id => id} />)
+  expect(container.textContent).toContain('查看步骤 S1')
+  expect(container.textContent).toContain('请解释')
+  expect(container.textContent).not.toMatch(/analysis_route_action|ecoai-project-research-rules|项目内部规则/)
 })
