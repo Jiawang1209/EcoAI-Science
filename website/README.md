@@ -37,3 +37,11 @@ npm --prefix website run test:browser
 在安装了 Python 3 和 R 的环境中运行 `npm --prefix website run test:exercise`。测试在临时目录里核对均值、零值和缺测，可用 `ECOAI_TEST_KERNEL_PYTHON` 和 `ECOAI_TEST_RSCRIPT` 指定解释器。
 
 从仓库根目录用装有 ReportLab 的 Python 运行 `python3 website/scripts/field-note.py` 可重建教学简报。更换截图前请核对[演示数据与实机来源](assets/README.md)。
+
+## GitHub Pages 工作流
+
+[网站工作流](../.github/workflows/pages.yml)与桌面应用的发布流程分开。拉取请求只做网站构建和检查。推送、合并与桌面应用标签均不会自动部署网站。
+
+需要单独发布网站时，先确认公开范围、安装包和版本信息。在仓库的 **Settings → Pages** 中选择 **GitHub Actions**，并将 `github-pages` 环境限制为 `main`。仅在明确决定发布后，从 **Actions → EcoAI-Science Pages → Run workflow** 手动选择 `main`。检查通过后只上传 `website/dist/`。
+
+以工作流返回的实际网址为准。首次发布后核验项目子路径、手机菜单、手册搜索、图像预览、练习包及发行页链接，再更新对外入口。
