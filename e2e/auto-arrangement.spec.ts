@@ -23,6 +23,17 @@ for(const [goal,count]of [['只计算 input.csv 的均值',1],['分别统计 eas
   await auto.getByRole('status',{name:'任务块数',exact:true}).scrollIntoViewIfNeeded()
   await page.screenshot({path:join(out,`stage-b-task-${count}.png`)})
   await auto.locator('.task-arrangement-result').screenshot({path:join(out,`stage-b-result-${count}.png`)})
+  if(count===1){
+    // Browsing or editing a plan must not put the internal planning prompt into a new turn.
+    const composer=page.locator('main.main .composer textarea')
+    await composer.fill('')
+    await composer.press('ArrowUp')
+    await expect(composer).toHaveValue(goal)
+    const turn=page.locator('main.main .turn.user').first()
+    await turn.getByRole('button',{name:'修改',exact:true}).click()
+    await expect(turn.getByRole('textbox',{name:'修改这段话'})).toHaveValue(goal)
+    await turn.getByRole('button',{name:'不改了'}).click()
+  }
   if(count!==3)return
   await auto.getByText('调整任务与分工',{exact:true}).click()
   await auto.getByRole('textbox',{name:'调整要求（可选）',exact:true}).fill('合并前两步，保留独立审阅')

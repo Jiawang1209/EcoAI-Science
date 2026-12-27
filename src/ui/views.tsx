@@ -23,6 +23,7 @@ import { splitLinkedScriptPrompt } from "./code-editor-ai.js"
 import {useComposerAttachments} from './use-composer-attachments.js'
 import { ProjectInfo } from './project-info.js'
 import {branchTeam,reviewBranches,currentReviewRound,reviewCycleTaskId,validCycleHistory} from '../protocol/review-cycle.js'
+import { stripProjectResearchRules } from "../protocol/project-research-context.js"
 import {arrangementRequestContent,autoArrangementRequestPrefix,isFourRoleRequest} from '../protocol/task-arrangement.js'
 import { SkillReadSummary, SkillReadDetails } from "./skill-read-record.js"
 import { ServiceMark } from "./service-mark.js"
@@ -4289,7 +4290,10 @@ export function ConversationView({
     () =>
       items
         .filter((x): x is Extract<TranscriptItem, { type: "turn" }> => x.type === "turn" && x.who === "user")
-        .map((x) => splitLinkedScriptPrompt(x.text)?.instruction ?? x.text)
+        .map((x) => {
+          const text = stripProjectResearchRules(x.text)
+          return arrangementRequestContent(text) ?? splitLinkedScriptPrompt(text)?.instruction ?? text
+        })
         .filter((t) => t.trim()),
     [items],
   )
@@ -6417,10 +6421,10 @@ function TranscriptRowImpl({
   }
   if (item.type === "question") return <QuestionSummary record={item} expanded={搜索命中} />
   const mine = item.who === "user"
-  const original = mine ? item.text : item.text
+  const original = mine ? stripProjectResearchRules(item.text) : item.text
   const arranged = mine ? arrangementRequestContent(original) : undefined
   const question = arranged ?? original
-  const linkedPrompt = mine ? splitLinkedScriptPrompt(item.text) : undefined
+  const linkedPrompt = mine && !arranged ? splitLinkedScriptPrompt(original) : undefined
 
   /**
    * **一个字都没说的发言，不画**（2026-08-12，作者截图标红的那一块）。
@@ -6617,7 +6621,7 @@ function TranscriptRowImpl({
           sourceId={item.id}
           executable={!mine && item.final && !item.progress}
           text={arranged ? `**${isFourRoleRequest(original) ? t("四角色科研协作") : t("自动安排")}**\n\n${arranged}`
-            : mine ? linkedPrompt ? displayRouteMessage(linkedPrompt.instruction) : displayRouteMessage(item.text) : item.text}
+            : mine ? linkedPrompt ? displayRouteMessage(linkedPrompt.instruction) : displayRouteMessage(original) : item.text}
           streaming={!mine && !item.final}
           {...(mine ? { className: "text" } : {})}
           {...(onOpenWeb ? { onOpenLocal: onOpenWeb } : {})}
@@ -6702,7 +6706,7 @@ function TranscriptRowImpl({
       {item.final && !回显 ? (
         <div className="turn-actions">
           {时间}
-          <CopyButton text={item.text} label={mine ? t("复制我说的这段") : t("复制这段回答")} />
+          <CopyButton text={question} label={mine ? t("复制我说的这段") : t("复制这段回答")} />
           {!mine && item.branchEntryId && onBranch && !item.progress && !thoughtOnly ? (
             <Button variant="ghost" size="icon" className="branch-btn"
               aria-label={t("分支到新聊天")} data-tooltip={t("分支到新聊天")}
@@ -6722,7 +6726,7 @@ function TranscriptRowImpl({
               size="icon"
               className="edit-btn"
               aria-label={t("修改")}
-              onClick={() => 设编辑(linkedPrompt?.instruction ?? item.text)}
+              onClick={() => 设编辑(linkedPrompt?.instruction ?? question)}
             >
               <铅笔描边图标 />
             </Button>
