@@ -2,7 +2,7 @@
 
 <img src="packaging/brand/ecoai-logo.png" width="225" alt="EcoAI-Science">
 
-# EcoAI-Science v1.0.3
+# EcoAI-Science v1.0.4
 
 **面向生态学研究的本地开源工作台，支持 R、Python 和多智能体协作。**
 
@@ -14,7 +14,7 @@
 
 ![EcoAI-Science 实机界面，左侧为项目，中间为研究会话，右侧为文件和图表预览](website/assets/workbench.png)
 
-*EcoAI 实机截图。草地生物量使用模拟样方数据，模型回复为演示预设。版本号对应本地源码，可用安装包以发行页为准。*
+*EcoAI 实机截图。草地生物量使用模拟样方数据，模型回复为演示预设。文档版本可能领先安装包，下载时请核对发行页。*
 
 ## 第一次使用，先核对一个算得清的结果
 

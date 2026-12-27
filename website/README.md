@@ -27,6 +27,7 @@ npm --prefix website run test:browser
 
 - 修改 `guide/` 中的 Markdown。新增中文章节时，在 [目录](guide/index.md) 的分组中加入相对链接，并在 `src/icons.mjs` 添加同名导航图标。网站导航、上一篇与下一篇、章节搜索索引据此生成。
 - 截图放在 `assets/`，使用隔离的演示项目和合成数据。检查项目名、用户名、会话文本、终端路径和凭据。新增文件需显式列入 `scripts/build.mjs`。
+- 更新文档版本时，用对应版本的隔离构建重新截取亮色和深色工作台、脚本绘图和 PDF 阅读界面。逐张核对右下角的版本号，修改 `website/VERSION` 不会更新图片。
 - 官网示例使用 [两组模拟样地数据](examples/biomass/)。改动数据时同步修订教学简报、参考表、示例算式、正文和首页交互。使用练习目录的副本运行参考脚本。
 - 模板放在 `src/`，站内路径相对于当前页面。`npm --prefix website run build` 会重建 `website/dist/`。不要在生成目录里手改内容。
 - 准备新版文档时，将 `website/VERSION` 写成不带 `v` 的版本号，同步更新根目录中英文 README 标题、手册目录、快速开始和常见问题。运行 `npm --prefix website test` 核对版本。桌面端的 `release:tag` 命令只更新应用清单与锁文件、提交并打标签，不改动文档版本。

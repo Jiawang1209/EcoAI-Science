@@ -33,4 +33,4 @@ EcoAI 把研究会话、代码、文献和结果文件放在同一个项目中�
 - [Skills 与 MCP](extensions.md) — 复用分析方法并连接工具。
 - [常见问题](faq.md) — 排查模型、环境和运行问题。
 
-本手册对应 EcoAI-Science v1.0.3 本地源码，可能领先已发布的安装包。不同平台和安装版的功能可能有差异，请同时查看[发行说明](https://github.com/Jiawang1209/EcoAI-Science/releases)。
+本手册适用于 EcoAI-Science v1.0.4，可能领先已发布的安装包。不同平台和安装版的功能可能有差异，请同时查看[发行说明](https://github.com/Jiawang1209/EcoAI-Science/releases)。

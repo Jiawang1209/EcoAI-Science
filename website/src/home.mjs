@@ -106,7 +106,7 @@ export function home(version) {
  </div></section>
  <section id="download">
  <div class="wrap split">
- <div><div class="kicker">文档对应源码　/　v${version}</div><h2>开始你的研究项目</h2><p>桌面版自带运行环境。源码可能领先安装包，请在发行页核对版本、系统与签名说明。</p>
+ <div><div class="kicker">文档版本　/　v${version}</div><h2>开始你的研究项目</h2><p>桌面版自带运行环境。文档可能领先安装包，请在发行页核对版本、系统与签名说明。</p>
  <div class="buttons"><a class="btn" href="${releases}">前往 GitHub 下载 ${icon("external")}</a><a class="more" href="guide/start.html">安装指南 ${icon("arrow")}</a></div></div>
  <div class="systems"><div class="switch" role="group" aria-label="选择系统">${os.map(([name], i) => `<button data-os="${i}" aria-pressed="${i === 0}">${name}</button>`).join("")}</div>
  ${os.map(([, desc], i) => `<p data-system="${i}">${desc}</p>`).join("")}

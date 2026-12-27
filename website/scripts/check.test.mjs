@@ -27,6 +27,13 @@ test("READMEs and handbook copy match the pinned website version", () => {
   assert.ok(read("index.html").includes(`<span>${label}</span>`));
 });
 
+test("Generated pages and offline search results show the same documentation version", () => {
+  for (const file of [...pages, "assets/search.js"]) {
+    const labels = read(file).match(/\bv\d+\.\d+\.\d+(?:-[\w.-]+)?/g) ?? [];
+    assert.deepEqual([...new Set(labels)], ["v" + version], file);
+  }
+});
+
 function checkLink(source, link) {
   if (link.startsWith("https://")) {
     const url = new URL(link);

@@ -2,7 +2,7 @@
 
 <img src="packaging/brand/ecoai-logo.png" width="225" alt="EcoAI-Science">
 
-# EcoAI-Science v1.0.3
+# EcoAI-Science v1.0.4
 
 **An open-source desktop workbench for ecology, R, Python and AI agents.**
 
@@ -14,7 +14,7 @@ Read a paper, run an analysis, review the code and trace a figure back to its so
 
 ![EcoAI-Science showing a research conversation, analysis files and a plot side by side](website/assets/workbench.png)
 
-*EcoAI desktop with simulated grassland observations and a scripted reply. The version refers to this source tree. Check Releases for available installers.*
+*EcoAI desktop with simulated grassland observations and a scripted reply. This guide may cover an upcoming version. Check Releases for available installers.*
 
 ## Check a result you can calculate by hand
 
