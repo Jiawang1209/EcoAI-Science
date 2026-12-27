@@ -115,7 +115,9 @@ function newRepo(): string {
   execFileSync("git", ["init", "-q", "-b", "main"], { cwd: dir, env })
   writeFileSync(join(dir, "seed.txt"), "seed\n")
   execFileSync("git", ["add", "."], { cwd: dir, env })
-  execFileSync("git", ["commit", "-q", "-m", "seed"], { cwd: dir, env })
+  // A detached maintenance process can remove .git/objects/maintenance.lock
+  // between the two filesystem snapshots in the layout conflict tests.
+  execFileSync("git", ["-c", "maintenance.auto=false", "commit", "-q", "-m", "seed"], { cwd: dir, env })
   return dir
 }
 
@@ -1063,8 +1065,11 @@ describe("真实后端 · 科研目录初始化", () => {
     else writeFileSync(join(repo, path), "keep")
     const {projectId} = ctx.projects.open(repo)
     const before = readdirSync(repo, { recursive: true })
+    const index = readFileSync(join(repo, ".git", "index"))
     expect((await ctx.server.handle("initScienceLayout", {projectId})).ok).toBe(false)
     expect(readdirSync(repo, { recursive: true })).toEqual(before)
+    expect(readFileSync(join(repo, ".git", "index"))).toEqual(index)
+    if (path !== "README.md") expect(readFileSync(join(repo, path), "utf8")).toBe("keep")
   })
 
   it("保留已有 figures、说明和自定义指令，无重复图目录", async () => {
