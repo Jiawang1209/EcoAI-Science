@@ -36,9 +36,14 @@ function 新的(选项: ConstructorParameters<typeof 检查点存档>[2] = {}) {
   const 存 = new 检查点存档(ws, 存档目录, { 喊: (话) => 喊了.push(话), ...选项 })
   return { ws, 存档目录, 存, 喊了, 重开: () => new 检查点存档(ws, 存档目录, { 喊: (话) => 喊了.push(话), ...选项 }) }
 }
+// 普通样例显式区分相邻写入。验证时间戳碰撞的用例仍会将 mtime 固定为相同值。
+let 写入秒 = 1_700_000_000
 export const 写 = (ws: string, p: string, s: string | Buffer) => {
-  mkdirSync(dirname(join(ws, p)), { recursive: true })
-  writeFileSync(join(ws, p), s)
+  const path = join(ws, p)
+  mkdirSync(dirname(path), { recursive: true })
+  writeFileSync(path, s)
+  写入秒++
+  utimesSync(path, 写入秒, 写入秒)
 }
 export const 读 = (ws: string, p: string) => readFileSync(join(ws, p), "utf8")
 const 对象数 = (存档目录: string) => readdirSync(join(存档目录, "objects")).length
@@ -393,7 +398,9 @@ describe("影子存档 · 回退的数据安全", () => {
       utimesSync(join(ws, "script.txt"), 1_700_000_000, 1_700_000_000)
     }
     fixedWrite("BASE")
+    const { ino, size, mtimeMs } = lstatSync(join(ws, "script.txt"))
     await 一轮(存, "e1", () => fixedWrite("AGNT"))
+    expect(lstatSync(join(ws, "script.txt"))).toMatchObject({ ino, size, mtimeMs })
     await 存.开轮("e2")
     expect(对象数(存档目录)).toBe(2)
     fixedWrite("NEXT")
