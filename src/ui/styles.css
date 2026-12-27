@@ -11471,6 +11471,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--dawn-accent); 
  .collaboration-outcome:not([data-compact="true"]) { gap: var(--dawn-space-2); padding: var(--dawn-space-3); }
  .collaboration-outcome:not([data-compact="true"]) .collaboration-outcome-goal h3 { font-size: var(--dawn-fs-sub); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
  .collaboration-outcome:not([data-compact="true"]) .collaboration-outcome-result > p { display: none; }
+ /* Keep the handoff log scrollable without displacing the next action or expand button. */
+ .collaboration-outcome:not([data-compact="true"]) .session-discussion-log { max-height: min(18vh, 11em); }
  .collaboration-outcome:not([data-compact="true"]) .collaboration-outcome-narrow-hint { display: block; font-size: var(--dawn-fs-meta); }
  .collaboration-outcome:not([data-compact="true"]) .collaboration-outcome-blocker p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
  .collaboration-outcome:not([data-compact="true"]) .collaboration-outcome-footer { border: 0; padding: 0; }
