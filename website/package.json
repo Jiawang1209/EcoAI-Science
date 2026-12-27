@@ -1,0 +1,19 @@
+{
+  "name": "ecoai-science-website",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "npm run build && node --test scripts/check.test.mjs scripts/assets.test.mjs scripts/guide.test.mjs scripts/readme.test.mjs",
+    "preview": "npm run build && node scripts/preview.mjs",
+    "test:browser": "npm run build && node scripts/browser.mjs",
+    "test:exercise": "node --test scripts/exercise.test.mjs"
+  },
+  "dependencies": {
+    "jszip": "3.10.1",
+    "marked": "18.0.11"
+  }
+}
