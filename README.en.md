@@ -1,124 +1,90 @@
 <div align="center">
 
-<img src="packaging/brand/ecoai-logo.png" width="280" alt="EcoAI three-leaf logo" />
+<img src="packaging/brand/ecoai-logo.png" width="225" alt="EcoAI-Science">
 
-# EcoAI-Science
+# EcoAI-Science v1.0.3
 
-**A local AI-Agent workbench for ecological research**
+**An open-source desktop workbench for ecology, R, Python and AI agents.**
 
-[简体中文](README.md) · **English**
+Read a paper, run an analysis, review the code and trace a figure back to its source files in one desktop project.
 
-Connect research questions, data, R / Python, literature, and analysis outputs in one workspace.
-
-[Download v0.0.2](https://github.com/Jiawang1209/EcoAI-Science/releases/tag/v0.0.2) · [Run from source](#run-from-source) · [Documentation](#documentation) · [DAWN-Science](https://github.com/Jiawang1209/DAWN-Science)
+[简体中文](README.md) · [Download](https://github.com/Jiawang1209/EcoAI-Science/releases) · [Quick start](website/guide/quickstart-en.md) · [Handbook 中文](website/guide/index.md) · [Example data](website/examples/biomass/)
 
 </div>
 
-![EcoAI-Science application home screen](docs/images/ecoai-home.png)
+![EcoAI-Science showing a research conversation, analysis files and a plot side by side](website/assets/workbench.png)
 
-## What is EcoAI?
+*EcoAI desktop with simulated grassland observations and a scripted reply. The version refers to this source tree. Check Releases for available installers.*
 
-EcoAI-Science, or EcoAI for short, is a local AI-Agent workbench for ecological research. It brings natural-language conversations, code execution, notebooks, file management, literature reading, and analysis delivery into one desktop application, helping researchers connect a question with the steps and evidence behind its results.
+## Check a result you can calculate by hand
 
-Discuss an analysis with an Agent, let it use R / Python on your computer or an SSH server to process data and create figures, and inspect the code and outputs as you work. You can take over the terminal at any time and organize files that collaborators can review and rerun.
+1. [Install a desktop release](https://github.com/Jiawang1209/EcoAI-Science/releases) and connect a model. Start with a copy of the [two sample CSV files](website/examples/biomass/) in a new folder.
+2. Open that folder as a project. Configure the interpreters you want to use, then check the working directory and tool permissions.
+3. Ask EcoAI to analyze the files. Inspect the generated scripts and compare the results with the [reference outputs](website/examples/biomass/reference/).
 
-**EcoAI builds on the code and design of DAWN-Science and is its sister product.** The two share a scientific-workbench foundation. EcoAI focuses on ecological research, organizing the experience around ecological data analysis, scientific figures, literature evidence, and analysis delivery. The project preserves its original development history and attribution.
+> Read plots-a.csv with Python and plots-b.csv with R. For each group, report the number of valid and missing biomass measurements and the mean in g/m². Exclude NA, keep true zeros and save both scripts and both result tables without modifying the inputs.
 
-## Why EcoAI?
+Group A has **2 valid observations and a mean of 15 g/m²**. Group B has **4 valid observations and a mean of 21 g/m²**. If you get 10 for A, check whether the missing observation was counted in the denominator.
 
-- **Follow the research process.** Discuss questions, review analysis plans, run calculations, inspect results, and organize deliverables in the same workspace, with less switching between chat tools, editors, and folders.
-- **Work with R and Python together.** Use your configured interpreters and Jupyter kernels, keep variables available while a kernel remains running, and inspect or manually execute notebook cells.
-- **Keep control of local data.** Projects correspond to folders you manage; conversations, settings, and execution records are stored on your computer. Server files are managed over SSH. Requests to online models and research services still go to the selected providers.
-- **Inspect the process.** Conversations expose tool calls, code, execution output, and generated files. File-change tracking, execution records, and separate delivery verification help you review what happened.
-- **Choose models and tools.** Configure model providers, connect existing external runtimes such as Claude Code or Codex, and enable MCP services, skills, and tool plugins as needed. See [MCP results, cancellation and recovery](docs/mcp.md).
+## Inside the workbench
 
-## What can it do?
+| Task | How EcoAI helps |
+| --- | --- |
+| [Track a multi-step analysis](website/guide/goals.md) | Set a goal with `/goal`, define what counts as done and check the task list as the work progresses. |
+| [Work with code](website/guide/ide.md) | Open a script beside the conversation, edit a selection and run it in a live R or Python kernel. Continue from the notebook while that kernel is running. |
+| [Check a citation](website/guide/reading.md) | Select a passage in a PDF, bring the source and page into the conversation, and return to the original text to check the claim. |
+| [Coordinate a team](website/guide/team.md) | Approve a plan, follow parallel workers and see review requests, revisions and the final summary in the original conversation. |
+| [Keep a result](website/guide/results.md) | Inspect recorded inputs and execution details, save a file version and assemble scripts, figures and tables for handoff. |
+| [Use a server](website/guide/remote.md) | Open an SSH project and use the interpreters and dependencies installed there. |
 
-| Capability | How you can use it |
-|---|---|
-| Analysis discussions and plans | Discuss research designs, variables, samples, and statistical methods; review a plan before execution |
-| R / Python analysis | Read tables, prepare data, run statistics and modeling code, inspect outputs, and continue using the same running kernel |
-| Scientific figures | Generate figures from your data and inspect their scripts; optionally connect the MLAI-science case library for plotting and analysis references |
-| Notebooks and terminal | Inspect and execute code cells, export notebooks, and switch between the original shell and EcoAI Agent mode |
-| SSH research workspaces | Connect to servers, manage remote files, run commands, use installed interpreters, and transfer files or directories |
-| Literature search | Search OpenAlex / Crossref, check DOI metadata, and save lists of records actually returned by the services |
-| Comparison across papers | Read PDFs with extractable text, record physical page numbers and short excerpts, compare designs, sample sizes, methods, and conclusions, and produce Excel and Markdown outputs |
-| Public research data | Query GEO, NCBI SRA, and UniProt, verify identifiers, and save record lists; UniProt also supports saving FASTA for selected records |
-| Analysis delivery | Select files explicitly, organize scripts and explanations, optionally run verification in a separate process, and compare outputs in supported formats |
-| Office tools and file previews | Use Word, Excel, PowerPoint, and PDF tools; preview Markdown, images, tables, PDFs, and other workspace files |
-| Scientific pipelines and batches | Follow a confirmed route through data checks, analysis and independent review with actual content versions; run up to two batch items concurrently, explicitly resume interruptions and derive reuse from accepted results with reasons and review run reservations |
-| Multiple Agents and specialist Bots | Involve built-in specialist roles, subtasks, and teams in analysis, coding, and scientific review |
-| Skills, memory, and connectors | Manage reusable skills, discover and install [public GitHub skills at a pinned commit](docs/skills.md), confirm persistent memories, and connect MCP services and browser tools |
-| Scheduled tasks and remote assistance | Start scheduled tasks while the application is running; optionally configure WeChat / Feishu channels to check progress and continue conversations |
+**Four-role research.** The Planner proposes one or two branches. The Orchestrator dispatches approved work. A Reviewer can return a branch to its Worker for revision. Roles can use the conversation model or different configured models. Isolated code execution for this workflow currently requires the macOS process sandbox.
 
-For ecological research, EcoAI can help organize quadrat and observation tables, explore environmental gradients and response variables, write community or diversity analysis code, create scientific figures, and compare research designs across papers. The methods available depend on your research question, data, and configured R / Python packages.
+## Setup and data handling
 
-## A typical research workflow
+- Desktop packages are listed under [Releases](https://github.com/Jiawang1209/EcoAI-Science/releases). Check the assets and signing notes for your OS and processor. Desktop users do not need Node.js.
+- For notebooks and the editor’s Run commands, install `ipykernel` in the selected Python environment or `IRkernel` in the selected R installation.
+- The desktop app keeps local projects on your machine. Messages, attachments and tool outputs may reach the model provider or other services you choose. Review access before using restricted data.
 
-1. **Open your project folder.** Preserve raw data and use `@` to reference tables, scripts, or research materials.
-2. **Describe your question.** Explain the study system, variables, replication units, and intended outputs. Request a plan first when appropriate.
-3. **Run and inspect.** Execute code in a configured R / Python kernel or on a server, and inspect logs, figures, notebooks, and actual files.
-4. **Refine and review.** Adjust the analysis, take over the terminal, or run code cells manually. Check statistical assumptions and interpretation.
-5. **Prepare the delivery.** Export scripts and explanations, verify selected outputs separately, and leave materials that you or collaborators can continue working with.
+## Working with ecological data
 
-Example requests:
-
-> Read this quadrat dataset first. Describe missing values, the sampling hierarchy, and replication units. Propose an analysis of community composition and environmental gradients, then wait for my confirmation before running it.
-
-> Compare the experimental designs, independent sample sizes, and main conclusions in these papers. Cite the PDF page for each fact, leave missing information unresolved, and organize the results into a comparison table.
-
-## Installation and preparation
-
-Check [EcoAI-Science Releases](https://github.com/Jiawang1209/EcoAI-Science/releases) for available downloads. The project is in **early 0.0.x development**; available platforms and architectures depend on the assets attached to each release.
-
-| Platform | Installation and current status |
-|---|---|
-| macOS | Open the `.dmg` and drag the application into Applications. Builds currently use ad-hoc signing without Developer ID notarization; first launch may require approval in Privacy & Security |
-| Windows | Use the installer or portable build. SmartScreen may display a prompt. Testing on an actual Windows machine is still required; producing a package alone does not establish compatibility |
-| Linux | Use an AppImage or `.deb` for your architecture; see [packaging and releases](docs/打包与发布.md) for system dependencies |
-
-Desktop packages include the application runtime; Node.js is not required for ordinary use. Prepare external environments for the features you need:
-
-| Use case | Requirements |
-|---|---|
-| Model conversations | Select a model provider and supply its credentials during setup or in Settings |
-| Python computation | Python 3, `ipykernel`, and the packages required by your research |
-| R computation | R, `IRkernel`, and the packages required by your research |
-| SSH workspaces | SSH access to the server; remote R / Python execution also needs the corresponding interpreters, kernels, and packages on that server |
-| External Agents | The relevant CLI or ACP adapter and its own authentication configuration |
-| Case retrieval | A separately configured MLAI-science MCP service |
+Before comparing plant communities, check plot area, sampling date, repeated measurements and the distinction between absence and missing data. Keep a copy of each field record. Use the [project guide](website/guide/projects.md) to separate raw tables from scripts and derived results.
 
 ## Run from source
 
-You need Node.js 22.22.2+ (22.x), 24.15.0+ (24.x), or 26+ and npm. On Linux, some native modules also require build tools and Python; see the [packaging guide](docs/打包与发布.md).
+Use Node.js 22.22.2+ on the 22.x line, 24.15.0+ on the 24.x line, or 26+.
 
-```bash
+```sh
 git clone https://github.com/Jiawang1209/EcoAI-Science.git
 cd EcoAI-Science
 npm ci
 npm run app
 ```
 
-Configure models and interpreters in the application after first launch. You do not need to put real credentials in the repository.
+Use `npm run dev:mock` for an isolated session with a simulated model. Run `npm test` for automated checks and `npm run test:e2e` for desktop scenarios.
 
-Common development commands:
+[Website and handbook source](website/README.md) · [CLI](docs/CLI.md) · [Skills](docs/skills.md) · [MCP](docs/mcp.md) · [Report an issue](https://github.com/Jiawang1209/EcoAI-Science/issues)
 
-```bash
-npm run dev:mock       # Isolated data directory, real app flow, deterministic model stand-in
-npm run typecheck     # Type checking
-npm test              # Unit and integration tests
-npm run build         # Build the desktop main process, CLI, and UI
-npm run test:e2e      # Build and run Electron tests
-npm run dist          # Package for the current platform into release/
-```
+## Desktop and terminal tips
 
-Command-line Agent:
+After onboarding, Home lists projects, recent conversations, and remote workspace addresses. Start a conversation, open or create a project, or enter the conversation/local terminal workspace. Returning Home and changing language preserve workspace state. In a remote conversation, open its terminal to share the original conversation, SSH connection, directory, and exported environment between Normal Shell and EcoAI mode. Returning to the conversation detaches the terminal presentation while active work continues; see [CLI usage](docs/CLI.md).
 
-```bash
-npm run build:cli
-./bin/ecoai --help
-./bin/ecoai
-```
+In Terminal mode, select **SSH** or run `ecoai ssh [server name]` in the local shell. Confirm a server, choose a directory in the new tab, then enter EcoAI mode to start a task in that shell.
+
+New projects show the destination and optional research folder preview before creation. Existing folders are preserved and can be opened as projects. Home supports favorites, display names, and descriptions; descriptions stay out of AI context. Open project information from the workbench project menu to view its folder and recent conversations. Changing a display name does not rename the folder.
+
+Use Settings → Kernels or the navigation guide to detect and explicitly select uv, pixi, Conda, Mamba, Node.js, npm, and Git. Detection does not save choices or install tools. Choices apply to AI local commands and new local terminals; existing terminals retain their environment. R/Python interpreter choices are separate and optional for chat; selecting Node.js preserves the bundled application runtime.
+
+### Review code and figures
+
+Choose Edit beside from a complete code block or Edit script from a preview. The side editor supports Python/R highlighting, indentation, local completion, search, folding, and wrapping. Execute a full draft or selection in the current conversation kernel without saving automatically. Saves detect external changes and keep conflicting drafts until you explicitly reload. Local and SSH scripts are supported; atomic remote replacement requires the server extension. Drafts remain within the current application window and are not promised across restarts.
+
+Opening a script editor in a native conversation connects that script to the conversation. Each message carries the current full draft; selection handoff also identifies the selected range. Review an AI reply's diff before applying it to the original draft, with undo available. Save and run remain separate actions. Return from the conversation header after closing the editor, or end the connection from the editor. Changed drafts, expired requests, and mismatched languages block application.
+
+Click a kernel PNG, JPEG, or SVG to enlarge it, switch between original size and fit to window, or export the original image. Script results include conversation figure history with navigation, a history list, and plotting code. Selecting an older figure pins it; selecting the latest resumes following new output. Conversation and Notebook images share the viewer.
+
+### CLI and compatibility
+
+Run `npm run build:cli` and `./bin/ecoai --help` to explore the CLI. External CLI or ACP agents need separate authentication. MLAI-science case search requires its own MCP service.
 
 For compatibility, internal protocols, `.dawn` workspace directories, `DAWN_*` environment variables, and the original `dawn` command alias remain available. Packaged builds retain the existing data directory; rebranding does not automatically move or clear historical conversations or configuration. See the [CLI guide](docs/CLI.md) for configuration details.
 
@@ -156,7 +122,7 @@ The project uses the EcoAI three-leaf logo supplied by the author and refined fo
 
 ## Technology and acknowledgments
 
-EcoAI uses TypeScript / Node.js, Electron, React / Vite, SQLite, the Jupyter protocol, SSH, and MCP. Its model and Agent capabilities build on the `pi` runtime dependencies.
+EcoAI uses TypeScript / Node.js, Electron, React / Vite, SQLite, the Jupyter protocol, SSH, and MCP. Its model and Agent capabilities build on the [pi](https://github.com/earendil-works/pi) runtime dependencies.
 
 Thanks to [DAWN-Science](https://github.com/Jiawang1209/DAWN-Science) for its code and design foundation. As its sister product for ecological research, EcoAI preserves attribution, prior contributions, and development history. See [design references](docs/REFERENCES.md) for other influences.
 
