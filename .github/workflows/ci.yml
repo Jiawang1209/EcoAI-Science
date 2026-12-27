@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   test:
     strategy:
@@ -15,20 +17,24 @@ jobs:
         project: [node, ui]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
         with: { node-version: 22, cache: npm }
       - name: Offline release recovery tests
         if: matrix.project == 'node'
         run: node --test scripts/release/*.test.mjs
-      - name: Linux 依赖（编译 node-pty，运行真实 zsh 终端测试）
+      - name: Check UI without native dependencies on the existing Mac UI runner
+        if: runner.os == 'macOS' && matrix.project == 'ui'
+        run: npm ci --ignore-scripts && npm run test:ui:portability
+      # ELECTRON_RUN_AS_NODE still loads Electron's shared libraries.
+      - name: Install Linux build tools, test shells and Electron libraries
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y build-essential python3 zsh
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential python3 zsh libgtk-3-0 libnss3 libgbm1 libasound2
       - run: npm ci
       - run: npm run typecheck
-      # Windows 的路径/权限移植、依赖本机 kernelspec 的 kernel project 另行验收。
-      # Linux 旧运行停在测试中途，最后未报告的 suite 含 /proc mkdirSync 失败夹具。
-      # 已换成可移植的 ENOTDIR 夹具；仍需真正 Linux runner 验证，不能靠延长超时判绿。
       - name: Test ${{ matrix.project }} with isolated workers
         timeout-minutes: 20
         shell: bash
@@ -44,3 +50,22 @@ jobs:
           name: test-${{ matrix.os }}-${{ matrix.project }}
           path: vitest-${{ matrix.project }}.log
           if-no-files-found: ignore
+
+  # Desktop kernel runs stay in the isolated science suite. This job has no native runtime dependency.
+  science-ui-portability:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - name: Enable Windows long paths
+        if: runner.os == 'Windows'
+        run: git config --global core.longpaths true
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npm run test:ui:portability

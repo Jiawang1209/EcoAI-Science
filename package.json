@@ -17,6 +17,7 @@
     "security:test": "node --test scripts/secret-guard.test.mjs",
     "pretest": "npm run build:electron",
     "test": "vitest run",
+    "test:ui:portability": "vitest run --project ui --maxWorkers=2 tests/ui/code-experiment-records.test.ts tests/ui/editor-script-repair.test.ts tests/ui/script-research-archive.test.ts tests/ui/code-editor-state.test.ts tests/ui/shortcut-panel.test.tsx",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "dawn": "tsx --env-file-if-exists=.env src/cli.ts",
