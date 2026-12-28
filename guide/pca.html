@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>用 Python 比较三种南极企鹅的形态 · EcoAI-Science</title>
-<meta name="description" content="在野外调查中，如果只看体重，两只企鹅可能很接近。再把喙长、喙深和鳍肢长放进来呢？用主成分分析（PCA）把四个性状投影到同一张图上，再标出阿德利企鹅、帽带企鹅和巴布亚企鹅的物种标签。"><meta name="theme-color" content="#0c6356">
+<title>全球陆地和海洋碳汇会同步增强吗？ · EcoAI-Science</title>
+<meta name="description" content="2023 到 2024 年，全球海洋碳汇从 3.28 升到 3.39 GtC/yr，陆地碳汇却从 2.02 降到 1.94。把时间拉长到 1959 至 2024 年，两者的年际变化有多一致？用 Python 做主成分分析（PCA），把碳汇、排放和大气碳增量放在一起看。"><meta name="theme-color" content="#0c6356">
 <link rel="icon" type="image/png" href="../assets/ecoai-mark.png">
 <link rel="stylesheet" href="../assets/site.css">
 <script defer src="../assets/search.js"></script>
@@ -22,69 +22,41 @@
 </div></header>
 <main class="layout" id="main">
  <button class="chapters" aria-expanded="false" aria-controls="chapters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 0 5-2 10 0V5q-6-2-10 1v13"/></svg> Python PCA 降维 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
- <nav class="side" id="chapters" aria-label="手册目录" lang="zh-CN"><a href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v5H3z M14 15h7v5h-7z"/></svg>手册目录</a><strong>安装与工作台</strong><a href="start.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2-3h9v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M8 13h8m-4-4v8"/></svg>快速开始</a><a href="models.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6h8M3 6h3m4 12H3m18 0h-4M6 6a3 3 0 1 0 6 0 3 3 0 1 0-6 0M11 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg>模型与操作权限</a><a href="projects.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a2 2 0 0 1 2-2h6l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg>管理研究项目</a><a href="workbench.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM8 4v16m8 0V4"/></svg>使用会话与坞</a><strong>阅读、计算与复核</strong><a href="literature.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h4v16H3zM7 4h4v16H7zM13 5l4-1 4 15-4 1zM3 8h8M3 16h8"/></svg>文献库与深度解析</a><a href="reading.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 0 5-2 10 0V5q-6-2-10 1v13"/></svg>PDF 与引文核对</a><a href="biomass.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17M7 16l4-6 4 3 6-8M17 5h4v4"/></svg>样地分析实例</a><a href="ide.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></svg>编辑和运行脚本</a><a href="fit.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M6 17 21 5M7 12h.1M12 16h.1M13 7h.1M18 12h.1"/></svg>R 线性拟合</a><a href="pca.html" class="on" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16 21 8M9 3l6 18M5 9h.1M9 17h.1M15 5h.1M18 13h.1M20 4h.1"/></svg>Python PCA 降维</a><a href="network.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l5 4m4 0 4-5M8 18l3-3m3 0 4 3M2 6a2 2 0 1 0 4 0 2 2 0 0 0-4 0M17 5a2 2 0 1 0 4 0 2 2 0 0 0-4 0M9 13a3 3 0 1 0 6 0 3 3 0 0 0-6 0M5 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0M17 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0"/></svg>R 网络分析</a><a href="penguins.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 6h3m4 0h7M7 12h6m4 0h3M6 17h2m4 0h4M10 4v4h4V4zM13 10v4h4v-4zM8 15v4h4v-4z"/></svg>Python 多模型筛选</a><a href="notebook.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h15v18H5zM3 7h4m-4 5h4m-4 5h4m4-9h5"/></svg>笔记本与内核</a><a href="data.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a8 3 0 1 1 16 0 8 3 0 1 1-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0"/></svg>科研数据</a><strong>协作与交付</strong><a href="goals.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l8-8m-4 4V4l4-3v4h3l-3 3z"/></svg>任务清单与持续目标</a><a href="team.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4h4v4h-4z M12 8v4 M5 16v-4h14v4 M12 12v4 M3 16h4v4H3z M10 16h4v4h-4z M17 16h4v4h-4z"/></svg>四角色科研协作</a><a href="bots.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l2 3v7l-2 2H5l-2-2v-7zM9 12v2m6-2v2M12 7V3h-2"/></svg>Bot 与团队</a><a href="pipeline.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6v6H2zM16 15h6v6h-6zM8 6h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9"/></svg>科研流水线与局部重跑</a><a href="results.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4M12 11v10M7 5l9 4"/></svg>产物与版本</a><strong>环境与扩展</strong><a href="remote.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3z M7 9l3 3-3 3m6 0h4"/></svg>服务器与终端</a><a href="extensions.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5a3 3 0 1 1 6 0h5v6a3 3 0 1 0 0 6v4H4z"/></svg>Skills 与 MCP</a><a href="faq.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 12a9.5 9.5 0 1 0-19 0 9.5 9.5 0 1 0 19 0M9 9a3 3 0 1 1 4 3q-1 .35-1 2M12 17h.01"/></svg>常见问题</a></nav>
+ <nav class="side" id="chapters" aria-label="手册目录" lang="zh-CN"><a href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v5H3z M14 15h7v5h-7z"/></svg>手册目录</a><strong>安装与工作台</strong><a href="start.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2-3h9v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M8 13h8m-4-4v8"/></svg>快速开始</a><a href="models.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6h8M3 6h3m4 12H3m18 0h-4M6 6a3 3 0 1 0 6 0 3 3 0 1 0-6 0M11 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg>模型与操作权限</a><a href="projects.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a2 2 0 0 1 2-2h6l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg>管理研究项目</a><a href="workbench.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM8 4v16m8 0V4"/></svg>使用会话与坞</a><strong>阅读、计算与复核</strong><a href="literature.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h4v16H3zM7 4h4v16H7zM13 5l4-1 4 15-4 1zM3 8h8M3 16h8"/></svg>文献库与深度解析</a><a href="reading.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 0 5-2 10 0V5q-6-2-10 1v13"/></svg>PDF 与引文核对</a><a href="biomass.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17M7 16l4-6 4 3 6-8M17 5h4v4"/></svg>样地分析实例</a><a href="ide.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></svg>编辑和运行脚本</a><a href="fit.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M6 17 21 5M7 12h.1M12 16h.1M13 7h.1M18 12h.1"/></svg>R 线性拟合</a><a href="pca.html" class="on" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16 21 8M9 3l6 18M5 9h.1M9 17h.1M15 5h.1M18 13h.1M20 4h.1"/></svg>Python PCA 降维</a><a href="network.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l5 4m4 0 4-5M8 18l3-3m3 0 4 3M2 6a2 2 0 1 0 4 0 2 2 0 0 0-4 0M17 5a2 2 0 1 0 4 0 2 2 0 0 0-4 0M9 13a3 3 0 1 0 6 0 3 3 0 0 0-6 0M5 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0M17 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0"/></svg>R 网络分析</a><a href="carbon.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 6h3m4 0h7M7 12h6m4 0h3M6 17h2m4 0h4M10 4v4h4V4zM13 10v4h4v-4zM8 15v4h4v-4z"/></svg>Python 多模型筛选</a><a href="notebook.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h15v18H5zM3 7h4m-4 5h4m-4 5h4m4-9h5"/></svg>笔记本与内核</a><a href="data.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a8 3 0 1 1 16 0 8 3 0 1 1-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0"/></svg>科研数据</a><strong>协作与交付</strong><a href="goals.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l8-8m-4 4V4l4-3v4h3l-3 3z"/></svg>任务清单与持续目标</a><a href="team.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4h4v4h-4z M12 8v4 M5 16v-4h14v4 M12 12v4 M3 16h4v4H3z M10 16h4v4h-4z M17 16h4v4h-4z"/></svg>四角色科研协作</a><a href="bots.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l2 3v7l-2 2H5l-2-2v-7zM9 12v2m6-2v2M12 7V3h-2"/></svg>Bot 与团队</a><a href="pipeline.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6v6H2zM16 15h6v6h-6zM8 6h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9"/></svg>科研流水线与局部重跑</a><a href="results.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4M12 11v10M7 5l9 4"/></svg>产物与版本</a><strong>环境与扩展</strong><a href="remote.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3z M7 9l3 3-3 3m6 0h4"/></svg>服务器与终端</a><a href="extensions.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5a3 3 0 1 1 6 0h5v6a3 3 0 1 0 0 6v4H4z"/></svg>Skills 与 MCP</a><a href="faq.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 12a9.5 9.5 0 1 0-19 0 9.5 9.5 0 1 0 19 0M9 9a3 3 0 1 1 4 3q-1 .35-1 2M12 17h.01"/></svg>常见问题</a></nav>
  <div class="article"><div class="eyebrow"><a href="index.html">使用手册</a>　/　阅读、计算与复核　·　v1.1.0</div>
- <article><h1>用 Python 比较三种南极企鹅的形态</h1>
-<p>在野外调查中，如果只看体重，两只企鹅可能很接近。再把喙长、喙深和鳍肢长放进来呢？用主成分分析（PCA）把四个性状投影到同一张图上，再标出阿德利企鹅、帽带企鹅和巴布亚企鹅的物种标签。</p>
-<p><a href="../examples/pca.zip" download>下载 Python 练习包</a> · <a href="../examples/pca/penguins.csv">观测数据</a> · <a href="../examples/pca/pca.py">查看 pca.py</a> · <a href="../examples/pca/requirements.txt">查看依赖</a></p>
-<p><a class="zoom" href="../assets/python-pca-ide.png"><img src="../assets/python-pca-ide.png" alt="在 EcoAI 的 Python 编辑器中对南极企鹅的四个形态性状做主成分分析"></a></p>
-<h2 id="section-1">从野外记录开始</h2>
-<p>数据来自 Kristen Gorman 和 Palmer Station LTER 的<a href="https://allisonhorst.github.io/palmerpenguins/reference/penguins.html">南极企鹅长期生态观测</a>。练习包从 palmerpenguins 0.1.1 提取物种、年份和四个形态性状。344 条记录中有 2 条缺少形态测量，保留其余 342 条。性别缺失不影响这次分析。</p>
-<p>解压到一个新文件夹，把它作为 EcoAI 本地项目打开。在选定的 Python 环境里安装依赖，打开 <code>pca.py</code>，点「编辑脚本」→「运行脚本」。也可以在解压目录的终端里运行。</p>
-<pre><code class="language-sh">python -m pip install -r requirements.txt
+ <article><h1>全球陆地和海洋碳汇会同步增强吗？</h1>
+<p>2023 到 2024 年，全球海洋碳汇从 3.28 升到 3.39 GtC/yr，陆地碳汇却从 2.02 降到 1.94。把时间拉长到 1959 至 2024 年，两者的年际变化有多一致？用 Python 做主成分分析（PCA），把碳汇、排放和大气碳增量放在一起看。</p>
+<p><a href="../examples/pca.zip" download>下载 Python 练习包</a> · <a href="../examples/pca/carbon-budget.csv">年度数据</a> · <a href="../examples/pca/pca.py">查看 pca.py</a> · <a href="../examples/pca/requirements.txt">查看依赖</a></p>
+<p><a class="zoom" href="../assets/python-pca-ide.png"><img src="../assets/python-pca-ide.png" alt="在 EcoAI 中运行全球碳收支主成分分析"></a></p>
+<h2 id="section-1">先分清吸收量和变化量</h2>
+<p>每行是一年的全球估计值。GtC/yr 表示每年十亿吨碳。陆地和海洋碳汇取正表示吸收，土地利用变化排放单独列出。2024 年陆地碳汇比前一年减少约 0.075 GtC/yr，仍然是正的。单年的小幅变化要结合估计不确定性理解。</p>
+<p>解压练习包，把整个文件夹作为 EcoAI 项目打开。在选定的 Python 环境中安装依赖，打开 <code>pca.py</code>，点「编辑脚本」和「运行脚本」。也可以直接在解压目录执行以下命令。</p>
+<pre><code class="language-bash">python -m pip install -r requirements.txt
 python pca.py
 </code></pre>
-<h2 id="section-2">先标准化，再降维</h2>
-<p>喙长、喙深、鳍肢长的单位是毫米，体重的单位是克。直接使用原始方差会让数值尺度较大的变量获得过高权重。脚本将每列减去该列均值，再除以标准差。拟合时只用四项测量值，物种仅用于给图中的点分组。</p>
-<pre><code class="language-python">X = StandardScaler().fit_transform(traits)
-pca = PCA(n_components=2, svd_solver=&quot;full&quot;)
-points = pca.fit_transform(X)
-print(pca.explained_variance_ratio_)
+<h2 id="section-2">从 66 年数据得到 65 组变化量</h2>
+<p>对每一列用当年值减去上年值，减弱共同长期趋势的影响。再标准化，让波动幅度较小的变量也能参与比较。年份只给点着色。</p>
+<pre><code class="language-python">changes = np.diff(data[:, 1:], axis=0)
+X = StandardScaler().fit_transform(changes)
+pca = PCA(n_components=2)
+scores = pca.fit_transform(X)
+corr = np.corrcoef(X.T, scores.T)[:5, 5:]
 </code></pre>
-<h2 id="section-3">怎样读这张图</h2>
-<p><a class="zoom" href="../assets/python-pca.png"><img src="../assets/python-pca.png" alt="三种企鹅的形态分布，绿色圆点和橙色三角部分重叠，蓝色方块主要集中在右侧"></a></p>
-<p>第一轴解释 68.84% 的标准化方差，第二轴解释 19.31%，用未舍入值相加得到 <strong>88.16%</strong>。每个点是一条观测。阿德利企鹅和帽带企鹅的点云有重叠，巴布亚企鹅在第一轴上与另外两组分离得更明显。若本机给出的轴方向相反，比较点之间的距离和分组即可。</p>
-<div class="tables"><table>
-<thead>
-<tr>
-<th>物种</th>
-<th align="right">完整观测</th>
-<th align="right">落入本组椭圆</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>阿德利企鹅 Adelie</td>
-<td align="right">151</td>
-<td align="right">142</td>
-</tr>
-<tr>
-<td>帽带企鹅 Chinstrap</td>
-<td align="right">68</td>
-<td align="right">67</td>
-</tr>
-<tr>
-<td>巴布亚企鹅 Gentoo</td>
-<td align="right">123</td>
-<td align="right">119</td>
-</tr>
-</tbody></table></div>
-<h2 id="section-4">椭圆表示什么</h2>
-<p>脚本按物种计算二维得分的均值和协方差，用特征向量确定方向，再用自由度为 2 的卡方分布的 95% 分位数确定两条轴的长度。这是以二元正态分布为参考的数据椭圆，描绘组内观测的分布范围。它不能用作组均值的置信区间，也不能仅凭椭圆重叠判断差异是否显著。</p>
-<p>在同一内核执行下列代码，核对落在椭圆内的个体数和性状与主成分得分的相关系数。</p>
-<pre><code class="language-python">print(coverage)
-print(top_features)
-</code></pre>
-<p>本次第一轴与鳍肢长、体重的相关系数绝对值分别约为 0.956 和 0.910，第二轴与喙深的相关系数绝对值约为 0.701。物种、性别和采样地点可能共同影响图上的分布，不能据此直接推断食物或栖息地的作用。</p>
-<h2 id="section-5">保留 90% 的方差需要几维</h2>
-<pre><code class="language-python">model = PCA(n_components=0.9, svd_solver=&quot;full&quot;).fit(X)
-print(model.n_components_)
-</code></pre>
-<p>这批记录需要三个主成分。若要评估新一年的物种识别能力，继续做<a href="penguins.html">按调查年份留出测试集的分类练习</a>。分类脚本从原始性状重新开始，每折独立标准化。</p>
+<p><a class="zoom" href="../assets/python-pca.png"><img src="../assets/python-pca.png" alt="左图是 1960 至 2024 年的主成分得分，右图是五项变化量与两个主成分的相关系数"></a></p>
+<h2 id="section-3">读图，再用原始变化量核对</h2>
+<p>左图中每个点代表一年。例如 2020 年的点对应从 2019 年到 2020 年的变化。前两个主成分分别解释 40.16% 和 21.52% 的标准化方差，合计 <strong>61.68%</strong>。</p>
+<p>右图箭头的两个坐标分别是各项变化量与 PC1、PC2 的相关系数。陆地和海洋碳汇在第一轴上的方向相反。主成分的轴向可以整体翻转，比较相对方向即可。</p>
+<p>二维投影只保留部分信息。回到两列原始年际差值，用 <code>np.corrcoef(changes.T)[3, 4]</code> 算得 Pearson 相关系数约为 <strong>−0.426</strong>。在这段记录中，两者的年际变化呈负相关。这不能说明一个碳汇增强导致另一个减弱，也不能回答长期趋势是否一致。</p>
+<h2 id="section-4">自己试一试</h2>
+<p>把 <code>np.corrcoef(changes.T)[3, 4]</code> 换成 <code>np.corrcoef(data[:, 1:].T)[3, 4]</code>，比较年度水平和年际差值回答的问题。想检验历史信息能否预测下一年，可以继续做<a href="carbon.html">全球陆地碳汇回测</a>。</p>
+<h2 id="section-5">数据来源与处理</h2>
+<p>Global Carbon Project, 2025. <a href="https://doi.org/10.18160/GCP-2025">Supplemental data of Global Carbon Budget 2025</a>. <a href="https://meta.icos-cp.eu/objects/qSjPBsV1drZnYdH-yCJMmkGn">原始工作簿</a>采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 许可。方法见 Friedlingstein 等的 <a href="https://doi.org/10.5194/essd-18-3211-2026">Global Carbon Budget 2025</a>。</p>
+<p>为便于复跑本教程并与已发表论文使用的数据对照，练习固定使用 2025 年版（v1.0），从 Global Carbon Budget 工作表提取 A23:F88，按原顺序重命名列并转存 CSV。六列依次为年份、化石燃料与工业排放（未扣水泥碳化吸收）、土地利用变化排放、大气碳增量、海洋碳汇、陆地碳汇。五项通量单位均为 GtC/yr。脚本在内存中计算派生变量，保留原值。陆地碳汇来自模型综合估算，带有不确定性。</p>
 </article><nav class="arrows" aria-label="相邻章节">
  <a href="fit.html">← R 线性拟合</a>
  <a href="network.html">R 网络分析 →</a>
  </nav></div>
- <aside class="toc"><b>本页内容</b><a href="#section-1">从野外记录开始</a><a href="#section-2">先标准化，再降维</a><a href="#section-3">怎样读这张图</a><a href="#section-4">椭圆表示什么</a><a href="#section-5">保留 90% 的方差需要几维</a></aside></main>
+ <aside class="toc"><b>本页内容</b><a href="#section-1">先分清吸收量和变化量</a><a href="#section-2">从 66 年数据得到 65 组变化量</a><a href="#section-3">读图，再用原始变化量核对</a><a href="#section-4">自己试一试</a><a href="#section-5">数据来源与处理</a></aside></main>
 <footer class="wrap foot"><span>© 2026 EcoAI-Science　·　v1.1.0</span>
 <nav aria-label="页脚链接"><a href="../readme-zh.html">中文 README</a><a href="../readme-en.html">English README</a><a href="../guide/faq.html">常见问题</a><a href="https://github.com/Jiawang1209/EcoAI-Science/issues">反馈问题</a><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/LICENSE">AGPL-3.0</a></nav></footer>
 <dialog id="finder" aria-label="搜索手册"><form role="search">

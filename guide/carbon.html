@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>能预测下一年的全球陆地碳汇吗？ · EcoAI-Science</title>
+<meta name="description" content="假设只知道往年的全球碳收支，能否比直接沿用前五年均值更准确地估计下一年的陆地碳汇？用 Python 比较 15 个回归模型，先按时间顺序筛选，再用最后十年检验。"><meta name="theme-color" content="#0c6356">
+<link rel="icon" type="image/png" href="../assets/ecoai-mark.png">
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/search.js"></script>
+<script defer src="../assets/site.js"></script>
+</head>
+<body data-base="../">
+<a class="skip" href="#main">跳至正文</a>
+<header><div class="wrap bar">
+<a class="brand" href="../index.html"><img src="../assets/ecoai-mark.png" width="34" height="34" alt="">EcoAI-Science</a>
+<nav id="primary" aria-label="主导航">
+<a href="../index.html#workbench">工作台</a><a href="../index.html#literature">文献库</a><a href="../index.html#team">团队协作</a><a href="../index.html#example">科研实例</a><a href="../guide/index.html" class="selected">使用手册</a><a href="../guide/quickstart-en.html">English</a>
+<a href="https://github.com/Jiawang1209/EcoAI-Science">GitHub <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 18 6M7 6h11v11"/></svg></a></nav>
+<button id="search" aria-label="搜索手册"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0M15 15l6 6"/></svg><span>搜索手册</span><kbd>/</kbd></button>
+<a class="btn mini" href="../index.html#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>下载</a>
+<button class="menu" aria-expanded="false" aria-controls="primary" aria-label="导航菜单"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+</div></header>
+<main class="layout" id="main">
+ <button class="chapters" aria-expanded="false" aria-controls="chapters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 0 5-2 10 0V5q-6-2-10 1v13"/></svg> Python 多模型筛选 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+ <nav class="side" id="chapters" aria-label="手册目录" lang="zh-CN"><a href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v5H3z M14 15h7v5h-7z"/></svg>手册目录</a><strong>安装与工作台</strong><a href="start.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2-3h9v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M8 13h8m-4-4v8"/></svg>快速开始</a><a href="models.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6h8M3 6h3m4 12H3m18 0h-4M6 6a3 3 0 1 0 6 0 3 3 0 1 0-6 0M11 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg>模型与操作权限</a><a href="projects.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a2 2 0 0 1 2-2h6l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg>管理研究项目</a><a href="workbench.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM8 4v16m8 0V4"/></svg>使用会话与坞</a><strong>阅读、计算与复核</strong><a href="literature.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h4v16H3zM7 4h4v16H7zM13 5l4-1 4 15-4 1zM3 8h8M3 16h8"/></svg>文献库与深度解析</a><a href="reading.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 0 5-2 10 0V5q-6-2-10 1v13"/></svg>PDF 与引文核对</a><a href="biomass.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17M7 16l4-6 4 3 6-8M17 5h4v4"/></svg>样地分析实例</a><a href="ide.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></svg>编辑和运行脚本</a><a href="fit.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M6 17 21 5M7 12h.1M12 16h.1M13 7h.1M18 12h.1"/></svg>R 线性拟合</a><a href="pca.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16 21 8M9 3l6 18M5 9h.1M9 17h.1M15 5h.1M18 13h.1M20 4h.1"/></svg>Python PCA 降维</a><a href="network.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l5 4m4 0 4-5M8 18l3-3m3 0 4 3M2 6a2 2 0 1 0 4 0 2 2 0 0 0-4 0M17 5a2 2 0 1 0 4 0 2 2 0 0 0-4 0M9 13a3 3 0 1 0 6 0 3 3 0 0 0-6 0M5 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0M17 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0"/></svg>R 网络分析</a><a href="carbon.html" class="on" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 6h3m4 0h7M7 12h6m4 0h3M6 17h2m4 0h4M10 4v4h4V4zM13 10v4h4v-4zM8 15v4h4v-4z"/></svg>Python 多模型筛选</a><a href="notebook.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h15v18H5zM3 7h4m-4 5h4m-4 5h4m4-9h5"/></svg>笔记本与内核</a><a href="data.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a8 3 0 1 1 16 0 8 3 0 1 1-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0"/></svg>科研数据</a><strong>协作与交付</strong><a href="goals.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l8-8m-4 4V4l4-3v4h3l-3 3z"/></svg>任务清单与持续目标</a><a href="team.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4h4v4h-4z M12 8v4 M5 16v-4h14v4 M12 12v4 M3 16h4v4H3z M10 16h4v4h-4z M17 16h4v4h-4z"/></svg>四角色科研协作</a><a href="bots.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l2 3v7l-2 2H5l-2-2v-7zM9 12v2m6-2v2M12 7V3h-2"/></svg>Bot 与团队</a><a href="pipeline.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6v6H2zM16 15h6v6h-6zM8 6h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9"/></svg>科研流水线与局部重跑</a><a href="results.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4M12 11v10M7 5l9 4"/></svg>产物与版本</a><strong>环境与扩展</strong><a href="remote.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3z M7 9l3 3-3 3m6 0h4"/></svg>服务器与终端</a><a href="extensions.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5a3 3 0 1 1 6 0h5v6a3 3 0 1 0 0 6v4H4z"/></svg>Skills 与 MCP</a><a href="faq.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 12a9.5 9.5 0 1 0-19 0 9.5 9.5 0 1 0 19 0M9 9a3 3 0 1 1 4 3q-1 .35-1 2M12 17h.01"/></svg>常见问题</a></nav>
+ <div class="article"><div class="eyebrow"><a href="index.html">使用手册</a>　/　阅读、计算与复核　·　v1.1.0</div>
+ <article><h1>能预测下一年的全球陆地碳汇吗？</h1>
+<p>假设只知道往年的全球碳收支，能否比直接沿用前五年均值更准确地估计下一年的陆地碳汇？用 Python 比较 15 个回归模型，先按时间顺序筛选，再用最后十年检验。</p>
+<p><a href="../examples/carbon.zip" download>下载 Python 练习包</a> · <a href="../examples/carbon/carbon-budget.csv">年度数据</a> · <a href="../examples/carbon/select_model.py">查看 select_model.py</a> · <a href="../examples/carbon/requirements.txt">查看依赖</a></p>
+<p><a class="zoom" href="../assets/python-ml.png"><img src="../assets/python-ml.png" alt="在 EcoAI 的 Python 编辑器中比较 15 个回归模型和全球陆地碳汇回测曲线"></a></p>
+<h2 id="section-1">运行练习</h2>
+<p>解压后将整个目录作为 EcoAI 项目打开，选择 Python 解释器并安装依赖。打开 <code>select_model.py</code>，点「编辑脚本」和「运行脚本」。也可以在解压目录执行以下命令。</p>
+<pre><code class="language-bash">python -m pip install -r requirements.txt
+python select_model.py
+</code></pre>
+<h2 id="section-2">避免把答案放进输入</h2>
+<p>预测 2015 年时，只用 2014 年的五项通量，以及 2010 至 2014 年的陆地碳汇均值。预测 2016 年时，窗口向前移一年，才用到 2015 年的数据。陆地碳汇正值表示吸收，土地利用变化排放单列。</p>
+<div class="tables"><table>
+<thead>
+<tr>
+<th>目标年份</th>
+<th>年数</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1959–1963</td>
+<td>5</td>
+<td>给首次预测提供五年的历史记录</td>
+</tr>
+<tr>
+<td>1964–2014</td>
+<td>51</td>
+<td>选模型并拟合参数</td>
+</tr>
+<tr>
+<td>2015–2024</td>
+<td>10</td>
+<td>固定模型，逐年更新历史输入，回测下一年</td>
+</tr>
+</tbody></table></div>
+<h2 id="section-3">用时间序列交叉验证比较 15 个模型</h2>
+<p>第一折用 1964 至 1984 年训练，在 1985 至 1990 年验证。此后每折多用六年训练，最后一折验证 2009 至 2014 年。标准化参数在每折训练集上单独拟合。按五折平均绝对误差（MAE）从小到大排序，均值相同时优先选折间标准差小的模型。</p>
+<pre><code class="language-python">folds = list(TimeSeriesSplit(n_splits=5, test_size=6).split(X_train))
+for name, model in models.items():
+    pipeline = make_pipeline(StandardScaler(), model)
+    scores[name] = -cross_val_score(pipeline, X_train, y_train, cv=folds,
+                                    scoring=&quot;neg_mean_absolute_error&quot;, error_score=&quot;raise&quot;)
+</code></pre>
+<p><a class="zoom" href="../assets/land-sink.png"><img src="../assets/land-sink.png" alt="左侧比较五折平均误差及范围，右侧对照陆地碳汇估计值、Lasso 预测和前五年均值"></a></p>
+<h2 id="section-4">入选模型能超过简单基线吗？</h2>
+<p>左图圆点表示五折平均误差，横线从最小值延伸到最大值。使用 scikit-learn 1.9.1 复跑，Lasso 以 0.484 GtC/yr 的平均误差入选。右图绿色为碳收支数据中的估计值，橙色为模型预测，虚线为前五年均值。</p>
+<div class="tables"><table>
+<thead>
+<tr>
+<th>2015–2024 年逐年回测</th>
+<th>MAE（GtC/yr）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Lasso</td>
+<td>0.509</td>
+</tr>
+<tr>
+<td>前五年均值</td>
+<td><strong>0.466</strong></td>
+</tr>
+</tbody></table></div>
+<p>这次回测中，前五年均值更准。看右图的 2022 年，两种方法都低估了当年的碳汇。请保留这十年的检验结果，避免据此反复调参。</p>
+<p>本练习使用同一版历史修订数据，假定每年都能取得上一年的完整估计值。它没有模拟数据发布延迟，也没有提前十年一次性预测。十个检验年份不足以判定某种算法普遍更好。若想观察陆地与海洋碳汇如何共同变化，可先看<a href="pca.html">碳收支主成分分析</a>。</p>
+<h2 id="section-5">数据来源与处理</h2>
+<p>Global Carbon Project, 2025. <a href="https://doi.org/10.18160/GCP-2025">Supplemental data of Global Carbon Budget 2025</a>. <a href="https://meta.icos-cp.eu/objects/qSjPBsV1drZnYdH-yCJMmkGn">原始工作簿</a>采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 许可。方法见 Friedlingstein 等的 <a href="https://doi.org/10.5194/essd-18-3211-2026">Global Carbon Budget 2025</a>。</p>
+<p>为便于复跑本教程并与已发表论文使用的数据对照，练习固定使用 2025 年版（v1.0），从 Global Carbon Budget 工作表提取 A23:F88，按原顺序重命名列并转存 CSV。六列依次为年份、化石燃料与工业排放（未扣水泥碳化吸收）、土地利用变化排放、大气碳增量、海洋碳汇、陆地碳汇。五项通量单位均为 GtC/yr。脚本在内存中计算派生变量，保留原值。陆地碳汇来自模型综合估算，带有不确定性。</p>
+</article><nav class="arrows" aria-label="相邻章节">
+ <a href="network.html">← R 网络分析</a>
+ <a href="notebook.html">笔记本与内核 →</a>
+ </nav></div>
+ <aside class="toc"><b>本页内容</b><a href="#section-1">运行练习</a><a href="#section-2">避免把答案放进输入</a><a href="#section-3">用时间序列交叉验证比较 15 个模型</a><a href="#section-4">入选模型能超过简单基线吗？</a><a href="#section-5">数据来源与处理</a></aside></main>
+<footer class="wrap foot"><span>© 2026 EcoAI-Science　·　v1.1.0</span>
+<nav aria-label="页脚链接"><a href="../readme-zh.html">中文 README</a><a href="../readme-en.html">English README</a><a href="../guide/faq.html">常见问题</a><a href="https://github.com/Jiawang1209/EcoAI-Science/issues">反馈问题</a><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/LICENSE">AGPL-3.0</a></nav></footer>
+<dialog id="finder" aria-label="搜索手册"><form role="search">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0M15 15l6 6"/></svg><input type="search" aria-label="搜索手册" placeholder="搜索章节或正文，例如「返工」「内核」" autocomplete="off">
+<button type="button" data-close aria-label="关闭">Esc</button></form>
+<div id="hits" aria-live="polite"></div></dialog>
+<dialog id="viewer" aria-label="实机截图"><button data-close aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button><img alt=""></dialog>
+</body></html>
