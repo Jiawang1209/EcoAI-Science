@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>创建和使用 Bot · EcoAI-Science</title>
+<meta name="description" content="如果每次拿到新一批样地数据，都要检查缺失值、单位和重复记录，可以把这套检查要求保存成一个 Bot。以后只需告诉它这次查哪张表、按什么规则判断重复。"><meta name="theme-color" content="#0c6356">
+<link rel="icon" type="image/png" href="../assets/ecoai-mark.png">
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/search.js"></script>
+<script defer src="../assets/site.js"></script>
+</head>
+<body data-base="../">
+<a class="skip" href="#main">跳至正文</a>
+<header><div class="wrap bar">
+<a class="brand" href="../index.html"><img src="../assets/ecoai-mark.png" width="34" height="34" alt="">EcoAI-Science</a>
+<nav id="primary" aria-label="主导航">
+<a href="../index.html#workbench">工作台</a><a href="../index.html#literature">文献库</a><a href="../index.html#team">团队协作</a><a href="../index.html#example">科研实例</a><a href="../guide/index.html" class="selected">使用手册</a><a href="../guide/quickstart-en.html">English</a>
+<a href="https://github.com/Jiawang1209/EcoAI-Science">GitHub <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 18 6M7 6h11v11"/></svg></a></nav>
+<button id="search" aria-label="搜索手册"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0M15 15l6 6"/></svg><span>搜索手册</span><kbd>/</kbd></button>
+<a class="btn mini" href="../index.html#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>下载</a>
+<button class="menu" aria-expanded="false" aria-controls="primary" aria-label="导航菜单"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+</div></header>
+<main class="layout" id="main">
+ <button class="chapters" aria-expanded="false" aria-controls="chapters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 0 5-2 10 0V5q-6-2-10 1v13"/></svg> Bot 与团队 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+ <nav class="side" id="chapters" aria-label="手册目录" lang="zh-CN"><a href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v5H3z M14 15h7v5h-7z"/></svg>手册目录</a><strong>安装与工作台</strong><a href="start.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2-3h9v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M8 13h8m-4-4v8"/></svg>快速开始</a><a href="models.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6h8M3 6h3m4 12H3m18 0h-4M6 6a3 3 0 1 0 6 0 3 3 0 1 0-6 0M11 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg>模型与操作权限</a><a href="projects.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a2 2 0 0 1 2-2h6l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg>管理研究项目</a><a href="workbench.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM8 4v16m8 0V4"/></svg>使用会话与坞</a><strong>阅读、计算与复核</strong><a href="literature.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h4v16H3zM7 4h4v16H7zM13 5l4-1 4 15-4 1zM3 8h8M3 16h8"/></svg>文献库与深度解析</a><a href="reading.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 0 5-2 10 0V5q-6-2-10 1v13"/></svg>PDF 与引文核对</a><a href="biomass.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17M7 16l4-6 4 3 6-8M17 5h4v4"/></svg>样地分析实例</a><a href="ide.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></svg>编辑和运行脚本</a><a href="fit.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M6 17 21 5M7 12h.1M12 16h.1M13 7h.1M18 12h.1"/></svg>R 线性拟合</a><a href="pca.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16 21 8M9 3l6 18M5 9h.1M9 17h.1M15 5h.1M18 13h.1M20 4h.1"/></svg>Python PCA 降维</a><a href="network.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l5 4m4 0 4-5M8 18l3-3m3 0 4 3M2 6a2 2 0 1 0 4 0 2 2 0 0 0-4 0M17 5a2 2 0 1 0 4 0 2 2 0 0 0-4 0M9 13a3 3 0 1 0 6 0 3 3 0 0 0-6 0M5 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0M17 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0"/></svg>R 网络分析</a><a href="penguins.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 6h3m4 0h7M7 12h6m4 0h3M6 17h2m4 0h4M10 4v4h4V4zM13 10v4h4v-4zM8 15v4h4v-4z"/></svg>Python 多模型筛选</a><a href="notebook.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h15v18H5zM3 7h4m-4 5h4m-4 5h4m4-9h5"/></svg>笔记本与内核</a><a href="data.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a8 3 0 1 1 16 0 8 3 0 1 1-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0"/></svg>科研数据</a><strong>协作与交付</strong><a href="goals.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l8-8m-4 4V4l4-3v4h3l-3 3z"/></svg>任务清单与持续目标</a><a href="team.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4h4v4h-4z M12 8v4 M5 16v-4h14v4 M12 12v4 M3 16h4v4H3z M10 16h4v4h-4z M17 16h4v4h-4z"/></svg>四角色科研协作</a><a href="bots.html" class="on" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l2 3v7l-2 2H5l-2-2v-7zM9 12v2m6-2v2M12 7V3h-2"/></svg>Bot 与团队</a><a href="pipeline.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6v6H2zM16 15h6v6h-6zM8 6h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9"/></svg>科研流水线与局部重跑</a><a href="results.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4M12 11v10M7 5l9 4"/></svg>产物与版本</a><strong>环境与扩展</strong><a href="remote.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3z M7 9l3 3-3 3m6 0h4"/></svg>服务器与终端</a><a href="extensions.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5a3 3 0 1 1 6 0h5v6a3 3 0 1 0 0 6v4H4z"/></svg>Skills 与 MCP</a><a href="faq.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 12a9.5 9.5 0 1 0-19 0 9.5 9.5 0 1 0 19 0M9 9a3 3 0 1 1 4 3q-1 .35-1 2M12 17h.01"/></svg>常见问题</a></nav>
+ <div class="article"><div class="eyebrow"><a href="index.html">使用手册</a>　/　协作与交付　·　v1.1.0</div>
+ <article><h1>创建和使用 Bot</h1>
+<p>如果每次拿到新一批样地数据，都要检查缺失值、单位和重复记录，可以把这套检查要求保存成一个 Bot。以后只需告诉它这次查哪张表、按什么规则判断重复。</p>
+<h2 id="section-1">先决定怎样协作</h2>
+<div class="tables"><table>
+<thead>
+<tr>
+<th>你的目标</th>
+<th>从哪里开始</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>单独和熟悉项目规则的助手讨论方法</td>
+<td>「Bot → 助手 → 交流」</td>
+</tr>
+<tr>
+<td>请一位指定助手接手主会话中的具体任务</td>
+<td>在主会话输入 <code>/</code>，选择已启用的 Bot</td>
+</tr>
+<tr>
+<td>让几位已有助手分工，查看他们的讨论和交付</td>
+<td>在主会话说明分工，再打开「Bot → 团队对话」</td>
+</tr>
+<tr>
+<td>让系统拆解任务，逐支审阅、退回和复审</td>
+<td>打开<a href="team.html">四角色科研协作</a>，无需创建 Bot</td>
+</tr>
+</tbody></table></div>
+<p>以下操作从本地项目的内置 API 模型主会话开始。外部 CLI 或 ACP 会话可用的助手和工具可能不同。</p>
+<h2 id="section-2">创建一位样方质检员</h2>
+<ol>
+<li>打开右侧「Bot」坞，在「助手库」点「创建 Bot」。</li>
+<li>在「专业角色」选择「数据助手」，再把「名称」改为“样方质检员”。先选模板，之后再改文字，以免模板覆盖已经写好的内容。</li>
+<li>在「专业职责」填写“核查样地调查表的字段、记录完整性和计量单位”。把下面的规则放入「工作指令」。</li>
+<li>「模型」保留「沿用主对话模型」，或选用已配置的模型。勾选「启用」，点击「保存」。</li>
+</ol>
+<pre><code class="language-text">先列出本次实际读取的文件、列名与记录数。
+分别报告缺测、实测零值和无法解析的值，保留原始数据。
+判断重复前，先确认哪些字段合起来能唯一标识一次观测。
+若没有唯一标识，说明无法判定。不要仅凭测量值相同删除记录。
+每个问题注明文件、字段、定位依据和建议核查动作。
+</code></pre>
+<p>长期指令适合写稳定的判断规则。本次数据路径、年份和输出位置留在任务里指定。工作指令用于说明要求，涉及写入或运行代码时仍应核对权限请求。</p>
+<h2 id="section-3">先用一个反例试问</h2>
+<p>在助手列表点「交流」，发送下面的问题。</p>
+<pre><code class="language-text">一张表只有 biomass 一列，依次是 10、10、0、NA。
+能把第二个 10 当作重复记录删除吗？均值的分母是多少？
+</code></pre>
+<p>合适的回答应指出，两个样方可以有相同测量值。缺少样方编号等信息时，无法据此认定重复。若 NA 表示缺测、0 是实测值，则有效数为 3。</p>
+<p>这里的交流单独保留。可以从「历史」回看，或点「新对话」换一个问题。需要把任务交回主会话时，请在那里写明刚确认的规则。</p>
+<h2 id="section-4">从主会话委派</h2>
+<p>回到主会话，输入 <code>/样方</code>，从候选项选择“样方质检员”，在插入的指令后补上具体任务再发送。可以沿用<a href="biomass.html">样地案例</a>的两张表。</p>
+<pre><code class="language-text">只读检查 plots-a.csv 和 plots-b.csv 的 biomass 列。
+逐表给出总行数、有效数、缺失数和零值数。
+说明现有字段能否判断样方重复。不要改写输入文件。
+</code></pre>
+<p>核对 A 组是否有 3 条数据、B 组是否有 5 条，两组是否各缺 1 条。若助手声称“无重复样方”，要求它指出用来区分样方的字段。</p>
+<h2 id="section-5">和多位助手一起工作</h2>
+<p>如果还创建并启用了“审查助手”，可以在主会话指定这两位助手，要求质检员列出检查结果，审查助手对照原表复核。明确谁负责写文件、谁只提交意见，并为不同输出指定各自的路径。</p>
+<p>进入「Bot → 团队对话」，在「完整讨论」查看交接。在「发言对象」选「整个团队」或指定成员，再点「发表消息」。正在执行的成员可能要到下一轮才处理补充内容。关键规则有变化时，应核对最终采用的是哪一版要求。</p>
+<h2 id="section-6">助手没有返回预期文件怎么办</h2>
+<p>从主会话的「查看团队」进入任务概览，先看「需要关注」里有无权限请求或执行问题，再打开成员的执行对话，核对实际运行记录和输出路径。仅要求口头答复的任务可以没有文件。需要归档时，请在委派时指定文件名，并在交付后<a href="results.html">打开文件核查</a>。</p>
+</article><nav class="arrows" aria-label="相邻章节">
+ <a href="team.html">← 四角色科研协作</a>
+ <a href="pipeline.html">科研流水线与局部重跑 →</a>
+ </nav></div>
+ <aside class="toc"><b>本页内容</b><a href="#section-1">先决定怎样协作</a><a href="#section-2">创建一位样方质检员</a><a href="#section-3">先用一个反例试问</a><a href="#section-4">从主会话委派</a><a href="#section-5">和多位助手一起工作</a><a href="#section-6">助手没有返回预期文件怎么办</a></aside></main>
+<footer class="wrap foot"><span>© 2026 EcoAI-Science　·　v1.1.0</span>
+<nav aria-label="页脚链接"><a href="../readme-zh.html">中文 README</a><a href="../readme-en.html">English README</a><a href="../guide/faq.html">常见问题</a><a href="https://github.com/Jiawang1209/EcoAI-Science/issues">反馈问题</a><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/LICENSE">AGPL-3.0</a></nav></footer>
+<dialog id="finder" aria-label="搜索手册"><form role="search">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0M15 15l6 6"/></svg><input type="search" aria-label="搜索手册" placeholder="搜索章节或正文，例如「返工」「内核」" autocomplete="off">
+<button type="button" data-close aria-label="关闭">Esc</button></form>
+<div id="hits" aria-live="polite"></div></dialog>
+<dialog id="viewer" aria-label="实机截图"><button data-close aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button><img alt=""></dialog>
+</body></html>

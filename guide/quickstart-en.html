@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your first analysis in EcoAI-Science · EcoAI-Science</title>
+<meta name="description" content="Run a small analysis with a known answer before you bring your own data. This example uses simulated field measurements in two CSV files."><meta name="theme-color" content="#0c6356">
+<link rel="icon" type="image/png" href="../assets/ecoai-mark.png">
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/search.js"></script>
+<script defer src="../assets/site.js"></script>
+</head>
+<body data-base="../">
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap bar">
+<a class="brand" href="../index.html"><img src="../assets/ecoai-mark.png" width="34" height="34" alt="">EcoAI-Science</a>
+<nav id="primary" aria-label="Primary">
+<a href="../index.html#workbench">Workbench</a><a href="../index.html#literature">Library</a><a href="../index.html#team">Teams</a><a href="../index.html#example">Examples</a><a href="../guide/index.html" class="selected">Handbook</a><a href="../guide/quickstart-en.html">Quick start</a>
+<a href="https://github.com/Jiawang1209/EcoAI-Science">GitHub <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 18 6M7 6h11v11"/></svg></a></nav>
+<button id="search" aria-label="Search guides"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0M15 15l6 6"/></svg><span>Search guides</span><kbd>/</kbd></button>
+<a class="btn mini" href="../index.html#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Get app</a>
+<button class="menu" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+</div></header>
+<main class="layout" id="main">
+ <button class="chapters" aria-expanded="false" aria-controls="chapters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 0 5-2 10 0V5q-6-2-10 1v13"/></svg> Handbook <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+ <nav class="side" id="chapters" aria-label="手册目录" lang="zh-CN"><a href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v5H3z M14 15h7v5h-7z"/></svg>手册目录</a><strong>安装与工作台</strong><a href="start.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2-3h9v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M8 13h8m-4-4v8"/></svg>快速开始</a><a href="models.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6h8M3 6h3m4 12H3m18 0h-4M6 6a3 3 0 1 0 6 0 3 3 0 1 0-6 0M11 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg>模型与操作权限</a><a href="projects.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a2 2 0 0 1 2-2h6l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg>管理研究项目</a><a href="workbench.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM8 4v16m8 0V4"/></svg>使用会话与坞</a><strong>阅读、计算与复核</strong><a href="literature.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h4v16H3zM7 4h4v16H7zM13 5l4-1 4 15-4 1zM3 8h8M3 16h8"/></svg>文献库与深度解析</a><a href="reading.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 0 5-2 10 0V5q-6-2-10 1v13"/></svg>PDF 与引文核对</a><a href="biomass.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17M7 16l4-6 4 3 6-8M17 5h4v4"/></svg>样地分析实例</a><a href="ide.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></svg>编辑和运行脚本</a><a href="fit.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M6 17 21 5M7 12h.1M12 16h.1M13 7h.1M18 12h.1"/></svg>R 线性拟合</a><a href="pca.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16 21 8M9 3l6 18M5 9h.1M9 17h.1M15 5h.1M18 13h.1M20 4h.1"/></svg>Python PCA 降维</a><a href="network.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l5 4m4 0 4-5M8 18l3-3m3 0 4 3M2 6a2 2 0 1 0 4 0 2 2 0 0 0-4 0M17 5a2 2 0 1 0 4 0 2 2 0 0 0-4 0M9 13a3 3 0 1 0 6 0 3 3 0 0 0-6 0M5 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0M17 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0"/></svg>R 网络分析</a><a href="penguins.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 6h3m4 0h7M7 12h6m4 0h3M6 17h2m4 0h4M10 4v4h4V4zM13 10v4h4v-4zM8 15v4h4v-4z"/></svg>Python 多模型筛选</a><a href="notebook.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h15v18H5zM3 7h4m-4 5h4m-4 5h4m4-9h5"/></svg>笔记本与内核</a><a href="data.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a8 3 0 1 1 16 0 8 3 0 1 1-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0"/></svg>科研数据</a><strong>协作与交付</strong><a href="goals.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l8-8m-4 4V4l4-3v4h3l-3 3z"/></svg>任务清单与持续目标</a><a href="team.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4h4v4h-4z M12 8v4 M5 16v-4h14v4 M12 12v4 M3 16h4v4H3z M10 16h4v4h-4z M17 16h4v4h-4z"/></svg>四角色科研协作</a><a href="bots.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l2 3v7l-2 2H5l-2-2v-7zM9 12v2m6-2v2M12 7V3h-2"/></svg>Bot 与团队</a><a href="pipeline.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6v6H2zM16 15h6v6h-6zM8 6h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9"/></svg>科研流水线与局部重跑</a><a href="results.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4M12 11v10M7 5l9 4"/></svg>产物与版本</a><strong>环境与扩展</strong><a href="remote.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3z M7 9l3 3-3 3m6 0h4"/></svg>服务器与终端</a><a href="extensions.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5a3 3 0 1 1 6 0h5v6a3 3 0 1 0 0 6v4H4z"/></svg>Skills 与 MCP</a><a href="faq.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 12a9.5 9.5 0 1 0-19 0 9.5 9.5 0 1 0 19 0M9 9a3 3 0 1 1 4 3q-1 .35-1 2M12 17h.01"/></svg>常见问题</a></nav>
+ <div class="article"><div class="eyebrow"><a href="index.html">Handbook</a>　/　English　·　v1.1.0</div>
+ <article><h1>Your first analysis in EcoAI-Science</h1>
+<p>Run a small analysis with a known answer before you bring your own data. This example uses simulated field measurements in two CSV files.</p>
+<h2 id="section-1">Install and connect</h2>
+<ol>
+<li>Choose a <a href="https://github.com/Jiawang1209/EcoAI-Science/releases">desktop release</a> for your system and processor. Check the release notes before opening an installer. Node.js is only needed for development.</li>
+<li>Choose English in the setup wizard. Select a model provider, enter the API details supplied by the provider and test the connection. A single model is sufficient.</li>
+<li>Choose the Python and R installations you want to use. For notebooks and the editor’s Run commands, the selected environments need <code>ipykernel</code> and <code>IRkernel</code> respectively. You can configure them later.</li>
+<li>Check tool permissions before running commands. External providers may receive messages, attachment contents and tool results. Keep credentials and restricted data out of the project.</li>
+</ol>
+<p>The v1.1.0 build configuration uses ad hoc signing without Apple notarization on macOS and produces unsigned Windows x64 packages. Check the download source and follow your institution’s installation requirements. The portable Windows and Linux deb packages need manual updates.</p>
+<h2 id="section-2">Open a sample project</h2>
+<p>Get the <a href="../examples/biomass.zip" download>sample files</a>. Copy only <code>plots-a.csv</code> and <code>plots-b.csv</code> to an empty folder and open it as a project. Keep the reference scripts in the original folder.</p>
+<pre><code class="language-text">Read plots-a.csv in Python and plots-b.csv in R.
+Report the valid count, missing count and mean biomass in g/m² by group.
+Exclude NA, keep true zeros, preserve the inputs and save two scripts
+and two CSV result tables. Show which denominator you used.
+</code></pre>
+<p>Review the scripts and working directory before execution. You can use one language for both groups if you only have one interpreter.</p>
+<h2 id="section-3">Verify independently</h2>
+<p>Run the reference scripts in the original sample directory. Keep your project results in a separate folder. Running them again replaces the two reference runs under <code>results/</code>.</p>
+<pre><code class="language-sh">python3 mean.py
+Rscript --vanilla mean.R
+</code></pre>
+<div class="tables"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Values</th>
+<th>Valid</th>
+<th>Missing</th>
+<th>Mean</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A</td>
+<td>10, 20, NA</td>
+<td>2</td>
+<td>1</td>
+<td>15 g/m²</td>
+</tr>
+<tr>
+<td>B</td>
+<td>12, 14, NA, 28, 30</td>
+<td>4</td>
+<td>1</td>
+<td>21 g/m²</td>
+</tr>
+</tbody></table></div>
+<p>A result of 10 for A warrants a closer look at the denominator. You cannot tell from the number alone whether the code replaced NA with zero or counted all three rows. Check the actual script.</p>
+<h2 id="section-4">From the paper library to your project</h2>
+<p>Why are there only two points for Site A in Figure 1? In <strong>Literature mode</strong>, import the <a href="../examples/biomass/Grassland-biomass.pdf">field notes PDF</a>. Return to the library to see the table. Click a title to inspect its details, double-click to read, or choose <strong>Discuss</strong> at the top right to show the conversation beside the table.</p>
+<p>To practice with a collection, import <a href="../examples/biomass/reading-list.bib">reading-list.bib</a>. These 11 fictional records have abstracts only. Select two or more papers, choose <strong>Ask selected</strong> and check the scope above the input. Compare sampling units and missing-data rules before deciding which studies belong together.</p>
+<p><a class="zoom" href="../assets/library.png"><img src="../assets/library.png" alt="A table of papers with three records selected for comparison"></a></p>
+<p>Open the PDF and ask how the sites were sampled. Follow a source number such as <code>[S1]</code> back to the page. The caption explains what each point and line represents. <strong>Methods</strong> helps you find the sampling description. Read the sentence beginning “We calculated the mean using” to verify the denominator. If the highlight covers only a caption, inspect the figure itself.</p>
+<p><a class="zoom" href="../assets/literature.png"><img src="../assets/literature.png" alt="A sample answer in the center and the highlighted caption on the original page"></a></p>
+<p><em>Screenshots show the Chinese interface with a teaching PDF, sample records and scripted responses. The plots come from the actual Python scripts.</em></p>
+<p><strong>If you start from an answer</strong>, open the intended project conversation in the main window. Check the destination at the bottom right of Literature mode, choose <strong>Use in project</strong> under the answer and select a source passage. Map its variables to your data or pin the passage beside the IDE.</p>
+<p><strong>If you start from a script</strong>, open a fresh copy of the entire <a href="../examples/biomass.zip" download>exercise folder</a> as a local project. The plotting steps require Matplotlib 3.6 or later and <code>ipykernel</code> in the selected Python environment.</p>
+<ol>
+<li>Open <a href="../examples/biomass/compare.py">compare.py</a> from Files, choose <strong>Modify script</strong> and run it to see what happens when missing plots count as zero.</li>
+<li>Right-click the PDF and choose <strong>Read in the paper dock</strong>. Capture Figure 1 and its caption, then choose <strong>Pin to IDE</strong>.</li>
+<li>Choose <strong>Compare with current script</strong> → <strong>Adapt plot from paper</strong>. Check the reference, your script and the data columns. Choose <strong>Stage in chat for review</strong>. Read the draft before sending it and review the changes before applying or running them.</li>
+</ol>
+<pre><code class="language-text">Adapt the plot in compare.py to match Figure 1. Use the biomass column in both CSV files.
+Skip NA, keep true zeros, plot one point per measured plot and draw a mean line for each site.
+Label the sample sizes and units. Show the changes first and keep the input files intact.
+</code></pre>
+<p>Run <a href="../examples/biomass/figure1.py">figure1.py</a> to check the result independently. The six measured plots should give horizontal lines at <strong>15 and 21 g/m²</strong>.</p>
+<p><a class="zoom" href="../assets/literature-project.png"><img src="../assets/literature-project.png" alt="The Python plot, the code that produced it and Figure 1 pinned beside the IDE"></a></p>
+<p>For a review, associate each claim with a passage you have checked. For a meta-analysis, use <strong>Extract</strong> to verify sample sizes, effect measures and units. A CSV row can represent a single piece of evidence. Group related reports, repeated measurements and shared controls before counting independent studies.</p>
+<p>Reading and annotating work locally. For questions, follow the session’s API model or select another configured model. Before using an external provider, check the selected passages, images, field summaries and script, including unsaved edits.</p>
+<h2 id="section-5">Run a script in the IDE</h2>
+<p>Choose a standalone project. Unzip it, open the folder as a project and select the matching interpreter under Settings. Open the script from Files, choose Modify script in the preview and run it with no text selected.</p>
+<ul>
+<li><a href="../examples/fit.zip" download>R linear regression</a> uses 31 black cherry trees from the built-in <code>trees</code> dataset. Run <code>fit.R</code> with ggplot2 to display the regression equation, R² and a 95% confidence band for the mean timber volume.</li>
+<li><a href="../examples/pca.zip" download>Penguin morphology with PCA</a> compares bill length, bill depth, flipper length and body mass across three Antarctic penguin species. Run <code>python -m pip install -r requirements.txt</code> and then <code>python pca.py</code> from the extracted folder. The first two components explain 88.16% of the standardized variation in 342 complete records. The <a href="pca.html">PCA guide</a> explains the data ellipses.</li>
+<li><a href="../examples/network.zip" download>R network analysis</a> uses the data bundled with ggNetView 0.3.0. Follow the installation notes in the archive. Run <code>network.R</code> and change the absolute Spearman correlation threshold from 0.70 to 0.75. The network shrinks from 268 to 142 edges.</li>
+<li><a href="../examples/penguins.zip" download>Penguin species classification</a> compares 15 models on the same five folds of the 2007 and 2008 observations. Install the packages with <code>python -m pip install -r requirements.txt</code>, then run <code>python select_model.py</code>. The selected classifier identified 118 of 119 individuals in 2009 in our run. This <a href="penguins.html">temporal holdout</a> tests a later year in the same region. Both Python exercises include a six-column extract of the <a href="https://allisonhorst.github.io/palmerpenguins/reference/penguins.html">Palmer penguins data</a> from Palmer Station LTER and Kristen Gorman.</li>
+</ul>
+<h2 id="section-6">Work with a team</h2>
+<p>In a local native session on a supported Mac, open the team dock and select automatic planning with four research roles. Review the proposed inputs, outputs and limits on revisions before approval. The Planner can propose one or two branches. The Orchestrator coordinates each Worker and Reviewer. A reviewer can send work back and review the revision before delivery. Isolated execution currently requires the macOS process sandbox.</p>
+<p>A successful run confirms that code executed under specific conditions. Before drawing scientific conclusions, check the data, assumptions and methods. The <a href="index.html">full handbook</a> is available in Chinese.</p>
+</article><nav class="arrows" aria-label="Chapter navigation">
+ <a href="../readme-en.html">← English README</a><a href="index.html">中文手册 →</a>
+ </nav></div>
+ <aside class="toc"><b>On this page</b><a href="#section-1">Install and connect</a><a href="#section-2">Open a sample project</a><a href="#section-3">Verify independently</a><a href="#section-4">From the paper library to your project</a><a href="#section-5">Run a script in the IDE</a><a href="#section-6">Work with a team</a></aside></main>
+<footer class="wrap foot"><span>© 2026 EcoAI-Science　·　v1.1.0</span>
+<nav aria-label="Footer"><a href="../readme-zh.html">中文 README</a><a href="../readme-en.html">English README</a><a href="../guide/faq.html">FAQ</a><a href="https://github.com/Jiawang1209/EcoAI-Science/issues">Feedback</a><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/LICENSE">AGPL-3.0</a></nav></footer>
+<dialog id="finder" aria-label="Search guides"><form role="search">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0M15 15l6 6"/></svg><input type="search" aria-label="Search guides" placeholder="Find a topic, e.g. Python or SSH" autocomplete="off">
+<button type="button" data-close aria-label="Close">Esc</button></form>
+<div id="hits" aria-live="polite"></div></dialog>
+<dialog id="viewer" aria-label="Screenshot"><button data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button><img alt=""></dialog>
+</body></html>

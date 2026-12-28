@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>README.md · EcoAI-Science</title>
+<meta name="description" content="EcoAI-Science README.md"><meta name="theme-color" content="#0c6356">
+<link rel="icon" type="image/png" href="assets/ecoai-mark.png">
+<link rel="stylesheet" href="assets/site.css">
+<script defer src="assets/search.js"></script>
+<script defer src="assets/site.js"></script>
+</head>
+<body data-base="">
+<a class="skip" href="#main">跳至正文</a>
+<header><div class="wrap bar">
+<a class="brand" href="index.html"><img src="assets/ecoai-mark.png" width="34" height="34" alt="">EcoAI-Science</a>
+<nav id="primary" aria-label="主导航">
+<a href="index.html#workbench">工作台</a><a href="index.html#literature">文献库</a><a href="index.html#team">团队协作</a><a href="index.html#example">科研实例</a><a href="guide/index.html">使用手册</a><a href="guide/quickstart-en.html">English</a>
+<a href="https://github.com/Jiawang1209/EcoAI-Science">GitHub <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 18 6M7 6h11v11"/></svg></a></nav>
+<button id="search" aria-label="搜索手册"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0M15 15l6 6"/></svg><span>搜索手册</span><kbd>/</kbd></button>
+<a class="btn mini" href="index.html#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>下载</a>
+<button class="menu" aria-expanded="false" aria-controls="primary" aria-label="导航菜单"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+</div></header>
+<main id="main" class="readbox"><div class="readbar">README.md<span>v1.1.0</span></div>
+ <article><div align="center"><img src="assets/ecoai-logo.png" width="225" alt="EcoAI-Science"><h1>EcoAI-Science v1.1.0</h1>
+<p><strong>面向生态学研究的本地开源工作台，支持 R、Python 和多智能体协作。</strong></p>
+<p>从野外样方记录到群落分析，在同一项目里读论文、运行脚本，沿着图表回查代码和数据。</p>
+<p><a href="readme-en.html">English</a> · <a href="index.html">官网</a> · <a href="https://github.com/Jiawang1209/EcoAI-Science/releases">下载桌面版</a> · <a href="guide/start.html">快速开始</a> · <a href="guide/index.html">使用手册</a> · <a href="guide/biomass.html">科研示例</a></p>
+</div><p><a class="zoom" href="assets/workbench.png"><img src="assets/workbench.png" alt="EcoAI-Science 实机界面，左侧为项目，中间为研究会话，右侧为文件和图表预览"></a></p>
+<p><em>EcoAI 实机截图。草地生物量使用模拟样方数据，模型回复为演示预设。文档版本可能领先安装包，下载时请核对发行页。</em></p>
+<h2>第一次使用，先核对一个算得清的结果</h2>
+<ol>
+<li><a href="https://github.com/Jiawang1209/EcoAI-Science/releases">安装桌面版</a>，通过首次引导或「设置 → 模型服务」连接模型。</li>
+<li>将<a href="examples/biomass.zip" download>练习目录</a>中的两个 CSV 复制到新文件夹。在首页选择「打开项目」，选中这个文件夹。</li>
+<li>检查工作目录、工具权限和解释器，在会话中发送以下任务。</li>
+</ol>
+<blockquote>
+<p>用 Python 读取 plots-a.csv，用 R 读取 plots-b.csv。分别统计 biomass 列的有效数、缺失数和平均生物量，单位为 g/m²。跳过 NA，保留真实零值。原表保持不变，另存两份脚本和结果表。</p>
+</blockquote>
+<p>A 组有 2 条有效记录，均值为 <strong>15 g/m²</strong>。B 组有 4 条，均值为 <strong>21 g/m²</strong>。如果 A 组算出 10，先看缺失值有没有计入分母。<a href="guide/biomass.html">查看计算过程和参考脚本</a></p>
+<h2>文献库与深度解析</h2>
+<p><strong>图 1 中，为什么 A 组只有两个点？</strong> <a href="examples/biomass/Grassland-biomass.pdf">草地样地简报</a>写着 A 组布设了 3 个样方。第 1 页的方法段说明，缺测的样方不参与均值计算。脚本中 A 组的分母应当是 2。</p>
+<p><a class="zoom" href="assets/literature.png"><img src="assets/literature.png" alt="EcoAI-Science 文献模式，左侧按专题找论文，中间对照有效样方数，右侧高亮图 1 的图注"></a></p>
+<div class="tables"><table>
+<thead>
+<tr>
+<th>你正在做什么</th>
+<th>从哪里开始</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>整理课题文献</td>
+<td>首页 → <strong>文献模式</strong>。导入 PDF、BibTeX 或 RIS，在<a href="assets/library.png">全部文献</a>按列排序，查看摘要和全文状态，勾选论文加入专题。</td>
+</tr>
+<tr>
+<td>精读一篇论文</td>
+<td>双击题名，在中间提问。点击回答中的来源编号回到 PDF，用<a href="assets/literature-methods.png">深度解析</a>找方法、参数和原句，核对页码后保存摘录。</td>
+</tr>
+<tr>
+<td>准备综述或 Meta 分析</td>
+<td>勾选多篇后点「跨篇提问」，比较设计和结论。用「对照提取」核对样本量、单位和误差类型，按研究分组后导出数据。</td>
+</tr>
+<tr>
+<td>参考论文改自己的图</td>
+<td>在项目「文件」中右键 PDF → <strong>在文献坞精读</strong>。框选图表，放在 IDE 旁，<a href="assets/literature-revision.png">对照当前脚本</a>。先审阅 R 或 Python 代码的差异，再决定是否应用和运行。</td>
+</tr>
+</tbody></table></div>
+<p><a class="zoom" href="assets/literature-project.png"><img src="assets/literature-project.png" alt="会话中的 Python 结果、绘图脚本和固定在 IDE 旁的原文图 1"></a></p>
+<p>在<a href="examples/biomass.zip" download>样地练习</a>中，先运行 <a href="examples/biomass/compare.py">compare.py</a> 查看两种分母的影响，再用 <a href="examples/biomass/figure1.py">figure1.py</a> 复画散点与均值线。用同一份 CSV，应该得到 <strong>6 个点、两条均值线</strong>。文献问答可跟随会话模型，也可单独选模型。建库、阅读、标注和运行参考脚本均可在本机完成。</p>
+<p><a href="guide/literature.html">从建库到对照改图的完整练习</a> · <a href="guide/reading.html">PDF 选文、翻译与标注</a></p>
+<h2>生态学案例</h2>
+<div class="tables"><table>
+<thead>
+<tr>
+<th>研究问题</th>
+<th>数据与方法</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="guide/biomass.html">两块草地的平均生物量相差多少？</a></td>
+<td>用模拟样方记录复算均值，区分实测零值和缺测。</td>
+</tr>
+<tr>
+<td><a href="guide/fit.html">能从树干直径估计材积吗？</a></td>
+<td>用 R 拟合 31 株黑樱桃树的观测值，比较均值置信区间与单株预测区间。</td>
+</tr>
+<tr>
+<td><a href="guide/network.html">哪些微生物的相对丰度一起变化？</a></td>
+<td>用 ggNetView 构建微生物关联网络，核对模块与节点度数。</td>
+</tr>
+<tr>
+<td><a href="guide/pca.html">三种南极企鹅的形态有多大重叠？</a></td>
+<td>对 342 条完整记录的四项性状做主成分分析，比较各物种的形态分布。</td>
+</tr>
+<tr>
+<td><a href="guide/penguins.html">能从形态识别下一年调查的企鹅吗？</a></td>
+<td>比较 15 个分类模型，留出 2009 年的 119 条观测检验预测。</td>
+</tr>
+</tbody></table></div>
+<p><a class="zoom" href="assets/python-pca.png"><img src="assets/python-pca.png" alt="三种南极企鹅的形态性状主成分得分图与数据椭圆"></a></p>
+<h2>按研究任务使用 EcoAI</h2>
+<div class="tables"><table>
+<thead>
+<tr>
+<th>你想做什么</th>
+<th>在工作台里怎么做</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="guide/goals.html">跟踪多步研究任务</a></td>
+<td>在会话中核对任务清单，用 <code>/goal</code> 写清交付物和验收条件，暂停后可继续。</td>
+</tr>
+<tr>
+<td><a href="guide/ide.html">检查一段分析代码</a></td>
+<td>从会话打开脚本，修改并运行选区。内核运行期间，可以在<a href="guide/notebook.html">笔记本</a>里继续检查变量。</td>
+</tr>
+<tr>
+<td><a href="guide/network.html">用 R 分析微生物网络</a></td>
+<td>在 ggNetView 中构建关联网络，找出连接最多的节点，调整相关阈值后复算。</td>
+</tr>
+<tr>
+<td><a href="guide/penguins.html">用 Python 筛选模型</a></td>
+<td>用两年的形态记录比较 15 个企鹅物种分类模型，留出下一年检验预测。</td>
+</tr>
+<tr>
+<td><a href="guide/reading.html">核对一条文献引用</a></td>
+<td>选中 PDF 原文，把引文和页码带回会话，再回到原页核对数字、单位和研究条件。</td>
+</tr>
+<tr>
+<td><a href="guide/team.html">安排多位成员协作</a></td>
+<td>在「团队」坞生成安排，回到会话的方案卡批准。跟踪并行执行、退回和复审，在原会话查看汇总。</td>
+</tr>
+<tr>
+<td><a href="guide/results.html">交付可复查的结果</a></td>
+<td>查看执行记录，保留文件版本，整理分析脚本、图表和说明。</td>
+</tr>
+<tr>
+<td><a href="guide/remote.html">使用服务器计算</a></td>
+<td>打开 SSH 项目，选择远端解释器，让计算在数据所在的服务器上运行。</td>
+</tr>
+</tbody></table></div>
+<p><strong>四角色科研协作</strong>　Planner 根据依赖安排一条或两条分支。用户批准后，Orchestrator 调度 Worker，Reviewer 分支审阅并可要求返工。各角色默认沿用当前会话的模型，也可以单独指定。此流程中的隔离代码执行目前依赖 macOS 进程沙箱。</p>
+<p>原生 API 主会话可用 <code>/goal 目标与验收要求</code> 启动持续目标。目标面板展示任务清单和复核状态，支持暂停、编辑、恢复和清除。重启后的目标需明确恢复执行。</p>
+<p>提交完成时由当前模型发起独立的无工具复核。复核使用现有执行证据，对需要补验的地方给出返修项；自动继续沿用当前会话已授予的权限。</p>
+<h2>运行环境和数据</h2>
+<ul>
+<li>桌面版无需单独安装 Node.js。按<a href="https://github.com/Jiawang1209/EcoAI-Science/releases">发行页</a>列出的系统、处理器架构和签名说明选择安装包。</li>
+<li>使用笔记本或从编辑器运行代码时，在对应环境安装 <code>ipykernel</code> 或 <code>IRkernel</code>。远端计算需要在服务器上准备相应环境。</li>
+<li>本地项目的文件保存在本机。使用外部模型和在线工具时，消息、附件内容或工具结果可能发给相关服务。处理受限数据前，先检查<a href="guide/models.html">模型与权限</a>。</li>
+<li>使用 Claude Code、Codex 等外部运行时时，请单独配置对应的 CLI 或 ACP 适配器与认证。案例检索需要另行配置 MLAI-science MCP 服务。</li>
+</ul>
+<h2>从样方记录到群落分析</h2>
+<p>比较群落多样性前，先核对样方面积、调查日期、重复测量和物种名称。未调查与调查后未发现要分开记录。在<a href="guide/projects.html">研究项目</a>中分开存放原表、清洗脚本和派生结果，再用<a href="guide/pipeline.html">流水线</a>复算受变更影响的步骤。</p>
+<h2>从源码运行</h2>
+<p>使用 Node.js 22.22.2 及以上的 22.x、24.15.0 及以上的 24.x，或 26 及以上版本。</p>
+<pre><code class="language-sh">git clone https://github.com/Jiawang1209/EcoAI-Science.git
+cd EcoAI-Science
+npm ci
+npm run app
+</code></pre>
+<p>用 <code>npm run dev:mock</code> 启动隔离的模拟模型会话，用 <code>npm test</code> 运行自动化测试，用 <code>npm run test:e2e</code> 验证桌面流程。</p>
+<p><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/website/README.md">官网与手册源码</a> · <a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/CLI.md">终端与 CLI</a> · <a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/skills.md">Skills</a> · <a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/mcp.md">MCP</a> · <a href="https://github.com/Jiawang1209/EcoAI-Science/issues">反馈问题</a></p>
+<h2>桌面与终端操作</h2>
+<p>完成引导后进入首页，可以查看项目、最近会话及远端工作区地址，直接新建对话、打开或新建项目、进入工作台，或选择会话/本地终端模式。返回首页保留草稿和运行状态；从引导切换语言也保留工作台状态。远端会话可从首页继续，在会话内打开终端后，Normal Shell 与 EcoAI 模式共享原会话、SSH 连接、目录和导出变量；返回会话只解除终端呈现，运行中的任务继续。详见 <a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/CLI.md">CLI 说明</a>。</p>
+<p>终端模式支持先连服务器再创建会话。点击 <strong>SSH</strong> 或在本地 Shell 运行 <code>ecoai ssh [服务器名]</code>，确认服务器后在新标签里切换目录，进入 EcoAI 模式时再创建 AI 任务。具体操作见 <a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/CLI.md#%E4%BB%8E%E7%BB%88%E7%AB%AF%E8%BF%9E%E6%8E%A5-ssh-%E6%9C%8D%E5%8A%A1%E5%99%A8">CLI 说明</a>。</p>
+<p>新建项目可先查看保存路径和科研目录预览，目录已存在时保留原文件并提示打开项目。首页支持收藏、显示名称和说明；项目说明仅用于显示，不发送给 AI。工作台项目菜单可打开信息卡，查看目录和最近会话。修改显示名称不会重命名文件夹。</p>
+<p>在「设置 → 内核」或导航栏的环境页，可检测并明确选择 uv、pixi、Conda、Mamba、Node.js、npm 和 Git；检测不会自动保存或安装。工具用于 AI 本地命令与新开的本地终端，已有终端保留原环境。R/Python 解释器独立配置，不影响纯对话；Node.js 选择不替换应用内置运行时。</p>
+<h3>在会话中编辑代码与核对图形</h3>
+<p>完整代码块可点「在旁边编辑」，脚本预览可点「编辑脚本」，在原对话旁修改代码。编辑区支持 Python/R 高亮、缩进、离线补全、查找、折叠与换行；全文或选区可在当前会话内核运行，运行不自动保存。保存已有文件时会检查外部修改；冲突保留草稿，明确重读后才替换。支持本地及 SSH 脚本，远端原子覆盖需服务器提供相应扩展。草稿在同一应用窗口内保留，不承诺重启恢复。</p>
+<p>在原生对话中打开脚本编辑器后，会话会持续关联该脚本。每次发送附上当前完整草稿；“带入对话”还会标明选区。AI 代码回复可先查看差异，再应用回原草稿并撤销；保存和运行仍需单独操作。关闭编辑器后可从会话顶栏返回，或在编辑器中结束联动。草稿已改变、请求过期或语言不匹配时会阻止应用。</p>
+<p>内核输出的 PNG、JPEG 和 SVG 可点击放大，在实际尺寸与适应窗口之间切换，并导出原图。脚本结果区汇集当前会话的图形历史，支持前后切换、历史列表和绘图代码查看；选中旧图后会保持该图，选回最新一张后继续跟随新结果。对话和 Notebook 共用图片预览。</p>
+<p>侧栏和右侧面板随窗口宽度协调变化，拖动或键盘调整的比例可在重载、重启后恢复；临时缩窄窗口不覆盖偏好。顶栏箭头返回首页并保留草稿，品牌按钮回到新任务入口。关闭页签保留会话与草稿；归档需要明确选择。</p>
+<h3>命令行与兼容性</h3>
+<pre><code class="language-bash">npm run build:cli
+./bin/ecoai --help
+./bin/ecoai
+</code></pre>
+<p>为兼容已有项目，内部协议、<code>.dawn</code> 工作区目录、<code>DAWN_*</code> 环境变量和原 <code>dawn</code> 命令别名继续保留。打包版沿用既有数据目录，品牌替换不会自动搬移或清理历史会话与配置。CLI 配置方式见 <a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/CLI.md">CLI 文档</a>。</p>
+<p>历史版本的验证范围见 <a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/quality/capability-ledger-2026-11-01.md">能力与验收台账</a>。源码可能领先已发布安装包，请按台账中的版本和证据判断。</p>
+<p>完整的内核测试需要本机解释器和 kernelspec。可分开运行 <code>npm test -- --project node --project ui --maxWorkers=4</code> 和 <code>npm test -- --project kernel --maxWorkers=1</code>。历史测试结果见<a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/reviews/2026-11-01-audit-remediation/README.md">验收记录</a>。</p>
+<h2>能力边界</h2>
+<ul>
+<li><strong>本地工作台不代表离线模型。</strong> 是否联网取决于你选择的模型、检索服务和工具；发送给服务的内容取决于当前任务与工具调用。</li>
+<li><strong>内核保持运行时，变量可以跨代码单元和会话使用。</strong> 应用退出、内核退出或机器重启后，不承诺自动恢复内存中的变量。</li>
+<li><strong>工具权限控制不等同于操作系统沙箱。</strong> 执行范围仍需要结合工作目录、账户权限和实际工具判断。</li>
+<li><strong>API、外部 CLI 和 ACP 的能力不同。</strong> 内置科研插件不会自动为外部运行时增加同样的工具。</li>
+<li><strong>文献索引不等于全文证据。</strong> 扫描 PDF 不承诺 OCR；元数据查询也不等于已下载或分析原始科研数据。</li>
+<li><strong>测试、来源记录与科学正确性分别判断。</strong> 已保存副本及来源记录只证明其记录范围，完整输入/变量依赖仍可能缺失；代码成功运行或文件通过比较，不能替代研究者对实验设计、统计方法与结论的审查。</li>
+</ul>
+<h2>使用文档</h2>
+<div class="tables"><table>
+<thead>
+<tr>
+<th>文档</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/%E4%BA%A7%E7%89%A9%E6%9D%A5%E6%BA%90%E4%B8%8E%E7%95%99%E5%AD%98-%E6%80%8E%E4%B9%88%E7%94%A8.md">产物来源与留存</a></td>
+<td>保留结果版本、查看来源、Markdown 与分步脚本交付</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/%E6%96%87%E7%8C%AE%E8%B0%83%E7%A0%94-%E6%80%8E%E4%B9%88%E7%94%A8.md">文献调研</a></td>
+<td>多论文精读、证据与对照表</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/%E7%A7%91%E7%A0%94%E6%96%87%E7%8C%AE-%E6%80%8E%E4%B9%88%E7%94%A8.md">科研文献</a></td>
+<td>OpenAlex / Crossref 检索与清单保存</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/%E7%A7%91%E7%A0%94%E6%95%B0%E6%8D%AE-%E6%80%8E%E4%B9%88%E7%94%A8.md">科研数据</a></td>
+<td>GEO / SRA / UniProt 查询与保存</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/%E7%85%A7%E7%9D%80%E6%96%87%E7%8C%AE%E7%94%BB%E5%9B%BE-%E6%80%8E%E4%B9%88%E8%A3%85.md">案例与绘图</a></td>
+<td>配置 MLAI-science 案例检索</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/CLI.md">CLI</a></td>
+<td>命令行 Agent、配置与历史恢复</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/%E6%89%93%E5%8C%85%E4%B8%8E%E5%8F%91%E5%B8%83.md">打包与发布</a></td>
+<td>安装包、平台依赖与发布流程</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/CLAUDE.md">项目约定</a></td>
+<td>开发入口与验证规则</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/DEVELOPMENT_HISTORY.md">开发历史</a></td>
+<td>功能变更与验证记录</td>
+</tr>
+</tbody></table></div>
+<p>部分历史文档沿用 DAWN 名称，保留其原始设计与开发背景；当前项目与完整品牌名称为 EcoAI-Science，简称 EcoAI。</p>
+<h2>Logo 与品牌资源</h2>
+<p>本项目使用作者提供、经细化后适配应用的 EcoAI 三叶 Logo。完整标识保留三片绿叶、金色弧线和 EcoAI 字样；App 内的小尺寸图标使用三叶标识，顶栏显示完整名称 <strong>EcoAI-Science</strong>。</p>
+<p><a href="assets/ecoai-logo.png">完整 Logo（透明 PNG）</a> · <a href="assets/ecoai-mark.png">三叶标识（透明 PNG）</a> · <a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/packaging/icon.png">App 图标</a> · <a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/packaging/brand/README.md">资源来源与生成说明</a></p>
+<h2>技术基础与致谢</h2>
+<p>EcoAI 采用 TypeScript / Node.js、Electron、React / Vite、SQLite、Jupyter 协议、SSH 与 MCP 构建。模型和 Agent 能力建立在 <a href="https://github.com/earendil-works/pi">pi</a> 运行依赖之上。</p>
+<p>感谢 <a href="https://github.com/Jiawang1209/DAWN-Science">DAWN-Science</a> 提供代码与设计基础。EcoAI 作为其面向生态学研究的姐妹产品，继续保留来源、原有贡献与开发历史。其他设计参考见 <a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/REFERENCES.md">参考项目说明</a>。</p>
+<h2>许可证</h2>
+<p><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/LICENSE">AGPL-3.0-or-later</a>。使用、修改和分发时，请保留原有版权、许可证与来源说明，并遵守相应开源义务。</p>
+</article></main>
+<footer class="wrap foot"><span>© 2026 EcoAI-Science　·　v1.1.0</span>
+<nav aria-label="页脚链接"><a href="readme-zh.html">中文 README</a><a href="readme-en.html">English README</a><a href="guide/faq.html">常见问题</a><a href="https://github.com/Jiawang1209/EcoAI-Science/issues">反馈问题</a><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/LICENSE">AGPL-3.0</a></nav></footer>
+<dialog id="finder" aria-label="搜索手册"><form role="search">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0M15 15l6 6"/></svg><input type="search" aria-label="搜索手册" placeholder="搜索章节或正文，例如「返工」「内核」" autocomplete="off">
+<button type="button" data-close aria-label="关闭">Esc</button></form>
+<div id="hits" aria-live="polite"></div></dialog>
+<dialog id="viewer" aria-label="实机截图"><button data-close aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button><img alt=""></dialog>
+</body></html>

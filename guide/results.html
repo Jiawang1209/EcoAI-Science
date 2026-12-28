@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>核对结果与整理交付 · EcoAI-Science</title>
+<meta name="description" content="同名脚本可能在作图后又改过，项目里最新的结果表也可能和当时审阅的版本不同。准备交给合作者时，先核对生成记录，再把确认过的脚本、表格和说明一起保留下来。"><meta name="theme-color" content="#0c6356">
+<link rel="icon" type="image/png" href="../assets/ecoai-mark.png">
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/search.js"></script>
+<script defer src="../assets/site.js"></script>
+</head>
+<body data-base="../">
+<a class="skip" href="#main">跳至正文</a>
+<header><div class="wrap bar">
+<a class="brand" href="../index.html"><img src="../assets/ecoai-mark.png" width="34" height="34" alt="">EcoAI-Science</a>
+<nav id="primary" aria-label="主导航">
+<a href="../index.html#workbench">工作台</a><a href="../index.html#literature">文献库</a><a href="../index.html#team">团队协作</a><a href="../index.html#example">科研实例</a><a href="../guide/index.html" class="selected">使用手册</a><a href="../guide/quickstart-en.html">English</a>
+<a href="https://github.com/Jiawang1209/EcoAI-Science">GitHub <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 18 6M7 6h11v11"/></svg></a></nav>
+<button id="search" aria-label="搜索手册"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0M15 15l6 6"/></svg><span>搜索手册</span><kbd>/</kbd></button>
+<a class="btn mini" href="../index.html#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>下载</a>
+<button class="menu" aria-expanded="false" aria-controls="primary" aria-label="导航菜单"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+</div></header>
+<main class="layout" id="main">
+ <button class="chapters" aria-expanded="false" aria-controls="chapters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 0 5-2 10 0V5q-6-2-10 1v13"/></svg> 产物与版本 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+ <nav class="side" id="chapters" aria-label="手册目录" lang="zh-CN"><a href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v5H3z M14 15h7v5h-7z"/></svg>手册目录</a><strong>安装与工作台</strong><a href="start.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2-3h9v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M8 13h8m-4-4v8"/></svg>快速开始</a><a href="models.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6h8M3 6h3m4 12H3m18 0h-4M6 6a3 3 0 1 0 6 0 3 3 0 1 0-6 0M11 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg>模型与操作权限</a><a href="projects.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a2 2 0 0 1 2-2h6l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg>管理研究项目</a><a href="workbench.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM8 4v16m8 0V4"/></svg>使用会话与坞</a><strong>阅读、计算与复核</strong><a href="literature.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h4v16H3zM7 4h4v16H7zM13 5l4-1 4 15-4 1zM3 8h8M3 16h8"/></svg>文献库与深度解析</a><a href="reading.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 0 5-2 10 0V5q-6-2-10 1v13"/></svg>PDF 与引文核对</a><a href="biomass.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17M7 16l4-6 4 3 6-8M17 5h4v4"/></svg>样地分析实例</a><a href="ide.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></svg>编辑和运行脚本</a><a href="fit.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M6 17 21 5M7 12h.1M12 16h.1M13 7h.1M18 12h.1"/></svg>R 线性拟合</a><a href="pca.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16 21 8M9 3l6 18M5 9h.1M9 17h.1M15 5h.1M18 13h.1M20 4h.1"/></svg>Python PCA 降维</a><a href="network.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l5 4m4 0 4-5M8 18l3-3m3 0 4 3M2 6a2 2 0 1 0 4 0 2 2 0 0 0-4 0M17 5a2 2 0 1 0 4 0 2 2 0 0 0-4 0M9 13a3 3 0 1 0 6 0 3 3 0 0 0-6 0M5 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0M17 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0"/></svg>R 网络分析</a><a href="penguins.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 6h3m4 0h7M7 12h6m4 0h3M6 17h2m4 0h4M10 4v4h4V4zM13 10v4h4v-4zM8 15v4h4v-4z"/></svg>Python 多模型筛选</a><a href="notebook.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h15v18H5zM3 7h4m-4 5h4m-4 5h4m4-9h5"/></svg>笔记本与内核</a><a href="data.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a8 3 0 1 1 16 0 8 3 0 1 1-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0"/></svg>科研数据</a><strong>协作与交付</strong><a href="goals.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l8-8m-4 4V4l4-3v4h3l-3 3z"/></svg>任务清单与持续目标</a><a href="team.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4h4v4h-4z M12 8v4 M5 16v-4h14v4 M12 12v4 M3 16h4v4H3z M10 16h4v4h-4z M17 16h4v4h-4z"/></svg>四角色科研协作</a><a href="bots.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l2 3v7l-2 2H5l-2-2v-7zM9 12v2m6-2v2M12 7V3h-2"/></svg>Bot 与团队</a><a href="pipeline.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6v6H2zM16 15h6v6h-6zM8 6h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9"/></svg>科研流水线与局部重跑</a><a href="results.html" class="on" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4M12 11v10M7 5l9 4"/></svg>产物与版本</a><strong>环境与扩展</strong><a href="remote.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3z M7 9l3 3-3 3m6 0h4"/></svg>服务器与终端</a><a href="extensions.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5a3 3 0 1 1 6 0h5v6a3 3 0 1 0 0 6v4H4z"/></svg>Skills 与 MCP</a><a href="faq.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 12a9.5 9.5 0 1 0-19 0 9.5 9.5 0 1 0 19 0M9 9a3 3 0 1 1 4 3q-1 .35-1 2M12 17h.01"/></svg>常见问题</a></nav>
+ <div class="article"><div class="eyebrow"><a href="index.html">使用手册</a>　/　协作与交付　·　v1.1.0</div>
+ <article><h1>核对结果与整理交付</h1>
+<p>同名脚本可能在作图后又改过，项目里最新的结果表也可能和当时审阅的版本不同。准备交给合作者时，先核对生成记录，再把确认过的脚本、表格和说明一起保留下来。</p>
+<h2 id="section-1">找到这一轮的文件</h2>
+<p>在主会话的结果卡片点「查看产物」，选择文件名或缩略图打开预览。点「回到清单」返回本轮文件，点「全部产物」查看当前会话历次结果。</p>
+<p>如果图只显示在<a href="notebook.html">笔记本</a>内核输出中，先将它保存成项目文件。已在项目中保存、但没有出现在本轮清单里的文件，可以在整理交付时另行加入。</p>
+<h2 id="section-2">先用一张表追溯来源</h2>
+<p>以<a href="biomass.html">样地案例</a>为例，打开 <code>results/a.csv</code>，展开「详细来源」。核对三件事。</p>
+<ol>
+<li><strong>输入</strong>。记录指向的是否为本次的 <code>plots-a.csv</code>？打开数据表，确认有 10、20、NA 三条记录。</li>
+<li><strong>执行</strong>。检查实际提交的代码或工具参数、运行环境和日志摘要。确认脚本使用有效样方数作分母，并检查是否有执行成功的记录。</li>
+<li><strong>输出</strong>。核对 A 组有效数 2、缺失数 1、均值 15 g/m²。再用同样方法检查 B 组，预期有效数 4、缺失数 1、均值 21 g/m²。</li>
+</ol>
+<p>自动来源记录覆盖已接入的本地 API 工具及 Python、R 笔记本。已有变量、动态读取的路径、数据库和网络依赖可能未被记录。“声明输入”只能说明系统核对过文件身份，实际读取了什么仍要看代码和执行记录。</p>
+<h2 id="section-3">把脚本和表格保留为同一版</h2>
+<p>单个文件可在预览旁点「保存当前版本」。要保留一组结果，展开「更多版本选项」，一起勾选 <code>mean.py</code>、<code>mean.R</code>、<code>results/a.csv</code> 和 <code>results/b.csv</code>。可用“样地均值 · 分母已核对”作为名称，备注缺失值处理方式和数据批次。</p>
+<p>点「历史」打开留存副本。即使工作区文件后来被覆盖或删除，仍可查看已保存的内容。只有当前文件与副本一致时，才会显示「版本已保存」。</p>
+<p><strong>若文件在外部改过</strong>，先比较当前内容和已核对的旧版。确认要保留新版时，再按提示选择「保留更新内容」。补存当前文件时，系统会注明来源情况，不会把后来的修改归入旧运行记录。</p>
+<p>默认留存上限为每个文件 50 MiB、每组 200 MiB、每个项目 1 GiB。不会自动删除旧版。需要腾出空间时，先确认已有可恢复的备份，再从「版本操作」选择「移除留存副本」。该操作只移除应用内副本。</p>
+<h2 id="section-4">整理一份合作者能复查的交付</h2>
+<ol>
+<li>从「更多 → 整理交付」进入。若要交付已核对的历史版本，可从对应历史组的「版本操作」进入，避免误选工作区里的新版。</li>
+<li>选取脚本和结果。需要补充其他文件时，点「从项目添加文件」，搜索或浏览后勾选，点「添加所选文件」。每份交付最多选择 60 个文件。</li>
+<li>检查依赖。若说明文档引用了图或脚本，要把引用文件一并选上。原始输入不会自动复制。数据允许共享时可加入两份样地 CSV，否则在说明里写清获取条件、文件名和预期位置。</li>
+<li>核对结果说明，生成交付。打开 README 确认运行条件，阅读 <code>分析报告.md</code>，逐个点击脚本、表格和图片链接，确认它们指向 <code>files/</code> 里的正确副本。</li>
+</ol>
+<h2 id="section-5">怎样判断能否复跑</h2>
+<p>报告里的建议命令可能标注为“未执行”。先查看脚本需要的输入、工作目录、软件依赖和写入位置，再检查独立验证覆盖哪些步骤。确认后点「启动独立验证」，查看实际运行记录和输出对比。</p>
+<p>如果复跑结果与原表不同，先比对输入批次、脚本版本、缺失值处理和单位。即使数值一致，也要另外检查结论是否符合研究设计。例如，样例中两组均值相差 6 g/m²，单凭这两个均值无法判断差异是否显著。</p>
+</article><nav class="arrows" aria-label="相邻章节">
+ <a href="pipeline.html">← 科研流水线与局部重跑</a>
+ <a href="remote.html">服务器与终端 →</a>
+ </nav></div>
+ <aside class="toc"><b>本页内容</b><a href="#section-1">找到这一轮的文件</a><a href="#section-2">先用一张表追溯来源</a><a href="#section-3">把脚本和表格保留为同一版</a><a href="#section-4">整理一份合作者能复查的交付</a><a href="#section-5">怎样判断能否复跑</a></aside></main>
+<footer class="wrap foot"><span>© 2026 EcoAI-Science　·　v1.1.0</span>
+<nav aria-label="页脚链接"><a href="../readme-zh.html">中文 README</a><a href="../readme-en.html">English README</a><a href="../guide/faq.html">常见问题</a><a href="https://github.com/Jiawang1209/EcoAI-Science/issues">反馈问题</a><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/LICENSE">AGPL-3.0</a></nav></footer>
+<dialog id="finder" aria-label="搜索手册"><form role="search">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0M15 15l6 6"/></svg><input type="search" aria-label="搜索手册" placeholder="搜索章节或正文，例如「返工」「内核」" autocomplete="off">
+<button type="button" data-close aria-label="关闭">Esc</button></form>
+<div id="hits" aria-live="polite"></div></dialog>
+<dialog id="viewer" aria-label="实机截图"><button data-close aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button><img alt=""></dialog>
+</body></html>

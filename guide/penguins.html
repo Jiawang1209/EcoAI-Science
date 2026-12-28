@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>用 Python 比较 15 个企鹅物种分类模型 · EcoAI-Science</title>
+<meta name="description" content="能否根据企鹅的喙长、喙深、鳍肢长和体重识别物种？把 2009 年的野外调查表留到最后，先用前两年的记录选择模型，再检查模型把哪些企鹅认错了。"><meta name="theme-color" content="#0c6356">
+<link rel="icon" type="image/png" href="../assets/ecoai-mark.png">
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/search.js"></script>
+<script defer src="../assets/site.js"></script>
+</head>
+<body data-base="../">
+<a class="skip" href="#main">跳至正文</a>
+<header><div class="wrap bar">
+<a class="brand" href="../index.html"><img src="../assets/ecoai-mark.png" width="34" height="34" alt="">EcoAI-Science</a>
+<nav id="primary" aria-label="主导航">
+<a href="../index.html#workbench">工作台</a><a href="../index.html#literature">文献库</a><a href="../index.html#team">团队协作</a><a href="../index.html#example">科研实例</a><a href="../guide/index.html" class="selected">使用手册</a><a href="../guide/quickstart-en.html">English</a>
+<a href="https://github.com/Jiawang1209/EcoAI-Science">GitHub <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 18 6M7 6h11v11"/></svg></a></nav>
+<button id="search" aria-label="搜索手册"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0M15 15l6 6"/></svg><span>搜索手册</span><kbd>/</kbd></button>
+<a class="btn mini" href="../index.html#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>下载</a>
+<button class="menu" aria-expanded="false" aria-controls="primary" aria-label="导航菜单"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+</div></header>
+<main class="layout" id="main">
+ <button class="chapters" aria-expanded="false" aria-controls="chapters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 0 5-2 10 0V5q-6-2-10 1v13"/></svg> Python 多模型筛选 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+ <nav class="side" id="chapters" aria-label="手册目录" lang="zh-CN"><a href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v5H3z M14 15h7v5h-7z"/></svg>手册目录</a><strong>安装与工作台</strong><a href="start.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2-3h9v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M8 13h8m-4-4v8"/></svg>快速开始</a><a href="models.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6h8M3 6h3m4 12H3m18 0h-4M6 6a3 3 0 1 0 6 0 3 3 0 1 0-6 0M11 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg>模型与操作权限</a><a href="projects.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a2 2 0 0 1 2-2h6l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg>管理研究项目</a><a href="workbench.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM8 4v16m8 0V4"/></svg>使用会话与坞</a><strong>阅读、计算与复核</strong><a href="literature.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h4v16H3zM7 4h4v16H7zM13 5l4-1 4 15-4 1zM3 8h8M3 16h8"/></svg>文献库与深度解析</a><a href="reading.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 0 5-2 10 0V5q-6-2-10 1v13"/></svg>PDF 与引文核对</a><a href="biomass.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17M7 16l4-6 4 3 6-8M17 5h4v4"/></svg>样地分析实例</a><a href="ide.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></svg>编辑和运行脚本</a><a href="fit.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M6 17 21 5M7 12h.1M12 16h.1M13 7h.1M18 12h.1"/></svg>R 线性拟合</a><a href="pca.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16 21 8M9 3l6 18M5 9h.1M9 17h.1M15 5h.1M18 13h.1M20 4h.1"/></svg>Python PCA 降维</a><a href="network.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l5 4m4 0 4-5M8 18l3-3m3 0 4 3M2 6a2 2 0 1 0 4 0 2 2 0 0 0-4 0M17 5a2 2 0 1 0 4 0 2 2 0 0 0-4 0M9 13a3 3 0 1 0 6 0 3 3 0 0 0-6 0M5 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0M17 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0"/></svg>R 网络分析</a><a href="penguins.html" class="on" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 6h3m4 0h7M7 12h6m4 0h3M6 17h2m4 0h4M10 4v4h4V4zM13 10v4h4v-4zM8 15v4h4v-4z"/></svg>Python 多模型筛选</a><a href="notebook.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h15v18H5zM3 7h4m-4 5h4m-4 5h4m4-9h5"/></svg>笔记本与内核</a><a href="data.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a8 3 0 1 1 16 0 8 3 0 1 1-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0"/></svg>科研数据</a><strong>协作与交付</strong><a href="goals.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l8-8m-4 4V4l4-3v4h3l-3 3z"/></svg>任务清单与持续目标</a><a href="team.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4h4v4h-4z M12 8v4 M5 16v-4h14v4 M12 12v4 M3 16h4v4H3z M10 16h4v4h-4z M17 16h4v4h-4z"/></svg>四角色科研协作</a><a href="bots.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l2 3v7l-2 2H5l-2-2v-7zM9 12v2m6-2v2M12 7V3h-2"/></svg>Bot 与团队</a><a href="pipeline.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6v6H2zM16 15h6v6h-6zM8 6h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9"/></svg>科研流水线与局部重跑</a><a href="results.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4M12 11v10M7 5l9 4"/></svg>产物与版本</a><strong>环境与扩展</strong><a href="remote.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3z M7 9l3 3-3 3m6 0h4"/></svg>服务器与终端</a><a href="extensions.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5a3 3 0 1 1 6 0h5v6a3 3 0 1 0 0 6v4H4z"/></svg>Skills 与 MCP</a><a href="faq.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 12a9.5 9.5 0 1 0-19 0 9.5 9.5 0 1 0 19 0M9 9a3 3 0 1 1 4 3q-1 .35-1 2M12 17h.01"/></svg>常见问题</a></nav>
+ <div class="article"><div class="eyebrow"><a href="index.html">使用手册</a>　/　阅读、计算与复核　·　v1.1.0</div>
+ <article><h1>用 Python 比较 15 个企鹅物种分类模型</h1>
+<p>能否根据企鹅的喙长、喙深、鳍肢长和体重识别物种？把 2009 年的野外调查表留到最后，先用前两年的记录选择模型，再检查模型把哪些企鹅认错了。</p>
+<p><a href="../examples/penguins.zip" download>下载 Python 练习包</a> · <a href="../examples/penguins/penguins.csv">观测数据</a> · <a href="../examples/penguins/select_model.py">查看 select_model.py</a> · <a href="../examples/penguins/requirements.txt">查看依赖</a></p>
+<p><a class="zoom" href="../assets/python-ml.png"><img src="../assets/python-ml.png" alt="EcoAI 中 15 个企鹅物种分类模型的五折准确率，圆点表示平均值，横线表示各折的范围"></a></p>
+<h2 id="section-1">在独立项目中运行</h2>
+<p>练习使用 Kristen Gorman 和 Palmer Station LTER 的<a href="https://allisonhorst.github.io/palmerpenguins/reference/penguins.html">南极企鹅形态观测</a>。解压后将整个目录作为项目打开，在选定的 Python 环境中安装依赖。打开 <code>select_model.py</code>，点「编辑脚本」→「运行脚本」。也可以在该目录直接运行以下命令。</p>
+<pre><code class="language-sh">python -m pip install -r requirements.txt
+python select_model.py
+</code></pre>
+<h2 id="section-2">用年份划分训练集和测试集</h2>
+<p>344 条记录中有 342 条包含全部四项形态测量。年份只用来划分样本。物种是要预测的目标，输入不含物种、年份、岛屿或性别。</p>
+<div class="tables"><table>
+<thead>
+<tr>
+<th>调查年份</th>
+<th align="right">阿德利企鹅</th>
+<th align="right">帽带企鹅</th>
+<th align="right">巴布亚企鹅</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>2007</td>
+<td align="right">49</td>
+<td align="right">26</td>
+<td align="right">34</td>
+<td>训练</td>
+</tr>
+<tr>
+<td>2008</td>
+<td align="right">50</td>
+<td align="right">18</td>
+<td align="right">46</td>
+<td>训练</td>
+</tr>
+<tr>
+<td>2009</td>
+<td align="right">52</td>
+<td align="right">24</td>
+<td align="right">43</td>
+<td>最终检验</td>
+</tr>
+</tbody></table></div>
+<p>脚本使用 223 条训练记录比较模型，留下 119 条独立于模型选择的记录。请勿先在整张表上标准化或根据测试成绩调整参数。</p>
+<h2 id="section-3">共用同一组五折交叉验证</h2>
+<p>15 个模型包括逻辑回归、岭分类、线性与二次判别分析、朴素贝叶斯、最近质心、近邻、两种支持向量机、决策树、随机森林、极端随机树、两种提升模型和多层感知机。</p>
+<pre><code class="language-python">cv = ms.StratifiedKFold(5, shuffle=True, random_state=42)
+for name, model in models.items():
+    pipe = make_pipeline(StandardScaler(), model)
+    scores[name] = ms.cross_val_score(
+        pipe, X_train, y_train, cv=cv, scoring=&quot;accuracy&quot;,
+        error_score=&quot;raise&quot;
+    ) * 100
+</code></pre>
+<p>每一折只用当折训练数据估计标准化参数。图中圆点是平均准确率，横线连接最低和最高折得分。选择规则先比较均值，再比较折间标准差，仍相同就按登记顺序取第一个。</p>
+<h2 id="section-4">如何理解并列第一</h2>
+<p>在本次 scikit-learn 1.9.1 运行中，Ridge、LDA 和 QDA 的五折均值都约为 98.67%。Ridge 的折间标准差更小，因此按上述规则入选。不同依赖版本可能产生不同排名，不应据此认定某一算法普遍更好。</p>
+<pre><code class="language-python">for name in rank[:3]:
+    print(name, scores[name].round(2), scores[name].std().round(2))
+</code></pre>
+<h2 id="section-5">回到 2009 年的调查记录</h2>
+<p>入选模型在前两年的全部记录上重新拟合，随后只对 2009 年进行一次预测。本次 <strong>119 条里正确 118 条</strong>，准确率为 99.16%。可以直接复查已经得到的预测。</p>
+<pre><code class="language-python">from sklearn.metrics import confusion_matrix
+print(final.classes_)
+print(confusion_matrix(y_test, predicted, labels=final.classes_))
+print(X_test[y_test != predicted])
+</code></pre>
+<div class="tables"><table>
+<thead>
+<tr>
+<th>实际物种／预测物种</th>
+<th align="right">Adelie</th>
+<th align="right">Chinstrap</th>
+<th align="right">Gentoo</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Adelie</td>
+<td align="right">52</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>Chinstrap</td>
+<td align="right">1</td>
+<td align="right">23</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>Gentoo</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">43</td>
+</tr>
+</tbody></table></div>
+<p>唯一的误判是一只帽带企鹅被识别为阿德利企鹅。可以用<a href="pca.html">形态性状 PCA</a>观察两组重叠的位置。这个练习检验同一地区跨年份的预测能力，不能代替跨岛屿验证，更不能直接用于识别其他地区或其他物种。</p>
+</article><nav class="arrows" aria-label="相邻章节">
+ <a href="network.html">← R 网络分析</a>
+ <a href="notebook.html">笔记本与内核 →</a>
+ </nav></div>
+ <aside class="toc"><b>本页内容</b><a href="#section-1">在独立项目中运行</a><a href="#section-2">用年份划分训练集和测试集</a><a href="#section-3">共用同一组五折交叉验证</a><a href="#section-4">如何理解并列第一</a><a href="#section-5">回到 2009 年的调查记录</a></aside></main>
+<footer class="wrap foot"><span>© 2026 EcoAI-Science　·　v1.1.0</span>
+<nav aria-label="页脚链接"><a href="../readme-zh.html">中文 README</a><a href="../readme-en.html">English README</a><a href="../guide/faq.html">常见问题</a><a href="https://github.com/Jiawang1209/EcoAI-Science/issues">反馈问题</a><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/LICENSE">AGPL-3.0</a></nav></footer>
+<dialog id="finder" aria-label="搜索手册"><form role="search">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0M15 15l6 6"/></svg><input type="search" aria-label="搜索手册" placeholder="搜索章节或正文，例如「返工」「内核」" autocomplete="off">
+<button type="button" data-close aria-label="关闭">Esc</button></form>
+<div id="hits" aria-live="polite"></div></dialog>
+<dialog id="viewer" aria-label="实机截图"><button data-close aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button><img alt=""></dialog>
+</body></html>

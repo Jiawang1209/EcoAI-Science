@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>README.en.md · EcoAI-Science</title>
+<meta name="description" content="EcoAI-Science README.en.md"><meta name="theme-color" content="#0c6356">
+<link rel="icon" type="image/png" href="assets/ecoai-mark.png">
+<link rel="stylesheet" href="assets/site.css">
+<script defer src="assets/search.js"></script>
+<script defer src="assets/site.js"></script>
+</head>
+<body data-base="">
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap bar">
+<a class="brand" href="index.html"><img src="assets/ecoai-mark.png" width="34" height="34" alt="">EcoAI-Science</a>
+<nav id="primary" aria-label="Primary">
+<a href="index.html#workbench">Workbench</a><a href="index.html#literature">Library</a><a href="index.html#team">Teams</a><a href="index.html#example">Examples</a><a href="guide/index.html">Handbook</a><a href="guide/quickstart-en.html">Quick start</a>
+<a href="https://github.com/Jiawang1209/EcoAI-Science">GitHub <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 18 6M7 6h11v11"/></svg></a></nav>
+<button id="search" aria-label="Search guides"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0M15 15l6 6"/></svg><span>Search guides</span><kbd>/</kbd></button>
+<a class="btn mini" href="index.html#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Get app</a>
+<button class="menu" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+</div></header>
+<main id="main" class="readbox"><div class="readbar">README.en.md<span>v1.1.0</span></div>
+ <article><div align="center"><img src="assets/ecoai-logo.png" width="225" alt="EcoAI-Science"><h1>EcoAI-Science v1.1.0</h1>
+<p><strong>An open-source desktop workbench for ecology, R, Python and AI agents.</strong></p>
+<p>Read a paper, run an analysis, review the code and trace a figure back to its source files in one desktop project.</p>
+<p><a href="readme-zh.html">简体中文</a> · <a href="index.html">Website</a> · <a href="https://github.com/Jiawang1209/EcoAI-Science/releases">Download</a> · <a href="guide/quickstart-en.html">Quick start</a> · <a href="guide/index.html">Handbook 中文</a> · <a href="guide/biomass.html">Field example</a> · <a href="examples/biomass.zip" download>Example data</a></p>
+</div><p><a class="zoom" href="assets/workbench.png"><img src="assets/workbench.png" alt="EcoAI-Science showing a research conversation, analysis files and a plot side by side"></a></p>
+<p><em>EcoAI desktop with simulated grassland observations and a scripted reply. This guide may cover an upcoming version. Check Releases for available installers.</em></p>
+<h2>Check a result you can calculate by hand</h2>
+<ol>
+<li><a href="https://github.com/Jiawang1209/EcoAI-Science/releases">Install a desktop release</a> and connect a model. Start with a copy of the <a href="examples/biomass.zip" download>two sample CSV files</a> in a new folder.</li>
+<li>Open that folder as a project. Configure the interpreters you want to use, then check the working directory and tool permissions.</li>
+<li>Ask EcoAI to analyze the files. Inspect the generated scripts and compare the results with the <a href="examples/biomass.zip" download>reference outputs</a>.</li>
+</ol>
+<blockquote>
+<p>Read plots-a.csv with Python and plots-b.csv with R. For each group, report the number of valid and missing biomass measurements and the mean in g/m². Exclude NA, keep true zeros and save both scripts and both result tables without modifying the inputs.</p>
+</blockquote>
+<p>Group A has <strong>2 valid observations and a mean of 15 g/m²</strong>. Group B has <strong>4 valid observations and a mean of 21 g/m²</strong>. If you get 10 for A, check whether the missing observation was counted in the denominator.</p>
+<h2>From a paper to your own analysis</h2>
+<p><strong>Why does Figure 1 show two points for Site A when the study lists three plots?</strong> The methods on page 1 of the <a href="examples/biomass/Grassland-biomass.pdf">grassland field notes</a> say that only measured plots contribute to the mean. That gives you a concrete check for the code. The denominator for Site A is 2.</p>
+<p><a class="zoom" href="assets/literature.png"><img src="assets/literature.png" alt="Literature mode with a collection on the left, an answer about sample sizes in the center and the highlighted Figure 1 caption on the right"></a></p>
+<div class="tables"><table>
+<thead>
+<tr>
+<th>Research task</th>
+<th>Where to start</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Organize a collection</td>
+<td>Open <strong>Literature mode</strong> from the home screen. Import PDFs, BibTeX or RIS records. Sort the <a href="assets/library.png">library table</a>, inspect abstracts and full-text availability, then group papers by topic.</td>
+</tr>
+<tr>
+<td>Read one paper closely</td>
+<td>Double-click its title. Ask a question in the center pane and follow a source link to the PDF. Use <a href="assets/literature-methods.png">Methods</a> to find passages and parameters, check the page and save an excerpt.</td>
+</tr>
+<tr>
+<td>Prepare a review or meta-analysis</td>
+<td>Select papers and choose <strong>Ask selected</strong>. Compare study designs and findings. Verify sample sizes, units and error measures in <strong>Extract</strong>. Group multiple reports of the same study before exporting.</td>
+</tr>
+<tr>
+<td>Adapt an existing plot</td>
+<td>Right-click a project PDF and choose <strong>Read in the paper dock</strong>. Pin a figure beside your R or Python script and choose <a href="assets/literature-revision.png">Compare with current script</a>. Review the changes before applying or running them.</td>
+</tr>
+</tbody></table></div>
+<p><a class="zoom" href="assets/literature-project.png"><img src="assets/literature-project.png" alt="Python output, the plotting script and the original figure pinned beside the IDE"></a></p>
+<p>In the <a href="examples/biomass.zip" download>grassland exercise</a>, run <a href="examples/biomass/compare.py">compare.py</a> to see how the denominator affects the means. Then run <a href="examples/biomass/figure1.py">figure1.py</a> on the same CSVs. Look for <strong>six points and two horizontal mean lines</strong>. You can organize, annotate and run the example locally. For questions, use the session model or select a different one.</p>
+<p><a href="guide/quickstart-en.html">Follow the exercise in English</a> · <a href="guide/literature.html">Full literature guide in Chinese</a></p>
+<h2>Ecology examples</h2>
+<div class="tables"><table>
+<thead>
+<tr>
+<th>Field question</th>
+<th>Data and method</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="guide/biomass.html">How much biomass was observed in each grassland?</a></td>
+<td>Compare measured quadrats and keep true zeros in the mean.</td>
+</tr>
+<tr>
+<td><a href="guide/fit.html">How does stem diameter relate to wood volume?</a></td>
+<td>Fit an R regression to 31 black cherry trees and distinguish a mean interval from a prediction interval.</td>
+</tr>
+<tr>
+<td><a href="guide/network.html">Which microbial taxa vary together?</a></td>
+<td>Build a microbial association network with ggNetView and inspect modules.</td>
+</tr>
+<tr>
+<td><a href="guide/pca.html">Where do penguin species overlap in body shape?</a></td>
+<td>Project four traits from 342 complete field records onto two principal components.</td>
+</tr>
+<tr>
+<td><a href="guide/penguins.html">Can a classifier identify penguins in the following year?</a></td>
+<td>Compare 15 models using 2007 and 2008 observations, then test on 2009.</td>
+</tr>
+</tbody></table></div>
+<p><a class="zoom" href="assets/python-pca.png"><img src="assets/python-pca.png" alt="PCA of four morphological traits in three Antarctic penguin species"></a></p>
+<h2>Inside the workbench</h2>
+<div class="tables"><table>
+<thead>
+<tr>
+<th>Task</th>
+<th>How EcoAI helps</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="guide/goals.html">Track a multi-step analysis</a></td>
+<td>Set a goal with <code>/goal</code>, define what counts as done and check the task list as the work progresses.</td>
+</tr>
+<tr>
+<td><a href="guide/ide.html">Work with code</a></td>
+<td>Open a script beside the conversation, edit a selection and run it in a live R or Python kernel. Continue from the notebook while that kernel is running.</td>
+</tr>
+<tr>
+<td><a href="guide/network.html">Analyze a microbial network in R</a></td>
+<td>Build an association network with ggNetView and see which connections survive a higher correlation threshold.</td>
+</tr>
+<tr>
+<td><a href="guide/penguins.html">Identify Antarctic penguins</a></td>
+<td>Compare 15 classifiers on two years of field measurements and test the selected model on the following year.</td>
+</tr>
+<tr>
+<td><a href="guide/reading.html">Check a citation</a></td>
+<td>Select a passage in a PDF, bring the source and page into the conversation, and return to the original text to check the claim.</td>
+</tr>
+<tr>
+<td><a href="guide/team.html">Coordinate a team</a></td>
+<td>Approve a plan, follow parallel workers and see review requests, revisions and the final summary in the original conversation.</td>
+</tr>
+<tr>
+<td><a href="guide/results.html">Keep a result</a></td>
+<td>Inspect recorded inputs and execution details, save a file version and assemble scripts, figures and tables for handoff.</td>
+</tr>
+<tr>
+<td><a href="guide/remote.html">Use a server</a></td>
+<td>Open an SSH project and use the interpreters and dependencies installed there.</td>
+</tr>
+</tbody></table></div>
+<p><strong>Four-role research.</strong> The Planner proposes one or two branches. The Orchestrator dispatches approved work. A Reviewer can return a branch to its Worker for revision. Roles can use the conversation model or different configured models. Isolated code execution for this workflow currently requires the macOS process sandbox.</p>
+<h2>Setup and data handling</h2>
+<ul>
+<li>Desktop packages are listed under <a href="https://github.com/Jiawang1209/EcoAI-Science/releases">Releases</a>. Check the assets and signing notes for your OS and processor. Desktop users do not need Node.js.</li>
+<li>For notebooks and the editor’s Run commands, install <code>ipykernel</code> in the selected Python environment or <code>IRkernel</code> in the selected R installation.</li>
+<li>The desktop app keeps local projects on your machine. Messages, attachments and tool outputs may reach the model provider or other services you choose. Review access before using restricted data.</li>
+</ul>
+<h2>Working with ecological data</h2>
+<p>Before comparing plant communities, check plot area, sampling date, repeated measurements and the distinction between absence and missing data. Keep a copy of each field record. Use the <a href="guide/projects.html">project guide</a> to separate raw tables from scripts and derived results.</p>
+<h2>Run from source</h2>
+<p>Use Node.js 22.22.2+ on the 22.x line, 24.15.0+ on the 24.x line, or 26+.</p>
+<pre><code class="language-sh">git clone https://github.com/Jiawang1209/EcoAI-Science.git
+cd EcoAI-Science
+npm ci
+npm run app
+</code></pre>
+<p>Use <code>npm run dev:mock</code> for an isolated session with a simulated model. Run <code>npm test</code> for automated checks and <code>npm run test:e2e</code> for desktop scenarios.</p>
+<p><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/website/README.md">Website and handbook source</a> · <a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/CLI.md">CLI</a> · <a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/skills.md">Skills</a> · <a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/mcp.md">MCP</a> · <a href="https://github.com/Jiawang1209/EcoAI-Science/issues">Report an issue</a></p>
+<h2>Desktop and terminal tips</h2>
+<p>After onboarding, Home lists projects, recent conversations, and remote workspace addresses. Start a conversation, open or create a project, or enter the conversation/local terminal workspace. Returning Home and changing language preserve workspace state. In a remote conversation, open its terminal to share the original conversation, SSH connection, directory, and exported environment between Normal Shell and EcoAI mode. Returning to the conversation detaches the terminal presentation while active work continues; see <a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/CLI.md">CLI usage</a>.</p>
+<p>In Terminal mode, select <strong>SSH</strong> or run <code>ecoai ssh [server name]</code> in the local shell. Confirm a server, choose a directory in the new tab, then enter EcoAI mode to start a task in that shell.</p>
+<p>New projects show the destination and optional research folder preview before creation. Existing folders are preserved and can be opened as projects. Home supports favorites, display names, and descriptions; descriptions stay out of AI context. Open project information from the workbench project menu to view its folder and recent conversations. Changing a display name does not rename the folder.</p>
+<p>Use Settings → Kernels or the navigation guide to detect and explicitly select uv, pixi, Conda, Mamba, Node.js, npm, and Git. Detection does not save choices or install tools. Choices apply to AI local commands and new local terminals; existing terminals retain their environment. R/Python interpreter choices are separate and optional for chat; selecting Node.js preserves the bundled application runtime.</p>
+<h3>Review code and figures</h3>
+<p>Choose Edit beside from a complete code block or Edit script from a preview. The side editor supports Python/R highlighting, indentation, local completion, search, folding, and wrapping. Execute a full draft or selection in the current conversation kernel without saving automatically. Saves detect external changes and keep conflicting drafts until you explicitly reload. Local and SSH scripts are supported; atomic remote replacement requires the server extension. Drafts remain within the current application window and are not promised across restarts.</p>
+<p>Opening a script editor in a native conversation connects that script to the conversation. Each message carries the current full draft; selection handoff also identifies the selected range. Review an AI reply&#39;s diff before applying it to the original draft, with undo available. Save and run remain separate actions. Return from the conversation header after closing the editor, or end the connection from the editor. Changed drafts, expired requests, and mismatched languages block application.</p>
+<p>Click a kernel PNG, JPEG, or SVG to enlarge it, switch between original size and fit to window, or export the original image. Script results include conversation figure history with navigation, a history list, and plotting code. Selecting an older figure pins it; selecting the latest resumes following new output. Conversation and Notebook images share the viewer.</p>
+<h3>CLI and compatibility</h3>
+<p>Run <code>npm run build:cli</code> and <code>./bin/ecoai --help</code> to explore the CLI. External CLI or ACP agents need separate authentication. MLAI-science case search requires its own MCP service.</p>
+<p>For compatibility, internal protocols, <code>.dawn</code> workspace directories, <code>DAWN_*</code> environment variables, and the original <code>dawn</code> command alias remain available. Packaged builds retain the existing data directory; rebranding does not automatically move or clear historical conversations or configuration. See the <a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/CLI.md">CLI guide</a> for configuration details.</p>
+<h2>Current boundaries</h2>
+<ul>
+<li><strong>A local workbench does not imply an offline model.</strong> Network use depends on your selected models, retrieval services, and tools. What is sent depends on the task and tool calls.</li>
+<li><strong>Variables remain available across cells and sessions while their kernel keeps running.</strong> Restoring in-memory variables after the application exits, a kernel stops, or the machine restarts is not guaranteed.</li>
+<li><strong>Tool permissions are not an operating-system sandbox.</strong> Execution scope also depends on working directories, account permissions, and the tools involved.</li>
+<li><strong>API, external CLI, and ACP runtimes have different capabilities.</strong> Built-in research plugins do not automatically give external runtimes the same tools.</li>
+<li><strong>Literature indexes are not full-text evidence.</strong> OCR is not guaranteed for scanned PDFs. Metadata queries also do not mean that raw research data has been downloaded or analyzed.</li>
+<li><strong>Testing, provenance, and scientific validity require separate assessment.</strong> Complete input provenance and artifact versioning are still being improved. Successful execution or file comparison does not replace a researcher&#39;s review of experimental design, statistical methods, and conclusions.</li>
+</ul>
+<h2>Documentation</h2>
+<p>The linked guides are currently primarily in Chinese.</p>
+<div class="tables"><table>
+<thead>
+<tr>
+<th>Guide</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/%E6%96%87%E7%8C%AE%E8%B0%83%E7%A0%94-%E6%80%8E%E4%B9%88%E7%94%A8.md">Literature review</a></td>
+<td>Reading multiple papers, page-level evidence, and comparison tables</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/%E7%A7%91%E7%A0%94%E6%96%87%E7%8C%AE-%E6%80%8E%E4%B9%88%E7%94%A8.md">Research literature</a></td>
+<td>OpenAlex / Crossref search and saving record lists</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/%E7%A7%91%E7%A0%94%E6%95%B0%E6%8D%AE-%E6%80%8E%E4%B9%88%E7%94%A8.md">Research data</a></td>
+<td>GEO / SRA / UniProt queries and saving results</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/%E7%85%A7%E7%9D%80%E6%96%87%E7%8C%AE%E7%94%BB%E5%9B%BE-%E6%80%8E%E4%B9%88%E8%A3%85.md">Cases and plotting</a></td>
+<td>Configuring MLAI-science case retrieval</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/CLI.md">CLI</a></td>
+<td>Command-line Agent, configuration, and history recovery</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/%E6%89%93%E5%8C%85%E4%B8%8E%E5%8F%91%E5%B8%83.md">Packaging and releases</a></td>
+<td>Packages, platform dependencies, and the release process</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/CLAUDE.md">Project conventions</a></td>
+<td>Development entry points and verification rules</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/DEVELOPMENT_HISTORY.md">Development history</a></td>
+<td>Changes and verification records</td>
+</tr>
+</tbody></table></div>
+<p>Some historical guides retain the DAWN name to preserve their original design and development context. The current project and full brand name is EcoAI-Science, shortened to EcoAI.</p>
+<h2>Logo and brand assets</h2>
+<p>The project uses the EcoAI three-leaf logo supplied by the author and refined for use in the application. The full logo retains the three green leaves, gold arc, and EcoAI wordmark. Small icons inside the application use the leaf symbol, while the top bar displays the full name <strong>EcoAI-Science</strong>.</p>
+<p><a href="assets/ecoai-logo.png">Full logo (transparent PNG)</a> · <a href="assets/ecoai-mark.png">Leaf symbol (transparent PNG)</a> · <a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/packaging/icon.png">App icon</a> · <a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/packaging/brand/README.md">Asset provenance and generation notes</a></p>
+<h2>Technology and acknowledgments</h2>
+<p>EcoAI uses TypeScript / Node.js, Electron, React / Vite, SQLite, the Jupyter protocol, SSH, and MCP. Its model and Agent capabilities build on the <a href="https://github.com/earendil-works/pi">pi</a> runtime dependencies.</p>
+<p>Thanks to <a href="https://github.com/Jiawang1209/DAWN-Science">DAWN-Science</a> for its code and design foundation. As its sister product for ecological research, EcoAI preserves attribution, prior contributions, and development history. See <a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/docs/REFERENCES.md">design references</a> for other influences.</p>
+<h2>License</h2>
+<p><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/LICENSE">AGPL-3.0-or-later</a>. Preserve the original copyright, license, and attribution when using, modifying, or distributing the project, and comply with the applicable open-source obligations.</p>
+</article></main>
+<footer class="wrap foot"><span>© 2026 EcoAI-Science　·　v1.1.0</span>
+<nav aria-label="Footer"><a href="readme-zh.html">中文 README</a><a href="readme-en.html">English README</a><a href="guide/faq.html">FAQ</a><a href="https://github.com/Jiawang1209/EcoAI-Science/issues">Feedback</a><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/LICENSE">AGPL-3.0</a></nav></footer>
+<dialog id="finder" aria-label="Search guides"><form role="search">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0M15 15l6 6"/></svg><input type="search" aria-label="Search guides" placeholder="Find a topic, e.g. Python or SSH" autocomplete="off">
+<button type="button" data-close aria-label="Close">Esc</button></form>
+<div id="hits" aria-live="polite"></div></dialog>
+<dialog id="viewer" aria-label="Screenshot"><button data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button><img alt=""></dialog>
+</body></html>

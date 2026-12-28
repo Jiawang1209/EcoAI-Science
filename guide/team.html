@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>四角色科研协作 · EcoAI-Science</title>
+<meta name="description" content="两组样地分别由 Python 和 R 分析。如果其中一组算错了分母，怎样让它单独返工，保留另一组已经核对的结果？你可以在主会话批准方案，在右侧「团队」坞跟踪每一组的进度，最后回到原会话查看汇总。"><meta name="theme-color" content="#0c6356">
+<link rel="icon" type="image/png" href="../assets/ecoai-mark.png">
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/search.js"></script>
+<script defer src="../assets/site.js"></script>
+</head>
+<body data-base="../">
+<a class="skip" href="#main">跳至正文</a>
+<header><div class="wrap bar">
+<a class="brand" href="../index.html"><img src="../assets/ecoai-mark.png" width="34" height="34" alt="">EcoAI-Science</a>
+<nav id="primary" aria-label="主导航">
+<a href="../index.html#workbench">工作台</a><a href="../index.html#literature">文献库</a><a href="../index.html#team">团队协作</a><a href="../index.html#example">科研实例</a><a href="../guide/index.html" class="selected">使用手册</a><a href="../guide/quickstart-en.html">English</a>
+<a href="https://github.com/Jiawang1209/EcoAI-Science">GitHub <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 18 6M7 6h11v11"/></svg></a></nav>
+<button id="search" aria-label="搜索手册"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0M15 15l6 6"/></svg><span>搜索手册</span><kbd>/</kbd></button>
+<a class="btn mini" href="../index.html#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>下载</a>
+<button class="menu" aria-expanded="false" aria-controls="primary" aria-label="导航菜单"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+</div></header>
+<main class="layout" id="main">
+ <button class="chapters" aria-expanded="false" aria-controls="chapters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 0 5-2 10 0V5q-6-2-10 1v13"/></svg> 四角色科研协作 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+ <nav class="side" id="chapters" aria-label="手册目录" lang="zh-CN"><a href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v5H3z M14 15h7v5h-7z"/></svg>手册目录</a><strong>安装与工作台</strong><a href="start.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2-3h9v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M8 13h8m-4-4v8"/></svg>快速开始</a><a href="models.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6h8M3 6h3m4 12H3m18 0h-4M6 6a3 3 0 1 0 6 0 3 3 0 1 0-6 0M11 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg>模型与操作权限</a><a href="projects.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a2 2 0 0 1 2-2h6l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg>管理研究项目</a><a href="workbench.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM8 4v16m8 0V4"/></svg>使用会话与坞</a><strong>阅读、计算与复核</strong><a href="literature.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h4v16H3zM7 4h4v16H7zM13 5l4-1 4 15-4 1zM3 8h8M3 16h8"/></svg>文献库与深度解析</a><a href="reading.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 0 5-2 10 0V5q-6-2-10 1v13"/></svg>PDF 与引文核对</a><a href="biomass.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17M7 16l4-6 4 3 6-8M17 5h4v4"/></svg>样地分析实例</a><a href="ide.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></svg>编辑和运行脚本</a><a href="fit.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M6 17 21 5M7 12h.1M12 16h.1M13 7h.1M18 12h.1"/></svg>R 线性拟合</a><a href="pca.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16 21 8M9 3l6 18M5 9h.1M9 17h.1M15 5h.1M18 13h.1M20 4h.1"/></svg>Python PCA 降维</a><a href="network.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l5 4m4 0 4-5M8 18l3-3m3 0 4 3M2 6a2 2 0 1 0 4 0 2 2 0 0 0-4 0M17 5a2 2 0 1 0 4 0 2 2 0 0 0-4 0M9 13a3 3 0 1 0 6 0 3 3 0 0 0-6 0M5 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0M17 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0"/></svg>R 网络分析</a><a href="penguins.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 6h3m4 0h7M7 12h6m4 0h3M6 17h2m4 0h4M10 4v4h4V4zM13 10v4h4v-4zM8 15v4h4v-4z"/></svg>Python 多模型筛选</a><a href="notebook.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h15v18H5zM3 7h4m-4 5h4m-4 5h4m4-9h5"/></svg>笔记本与内核</a><a href="data.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a8 3 0 1 1 16 0 8 3 0 1 1-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0"/></svg>科研数据</a><strong>协作与交付</strong><a href="goals.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l8-8m-4 4V4l4-3v4h3l-3 3z"/></svg>任务清单与持续目标</a><a href="team.html" class="on" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4h4v4h-4z M12 8v4 M5 16v-4h14v4 M12 12v4 M3 16h4v4H3z M10 16h4v4h-4z M17 16h4v4h-4z"/></svg>四角色科研协作</a><a href="bots.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l2 3v7l-2 2H5l-2-2v-7zM9 12v2m6-2v2M12 7V3h-2"/></svg>Bot 与团队</a><a href="pipeline.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6v6H2zM16 15h6v6h-6zM8 6h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9"/></svg>科研流水线与局部重跑</a><a href="results.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4M12 11v10M7 5l9 4"/></svg>产物与版本</a><strong>环境与扩展</strong><a href="remote.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3z M7 9l3 3-3 3m6 0h4"/></svg>服务器与终端</a><a href="extensions.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5a3 3 0 1 1 6 0h5v6a3 3 0 1 0 0 6v4H4z"/></svg>Skills 与 MCP</a><a href="faq.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 12a9.5 9.5 0 1 0-19 0 9.5 9.5 0 1 0 19 0M9 9a3 3 0 1 1 4 3q-1 .35-1 2M12 17h.01"/></svg>常见问题</a></nav>
+ <div class="article"><div class="eyebrow"><a href="index.html">使用手册</a>　/　协作与交付　·　v1.1.0</div>
+ <article><h1>四角色科研协作</h1>
+<p>两组样地分别由 Python 和 R 分析。如果其中一组算错了分母，怎样让它单独返工，保留另一组已经核对的结果？你可以在主会话批准方案，在右侧「团队」坞跟踪每一组的进度，最后回到原会话查看汇总。</p>
+<h2 id="section-1">开始前准备什么</h2>
+<p>打开本地项目，使用<a href="models.html">已配置的 API 模型</a>新建会话。四个角色可以共用一个模型，无需预先创建 Bot。<strong>运行代码的 Worker 需要 macOS 进程沙箱</strong>。隔离环境不可用时，该步骤会停止。</p>
+<p>按<a href="biomass.html">样地案例</a>准备 <code>plots-a.csv</code> 和 <code>plots-b.csv</code>，确认本机可运行 Python 3 和 Rscript。建议在新项目中练习，输入目录只放这两张表。</p>
+<h2 id="section-2">让 Planner 拆解任务</h2>
+<p>在「团队 → 自动安排」勾选「四角色科研协作」，填入目标，点击「生成安排」。</p>
+<pre><code class="language-text">分别计算两组样地 biomass 的算术均值，单位 g/m²。
+A 组用 Python 读取 plots-a.csv，保留 mean.py 和 results/a.csv。
+B 组用 Rscript 读取 plots-b.csv，保留 mean.R 和 results/b.csv。
+两组可独立执行。排除 NA，保留实测零值，报告有效数、缺失数与均值。
+分别核对原始记录、脚本中的分母和结果表。两组通过后汇总。
+</code></pre>
+<p>打开「编排视图」。Planner 根据数据依赖安排一条或两条分支。若 B 必须读取 A 的输出，应在目标里写清前后顺序。若缺少单位或筛选标准，回到会话补充后再核对方案。</p>
+<div class="tables"><table>
+<thead>
+<tr>
+<th>角色</th>
+<th>在这次任务里做什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Orchestrator</td>
+<td>协调派发，等待批准，检查依赖和验收状态，汇总两组结果</td>
+</tr>
+<tr>
+<td>Planner</td>
+<td>只读核查研究条件，规划分支，列出输入、交付文件和验收标准</td>
+</tr>
+<tr>
+<td>Worker</td>
+<td>每支先安排数据核查，再安排分析执行。分析 Worker 负责修订本支脚本和结果</td>
+</tr>
+<tr>
+<td>Reviewer</td>
+<td>在独立上下文中检查本支证据，给出通过或退回意见，复审修订版</td>
+</tr>
+</tbody></table></div>
+<h2 id="section-3">批准前核对三件事</h2>
+<p>回到主会话，找到本次安排的方案卡。</p>
+<ol>
+<li><strong>分工</strong>。两组的输入、脚本和输出路径应一一对应。需要调整时，展开「调整任务与分工」，补充要求后点「重新安排」。</li>
+<li><strong>验收条件</strong>。点「核对并批准方案」，确认每支都要交脚本和结果表，审阅要核查有效样方数。只要求“结果正确”很难定位分母错误。</li>
+<li><strong>返工次数</strong>。「自动返工上限」按分支计算，默认 1 次，可选 0–2 次。设为 0 仍会初审，收到退回意见后停下，由你决定下一步。</li>
+</ol>
+<p>双分支首次执行需要 6 个任务名额。每支每轮返工和复审再占用 2 个名额。一次任务可能需要多次模型调用，估算费用时应查看实际用量。</p>
+<p>点击「照这个做」启动。各支分析 Worker 在独立目录中使用只读输入副本。条件满足时，R 和 Python 可以并行运行。只有事先声明且核验通过的产物才会写回项目。</p>
+<p><a class="zoom" href="../assets/team.png"><img src="../assets/team.png" alt="团队坞中两组 Worker 并行核查数据"></a></p>
+<p><em>示例中的两组 Worker 正在分别核查 A、B 数据。本页编排截图使用模拟模型演示，脚本由本机解释器运行。</em></p>
+<h2 id="section-4">跟着交接记录查错</h2>
+<p>所有正在传递的任务都会显示蓝色信号。点任一节点只会切换详情，点「完整讨论」可查看各支的交接记录。若系统开启减少动态效果，方向和状态仍然可见。</p>
+<p>以 A 组为例，原始记录为 10、20、NA。假如结果为 10 g/m²，先查脚本是否用了总行数 3，再查是否把 NA 补成了 0。两种写法都可能得到 10。正确均值是 <strong>30 ÷ 2 = 15 g/m²</strong>。</p>
+<p>Reviewer 发现问题并退回时，橙色连线指向本支分析 Worker。修订后，Reviewer 对新版复审。已经通过的 B 组无需重跑。首版通过时不会发生返工，模型也可能漏判，因此仍应手算核对关键指标。</p>
+<p><a class="zoom" href="../assets/repair.png"><img src="../assets/repair.png" alt="A 组因分母错误被退回，B 组已经通过"></a></p>
+<p><em>点开 A 组的分析节点，可以看到退回原因。B 组保留已通过的结果。</em></p>
+<h2 id="section-5">怎样确认已经交付</h2>
+<p>两支全部通过、文件版本与验收记录一致后，主会话会自动收到结果摘要。点击「汇总交付」查看分支明细。对照样例，A 组有效数为 2、均值为 15，B 组有效数为 4、均值为 21，单位均为 g/m²。接下来可<a href="results.html">保存核对过的版本</a>。</p>
+<p><a class="zoom" href="../assets/delivery.png"><img src="../assets/delivery.png" alt="复审通过后，两组结果进入汇总交付"></a></p>
+<p>若达到返工上限，先查看最后一条退回意见，再到原会话重新安排。若出现写回冲突，先检查项目里同名文件是否已被修改，确认要保留的版本后再运行。</p>
+<h2 id="section-6">可以只给 Reviewer 换模型吗</h2>
+<p>可以。展开「角色模型」，只改 Reviewer，其余保持「跟随当前会话」。也可以点「恢复默认」清除四项指定。各分支的同一角色共用这项设置。</p>
+<p><a class="zoom" href="../assets/roles.png"><img src="../assets/roles.png" alt="分别指定 Planner 和 Reviewer 的模型，其余角色跟随会话"></a></p>
+<p>Orchestrator 和 Planner 的选择在生成安排时生效，Worker 和 Reviewer 在批准时确定。需要修改已有方案时，展开「调整任务与分工」，更换模型后点「重新安排」。已批准的任务不会跟着主会话切换模型。</p>
+<p>默认由主会话与 EcoAI 调度器协调。单独为 Orchestrator 指定模型后，规划前会多一次模型调用，用于梳理目标与核对点。更换服务商前，请确认其可以接收本次任务涉及的数据。</p>
+</article><nav class="arrows" aria-label="相邻章节">
+ <a href="goals.html">← 任务清单与持续目标</a>
+ <a href="bots.html">Bot 与团队 →</a>
+ </nav></div>
+ <aside class="toc"><b>本页内容</b><a href="#section-1">开始前准备什么</a><a href="#section-2">让 Planner 拆解任务</a><a href="#section-3">批准前核对三件事</a><a href="#section-4">跟着交接记录查错</a><a href="#section-5">怎样确认已经交付</a><a href="#section-6">可以只给 Reviewer 换模型吗</a></aside></main>
+<footer class="wrap foot"><span>© 2026 EcoAI-Science　·　v1.1.0</span>
+<nav aria-label="页脚链接"><a href="../readme-zh.html">中文 README</a><a href="../readme-en.html">English README</a><a href="../guide/faq.html">常见问题</a><a href="https://github.com/Jiawang1209/EcoAI-Science/issues">反馈问题</a><a href="https://github.com/Jiawang1209/EcoAI-Science/blob/main/LICENSE">AGPL-3.0</a></nav></footer>
+<dialog id="finder" aria-label="搜索手册"><form role="search">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0M15 15l6 6"/></svg><input type="search" aria-label="搜索手册" placeholder="搜索章节或正文，例如「返工」「内核」" autocomplete="off">
+<button type="button" data-close aria-label="关闭">Esc</button></form>
+<div id="hits" aria-live="polite"></div></dialog>
+<dialog id="viewer" aria-label="实机截图"><button data-close aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button><img alt=""></dialog>
+</body></html>
